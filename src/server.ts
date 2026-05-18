@@ -82,6 +82,15 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+// GET /api/stack - Backend health check for frontend status
+app.get('/api/stack', (req, res) => {
+  res.json({ 
+    status: 'online',
+    backend: 'alpha-backend',
+    timestamp: new Date().toISOString()
+  });
+});
+
 // Start server
 const server = app.listen(PORT, () => {
   console.log(`HomeBase runtime running on port ${PORT}`);

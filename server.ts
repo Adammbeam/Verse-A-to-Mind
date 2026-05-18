@@ -244,6 +244,21 @@ async function startServer() {
       logEmitter.off('log', logHandler);
       clearInterval(interval);
     });
+
+    // Keep connection alive
+    req.on('close', () => {
+      logEmitter.off('log', logHandler);
+    });
+  });
+
+  // Stack Health Check - Returns backend status
+  app.get("/api/stack", (req, res) => {
+    addProcessLog("STACK: Health check invoked");
+    res.json({ 
+      status: 'online',
+      backend: 'alpha-backend',
+      timestamp: new Date().toISOString()
+    });
   });
 
   // MCP JSON-RPC Endpoint
