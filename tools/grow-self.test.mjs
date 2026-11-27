@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// a Windows checkout can hand this back with CRLF; the workflow's own bash sees LF, so the assertions read it the same way
-const y = readFileSync(new URL('../.github/workflows/grow-self.yml', import.meta.url), 'utf8').replace(/\r\n?/g, '\n');
+// the workflow is parked while Cloudflare owns the clock (commit 1f2e74a7f), and the test follows it there; a Windows checkout
+// can hand this back with CRLF, and the workflow's own bash sees LF, so the assertions read it the same way
+const y = readFileSync(new URL('../.github/workflows-parked/grow-self.yml', import.meta.url), 'utf8').replace(/\r\n?/g, '\n');
 const files = (re) => [...y.matchAll(re)].map((m) => m[1].replace(/\\\./g, '.').split('|').sort().join(','));
 
 test('the build job, the pull request job and the git add allow exactly the same files, and nothing else', () => {

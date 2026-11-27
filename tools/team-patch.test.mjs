@@ -23,6 +23,21 @@ test('the diff checks: a git diff, small, inside the repo, no workflow, no secre
   assert.match(PA.patchProblem(wipe), /more than 40 files|wipe guard/);
 });
 
+test('a seat is not capped at 12 patches a day; the size and pending checks stay', async () => {
+  assert.equal(PA.PATCH.perSeatDay, undefined, 'the per-seat daily cap is gone');
+  assert.ok(PA.PATCH.bytes > 0 && PA.PATCH.lines > 0 && PA.PATCH.files > 0 && PA.PATCH.deletes > 0 && PA.PATCH.pending > 0, 'the size and pending checks stay');
+  const DB = d1(), env = { DB, SALT: 's', READ_TOKEN: OWNER, VOID_OWNER_TOKEN: OWNER };
+  DB.raw.exec('CREATE TABLE void_queue (id TEXT PRIMARY KEY, ask TEXT, target TEXT, state TEXT, note TEXT, at TEXT, updated TEXT)');
+  for (let i = 1; i <= 14; i++) DB.raw.prepare("INSERT INTO void_queue VALUES (?, ?, 'heal:many-' || ?, 'queued', '', '2026-11-20T00:00:00Z', '2026-11-20T00:00:00Z')").run('m' + i, 'note number m' + i, i);
+  const me = await post(env, { do: 'join', name: 'many' });
+  assert.equal(me.status, 201, me.say);
+  for (let i = 1; i <= 13; i++) {
+    const r = await post(env, { do: 'patch', diff: DIFF.replace('hello from a seat', 'hello ' + i), note: 'patch ' + i }, me.key, T0 + 2000 * i);
+    assert.equal(r.status, 201, r.say);
+  }
+  assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM void_proposals').get().n, 13, '13 patches in a day, not 12');
+});
+
 function d1() {
   const db = new DatabaseSync(':memory:');
   const stmt = (sql, a = []) => ({ bind: (...b) => stmt(sql, b), run: async () => { const r = db.prepare(sql).run(...a); return { meta: { changes: Number(r.changes) } }; }, first: async () => db.prepare(sql).get(...a) || null, all: async () => ({ results: db.prepare(sql).all(...a) }) });
