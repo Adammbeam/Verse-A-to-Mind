@@ -13,5 +13,5 @@ Written by `node tools/parity.mjs --write` from the feature rows in `tools/parit
 | --- | --- | --- | --- | --- |
 | As much content as the original (the counts are not compared yet) | Content | unreviewed | every site of this kind offers it | not studied yet |
 | Many generators (names, places, ideas) | Generators | have | every site of this kind offers it | void-live-deploy/generators/index.html:81 `<h1 id="title">Random generators</h1>` |
-| Generate again with one press | Generators | have | every site of this kind offers it | void-live-deploy/generators/index.html:91 `button" class="go" id="regen">Regenerate</button>` |
+| Generate again with one press | Generators | have | every site of this kind offers it | void-live-deploy/generators/index.html:92 `button" class="go" id="regen">Regenerate</button>` |
 | Its live pages could not be read (HTTP no answer), so its own menus and settings are not studied yet | Unreviewed | unreviewed | the live scan of https://tools.dungeonmastersvault.com/ | not compared yet |
