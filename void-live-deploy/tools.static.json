@@ -359,6 +359,38 @@
         }
       },
       {
+        "name": "skill_film_metadata",
+        "title": "Verse's film-metadata skill",
+        "description": "Ask Verse's \"film-metadata\" skill (Words and the world), one of the proven skills with the most evidence that Verse offers over MCP (read-only): rated proven on a-to-mind.com from evidence (real asks in Verse's benchmark, its tests), never from how it describes itself. Asks like \"find me a sci-fi film from the 80s\", \"films by Kurosawa\", \"movies directed by Hitchcock\". The skill's own code answers it on the server, the same code that draws its card on a-to-mind.com (no model), with the sources its card cites; an ask the skill does not take is refused, not guessed. Times are worked out on the server's clock (UTC). The card itself is at the \"open\" link in the result.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "ask"
+          ],
+          "properties": {
+            "ask": {
+              "type": "string",
+              "description": "The ask in plain words (3 to 600 characters), e.g. \"find me a sci-fi film from the 80s\"."
+            },
+            "response_type": {
+              "type": "string",
+              "enum": [
+                "text",
+                "raw_data",
+                "image"
+              ],
+              "description": "What to get back: 'text' (default) or 'raw_data' (the structured result as JSON). 'image' is not offered yet."
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": true
+        }
+      },
+      {
         "name": "skill_joke",
         "title": "Verse's joke skill",
         "description": "Ask Verse's \"joke\" skill (Words and the world), one of the proven skills with the most evidence that Verse offers over MCP (read-only): rated proven on a-to-mind.com from evidence (real asks in Verse's benchmark, its tests), never from how it describes itself. Asks like \"tell me a joke\", \"make me laugh\", \"tell me a dad joke\". The skill's own code answers it on the server, the same code that draws its card on a-to-mind.com (no model), with the sources its card cites; an ask the skill does not take is refused, not guessed. Times are worked out on the server's clock (UTC). The card itself is at the \"open\" link in the result.",
