@@ -57,7 +57,7 @@
   .st .hist i { display: block; border-radius: 2px; background: #2a2540; } .st .hist i.u { background: var(--good); } .st .hist i.d { background: var(--bad); }
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--soft); } .dot.up { background: var(--good); } .dot.down { background: var(--bad); }
   .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--soft); }
-  @media (max-width: 560px) { .st { grid-template-columns: 1fr 5em 4.5em; } .st .hist { grid-column: 1 / -1; order: 9; } }
+  @media (max-width: 560px) { .st { grid-template-columns: minmax(0, 1fr) 5em 4.5em; } .st > * { min-width: 0; } .st .hist { grid-column: 1 / -1; order: 9; } .st a.note { overflow-wrap: anywhere; } }
   .tk-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 26px; font-size: 14px; }
   .tk-row a, .tk-row button { color: var(--accent); }
   .tk-label { color: var(--soft); }
@@ -124,7 +124,7 @@
   <div class="panel"><ul class="feed" id="feed"><li><span class="kind">…</span><span class="note">Reading main's history…</span></li></ul></div>
 
   <nav id="related" class="tk-row" aria-label="Related pages"><!-- related --><span class="tk-label">Use with</span> <a href="/ledger/">Repo activity ledger</a> <a href="/team/">Team chat</a> <a href="/brain/">Verse Brain</a> <a href="/kanban/">Kanban board</a> <a href="/tools/">All tools</a><!-- /related --></nav>
-  <footer>Sources: GitHub's public API for <a href="https://github.com/Adammbeam/Verse-A-to-Mind">Adammbeam/Verse-A-to-Mind</a> (commits on main and deploy runs), the conductor's record <code>domains/conductor.json</code> (written every hour by its own clock), <code>/api/coder</code> <code>/incidents.json</code>, <code>/api/status</code> (Verse's hourly guards) and <code>/api/selfcheck</code> (every page opened after each deploy). "On its own" means a commit whose author is one of Verse's own loops (verse-loop, github-actions), not housekeeping like regenerated files. <a href="/">Ask Verse anything</a></footer>
+  <footer>Sources: GitHub's public API for <a href="https://github.com/Adammbeam/Verse-A-to-Mind">Adammbeam/Verse-A-to-Mind</a> (commits on main and deploy runs), the conductor's record <code>domains/conductor.json</code> (written every hour by its own clock), <code>/api/coder</code> <code>/incidents.json</code>, <code>/api/status</code> (Verse's hourly guards), <code>/api/selfcheck</code> (every page opened after each deploy) and <code>/api/health</code> (the JSON answer a deploy is checked against). "On its own" means a commit whose author is one of Verse's own loops (verse-loop, github-actions), not housekeeping like regenerated files. <a href="/">Ask Verse anything</a></footer>
 </main>
 <script type="module" src="./app.js"></script>
 <script>
