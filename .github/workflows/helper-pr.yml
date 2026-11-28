@@ -1,8 +1,9 @@
 # A helper's push to helper/<what> gets its PR (docs/RULES.md: helpers push to helper/<what> and open a PR into main). The helpers
 # often pushed and never opened one, so the work sat on the branch and never merged (2026-10-29: 17 helper branches with work and no PR).
-# This opens it: ready, not a draft, labelled automerge, so Verse automerge (automerge.yml) merges it once Verse's review is clean.
-# A PR opened with this run's token starts no pull_request workflows, so it then starts the automerge run, which starts the review
-# on the head (as it does for a head the bot pushed). A branch with an open PR, or with nothing that main lacks, is left alone.
+# This opens it: ready, not a draft, labelled automerge. Verse check runs on that branch, and Verse merge squash-merges it once the
+# check is green. automerge.yml stays parked, so this does not start it.
+# A PR opened with this run's token starts no pull_request workflows, so the run starts Verse check on the branch after the PR exists.
+# A branch with an open PR, or with nothing that main lacks, is left alone.
 # A branch behind main is rebased onto main and pushed with --force-with-lease (that helper branch only).
 # A skill check or a rebase that fails still opens the PR and files a heal job (tools/helper-pr.mjs), so the idea is
 # repaired by the conductor instead of being left with no pull request (2026-10-30). A Growth inbox item block in the
@@ -20,7 +21,7 @@ concurrency:
 permissions:
   contents: write # rebase a helper branch that is behind main, and push that branch only
   pull-requests: write # open the PR and label it
-  actions: write # start Verse automerge on the new PR
+  actions: write # start Verse check on the branch after the pull request exists
 
 jobs:
   open:
@@ -103,7 +104,7 @@ jobs:
           num=""
           if [ "$open_it" = 1 ]; then
             title=$(git log -1 --format=%s "origin/$BRANCH")
-            body="A helper pushed $BRANCH ($ahead commits that main lacks) and opened no PR, so Verse helper PR opened it (.github/workflows/helper-pr.yml). It merges by itself once Verse's review is clean."
+            body="A helper pushed $BRANCH ($ahead commits that main lacks) and opened no PR, so Verse helper PR opened it (.github/workflows/helper-pr.yml). Verse check runs on this branch, and Verse merge squash-merges it once that check is green and the automerge label is on it."
             url=$(ghr pr create --repo "$REPO" --base main --head "$BRANCH" --title "$title" --body "$body" --label automerge)
             num="${url##*/}"
             echo "### PR #$num opened for $BRANCH with automerge" >> "$GITHUB_STEP_SUMMARY"
@@ -111,11 +112,11 @@ jobs:
             echo "$BRANCH kept: $(printf '%s' "$plan" | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>process.stdout.write(JSON.parse(s).skip||"no new pull request"))')"
             num=$(ghr api "repos/$REPO/pulls?state=open&head=${REPO%%/*}:$BRANCH" --jq '.[0].number // empty')
           fi
-          # A pull request this workflow opened leaves its checks approval-required. Automerge starts them
-          # (tools/loop-checks.mjs), including on a later push that repairs a failed review.
+          # A pull request this workflow opened starts no pull_request workflows. Verse check is dispatched
+          # on this branch, including after a later push that repairs a failed check. Verse merge follows that check.
           wake=$(printf '%s' "$plan" | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const p=JSON.parse(s); process.stdout.write(p.wake?"1":"0")})')
           if [ "$wake" = 1 ] && [ -n "$num" ]; then
-            ghr workflow run automerge.yml --repo "$REPO" --ref main -f pr="$num"
+            ghr workflow run verse-check.yml --repo "$REPO" --ref "$BRANCH"
           fi
           file_job() {
             if [ -z "$VOID_OWNER_TOKEN" ]; then echo "job listed, not filed (no VOID_OWNER_TOKEN): $1"; return 0; fi

@@ -20,7 +20,7 @@ test('a branch behind main is rebased, and a failed check still opens the pull r
   assert.equal(p.heal.target, 'heal:helper-grok-idea');
 });
 
-test('an open pull request is not opened again, and a later push still wakes automerge so the repair is reviewed', () => {
+test('an open pull request is not opened again, and a later push still wakes Verse check so the repair is checked', () => {
   const again = plan({ branch: 'helper/grok-idea', ahead: 2, behind: 1, hasPr: true });
   assert.equal(again.open, false);
   assert.equal(again.wake, true);
