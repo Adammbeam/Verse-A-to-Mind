@@ -371,6 +371,14 @@
    "link": "https://3d.si.edu/cc0",
    "used": "/bots/ (api-smithsonian-3d)",
    "isolated": false
+  },
+  {
+   "name": "photonstorm/phaser",
+   "author": "Richard Davey",
+   "license": "MIT",
+   "link": "https://github.com/photonstorm/phaser",
+   "used": "/games/orbit-catch/",
+   "isolated": false
   }
  ],
  "pieces": [
