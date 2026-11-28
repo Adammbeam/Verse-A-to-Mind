@@ -2512,28 +2512,22 @@ try {
     await L.ask('make a clock', 400); await L.ask('add a sticky that says milk', 400); await L.ask('make a 5 minute timer', 400);
     await L.ask('move the timer to the bottom right', 500);
     await L.ask('label the clock kitchen', 700); await L.ask('label the note groceries', 700);
-    await until(async () => (await L.p.$$eval('.void-tag', (es) => es.length)) >= 2, 5000).catch(() => {});
     const tags = await L.p.$$eval('.void-tag', (es) => es.map((e) => e.textContent).sort().join(','));
     await L.ask('draw an arrow from kitchen to the timer', 800);
-    await until(async () => (await L.p.$$eval('.void-arrows line', (ls) => ls.length)) >= 1, 5000).catch(() => {});
     const said = await L.whisper();
     const line = () => L.p.$eval('.void-arrows line', (l) => [l.getAttribute('x1'), l.getAttribute('y1'), l.getAttribute('x2'), l.getAttribute('y2')].map(Number)).catch(() => null);
     const l1 = await line();
     const box = await L.p.$eval('.clock', (e) => { const b = e.getBoundingClientRect(); return { x: b.left + 10, y: b.top + 10 }; });
     // a slow drag, never a flick: in 6 steps the release read as ~1.4 px/ms on a fast runner, over the 0.9 px/ms throw speed
     // (bindDrag), and the clock was tossed off the stage with its arrow (the flake of 2026-10-11, about 1 run in 3)
-    await L.p.mouse.move(box.x, box.y); await L.p.mouse.down(); await L.p.mouse.move(box.x - 120, box.y - 60, { steps: 24 }); await L.p.mouse.up();
-    await until(async () => { const l = await line(); return !!(l1 && l) && Math.abs(l[0] - l1[0]) + Math.abs(l[1] - l1[1]) > 40; }, 5000).catch(() => {});
-    await L.p.waitForTimeout(250);
+    await L.p.mouse.move(box.x, box.y); await L.p.mouse.down(); await L.p.mouse.move(box.x - 120, box.y - 60, { steps: 24 }); await L.p.mouse.up(); await L.p.waitForTimeout(250);
     const l2 = await line();
     await L.p.waitForTimeout(600); const placed = (await L.state()).some((t) => t.kind === 'clock'); // put down, not thrown away
     const follows = !!(l1 && l2) && Math.abs(l2[0] - l1[0]) + Math.abs(l2[1] - l1[1]) > 100 && Math.hypot(l2[2] - l1[2], l2[3] - l1[3]) < 30; // the clock's end moves with it; the timer's end only slides along its edge
     await L.ask('add a label that says to do', 700);
     await L.ask('connect the label to the note', 700);
-    await until(async () => (await L.p.$$eval('.void-arrows line', (ls) => ls.length)) >= 2, 5000).catch(() => {});
     const two = await L.p.$$eval('.void-arrows line', (ls) => ls.length);
     await L.ask('undo', 600);
-    await until(async () => (await L.p.$$eval('.void-arrows line', (ls) => ls.length)) <= 1, 5000).catch(() => {});
     const undone = await L.p.$$eval('.void-arrows line', (ls) => ls.length);
     // wait for the restored stage itself, not a fixed 900 ms: in the suite the stage was still empty then (red on main since 11:21 on 2026-10-17,
     // the same as the convert card's reload check); the arrows are drawn once their things are back
@@ -6556,13 +6550,17 @@ try {
     // on B's own stage (both tabs share one localStorage, so the saved state proves nothing); waited for, not a fixed sleep: a loaded
     // machine delivers the broadcast later (it failed twice in a row under load at 900 ms, 2026-10-13)
     let onB = 0; for (let k = 0; k < 20 && onB !== 1; k++) { onB = await B.$$eval('.thing', (n) => n.length); if (onB !== 1) await B.waitForTimeout(200); }
-    await B.mouse.move(300, 200); await B.mouse.move(320, 220); await S.p.waitForTimeout(300);
-    const dot = await S.p.$eval('.void-presence', (e) => ({ x: parseFloat(e.style.left), y: parseFloat(e.style.top) })).catch(() => null);
-    await B.close(); await S.p.waitForTimeout(300);
-    const after = await S.p.$$eval('.void-presence', (n) => n.length);
+    await B.mouse.move(300, 200); await B.mouse.move(320, 220);
+    const dot = await until(async () => {
+      const d = await S.p.$eval('.void-presence', (e) => ({ x: parseFloat(e.style.left), y: parseFloat(e.style.top) })).catch(() => null);
+      return d && Math.abs(d.x - 320) < 40 && Math.abs(d.y - 220) < 40 ? d : '';
+    }, 5000).catch(() => null) || await S.p.$eval('.void-presence', (e) => ({ x: parseFloat(e.style.left), y: parseFloat(e.style.top) })).catch(() => null);
+    await B.close();
+    const after = await until(async () => ((await S.p.$$eval('.void-presence', (n) => n.length)) === 0 ? 0 : ''), 5000).catch(() => null);
+    const afterCount = after === 0 ? 0 : await S.p.$$eval('.void-presence', (n) => n.length);
     check('shared Verse: a clock summoned in one tab on an invite link appears in the other, its cursor is a presence here, and closing it ends the presence',
-      /tabs in this browser/.test(saidA) && /someone came into your Verse/.test(joinedA) && onB === 1 && dot && Math.abs(dot.x - 320) < 40 && Math.abs(dot.y - 220) < 40 && after === 0 && !errsS.length && !S.errors.length,
-      JSON.stringify({ saidA, joinedA, onB, dot, after, errsS, errs: S.errors }));
+      /tabs in this browser/.test(saidA) && /someone came into your Verse/.test(joinedA) && onB === 1 && dot && Math.abs(dot.x - 320) < 40 && Math.abs(dot.y - 220) < 40 && afterCount === 0 && !errsS.length && !S.errors.length,
+      JSON.stringify({ saidA, joinedA, onB, dot, after: afterCount, errsS, errs: S.errors }));
     await S.ctx.close(); }
   } // CORE
   // asked by Verse: what happened while you were away is also one execution record in your own scope (lib/scene-advance.js, kind scene.advance); the away line
@@ -9512,19 +9510,14 @@ try {
     await H.ctx.close(); }
   if (want("weather on a phone: the hours sit side by side, legible, and the card draws no backdrop blur")) {
     const H = await fresh(); await H.p.setViewportSize({ width: 320, height: 640 });
-    await H.ask('weather in Lisbon', 1200);
-    await until(async () => /20°|68°/.test(await H.page()), 8000);
-    await until(async () => H.p.evaluate(() => { const row = document.querySelector('.vpage.on .wx-hours'); return !!(row && row.children.length === 8); }), 5000).catch(() => {});
-    await H.p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const measure = () => H.p.evaluate(() => {
+    await H.ask('weather in Lisbon', 1200); await until(async () => /20°|68°/.test(await H.page()), 5000);
+    const m = await H.p.evaluate(() => {
       const card = document.querySelector('.vpage.on'), row = card && card.querySelector('.wx-hours');
       const labels = row ? [...row.children].map((c) => c.firstElementChild.getBoundingClientRect()) : [];
       let overlaps = 0; for (let i = 1; i < labels.length; i++) if (labels[i].left < labels[i - 1].right - 0.5) overlaps++;
       const clipped = row ? [...row.children].filter((c) => c.firstElementChild.scrollWidth > c.clientWidth + 0.5).length : -1;
       return { hours: labels.length, overlaps, clipped, blur: card ? getComputedStyle(card).backdropFilter : '?' };
     });
-    let m = await measure();
-    if (m.hours !== 8 || m.overlaps !== 0 || m.clipped !== 0) { await H.p.waitForTimeout(300); m = await measure(); }
     check('weather on a phone: the hours sit side by side, legible, and the card draws no backdrop blur',
       m.hours === 8 && m.overlaps === 0 && m.clipped === 0 && (m.blur === 'none' || m.blur === '') && !H.errors.length, JSON.stringify({ ...m, errors: H.errors }));
     await H.ctx.close(); }
