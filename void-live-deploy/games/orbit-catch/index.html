@@ -38,7 +38,7 @@
   }
   function spawnRock(scene) {
     const x = 30 + Math.random() * (W - 60);
-    const r = scene.add.polygon(x, -20, [0,-14,14,-4,10,14,-10,14,-14,-4], 0xff6b6b);
+    const r = scene.add.polygon(x, -20, [14,0,28,10,24,28,4,28,0,10], 0xff6b6b);
     scene.physics.add.existing(r);
     r.body.setVelocityY(140 + Math.random() * 80 + score * 2);
     rocks.add(r);
@@ -63,13 +63,20 @@
         if (!started || over) { this.restart(); return; }
         if (p.x < W/2) { leftDown = true; rightDown = false; } else { rightDown = true; leftDown = false; }
       });
-      this.input.on('pointerup', () => { leftDown = false; rightDown = false; });
+      const stopPointerMovement = () => { leftDown = false; rightDown = false; };
+      this.input.on('pointerup', stopPointerMovement);
+      this.input.on('pointerupoutside', stopPointerMovement);
       this.input.keyboard.on('keydown-LEFT', () => leftDown = true);
       this.input.keyboard.on('keydown-RIGHT', () => rightDown = true);
       this.input.keyboard.on('keyup-LEFT', () => leftDown = false);
       this.input.keyboard.on('keyup-RIGHT', () => rightDown = false);
 
-      this.physics.add.overlap(player, stars, (_, s) => { s.destroy(); score += 1; scoreText.setText('Score: ' + score); });
+      this.physics.add.overlap(player, stars, (_, s) => {
+        if (!started || over) return;
+        s.destroy();
+        score += 1;
+        scoreText.setText('Score: ' + score);
+      });
       this.physics.add.overlap(player, rocks, () => this.endGame());
 
       this.time.addEvent({ delay: 800, loop: true, callback: () => { if (started && !over) spawnStar(this); } });
