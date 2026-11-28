@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NES (jsnes) · Verse</title>
+  <meta name="description" content="Play a free NES homebrew ROM in your browser with jsnes. No commercial ROMs included.">
+  <style>
+    :root{--bg:#0b0d12;--ink:#eef2ff;--muted:#aab3c7;--line:#273047;--card:#151926;--accent:#8fd3ff;}
+    *{box-sizing:border-box} body{margin:0;font:16px/1.5 system-ui,Segoe UI,sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#1b2340,#0b0d12 60%);color:var(--ink)}
+    main{max-width:860px;margin:0 auto;padding:24px} h1{margin:0 0 8px;font-size:clamp(28px,5vw,44px)} p{color:var(--muted)}
+    .card{background:rgba(21,25,38,.92);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    button,.file{appearance:none;border:1px solid var(--line);background:#1b2235;color:var(--ink);padding:10px 14px;border-radius:10px;font:inherit;cursor:pointer}
+    button:hover,.file:hover{border-color:#40507a} button.primary{background:#243a5e;border-color:#4b6ea8}
+    canvas{display:block;width:100%;max-width:512px;aspect-ratio:256/240;background:#000;border-radius:8px;image-rendering:pixelated;image-rendering:crisp-edges;border:1px solid var(--line)}
+    #status{font-size:14px;color:var(--muted);min-height:1.5em;margin-top:8px}
+    code,kbd{font-family:ui-monospace,SFMono-Regular,monospace;font-size:.95em} kbd{border:1px solid var(--line);padding:1px 5px;border-radius:4px;background:#101522;color:var(--ink)}
+    .credit{font-size:14px;color:var(--muted)} a{color:var(--accent)}
+    input[type=file]{color:var(--muted)}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>NES in the browser</h1>
+    <p>A small, permissive NES emulator demo powered by <a href="https://github.com/bfirsh/jsnes" target="_blank" rel="noopener">jsnes</a>. No commercial ROMs are included in this repo.</p>
+
+    <div class="card">
+      <div class="row">
+        <button id="load-sample" class="primary" type="button">Load free sample ROM</button>
+        <label class="file">Load your own .nes ROM <input id="rom-file" type="file" accept=".nes" hidden></label>
+        <button id="pause" type="button">Pause</button>
+        <button id="reset" type="button">Reset</button>
+      </div>
+      <p class="credit" style="margin:10px 0 0">Sample: <code>verse-sample.nes</code>, a tiny CC0 homebrew test ROM made for Verse. You may also load your own legally obtained ROM; files stay in your browser.</p>
+    </div>
+
+    <div class="card">
+      <canvas id="screen" width="256" height="240" aria-label="NES screen"></canvas>
+      <div id="status" aria-live="polite">Ready. Load the sample ROM or your own .nes file.</div>
+    </div>
+
+    <div class="card">
+      <p><strong>Controls</strong>: <kbd>Arrow keys</kbd> D-pad, <kbd>Z</kbd> A, <kbd>X</kbd> B, <kbd>Enter</kbd> Start, <kbd>Shift</kbd> Select. Click the canvas first if keys do not respond.</p>
+      <p class="credit">Credit: <a href="https://github.com/bfirsh/jsnes" target="_blank" rel="noopener">bfirsh/jsnes</a> (Apache-2.0). This page loads jsnes from jsDelivr and runs the ROM locally in your browser.</p>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsnes@1.2.1/dist/jsnes.min.js"></script>
+  <script>
+  (() => {
+    const canvas = document.getElementById('screen');
+    const ctx = canvas.getContext('2d');
+    const image = ctx.getImageData(0, 0, 256, 240);
+    const status = document.getElementById('status');
+    let buf32 = new Uint32Array(image.data.buffer);
+    let running = false, raf = 0, loaded = false;
+
+    function setStatus(msg) { status.textContent = msg; }
+    function frameToImage(frameBuffer) {
+      for (let i = 0; i < 256 * 240; i++) { buf32[i] = 0xFF000000 | frameBuffer[i]; }
+      ctx.putImageData(image, 0, 0);
+    }
+
+    const nes = new jsnes.NES({
+      onFrame: frameToImage,
+      onAudioSample: () => {},
+      onStatusUpdate: setStatus,
+      onError: (e) => setStatus('Error: ' + e)
+    });
+
+    function loop() {
+      if (!running) return;
+      nes.frame();
+      raf = requestAnimationFrame(loop);
+    }
+    function start() { if (!loaded) return; if (running) return; running = true; raf = requestAnimationFrame(loop); setStatus('Running.'); }
+    function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
+
+    async function loadSample() {
+      stop();
+      setStatus('Loading sample ROM...');
+      const res = await fetch('./verse-sample.nes');
+      if (!res.ok) throw new Error('Sample ROM not found');
+      const buf = await res.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      nes.loadROM(binary);
+      loaded = true;
+      setStatus('Sample ROM loaded.');
+      start();
+    }
+
+    function loadFile(file) {
+      stop();
+      const reader = new FileReader();
+      reader.onload = () => {
+        const bytes = new Uint8Array(reader.result);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        try {
+          nes.loadROM(binary);
+          loaded = true;
+          setStatus('ROM loaded: ' + file.name);
+          start();
+        } catch (e) { setStatus('Could not load ROM: ' + e.message); }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    const keys = {
+      ArrowUp: jsnes.Controller.BUTTON_UP, ArrowDown: jsnes.Controller.BUTTON_DOWN,
+      ArrowLeft: jsnes.Controller.BUTTON_LEFT, ArrowRight: jsnes.Controller.BUTTON_RIGHT,
+      KeyZ: jsnes.Controller.BUTTON_A, KeyX: jsnes.Controller.BUTTON_B,
+      Enter: jsnes.Controller.BUTTON_START, ShiftLeft: jsnes.Controller.BUTTON_SELECT, ShiftRight: jsnes.Controller.BUTTON_SELECT
+    };
+    window.addEventListener('keydown', (e) => {
+      const b = keys[e.code]; if (b === undefined) return;
+      e.preventDefault(); nes.buttonDown(1, b);
+    });
+    window.addEventListener('keyup', (e) => {
+      const b = keys[e.code]; if (b === undefined) return;
+      e.preventDefault(); nes.buttonUp(1, b);
+    });
+
+    document.getElementById('load-sample').addEventListener('click', () => loadSample().catch(e => setStatus('Error: ' + e.message)));
+    document.getElementById('rom-file').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) loadFile(f); });
+    document.getElementById('pause').addEventListener('click', () => { if (!loaded) return; if (running) { stop(); setStatus('Paused.'); } else start(); });
+    document.getElementById('reset').addEventListener('click', () => { if (!loaded) return; nes.reset(); setStatus('Reset.'); if (!running) start(); });
+    canvas.addEventListener('click', () => canvas.focus());
+    canvas.tabIndex = 0;
+  })();
+  </script>
+</body>
+</html>
