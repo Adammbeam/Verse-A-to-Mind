@@ -42,11 +42,11 @@
 
     <div class="card">
       <p><strong>Controls</strong>: <kbd>Arrow keys</kbd> D-pad, <kbd>Z</kbd> A, <kbd>X</kbd> B, <kbd>Enter</kbd> Start, <kbd>Shift</kbd> Select. Click the canvas first if keys do not respond.</p>
-      <p class="credit">Credit: <a href="https://github.com/bfirsh/jsnes" target="_blank" rel="noopener">bfirsh/jsnes</a> (Apache-2.0). This page loads jsnes from jsDelivr and runs the ROM locally in your browser.</p>
+      <p class="credit">Credit: <a href="https://github.com/bfirsh/jsnes" target="_blank" rel="noopener">bfirsh/jsnes</a> (Apache-2.0). jsnes is vendored locally (jsnes.min.js) and runs the ROM locally in your browser.</p>
     </div>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/jsnes@1.2.1/dist/jsnes.min.js"></script>
+  <script src="./vendor/jsnes.min.js"></script>
   <script>
   (() => {
     const canvas = document.getElementById('screen');
