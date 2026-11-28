@@ -6550,13 +6550,17 @@ try {
     // on B's own stage (both tabs share one localStorage, so the saved state proves nothing); waited for, not a fixed sleep: a loaded
     // machine delivers the broadcast later (it failed twice in a row under load at 900 ms, 2026-10-13)
     let onB = 0; for (let k = 0; k < 20 && onB !== 1; k++) { onB = await B.$$eval('.thing', (n) => n.length); if (onB !== 1) await B.waitForTimeout(200); }
-    await B.mouse.move(300, 200); await B.mouse.move(320, 220); await S.p.waitForTimeout(300);
-    const dot = await S.p.$eval('.void-presence', (e) => ({ x: parseFloat(e.style.left), y: parseFloat(e.style.top) })).catch(() => null);
-    await B.close(); await S.p.waitForTimeout(300);
-    const after = await S.p.$$eval('.void-presence', (n) => n.length);
+    await B.mouse.move(300, 200); await B.mouse.move(320, 220);
+    const dot = await until(async () => {
+      const d = await S.p.$eval('.void-presence', (e) => ({ x: parseFloat(e.style.left), y: parseFloat(e.style.top) })).catch(() => null);
+      return d && Math.abs(d.x - 320) < 40 && Math.abs(d.y - 220) < 40 ? d : '';
+    }, 5000).catch(() => null) || await S.p.$eval('.void-presence', (e) => ({ x: parseFloat(e.style.left), y: parseFloat(e.style.top) })).catch(() => null);
+    await B.close();
+    const after = await until(async () => ((await S.p.$$eval('.void-presence', (n) => n.length)) === 0 ? 0 : ''), 5000).catch(() => null);
+    const afterCount = after === 0 ? 0 : await S.p.$$eval('.void-presence', (n) => n.length);
     check('shared Verse: a clock summoned in one tab on an invite link appears in the other, its cursor is a presence here, and closing it ends the presence',
-      /tabs in this browser/.test(saidA) && /someone came into your Verse/.test(joinedA) && onB === 1 && dot && Math.abs(dot.x - 320) < 40 && Math.abs(dot.y - 220) < 40 && after === 0 && !errsS.length && !S.errors.length,
-      JSON.stringify({ saidA, joinedA, onB, dot, after, errsS, errs: S.errors }));
+      /tabs in this browser/.test(saidA) && /someone came into your Verse/.test(joinedA) && onB === 1 && dot && Math.abs(dot.x - 320) < 40 && Math.abs(dot.y - 220) < 40 && afterCount === 0 && !errsS.length && !S.errors.length,
+      JSON.stringify({ saidA, joinedA, onB, dot, after: afterCount, errsS, errs: S.errors }));
     await S.ctx.close(); }
   } // CORE
   // asked by Verse: what happened while you were away is also one execution record in your own scope (lib/scene-advance.js, kind scene.advance); the away line
