@@ -166,7 +166,7 @@ when a stranger can type the ask or press the pill and get the thing, not an art
 
 /** the index plus row parts, each short enough for one pull request. Pure. */
 export function partsOf(rows, counts) {
-  const parts = [{ name: DIR + '/README.md', text: playbook(rows, counts) }];
+  const parts = [{ name: DIR + '/how-to-install.md', text: playbook(rows, counts) }];
   for (let i = 0; i < rows.length; i += ROWS_PER_PART) {
     const slice = rows.slice(i, i + ROWS_PER_PART);
     const n = String(parts.length).padStart(2, '0');
