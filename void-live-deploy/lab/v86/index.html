@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>v86 lab · Verse</title>
+  <meta name="description" content="Boot a tiny free boot sector in the browser with v86. No copyrighted OS.">
+  <style>
+    :root{--bg:#0b0d12;--ink:#eef2ff;--muted:#aab3c7;--line:#273047;--card:#151926;--accent:#8fd3ff;}
+    *{box-sizing:border-box} body{margin:0;font:16px/1.5 system-ui,Segoe UI,sans-serif;background:radial-gradient(1200px 600px at 50% -10%,#1b2340,#0b0d12 60%);color:var(--ink)}
+    main{max-width:920px;margin:0 auto;padding:24px} h1{margin:0 0 8px;font-size:clamp(28px,5vw,44px)} p{color:var(--muted)}
+    .card{background:rgba(21,25,38,.92);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    button{appearance:none;border:1px solid #4b6ea8;background:#243a5e;color:var(--ink);padding:10px 14px;border-radius:10px;font:inherit;cursor:pointer}
+    button:hover{border-color:#7aa0e0} button:disabled{opacity:.6;cursor:wait}
+    #screen_container{width:100%;max-width:720px;aspect-ratio:4/3;background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+    #screen_container>div{white-space:pre;font:14px/16px monospace;color:#ccc;padding:8px}
+    canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+    #status{font-size:14px;color:var(--muted);min-height:1.5em;margin-top:8px}
+    a{color:var(--accent)} .credit{font-size:14px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>v86 in the browser</h1>
+    <p>An opt-in browser x86 emulator demo. It lazy-loads v86 and boots a tiny free CC0 boot sector made for Verse. No copyrighted OS image is included.</p>
+
+    <div class="card">
+      <div class="row">
+        <button id="boot" type="button">Boot free demo image</button>
+        <button id="stop" type="button">Stop</button>
+      </div>
+      <div id="status" aria-live="polite">Ready. Click “Boot free demo image” to load v86.</div>
+    </div>
+
+    <div class="card">
+      <div id="screen_container">
+        <div style="white-space:pre;font:14px/16px monospace;color:#ccc;padding:8px">Display will appear here after boot.</div>
+        <canvas style="display:none"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="credit">Credit: <a href="https://github.com/copy/v86" target="_blank" rel="noopener">copy/v86</a> (BSD-2-Clause). v86, BIOS files, and wasm are loaded lazily from jsDelivr when you press Boot. The boot floppy is a free CC0 sample image shipped in this repo.</p>
+    </div>
+  </main>
+
+  <script>
+  (() => {
+    const status = document.getElementById('status');
+    const bootBtn = document.getElementById('boot');
+    const stopBtn = document.getElementById('stop');
+    let emulator = null;
+    let loading = false;
+    const V = '0.5.494';
+    const CDN = `https://cdn.jsdelivr.net/npm/v86@${V}/build`;
+    const BIOS = 'https://cdn.jsdelivr.net/gh/copy/v86@master/bios';
+
+    function setStatus(msg) { status.textContent = msg; }
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src; s.onload = resolve; s.onerror = () => reject(new Error('Failed to load ' + src));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function boot() {
+      if (loading || emulator) return;
+      loading = true; bootBtn.disabled = true;
+      setStatus('Loading v86...');
+      try {
+        if (!window.V86) await loadScript(`${CDN}/libv86.js`);
+        setStatus('Starting emulator...');
+        emulator = new window.V86({
+          wasm_path: `${CDN}/v86.wasm`,
+          memory_size: 32 * 1024 * 1024,
+          vga_memory_size: 2 * 1024 * 1024,
+          screen_container: document.getElementById('screen_container'),
+          bios: { url: `${BIOS}/seabios.bin` },
+          vga_bios: { url: `${BIOS}/vgabios.bin` },
+          fda: { url: './verse-boot.img' },
+          autostart: true
+        });
+        emulator.add_listener('emulator-ready', () => setStatus('Emulator ready, booting free image...'));
+        setTimeout(() => { if (emulator) setStatus('Booting free image. If display stays black, wait a moment for wasm and BIOS to load.'); }, 3000);
+      } catch (e) {
+        setStatus('Error: ' + e.message);
+        bootBtn.disabled = false;
+        loading = false;
+      }
+    }
+
+    function stop() {
+      if (emulator) { try { emulator.stop(); emulator.destroy(); } catch (_) {} emulator = null; }
+      loading = false; bootBtn.disabled = false;
+      document.getElementById('screen_container').innerHTML = '<div style="white-space:pre;font:14px/16px monospace;color:#ccc;padding:8px">Stopped.</div><canvas style="display:none"></canvas>';
+      setStatus('Stopped.');
+    }
+
+    bootBtn.addEventListener('click', boot);
+    stopBtn.addEventListener('click', stop);
+  })();
+  </script>
+</body>
+</html>

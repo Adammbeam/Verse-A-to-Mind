@@ -1,8 +1,8 @@
 {
  "at": "2026-11-25",
- "scanned": 563,
+ "scanned": 564,
  "counts": {
-  "unified": 78,
+  "unified": 79,
   "live": 69,
   "salvageable": 390,
   "history": 23,
@@ -370,6 +370,22 @@
    "license": "CC0-1.0",
    "link": "https://3d.si.edu/cc0",
    "used": "/bots/ (api-smithsonian-3d)",
+   "isolated": false
+  },
+  {
+   "name": "photonstorm/phaser",
+   "author": "Richard Davey",
+   "license": "MIT",
+   "link": "https://github.com/photonstorm/phaser",
+   "used": "/games/orbit-catch/",
+   "isolated": false
+  },
+  {
+   "name": "ollama/ollama",
+   "author": "ollama",
+   "license": "MIT",
+   "link": "https://github.com/ollama/ollama",
+   "used": "tools/verse-coder.mjs (opt-in local crew model)",
    "isolated": false
   }
  ],
@@ -7129,6 +7145,18 @@
    "test": "tools/api-bots.test.mjs",
    "pr": null,
    "license": "CC0-1.0"
+  },
+  {
+   "id": "outside:ollama/ollama",
+   "kind": "outside",
+   "status": "unified",
+   "target": "tool",
+   "value": 31,
+   "why": "Run open models locally with a small command and an OpenAI-compatible endpoint",
+   "into": "tools/verse-coder.mjs (opt-in local crew model)",
+   "test": "tools/verse-coder.test.mjs",
+   "pr": null,
+   "license": "MIT"
   }
  ]
 }

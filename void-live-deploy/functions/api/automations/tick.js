@@ -10,7 +10,7 @@ import { codestoreTick } from '../../../lib/codestore-tick.js';
 import { dueReport } from '../../../lib/verse-runs.js';
 import { watchKeys } from '../../../lib/key-watch.js';
 import { rallyTick } from '../../../lib/team-rally.js';
-import { logUsage } from '../../../lib/cost-log.js';
+import { landingTick } from '../../../lib/landing-post.js';
 
 export async function onRequestPost({ request, env, waitUntil }) {
   if (!(await ownerOk(request, env))) return new Response('no', { status: 401 });
@@ -25,12 +25,10 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const keys = await watchKeys(env, now, (body) => verseSays(env, { c: 'general', body, now })).catch(() => null);
   // hand-ins in review are settled from their pull request, and once an hour #work hears who is free and what is waiting (lib/team-busy.js)
   // the crew room hears once an hour when there is work and a free seat to take it (lib/team-rally.js), on the same knock as the rest
-  const later = () => Promise.all([crewTick(env).catch(() => null), pushAll(env, now).catch(() => 0), settleReviews(env, now).catch(() => 0), freeLineTick(env, now).catch(() => ''), rallyTick(env, now).catch(() => null), codestoreTick(env, now).catch(() => '')]);
+  const later = () => Promise.all([crewTick(env).catch(() => null), pushAll(env, now).catch(() => 0), settleReviews(env, now).catch(() => 0), freeLineTick(env, now).catch(() => ''), rallyTick(env, now).catch(() => null), codestoreTick(env, now).catch(() => ''), landingTick(env, now).catch(() => null)]);
   if (typeof waitUntil === 'function') waitUntil(later());
   try {
     const body = await tick(env);
-    // one row a day for the clock loop: its own knock and the D1 it touches here, counted for the owner's cost view
-    await logUsage(env.DB, 'automations-tick', { calls: 1, workerRequests: 1 }).catch(() => {});
     return Response.json({ ...body, reaped, retired, promoted: promoted.length, handed, keysLost: keys ? keys.lost : null, verseRuns: dueReport(new Date()) });
   } catch (_) { return new Response('tick error', { status: 500 }); }
 }

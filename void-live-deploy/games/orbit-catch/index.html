@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Orbit Catch · Verse</title>
+  <meta name="description" content="A tiny Phaser game: catch stars, avoid rocks.">
+  <style>
+    :root{--bg:#0b0d12;--ink:#eef2ff;--muted:#aab3c7;--accent:#8fd3ff}
+    *{box-sizing:border-box} body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#1b2340,#0b0d12 60%);color:var(--ink);font:15px/1.4 system-ui,Segoe UI,sans-serif;display:flex;min-height:100vh;justify-content:center}
+    main{width:min(100%,420px);padding:12px} h1{margin:4px 0;font-size:28px} p{margin:4px 0;color:var(--muted)}
+    #game{width:100%;max-width:390px;margin:10px auto;border-radius:12px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+    #game canvas{display:block;width:100%!important;height:auto!important}
+    .credit{font-size:13px;color:var(--muted);text-align:center;margin-top:8px} a{color:var(--accent)}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Orbit Catch</h1>
+  <p>Tap or press <strong>left/right</strong> to move. Catch stars, avoid rocks.</p>
+  <div id="game" aria-label="Orbit Catch game"></div>
+  <p class="credit">Built with <a href="https://phaser.io" target="_blank" rel="noopener">Phaser</a> (MIT). Made for Verse.</p>
+</main>
+<script src="/vendor/phaser-3.80.1/phaser.min.js"></script>
+<script>
+(() => {
+  const W = 390, H = 560;
+  let score = 0, best = 0, over = false, started = false;
+  let player, stars, rocks, cursors, scoreText, msgText, leftDown = false, rightDown = false;
+
+  function spawnStar(scene) {
+    const x = 30 + Math.random() * (W - 60);
+    const s = scene.add.star(x, -20, 5, 6, 12, 0xffe680);
+    scene.physics.add.existing(s);
+    s.body.setVelocityY(120 + Math.random() * 90 + score * 2);
+    s.body.setCircle(12);
+    stars.add(s);
+  }
+  function spawnRock(scene) {
+    const x = 30 + Math.random() * (W - 60);
+    const r = scene.add.polygon(x, -20, [14,0,28,10,24,28,4,28,0,10], 0xff6b6b);
+    scene.physics.add.existing(r);
+    r.body.setVelocityY(140 + Math.random() * 80 + score * 2);
+    rocks.add(r);
+  }
+
+  class Main extends Phaser.Scene {
+    constructor(){ super('main'); }
+    create() {
+      this.cameras.main.setBackgroundColor('#10172a');
+      this.add.rectangle(W/2, H-20, W, 40, 0x18233d);
+      player = this.add.rectangle(W/2, H-55, 64, 18, 0x8fd3ff);
+      this.physics.add.existing(player);
+      player.body.setCollideWorldBounds(true);
+      player.body.setImmovable(true);
+      stars = this.add.group();
+      rocks = this.add.group();
+      scoreText = this.add.text(16, 14, 'Score: 0', {fontFamily:'system-ui,sans-serif', fontSize:'20px', color:'#eef2ff'});
+      msgText = this.add.text(W/2, H/2, 'Tap or press Enter to start', {fontFamily:'system-ui,sans-serif', fontSize:'22px', color:'#eef2ff', align:'center', wordWrap:{width:320}}).setOrigin(0.5);
+      cursors = this.input.keyboard.createCursorKeys();
+      this.input.keyboard.on('keydown-ENTER', () => { if (!started || over) this.restart(); });
+      this.input.on('pointerdown', (p) => {
+        if (!started || over) { this.restart(); return; }
+        if (p.x < W/2) { leftDown = true; rightDown = false; } else { rightDown = true; leftDown = false; }
+      });
+      const stopPointerMovement = () => { leftDown = false; rightDown = false; };
+      this.input.on('pointerup', stopPointerMovement);
+      this.input.on('pointerupoutside', stopPointerMovement);
+      this.input.keyboard.on('keydown-LEFT', () => leftDown = true);
+      this.input.keyboard.on('keydown-RIGHT', () => rightDown = true);
+      this.input.keyboard.on('keyup-LEFT', () => leftDown = false);
+      this.input.keyboard.on('keyup-RIGHT', () => rightDown = false);
+
+      this.physics.add.overlap(player, stars, (_, s) => {
+        if (!started || over) return;
+        s.destroy();
+        score += 1;
+        scoreText.setText('Score: ' + score);
+      });
+      this.physics.add.overlap(player, rocks, () => this.endGame());
+
+      this.time.addEvent({ delay: 800, loop: true, callback: () => { if (started && !over) spawnStar(this); } });
+      this.time.addEvent({ delay: 1300, loop: true, callback: () => { if (started && !over) spawnRock(this); } });
+    }
+    restart() {
+      score = 0; over = false; started = true;
+      scoreText.setText('Score: 0');
+      msgText.setText('');
+      stars.clear(true, true); rocks.clear(true, true);
+      player.x = W/2;
+    }
+    endGame() {
+      if (over) return;
+      over = true; started = false;
+      best = Math.max(best, score);
+      msgText.setText('Game over\nScore: ' + score + '  Best: ' + best + '\nTap or Enter to play again');
+    }
+    update() {
+      if (!started || over) { player.body.setVelocityX(0); return; }
+      let vx = 0;
+      if (cursors.left.isDown || leftDown) vx = -320;
+      if (cursors.right.isDown || rightDown) vx = 320;
+      player.body.setVelocityX(vx);
+      stars.children.iterate(s => { if (s && s.y > H + 30) s.destroy(); });
+      rocks.children.iterate(r => { if (r && r.y > H + 30) r.destroy(); });
+    }
+  }
+
+  new Phaser.Game({
+    type: Phaser.AUTO,
+    width: W, height: H,
+    parent: 'game',
+    backgroundColor: '#10172a',
+    physics: { default: 'arcade', arcade: { gravity: { y: 0 }, debug: false } },
+    scene: Main,
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY }
+  });
+})();
+</script>
+</body>
+</html>
