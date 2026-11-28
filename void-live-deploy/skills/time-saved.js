@@ -16,13 +16,25 @@ export function subjectOf(text) {
   return s.length >= 3 ? s.slice(0, 160) : 'the system';
 }
 
+// A labeled estimate for one domain. The first hit wins. A subject that names no domain
+// keeps the generic four-hour estimate. Nothing here is measured.
+const DOMAIN_ESTIMATES = [
+  { test: /invoice|\bbills?\b|payment|unpaid|\bremind/, hoursPerWeek: 2, basis: '1h listing what is unpaid + 1h sending the reminders, now owned by Verse' },
+  { test: /\breports?\b|\bweekly\b|status notes|customer summar/, hoursPerWeek: 3, basis: '2h gathering the week’s facts + 1h drafting and filing the report, now owned by Verse' },
+  { test: /onboard|signup|\bwelcome\b|client setup/, hoursPerWeek: 5, basis: '2h chasing a stalled welcome + 2h collecting what only the client knows + 1h the handoff note, now owned by Verse' },
+  { test: /deliver|milestone|\bprojects?\b/, hoursPerWeek: 4, basis: '2h checking milestones + 1h posting delivery status + 1h flagging a late step, now owned by Verse' },
+  { test: /\bsupports?\b|\btickets?\b|\bqueue\b|\binbox\b/, hoursPerWeek: 6, basis: '3h sorting the queue + 2h chasing unanswered tickets + 1h the weekly support note, now owned by Verse' },
+];
+const GENERIC_ESTIMATE = { hoursPerWeek: 4, basis: 'Typical small process: 2h chasing status + 1h manual tests + 1h handoff docs, now owned by Verse' };
+
 export function estimateFor(subject) {
   const name = subjectOf(subject);
-  // Typical load for a small business process Verse owns end-to-end.
+  const t = String(subject || '').toLowerCase();
+  const hit = DOMAIN_ESTIMATES.find((d) => d.test.test(t)) || GENERIC_ESTIMATE;
   return {
     subject: name,
-    hoursPerWeek: 4,
-    basis: 'Typical small process: 2h chasing status + 1h manual tests + 1h handoff docs, now owned by Verse',
+    hoursPerWeek: hit.hoursPerWeek,
+    basis: hit.basis,
     owns: ['Status and monitors', 'Verification tests', 'Handoff docs and digests', 'Running automations'],
     note: 'Estimate only. Real hours depend on the process; summon the status digest for live state.'
   };
