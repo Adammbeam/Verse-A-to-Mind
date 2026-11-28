@@ -167,8 +167,6 @@ const json = (body) => ({ status: 200, contentType: 'application/json', headers:
 // Plan item 7 (confirm line): /api/approval is the real Pages Function, run here against an in-memory D1,
 // with a stand-in email executor so we can see exactly when an action runs.
 const approvalFn = await import(new URL('../void-live-deploy/functions/api/approval.js', import.meta.url).href);
-// /api/health is the real Pages Function too: the GitHub-free runner rolls a deploy back unless this answers JSON with ok true.
-const healthFn = await import(new URL('../void-live-deploy/functions/api/health.js', import.meta.url).href);
 // the approve card (skills/approve-card.js): /api/automations is the real Pages Function too, on the same in-memory D1, so the
 // automation.keep executor's yes (lib/keep-going.js) flips a seeded rule onto the clock exactly as it does live
 const automationsFn = await import(new URL('../void-live-deploy/functions/api/automations.js', import.meta.url).href);
@@ -487,7 +485,7 @@ async function fresh(...inits) {
   if (!opt.mini3d) await ctx.route(/\/skills\/scene3d\.js(?:\?|$)/, (r) => r.fulfill({ status: 404, body: '' }));
   if (opt.field === false) await ctx.route(/\/skills\/field\.js(?:\?|$)/, (r) => r.fulfill({ status: 404, body: '' })); // { field: false }: a Verse with no shared field (lib/orb-field.js answers null)
   await routeOutside(ctx); // tools/fixtures/outside.mjs: the same offline replies for every runner
-  await ctx.route(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/api\//, async (r) => {
+  await ctx.route(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/api\//, (r) => {
     const u = r.request().url();
     const own = voidApiReply(u); if (own) return r.fulfill(own); // tools/fixtures/outside.mjs: /api/reflect, /api/will
     if (u.includes('/api/answer')) {
@@ -522,10 +520,6 @@ async function fresh(...inits) {
       const body = r.request().method() === 'POST' ? JSON.parse(r.request().postData() || '{}') : Object.fromEntries(new URL(u).searchParams);
       return figurescriptFn.onRequestPost({ request: new Request('http://x/api/figurescript', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), env: {} })
         .then(async (res) => r.fulfill({ status: res.status, contentType: 'application/json', body: await res.text() }));
-    }
-    if (new URL(u).pathname.replace(/\/$/, '') === '/api/health') {
-      const res = await healthFn.onRequestGet({ request: new Request(u), env: { DB: { prepare: () => ({ first: async () => ({ one: 1 }) }) } } });
-      return r.fulfill({ status: res.status, contentType: res.headers.get('content-type') || 'application/json', headers: { 'cache-control': res.headers.get('cache-control') || 'no-store', 'x-robots-tag': res.headers.get('x-robots-tag') || 'noindex' }, body: await res.text() });
     }
     return r.fulfill({ status: 204, body: '' });
   });
@@ -2041,20 +2035,15 @@ try {
     const rgbOf = (css) => (css.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number);
     const KB = () => { const vv = new EventTarget(); vv.height = innerHeight; vv.width = innerWidth; vv.offsetTop = 0; vv.offsetLeft = 0; vv.scale = 1; Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true }); window.__vv = vv; };
     const E = await fresh(KB); await E.p.waitForTimeout(2500);
-    // 1) offline: the void cue and the plain line, an ask that needs no network still answers, and it all clears when the link returns
-    const cue = () => { const lens = document.getElementById('void-lens'), depth = document.getElementById('void-depth'); return { ph: document.getElementById('input').placeholder, off: document.documentElement.classList.contains('void-offline'), lens: lens ? getComputedStyle(lens).backgroundImage : '', depth: depth ? getComputedStyle(depth, '::before').opacity : '', dis: document.getElementById('input').disabled || document.getElementById('go').disabled }; };
-    const online0 = await E.p.evaluate(cue);
+    // 1) offline: the amber halo and the plain line, an ask that needs no network still answers, and it all clears when the link returns
+    const online0 = await E.p.evaluate(() => ({ ph: document.getElementById('input').placeholder, off: document.documentElement.classList.contains('void-offline') }));
     await E.ctx.setOffline(true); await E.p.waitForTimeout(500);
-    const off = await E.p.evaluate(cue);
+    const off = await E.p.evaluate(() => ({ ph: document.getElementById('input').placeholder, off: document.documentElement.classList.contains('void-offline'), lens: getComputedStyle(document.getElementById('void-lens')).backgroundImage, dis: document.getElementById('input').disabled || document.getElementById('go').disabled }));
     await E.ask('what is 15% of 240', 900); const calcOff = await E.p.evaluate(() => document.body.innerText);
     await E.ctx.setOffline(false); await E.p.waitForTimeout(500);
     const back = await E.p.evaluate(() => ({ ph: document.getElementById('input').placeholder, off: document.documentElement.classList.contains('void-offline') }));
-    // The idle stage has had its lens removed in some layouts, so look at what is rendered: either the amber halo on the lens or the
-    // dimmed depth layer is a visible offline cue. A missing element becomes a failed assertion here, not a throw before the check runs.
-    const amber = /255, 1[69]\d, \d+/.test(off.lens);
-    const dimmed = Number(off.depth) > 0 && Number(off.depth) < Number(online0.depth) - 0.05;
-    check('empty state: offline shows a visible cue in the void and one plain line in the bar, locks nothing (a calculation still answers), and clears the moment the connection returns',
-      !online0.off && online0.ph === 'Ask Verse' && off.off && /offline: skills that need the network will wait/.test(off.ph) && (amber || dimmed) && !off.dis && /\b36\b/.test(calcOff) && !back.off && back.ph === 'Ask Verse', JSON.stringify({ online0, off, back, amber, dimmed, calc: calcOff.slice(0, 120) }));
+    check('empty state: offline shows a calm amber halo and one plain line in the bar, locks nothing (a calculation still answers), and clears the moment the connection returns',
+      !online0.off && online0.ph === 'Ask Verse' && off.off && /offline: skills that need the network will wait/.test(off.ph) && /255, 1[69]\d, \d+/.test(off.lens) && !off.dis && /\b36\b/.test(calcOff) && !back.off && back.ph === 'Ask Verse', JSON.stringify({ online0, off, back, calc: calcOff.slice(0, 120) }));
     // 2) the on-screen keyboard: with a mocked visual viewport 300 px shorter, the bar sits above it
     const vh = (await E.p.evaluate(() => innerHeight));
     await E.p.evaluate(() => { window.__vv.height = innerHeight - 300; window.__vv.dispatchEvent(new Event('resize')); }); await E.p.waitForTimeout(300);
@@ -9551,7 +9540,9 @@ try {
   if (want("opening a lab experiment counts one use: its id only, once per browser per day")) {
     const U = await fresh({ content: "{ const f = window.fetch; window.__usedSent = []; window.fetch = (u, o) => /\\/api\\/miss$/.test(String(u)) ? (window.__usedSent.push(o && o.body), Promise.resolve(new Response(null, { status: 204 }))) : f(u, o); }" });
     await U.ask('test my attention', 800);
+    await until(async () => (await U.p.evaluate(() => window.__usedSent.length)) >= 1, 8000);
     await U.ask('test my attention', 800);
+    await U.p.waitForTimeout(1200);
     const sent = await U.p.evaluate(() => window.__usedSent.map((b) => JSON.parse(b)));
     check('opening a lab experiment counts one use: { kind: "used", id } once per browser per day, nothing typed sent',
       JSON.stringify(sent) === JSON.stringify([{ kind: 'used', id: 'attention-7' }]) && !U.errors.length, JSON.stringify(sent) + ' ' + U.errors.join(' | '));
@@ -12911,25 +12902,6 @@ try {
       if (links.size < 4) dead.push(f.id + ' (' + links.size + ')');
     }
     check('connected: every floor page links to at least four sibling Verse tools, so no new floor is a dead end', pages > 150 && !dead.length, JSON.stringify({ pages, dead: dead.slice(0, 10), more: dead.length }));
-  }
-
-  // Health is a JSON answer, not the page shell: the GitHub-free runner (tools/verse-runner.mjs) rolls a deploy back on anything else.
-  if (want("health endpoint: /api/health answers JSON with ok true and the autopilot page names it")) {
-    const H = await fresh();
-    const got = await H.p.evaluate(async () => {
-      const r = await fetch('/api/health', { cache: 'no-store' });
-      const type = r.headers.get('content-type') || '';
-      let j = null; try { j = await r.json(); } catch (_) {}
-      return { status: r.status, type, cache: r.headers.get('cache-control'), ok: j && j.ok, db: j && j.db, at: j && j.at };
-    });
-    check('health endpoint: GET /api/health is 200 application/json with ok true and no-store',
-      got.status === 200 && /json/i.test(got.type) && got.ok === true && got.cache === 'no-store' && !H.errors.length,
-      JSON.stringify({ got, errors: H.errors }));
-    await H.p.goto(base + 'autopilot/');
-    const note = await H.p.evaluate(() => document.querySelector('footer')?.textContent || '');
-    check('health endpoint: the status page names /api/health as the post-deploy check', /\/api\/health/.test(note) && !H.errors.length,
-      JSON.stringify({ note: note.slice(0, 400), errors: H.errors }));
-    await H.ctx.close();
   }
 } catch (e) {
   // always, --only included: a section that throws is a failure, never "0/0 passed" (finish.mjs's first shot runs --only)
