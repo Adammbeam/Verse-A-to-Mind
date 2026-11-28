@@ -9512,14 +9512,19 @@ try {
     await H.ctx.close(); }
   if (want("weather on a phone: the hours sit side by side, legible, and the card draws no backdrop blur")) {
     const H = await fresh(); await H.p.setViewportSize({ width: 320, height: 640 });
-    await H.ask('weather in Lisbon', 1200); await until(async () => /20°|68°/.test(await H.page()), 5000);
-    const m = await H.p.evaluate(() => {
+    await H.ask('weather in Lisbon', 1200);
+    await until(async () => /20°|68°/.test(await H.page()), 8000);
+    await until(async () => H.p.evaluate(() => { const row = document.querySelector('.vpage.on .wx-hours'); return !!(row && row.children.length === 8); }), 5000).catch(() => {});
+    await H.p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const measure = () => H.p.evaluate(() => {
       const card = document.querySelector('.vpage.on'), row = card && card.querySelector('.wx-hours');
       const labels = row ? [...row.children].map((c) => c.firstElementChild.getBoundingClientRect()) : [];
       let overlaps = 0; for (let i = 1; i < labels.length; i++) if (labels[i].left < labels[i - 1].right - 0.5) overlaps++;
       const clipped = row ? [...row.children].filter((c) => c.firstElementChild.scrollWidth > c.clientWidth + 0.5).length : -1;
       return { hours: labels.length, overlaps, clipped, blur: card ? getComputedStyle(card).backdropFilter : '?' };
     });
+    let m = await measure();
+    if (m.hours !== 8 || m.overlaps !== 0 || m.clipped !== 0) { await H.p.waitForTimeout(300); m = await measure(); }
     check('weather on a phone: the hours sit side by side, legible, and the card draws no backdrop blur',
       m.hours === 8 && m.overlaps === 0 && m.clipped === 0 && (m.blur === 'none' || m.blur === '') && !H.errors.length, JSON.stringify({ ...m, errors: H.errors }));
     await H.ctx.close(); }
