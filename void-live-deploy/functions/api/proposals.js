@@ -9,6 +9,7 @@
 // arbitrary code on the edge. The runner (tools/local-ship.mjs) does that on a machine that has git, and reports back.
 import { ownerOk } from '../../lib/guard.js';
 import { newProposal, canDecide, nextState, sameSecret } from '../../lib/proposals.js';
+import * as O from '../../lib/crew-outcomes.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
@@ -99,6 +100,8 @@ async function settleTeamJob(env, id, state, verdict, at) {
   if (state === 'shipped') {
     await env.DB.prepare("update void_queue set state = 'done', note = ?, updated = ? where id = ?").bind(('shipped from proposal ' + id + ' by team:' + name).slice(0, 300), at, job.id).run();
     await env.DB.prepare('update void_team_agents set done = done + 1 where name = ?').bind(name).run().catch(() => null);
+    const rec = O.reportOf({ site: O.siteOf(env), job: job.id, verdict: 'unknown', at: Date.parse(at) || Date.now(), note: 'shipped as a patch; not a live page check' }, env);
+    if (rec) { await env.DB.prepare(O.TABLE).run().catch(() => null); await env.DB.prepare(rec.sql).bind(...rec.binds).run().catch(() => null); } // void-review: ok (one fixed upsert, best effort)
   } else {
     const tries = (Number((/\btries (\d+)\b/.exec(job.note) || [])[1]) || 0) + 1;
     await env.DB.prepare("update void_queue set state = 'queued', note = ?, updated = ? where id = ?").bind(('tries ' + tries + ' · proposal ' + id + ' refused: ' + (verdict || 'it did not pass the gates')).slice(0, 300), at, job.id).run();
