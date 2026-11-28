@@ -6,8 +6,22 @@ import { fileURLToPath } from 'node:url';
 
 export const ROUTES = ['/', '/api/health', '/team/', '/autopilot/', '/color/'];
 export const LEAKED_STATE = /\{\s*"mode"\s*:\s*"full"[\s\S]*?"isUserDisabled"/i;
+export const DEEP_ASKS = ['play music', 'make me a happy tune', 'play bohemian rhapsody by queen', 'show me the sky', 'dismiss the sky', 'make a calculator', 'calculator 2+2'];
 const arg = (name, fallback = '') => { const i = process.argv.indexOf(name); return i >= 0 ? process.argv[i + 1] : fallback; };
 const has = (name) => process.argv.includes(name);
+
+export function baseUrl(raw) {
+  const url = new URL(raw);
+  if (!/^https?:$/.test(url.protocol)) throw new Error('site must be http(s)');
+  return url.href.replace(/\/+$/, '');
+}
+export function networkFailure(request) {
+  const failure = request.failure();
+  return !!failure && failure.errorText !== 'net::ERR_ABORTED';
+}
+export function badDocument(response) {
+  return response.request().resourceType() === 'document' && response.status() >= 400;
+}
 
 export function luminance(css) {
   const m = String(css || '').match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
@@ -31,8 +45,27 @@ function recorder(page, label, errors, failed) {
   const noise = /Failed to load resource|net::ERR_|valid digest|integrity|Strict MIME type checking|JavaScript-or-Wasm|favicon|third-party cookie/i;
   page.on('pageerror', (e) => errors.push(label + ': ' + String(e.message || e)));
   page.on('console', (m) => { if (m.type() === 'error' && !noise.test(m.text())) errors.push(label + ': ' + m.text()); });
-  page.on('requestfailed', (r) => { if (r.url().startsWith(locationOrigin)) failed.push(label + ': ' + r.url()); });
-  page.on('response', (r) => { if (r.url().startsWith(locationOrigin) && r.status() >= 400) failed.push(label + ': HTTP ' + r.status() + ' ' + r.url()); });
+  page.on('requestfailed', (r) => { if (networkFailure(r) && r.url().startsWith(locationOrigin)) failed.push(label + ': ' + r.url()); });
+  page.on('response', (r) => { if (r.url().startsWith(locationOrigin) && r.status() >= 400 && (badDocument(r) || r.request().resourceType() !== 'image')) failed.push(label + ': HTTP ' + r.status() + ' ' + r.url()); });
+}
+
+async function blockWrites(context) {
+  await context.route('**/*', (route) => {
+    const request = route.request(), url = new URL(request.url());
+    if (url.pathname === '/api/visit' || (request.method() !== 'GET' && url.pathname !== '/api/answer')) return route.fulfill({ status: 204, body: '' });
+    return route.continue();
+  });
+}
+
+async function denySpeech(context) {
+  await context.addInitScript(() => {
+    class DeniedSpeechRecognition {
+      start() { setTimeout(() => { this.onerror && this.onerror({ error: 'not-allowed' }); this.onend && this.onend(); }, 0); }
+      stop() { this.onend && this.onend(); }
+    }
+    window.SpeechRecognition = DeniedSpeechRecognition;
+    window.webkitSpeechRecognition = DeniedSpeechRecognition;
+  });
 }
 async function addFouc(page) {
   await page.addInitScript(() => {
@@ -76,12 +109,14 @@ async function core(context, site, results) {
 
 async function inputs(page, context, results, errors) {
   await page.goto(locationOrigin + '/?qa=smoke', { waitUntil: 'load' });
-  await page.waitForFunction(() => document.documentElement.dataset.skills === 'ready', { timeout: 20000 });
+  await page.waitForFunction(() => document.documentElement.dataset.skills === 'ready', null, { timeout: 20000 });
   errors.length = 0;
   await ask(page, 'set a timer for 5 minutes');
+  await page.locator('.thing.timer').waitFor();
   let stage = await page.locator('#stage').innerText();
   check(results, 'input', 'text ask creates the requested timer', /Countdown set for 5:00/.test(stage), stage.slice(0, 300));
   await ask(page, 'pause it');
+  await page.waitForFunction(() => /paused/i.test(document.querySelector('.thing.timer')?.innerText || ''), null, { timeout: 5000 });
   stage = await page.locator('#stage').innerText();
   check(results, 'input', 'follow-up changes the current card', /PAUSED/.test(stage), stage.slice(0, 300));
   const before = await page.locator('#stage .thing').count();
@@ -113,12 +148,33 @@ async function inputs(page, context, results, errors) {
   await page.setViewportSize({ width: 1280, height: 800 });
 }
 
-async function deep(page, context, results, errors) {
+async function deep(page, context, browser, results, errors) {
+  const until = async (fn, timeout = 15000) => {
+    try { await page.waitForFunction(fn, null, { timeout }); return true; } catch (_) { return false; }
+  };
   await context.grantPermissions(['microphone'], { origin: locationOrigin });
   await page.locator('#mic').click();
   await page.waitForTimeout(500);
   await page.locator('#mic').click();
+  await page.waitForTimeout(200);
   check(results, 'deep', 'voice input starts and stops without an uncaught error', errors.length === 0, JSON.stringify(errors));
+
+  const deniedContext = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  await blockWrites(deniedContext);
+  await denySpeech(deniedContext);
+  const deniedPage = await deniedContext.newPage(), deniedErrors = [], deniedFailed = [];
+  recorder(deniedPage, 'mic denied', deniedErrors, deniedFailed);
+  let deniedMessage = '';
+  try {
+    await deniedPage.goto(locationOrigin + '/?qa=smoke', { waitUntil: 'load' });
+    await deniedPage.waitForFunction(() => document.documentElement.dataset.skills === 'ready', null, { timeout: 20000 });
+    await deniedPage.locator('#mic').click();
+    await deniedPage.waitForFunction(() => /microphone is off/i.test(document.querySelector('#whisper')?.textContent || ''), null, { timeout: 5000 });
+    deniedMessage = await deniedPage.locator('#whisper').innerText();
+  } catch (error) { deniedMessage = error.message; }
+  await deniedContext.close();
+  check(results, 'deep', 'microphone denial stays clear and does not throw', /microphone is off/i.test(deniedMessage) && !deniedErrors.length && !deniedFailed.length, JSON.stringify({ deniedMessage, deniedErrors, deniedFailed }));
+
   for (let i = 1; i <= 5; i++) await ask(page, 'make a sticky note called QA' + i);
   const things = await page.locator('#stage .thing').count();
   const first = page.locator('#stage .thing').first();
@@ -128,23 +184,66 @@ async function deep(page, context, results, errors) {
   }
   const physics = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth > innerWidth, things: document.querySelectorAll('#stage .thing').length }));
   check(results, 'deep', 'stage handles multiple objects and dragging', things >= 5 && !physics.overflow, JSON.stringify({ things, physics, errors }));
+
+  await ask(page, 'make me a happy tune');
+  let composed = false, composedDetail = '';
+  try {
+    await page.locator('.mu-play').waitFor({ timeout: 15000 });
+    await page.locator('.mu-play').click();
+    composed = await until(() => document.querySelector('.mu-play')?.textContent === 'Stop', 30000);
+  } catch (error) { composedDetail = error.message; }
+  let composedStopped = false;
+  if (composed) { await page.locator('.mu-play').click(); composedStopped = await until(() => document.querySelector('.mu-play')?.textContent === 'Play', 5000); }
+  check(results, 'deep', 'composed music starts and stops', composed && composedStopped, composedDetail || (composed && composedStopped ? '' : 'the Play control did not change to Stop and back to Play'));
+
   await ask(page, 'play music');
-  await page.waitForSelector('.vpage.on .mv-row a[data-ask]', { timeout: 15000 });
-  await page.locator('.vpage.on .mv-row a[data-ask]').first().click();
-  await page.waitForSelector('.vpage.on .md-preview', { timeout: 15000 });
-  await page.locator('.vpage.on .md-preview').click();
-  await page.waitForTimeout(1200);
+  let preview = false, previewDetail = '';
+  try {
+    await page.waitForSelector('.vpage.on .mv-row a[data-ask]', { timeout: 15000 });
+    await page.locator('.vpage.on .mv-row a[data-ask]').first().click();
+    await page.waitForSelector('.vpage.on .md-preview', { timeout: 15000 });
+    await page.locator('.vpage.on .md-preview').click();
+    preview = await until(() => [...document.querySelectorAll('audio')].some((a) => !a.paused && a.readyState >= 3 && !a.error));
+  } catch (error) { previewDetail = error.message; }
   const audio = await page.evaluate(() => ({ count: document.querySelectorAll('audio').length, playing: [...document.querySelectorAll('audio')].some((a) => !a.paused && a.readyState >= 3 && !a.error), text: document.querySelector('.vpage.on')?.innerText.slice(0, 400) || '' }));
   if (audio.playing) await page.locator('audio').first().evaluate((a) => a.pause());
   const paused = await page.locator('audio').first().evaluate((a) => a.paused).catch(() => false);
-  check(results, 'deep', 'music preview plays and pauses cleanly', audio.count > 0 && audio.playing && paused && errors.length === 0, JSON.stringify({ audio, paused, errors }));
+  check(results, 'deep', 'music preview plays and pauses cleanly', preview && audio.count > 0 && audio.playing && paused && errors.length === 0, JSON.stringify({ audio, paused, previewDetail, errors }));
+
+  await ask(page, 'play bohemian rhapsody by queen', 2500);
+  let recording = false, recordingDetail = '';
+  try {
+    await page.locator('.hear-audio').waitFor({ timeout: 20000 });
+    await page.locator('.hear-play').click();
+    recording = await until(() => { const a = document.querySelector('.hear-audio'); return !!a && !a.paused && a.currentTime > 0; });
+  } catch (error) { recordingDetail = error.message; }
+  let recordingPaused = false;
+  if (recording) { await page.locator('.hear-audio').evaluate((a) => a.pause()); recordingPaused = await until(() => document.querySelector('.hear-audio')?.paused, 5000); }
+  check(results, 'deep', 'named recording preview plays and pauses', recording && recordingPaused, recordingDetail || (recording && recordingPaused ? '' : 'the recording did not advance and pause'));
+
+  await ask(page, 'show me the sky');
+  const skyOpened = await until(() => document.documentElement.classList.contains('has-world'), 10000);
+  check(results, 'deep', 'sky world opens', skyOpened, skyOpened ? '' : 'has-world did not turn on');
+  await ask(page, 'dismiss the sky');
+  const skyClosed = await until(() => !document.documentElement.classList.contains('has-world'), 10000);
+  check(results, 'deep', 'sky world closes', skyClosed, skyClosed ? '' : 'has-world did not turn off');
+
+  await ask(page, 'make a calculator');
+  let calculator = false, calculatorDetail = '';
+  try { await page.locator('.calc-card').waitFor({ timeout: 15000 }); calculator = await page.locator('.calc-card').count() === 1; } catch (error) { calculatorDetail = error.message; }
+  check(results, 'deep', 'calculator appears', calculator, calculatorDetail || (calculator ? '' : 'expected one calculator'));
+  await ask(page, 'calculator 2+2');
+  const calculated = await until(() => /^4$/.test(document.querySelector('.calc-result')?.textContent.trim() || ''), 5000);
+  check(results, 'deep', 'calculator updates its result', calculated, calculated ? '' : 'the calculator result did not become 4');
+
   await page.goto(locationOrigin + '/base64/', { waitUntil: 'load' });
   await page.locator('#text').fill('hello');
   const encoded = await page.locator('#b64').inputValue();
   await page.locator('#b64').fill('d29ybGQ=');
   const decoded = await page.locator('#text').inputValue();
-  const isolated = await page.evaluate(() => ({ dark: getComputedStyle(document.body).backgroundColor, overflow: document.documentElement.scrollWidth > innerWidth }));
-  check(results, 'deep', 'generated tool page is interactive and isolated', encoded === 'aGVsbG8=' && decoded === 'world' && !isolated.overflow, JSON.stringify({ encoded, decoded, isolated, errors }));
+  const isolated = await page.evaluate(() => ({ dark: getComputedStyle(document.body).backgroundColor, overflow: document.documentElement.scrollWidth > innerWidth, askBar: !!document.querySelector('#input[aria-label="Ask Verse"]') }));
+  check(results, 'deep', 'generated tool page is interactive and isolated', encoded === 'aGVsbG8=' && decoded === 'world' && isDark(isolated.dark) && !isolated.overflow && !isolated.askBar, JSON.stringify({ encoded, decoded, isolated, errors }));
+  check(results, 'deep', 'deep run has no page errors', !errors.length, errors.join(' | '));
 }
 
 async function rollbackPreflight(site, results) {
@@ -154,23 +253,19 @@ async function rollbackPreflight(site, results) {
 }
 
 export async function run({ site = 'https://a-to-mind.com', deep: deepMode = false } = {}) {
-  site = site.replace(/\/+$/, ''); locationOrigin = site;
+  site = baseUrl(site); locationOrigin = site;
   const { chromium } = await import('playwright-core');
   const exe = browserPath();
-  const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  await context.route('**/*', (route) => {
-    const request = route.request(), url = new URL(request.url());
-    if (url.pathname === '/api/visit' || (request.method() !== 'GET' && url.pathname !== '/api/answer')) return route.fulfill({ status: 204, body: '' });
-    return route.continue();
-  });
+  const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), headless: true, args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  await blockWrites(context);
   const page = await context.newPage(), errors = [], failed = [], results = [];
   await addFouc(page);
   recorder(page, 'live', errors, failed);
   try {
     await core(context, site, results);
     await inputs(page, context, results, errors);
-    if (deepMode) await deep(page, context, results, errors);
+    if (deepMode) await deep(page, context, browser, results, errors);
     await rollbackPreflight(site, results);
   } finally { await browser.close(); }
   return { at: new Date().toISOString(), site, mode: deepMode ? 'deep' : 'fast', ...summarize(results), results };
