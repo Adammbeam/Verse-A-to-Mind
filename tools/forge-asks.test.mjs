@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import * as F from '../void-live-deploy/skills/forge-rules.js';
 import forge, { forgeOf, wantsStatus } from '../void-live-deploy/skills/forge.js';
 import inventory, { inventoryOf } from '../void-live-deploy/skills/inventory.js';
@@ -76,7 +77,7 @@ test('routine forge: an offer becomes a skill that only asks what typing could; 
   const r = forgeRoutine({ name: 'morning', author: 'Sam', asks: ['weather in paris'] }, { dir, order, ranks: {} });
   assert.ok(r.ok);
   assert.ok(readFileSync(join(dir, 'routine-sam-morning.js'), 'utf8').includes('"weather in paris"'));
-  return import(join(dir, 'routine-sam-morning.js')).then(async (mod) => {
+  return import(pathToFileURL(join(dir, 'routine-sam-morning.js')).href).then(async (mod) => {
     const sk = mod.default, asked = [], said = [];
     assert.ok(sk.match("run sam's morning")); assert.ok(!sk.match('run sam morning please now'));
     await sk.run('x', { stage: { ask: async (a) => asked.push(a) }, say: (t) => said.push(t) });

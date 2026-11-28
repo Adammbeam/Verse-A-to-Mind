@@ -14,7 +14,7 @@
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const UA = 'VerseRivalInventory/1.0 (+https://a-to-mind.com/)';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), SITE = join(ROOT, 'void-live-deploy');
@@ -122,11 +122,11 @@ export const ALIASES = {
 export async function verseCatalogue() {
   const out = [];
   try {
-    const { CALCULATORS } = await import(join(SITE, 'lib/calculators.js'));
+    const { CALCULATORS } = await import(pathToFileURL(join(SITE, 'lib/calculators.js')).href);
     for (const c of CALCULATORS) out.push({ name: c.name, href: '/calculators/?calc=' + c.id, seqs: [words(c.name), words(c.id)] });
   } catch (e) { process.stderr.write('rival-inventory: calculators library not read: ' + e.message + '\n'); }
   try {
-    const { FLOORS } = await import(join(SITE, 'lib/tower.js'));
+    const { FLOORS } = await import(pathToFileURL(join(SITE, 'lib/tower.js')).href);
     for (const f of FLOORS) if (f.page) out.push({ name: f.label || f.id, href: f.page, seqs: [words(f.label), words(f.id)] });
   } catch (e) { process.stderr.write('rival-inventory: tower floors not read: ' + e.message + '\n'); }
   for (const d of readdirSync(SITE)) { const p = join(SITE, d); if (statSync(p).isDirectory() && existsSync(join(p, 'index.html'))) out.push({ name: d, href: '/' + d + '/', seqs: [words(d)] }); }
@@ -233,7 +233,7 @@ export async function main(argv) {
     else if (argv[i] === '--offline') fixtures.__offline = true;
     else if (argv[i] === '--dry') dry = true;
   }
-  const { FLOORS } = await import(join(SITE, 'lib/tower.js'));
+  const { FLOORS } = await import(pathToFileURL(join(SITE, 'lib/tower.js')).href);
   const rows = rivalsOf(FLOORS).filter((r) => !only.length || only.includes(new URL(r.url).host.replace(/^www\./, '')));
   const catalogue = await verseCatalogue(), when = new Date().toISOString().slice(0, 10), results = [];
   for (const row of rows) {
