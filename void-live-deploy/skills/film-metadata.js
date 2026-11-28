@@ -31,9 +31,12 @@ export function filmCard(res, esc) {
 
 async function run(text, api) {
   const { showPage, esc } = api;
+  const get = api.fetch || fetch;
   const el = showPage((p) => { p.innerHTML = '<h2>Film metadata</h2><div class="sub">looking it up…</div>'; });
   try {
-    const r = await fetch('/api/filmfind?q=' + encodeURIComponent(String(text).slice(0, 160)));
+    // The page fetches a relative /api/filmfind. Over MCP, api.fetch is the server's fetch and a relative URL has no origin, so the lookup goes to the site.
+    const q = '/api/filmfind?q=' + encodeURIComponent(String(text).slice(0, 160));
+    const r = await get(api.fetch ? 'https://a-to-mind.com' + q : q);
     if (!r.ok) throw new Error('http ' + r.status);
     const res = await r.json();
     if (!api._pageStill(el)) return 'film-metadata';
@@ -46,8 +49,8 @@ async function run(text, api) {
     });
     return 'film-metadata';
   } catch (err) {
-    // LADDER FIX #1152: trap any network/API failure, render a graceful card, and ALWAYS return the skill name
-    // so the router never falls back to "don't know this yet".
+    // The page keeps this skill's card on a lookup failure so the router does not fall through.
+    // Over MCP, api.fetch is set and a failed lookup is an error, not an answer that says the service is down.
     if (!api._pageStill(el)) return 'film-metadata';
     const msg = err && err.message ? String(err.message) : 'The film service did not answer just now.';
     el.innerHTML = '<h2>Film metadata</h2>'
@@ -56,7 +59,7 @@ async function run(text, api) {
       + '<span style="font-size:13px;opacity:.9">Could not fetch details. The upstream source may be down or blocking the request.</span>'
       + '</div>'
       + '<div style="font-size:11px;opacity:.5;margin-top:8px">Log: ' + esc(msg) + '</div>';
-    return 'film-metadata';
+    return api.fetch ? 'error' : 'film-metadata';
   }
 }
 

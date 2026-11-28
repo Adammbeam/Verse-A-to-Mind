@@ -51,7 +51,11 @@ test('mcp: the endpoint speaks HTTP: POST JSON in, JSON out; a notification is 2
 
 test('mcp: /tools.json (the public list) names the endpoint and lists exactly what tools/list serves', async () => {
   const { onRequestGet: toolsJson } = await import('../void-live-deploy/functions/tools.json.js');
-  const r = await toolsJson({ request: new Request('https://a-to-mind.com/tools.json'), env: { ASSETS: { fetch: async () => new Response('', { status: 404 }) } } });
+  // Serve the same prebuilt snapshot the site serves. A binding that 404s everything sends this
+  // route down its skills fallback, which logs a false "No index" error in the test output.
+  const prebuilt = readFileSync(new URL('../void-live-deploy/tools.static.json', import.meta.url), 'utf8');
+  const ASSETS = { fetch: async (request) => new URL(request.url).pathname === '/tools.static.json' ? new Response(prebuilt, { status: 200 }) : new Response('', { status: 404 }) };
+  const r = await toolsJson({ request: new Request('https://a-to-mind.com/tools.json'), env: { ASSETS } });
   const pub = await r.json();
   assert.equal(pub.mcp.endpoint, 'https://a-to-mind.com/api/mcp');
   assert.deepEqual(pub.mcp.tools, TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations })));
@@ -329,4 +333,53 @@ test('mcp: no tool sends, spends or forgets, and a call that asks to is refused'
     assert.equal(r.result, undefined);
     assert.match(r.error.message, /does not send, spend or forget/);
   }
+});
+
+test('mcp skills: skill_book runs the book skill\'s own code against Open Library, names Verse in the user-agent, and refuses unrelated asks', async () => {
+  const real = globalThis.fetch, seen = [];
+  globalThis.fetch = async (u, o = {}) => {
+    const url = String(u); seen.push({ url, ua: new Headers(o.headers || {}).get('user-agent') });
+    if (url.startsWith('https://openlibrary.org/search.json')) {
+      return Response.json({ docs: [{ key: '/works/OL66554W', title: 'Pride and Prejudice', author_name: ['Jane Austen'], first_publish_year: 1813 }] });
+    }
+    return new Response('', { status: 404 });
+  };
+  try {
+    const res = await onRequestPost({ request: new Request('https://a-to-mind.com/api/mcp', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'skill_book', arguments: { ask: 'who wrote pride and prejudice' } } }) }), env: {} });
+    const j = await res.json();
+    assert.equal(j.result.isError, false, JSON.stringify(j));
+    assert.match(j.result.content[0].text, /^Pride and Prejudice\nPride and Prejudice was written by Jane Austen, first published in 1813\.[\s\S]*Sources:\n- Pride and Prejudice: https:\/\/openlibrary\.org\/works\/OL66554W[\s\S]*The book skill on its card: https:\/\/a-to-mind\.com\/\?q=who%20wrote%20pride%20and%20prejudice$/);
+    assert.deepEqual([j.result.structuredContent.skill, j.result.structuredContent.path], ['book', 'skill_code']);
+    const ol = seen.filter((x) => x.url.includes('openlibrary.org'));
+    assert.ok(ol.length, 'the skill reached Open Library'); for (const x of ol) assert.match(x.ua, /^Verse\/1 \(https:\/\/a-to-mind\.com/);
+    const wrong = await onRequestPost({ request: new Request('https://a-to-mind.com/api/mcp', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'skill_book', arguments: { ask: 'define serendipity' } } }) }), env: {} });
+    const wj = await wrong.json();
+    assert.equal(wj.result.isError, true); assert.match(wj.result.content[0].text, /not an ask the book skill takes/);
+  } finally { globalThis.fetch = real; }
+});
+
+test('mcp skills: skill_film_metadata looks films up at the site origin and returns their metadata', async () => {
+  const real = globalThis.fetch, seen = [];
+  const film = { ask: 'films by Kurosawa', count: 1, films: [{ title: 'Ikiru', year: 1952, director: 'Akira Kurosawa', runtime_min: 143, genres: ['Drama'], plot: 'A dying civil servant', source: { name: 'Wikidata', url: 'https://www.wikidata.org/wiki/Q152714' } }], sources: ['Wikidata'], note: '' };
+  globalThis.fetch = async (u, o = {}) => {
+    const url = String(u); seen.push({ url, ua: new Headers(o.headers || {}).get('user-agent') });
+    if (url.startsWith('https://a-to-mind.com/api/filmfind?q=films%20by%20Kurosawa')) return Response.json(film);
+    if (url.startsWith('https://a-to-mind.com/api/filmfind?')) return new Response('down', { status: 503 });
+    return new Response('', { status: 404 });
+  };
+  const call = (ask) => onRequestPost({ request: new Request('https://a-to-mind.com/api/mcp', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'skill_film_metadata', arguments: { ask } } }) }), env: {} });
+  try {
+    const j = await (await call('films by Kurosawa')).json();
+    assert.equal(j.result.isError, false, JSON.stringify(j));
+    assert.match(j.result.content[0].text, /Ikiru \(1952\)[\s\S]*Akira Kurosawa[\s\S]*Wikidata: https:\/\/www\.wikidata\.org\/wiki\/Q152714/);
+    assert.deepEqual([j.result.structuredContent.skill, j.result.structuredContent.path], ['film-metadata', 'skill_code']);
+    const hit = seen.filter((x) => x.url.includes('/api/filmfind'));
+    assert.equal(hit.length, 1); assert.match(hit[0].url, /^https:\/\/a-to-mind\.com\/api\/filmfind\?q=/);
+    assert.match(hit[0].ua, /^Verse\/1 \(https:\/\/a-to-mind\.com/);
+    const down = await (await call('films by Ozu')).json();
+    assert.equal(down.result.isError, true); assert.match(down.result.content[0].text, /film-metadata skill failed/);
+  } finally { globalThis.fetch = real; }
 });
