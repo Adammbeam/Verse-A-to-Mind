@@ -314,3 +314,17 @@ test('a tick at MAX_OPEN sets aside a want open more than 7 days and files the f
   assert.match(dropped.note, /open more than 7 days/);
   assert.equal(rows(env, "SELECT key FROM void_team_wants WHERE state = 'open'").length, C.MAX_OPEN, 'the cap itself is not raised');
 });
+
+test('one seat with nothing it can take does not stop the rest: handIdle moves on instead of giving up', async () => {
+  const env = world();
+  await crewTick(env, T0); // creates the team tables and the crew seats
+  const at = T0 + 60e3, iso = new Date(at).toISOString();
+  env.DB.raw.prepare("UPDATE void_queue SET state = 'done' WHERE state = 'queued'").run(); // one job on the queue, so the count is the seat's
+  // the fresher seat gave this job back once, so its skip list keeps it from taking it again
+  env.DB.raw.prepare("INSERT INTO void_team_agents (id, name, about, key, joined, seen, auto, skip) VALUES ('t-picky', 'Picky', '', 'k', ?, ?, 1, 't-job')").run(at, at + 5000);
+  env.DB.raw.prepare("INSERT INTO void_team_agents (id, name, about, key, joined, seen, auto, skip) VALUES ('t-open', 'Open', '', 'k', ?, ?, 1, '')").run(at, at + 4000);
+  env.DB.raw.prepare("INSERT INTO void_queue (id, ask, target, state, note, at, updated) VALUES ('t-job', 'build a thing', 'feature:thing', 'queued', '', ?, ?)").run(iso, iso);
+  assert.equal(await API.handIdle(env, at + 6000), 1, 'the seat that can take it is still tried after the one that cannot');
+  assert.equal(rows(env, "SELECT job FROM void_team_agents WHERE id = 't-open'")[0].job, 't-job');
+  assert.equal(rows(env, "SELECT job FROM void_team_agents WHERE id = 't-picky'")[0].job, null);
+});
