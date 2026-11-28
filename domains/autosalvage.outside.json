@@ -396,6 +396,15 @@
       "what": "Phaser 3.80.1, the HTML5 game framework Orbit Catch runs",
       "gap": "a browser game that plays with the CDN blocked",
       "target": "page"
+    },
+    {
+      "id": "ollama/ollama",
+      "url": "https://github.com/ollama/ollama",
+      "author": "ollama",
+      "license": "MIT",
+      "what": "Run open models locally with a small command and an OpenAI-compatible endpoint",
+      "gap": "free local model runner for crew agents (team)",
+      "target": "tool"
     }
   ]
 }
