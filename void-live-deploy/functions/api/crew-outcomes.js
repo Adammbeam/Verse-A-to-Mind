@@ -6,7 +6,9 @@ import { ownerOk } from '../../lib/guard.js';
 import { jsonNoStore, jsonOkCached } from '../../lib/http.js';
 import * as O from '../../lib/crew-outcomes.js';
 
-const READ = 'SELECT site, job, agent, handed_at, handed_in_at, verified_at, verdict, note FROM void_crew_outcomes WHERE site = ? ORDER BY handed_at DESC LIMIT 200'; // void-review: ok (one placeholder)
+const COUNTS = 'SELECT verdict, COUNT(*) AS n FROM void_crew_outcomes WHERE site = ? GROUP BY verdict'; // void-review: ok (one placeholder)
+const SPANS = "SELECT handed_at, verified_at FROM void_crew_outcomes WHERE site = ? AND verdict = 'verified' AND verified_at IS NOT NULL AND handed_at IS NOT NULL"; // void-review: ok (one placeholder)
+const RECENT = 'SELECT job, verdict, handed_at, handed_in_at, verified_at FROM void_crew_outcomes WHERE site = ? ORDER BY handed_at DESC LIMIT 8'; // void-review: ok (one placeholder)
 const readJson = (o, status = 200) => jsonOkCached(o, status, 60, { 'x-robots-tag': 'noindex' });
 const writeJson = (o, status = 200) => jsonNoStore(o, status, { 'x-robots-tag': 'noindex, nofollow' });
 
@@ -15,8 +17,10 @@ export async function onRequestGet({ env }) {
   const site = O.siteOf(env);
   try {
     await env.DB.prepare(O.TABLE).run();
-    const { results } = await env.DB.prepare(READ).bind(site).all();
-    return readJson(O.summarize(results || [], site));
+    const counts = await env.DB.prepare(COUNTS).bind(site).all();
+    const spans = await env.DB.prepare(SPANS).bind(site).all();
+    const recent = await env.DB.prepare(RECENT).bind(site).all();
+    return readJson(O.summarizeStats({ counts: (counts && counts.results) || [], spans: (spans && spans.results) || [], recent: (recent && recent.results) || [], site }));
   } catch (_) { return readJson({ ok: false, say: 'the outcome record did not answer' }, 503); }
 }
 

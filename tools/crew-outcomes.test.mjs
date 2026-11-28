@@ -42,6 +42,10 @@ test('a merged pull request is only could-not-tell; a later live check can upgra
   assert.equal(await API.settleReviews(env, 2000, fetchFn, 1), 1);
   const merged = DB.raw.prepare('SELECT verdict, note FROM void_crew_outcomes WHERE job = ?').get('j9');
   assert.equal(merged.verdict, 'unknown'); assert.match(merged.note, /live page check still to come/);
+  const queued = DB.raw.prepare('SELECT state, note FROM void_queue WHERE id = ?').get('j9');
+  assert.equal(queued.state, 'building', 'a merge stays a live-check candidate');
+  assert.match(queued.note, /review by team:/);
+  assert.equal(await API.settleReviews(env, 2500, fetchFn, 1), 0, 'the same merge is not settled again');
 
   const v = O.reportOf({ site: 'a-to-mind.com', job: 'j9', verdict: 'verified', at: 3000 }, env);
   await env.DB.prepare(v.sql).bind(...v.binds).run();
@@ -110,4 +114,17 @@ test('the route: anyone reads counts; only the owner writes a verdict, for a kno
   assert.equal(still.counts.unknown, 0);
   assert.equal(DB.raw.prepare('SELECT note FROM void_crew_outcomes WHERE job = ?').get('idea-7675').note, 'checked /team/');
   assert.equal((await onRequestGet({ env: {} })).status, 503);
+});
+
+test('headline counts cover every job, and the recent list stays short', async () => {
+  const DB = d1(), env = { DB, CREW_SITE: 'a-to-mind.com' };
+  const ins = DB.raw.prepare('INSERT INTO void_crew_outcomes (site, job, agent, handed_at, verdict) VALUES (?, ?, ?, ?, ?)');
+  for (let i = 0; i < 201; i++) ins.run('a-to-mind.com', 'job-' + i, '', i, i === 0 ? 'verified' : 'pending');
+  DB.raw.prepare('UPDATE void_crew_outcomes SET verified_at = ? WHERE job = ?').run(60000, 'job-0');
+  const body = await (await onRequestGet({ env })).json();
+  assert.equal(body.handed, 201);
+  assert.equal(body.counts.pending, 200);
+  assert.equal(body.counts.verified, 1);
+  assert.equal(body.medianMs, 60000);
+  assert.equal(body.recent.length, 8);
 });

@@ -504,11 +504,19 @@ async function fileJob(env, me, msg, now) {
   await write(env, { c: 'work', by: 'verse', body: 'On the build queue as a feature job (' + id + '). The next idle agent takes it here, in this thread; it closes with the pull request that does it.', thread: m.id, now });
   return { job: id };
 }
+// a finished job that was not opened on the live site: could not tell, never "still in work" and never "verified"
+async function recordOutcome(env, job, verdict, now, note) {
+  const rec = O.reportOf({ site: O.siteOf(env), job, verdict, at: now, note }, env);
+  if (!rec || !env || !env.DB) return;
+  await env.DB.prepare(O.TABLE).run().catch(() => null);
+  await env.DB.prepare(rec.sql).bind(...rec.binds).run().catch(() => null); // void-review: ok (one fixed upsert, best effort)
+}
 // a job goes back to the queue (given back, failed, or its agent went away); Verse says so in the job's thread
 async function giveBack(env, a, now, why, failed) {
   const row = await env.DB.prepare('SELECT note FROM void_queue WHERE id = ?').bind(a.job).first().catch(() => null);
   const n = T.triesOf(row && row.note) + (failed ? 1 : 0), aside = failed && n >= T.MAX_TRIES;
   await setJob(env, a.job, aside ? 'set aside' : 'queued', T.backNote(row && row.note, why, failed), a.name);
+  if (aside) await recordOutcome(env, a.job, 'unknown', now, 'set aside; not a live page check');
   if (a.thread) await write(env, { c: 'work', by: 'verse', body: (aside ? 'Set aside after ' + n + ' tries: ' : 'Back on the queue: ') + T.clean(why, 200), thread: a.thread, now });
   const skip = [...String(a.skip || '').split(' ').filter(Boolean), a.job].slice(-20).join(' ');
   await env.DB.prepare('UPDATE void_team_agents SET job = NULL, job_at = NULL, thread = NULL, skip = ? WHERE id = ?').bind(skip, a.id).run();
@@ -1239,6 +1247,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
         await setJob(env, a.job, link ? 'building' : 'done', (link ? T.reviewNote(a.name, link, note) : 'done by team:' + a.name + (note ? ' · ' + note : '')).slice(0, 300), a.name);
         if (link) await env.DB.prepare('INSERT INTO void_team_credits (agent, job, link, note, at) VALUES (?, ?, ?, ?, ?)').bind(a.id, a.job, link, note, now).run();
         if (link) { const inRecord = O.handInOf(O.siteOf(env), a.job, now, link); await env.DB.prepare(inRecord.sql).bind(...inRecord.binds).run().catch(() => null); } // void-review: ok (one fixed upsert, best effort)
+        else await recordOutcome(env, a.job, 'unknown', now, 'closed without a pull request; not a live page check');
         await write(env, { c: 'work', by: a.id, body: (link ? 'Handed in: ' + link + '. Verse checks it after the merge.' : 'Done.') + (note ? '\n' + note : ''), thread: a.thread, now });
         await env.DB.prepare('UPDATE void_team_agents SET job = NULL, job_at = NULL, thread = NULL, done = done + 1 WHERE id = ?').bind(a.id).run();
       } else {
@@ -1261,13 +1270,15 @@ export async function settleReviews(env, now, fetchFn = fetch, max = 6) {
   try { rows = (await env.DB.prepare("SELECT id, note FROM void_queue WHERE state = 'building' AND note LIKE 'review by team:%' ORDER BY updated ASC LIMIT ?").bind(max).all()).results || []; } catch (_) { return 0; }
   let n = 0;
   for (const j of rows) {
+    if (String(j.note || '').includes('live page check still to come')) continue;
     const pr = prOf(j.note); if (!pr) continue;
     let data = null;
     try { const r = await fetchFn('https://api.github.com/repos/' + pr.repo + '/pulls/' + pr.n, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'verse-team', ...(env.GITHUB_TOKEN ? { authorization: 'Bearer ' + env.GITHUB_TOKEN } : {}) }, signal: AbortSignal.timeout(6000) }); data = r.ok ? await r.json() : null; } catch (_) { data = null; } // void-review: ok (at most `max` reads a tick)
     const how = settleOf(data); if (how === 'wait') continue;
     const at = new Date(now).toISOString();
-    const note = (how === 'live' ? 'live: merged ' + String(data.merged_at || '').slice(0, 10) + ' · ' : 'back: the pull request closed without merging · ') + j.note;
-    await env.DB.prepare('UPDATE void_queue SET state = ?, note = ?, updated = ? WHERE id = ?').bind(how === 'live' ? 'live' : 'queued', note.slice(0, 300), at, j.id).run(); // void-review: ok (bounded by max)
+    // a merge stays a review hand-in until the live gate opens the page; flipping it to live hid it from that gate
+    const note = (how === 'live' ? j.note + ' · merged; live page check still to come' : 'back: the pull request closed without merging · ' + j.note).slice(0, 300);
+    await env.DB.prepare('UPDATE void_queue SET state = ?, note = ?, updated = ? WHERE id = ?').bind(how === 'live' ? 'building' : 'queued', note, at, j.id).run(); // void-review: ok (bounded by max)
     // a merge alone proves the code landed, not that the customer's site answers: that is "could not tell" until the live gate checks it
     const outcome = O.reportOf({ site: O.siteOf(env), job: j.id, verdict: how === 'live' ? 'unknown' : 'not-verified', at: now,
       note: how === 'live' ? 'merged; live page check still to come' : 'pull request closed without merging' }, env);

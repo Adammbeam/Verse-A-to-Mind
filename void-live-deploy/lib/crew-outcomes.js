@@ -39,19 +39,35 @@ export function reportOf(body, env) {
   return { sql: REPORT_SQL, binds: [site, job, when, when, verdict, String(b.note || '').slice(0, 200)], site, job, verdict, at: when };
 }
 
+const medianOf = (spans) => {
+  const list = (spans || []).filter((n) => Number.isFinite(n) && n >= 0).sort((a, b) => a - b);
+  if (!list.length) return null;
+  return list.length % 2 ? list[(list.length - 1) / 2] : Math.round((list[list.length / 2 - 1] + list[list.length / 2]) / 2);
+};
+const blankCounts = () => Object.fromEntries(VERDICTS.map((v) => [v, 0]));
+const recentOf = (rows) => (rows || []).filter((r) => r && r.job).slice(0, 8).map((r) => ({
+  job: r.job, verdict: VERDICTS.includes(r.verdict) ? r.verdict : 'unknown', at: r.verified_at || r.handed_in_at || r.handed_at || null,
+}));
+
+/** the public numbers from a full count, every verified span, and a short recent list. Pure. */
+export function summarizeStats({ counts, spans, recent, site, now = Date.now(), lastVerifiedAt = null }) {
+  const tally = blankCounts();
+  for (const r of counts || []) if (r && VERDICTS.includes(r.verdict)) tally[r.verdict] = Number(r.n) || 0;
+  const handed = VERDICTS.reduce((n, v) => n + tally[v], 0);
+  const times = (spans || []).map((r) => Number(r.verified_at) - Number(r.handed_at));
+  const verifiedAt = (spans || []).map((r) => Number(r.verified_at)).filter((n) => Number.isFinite(n));
+  return { ok: true, site: hostOf(site) || 'a-to-mind.com', at: new Date(now).toISOString(), handed,
+    counts: tally, verified: tally.verified, couldNotTell: tally.unknown, medianMs: medianOf(times),
+    lastVerifiedAt: lastVerifiedAt || (verifiedAt.length ? new Date(Math.max(...verifiedAt)).toISOString() : null),
+    recent: recentOf(recent) };
+}
+
 /** the public numbers. Unknown is counted on its own; only a verified row ever has a hand-out-to-verified time. Pure. */
 export function summarize(rows, site, now = Date.now()) {
-  const counts = Object.fromEntries(VERDICTS.map((v) => [v, 0]));
   const all = (rows || []).filter((r) => r && r.job && typeof r.job === 'string');
-  for (const r of all) counts[VERDICTS.includes(r.verdict) ? r.verdict : 'unknown']++;
-  const spans = all.filter((r) => r.verdict === 'verified' && Number.isFinite(r.handed_at) && Number.isFinite(r.verified_at) && r.verified_at >= r.handed_at)
-    .map((r) => r.verified_at - r.handed_at).sort((a, b) => a - b);
-  const medianMs = !spans.length ? null : spans.length % 2 ? spans[(spans.length - 1) / 2] : Math.round((spans[spans.length / 2 - 1] + spans[spans.length / 2]) / 2);
-  const verifiedAt = all.filter((r) => r.verdict === 'verified' && Number.isFinite(r.verified_at)).map((r) => r.verified_at);
-  return { ok: true, site: hostOf(site) || 'a-to-mind.com', at: new Date(now).toISOString(), handed: all.length,
-    counts, verified: counts.verified, couldNotTell: counts.unknown, medianMs,
-    lastVerifiedAt: verifiedAt.length ? new Date(Math.max(...verifiedAt)).toISOString() : null,
-    recent: all.slice(0, 8).map((r) => ({ job: r.job, verdict: VERDICTS.includes(r.verdict) ? r.verdict : 'unknown', at: r.verified_at || r.handed_in_at || r.handed_at || null })) };
+  const counts = VERDICTS.map((v) => ({ verdict: v, n: all.filter((r) => (VERDICTS.includes(r.verdict) ? r.verdict : 'unknown') === v).length }));
+  const spans = all.filter((r) => r.verdict === 'verified' && Number.isFinite(r.handed_at) && Number.isFinite(r.verified_at) && r.verified_at >= r.handed_at);
+  return summarizeStats({ counts, spans, recent: all, site, now });
 }
 
 /** the one line the crew card shows. A missing count is a question, never a zero. */

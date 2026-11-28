@@ -4,8 +4,24 @@
 // sent from here; the week's bets (Verse's own priorities, lib/team-priorities.js) fill every element marked data-crew-bets; the list is read again every minute while the page is seen. Fills every element marked data-crew-wants.
 import { crewNext } from '/lib/team.js';
 import { lineOf } from '/lib/crew-outcomes.js';
-const boxes = [...document.querySelectorAll('[data-crew-wants]')], betBoxes = [...document.querySelectorAll('[data-crew-bets]')], outBoxes = [...document.querySelectorAll('[data-crew-outcomes]')];
 const node = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
+function mountOutcomes() {
+  if (typeof document === 'undefined' || document.querySelector('[data-crew-outcomes]')) return;
+  const anchor = document.getElementById('betsBox') || document.getElementById('workfeed');
+  if (!anchor || !anchor.parentNode) return;
+  const box = node('section', null, 'wants glass');
+  box.id = 'outcomesBox';
+  box.setAttribute('data-crew-outcomes', '');
+  box.setAttribute('aria-labelledby', 'hOutcomes');
+  const h = node('h2', 'Verified outcomes');
+  h.id = 'hOutcomes';
+  const sum = node('p', 'Reading the verified outcomes…');
+  sum.setAttribute('data-sum', '');
+  box.append(h, sum, node('p', 'The crew counts outcomes, not seats: a job counts when a live check on the target site proves it. Could not tell stays its own number and is never read as done.'));
+  anchor.parentNode.insertBefore(box, anchor.id === 'workfeed' ? anchor.nextSibling : anchor);
+}
+if (typeof document !== 'undefined') mountOutcomes();
+const boxes = [...document.querySelectorAll('[data-crew-wants]')], betBoxes = [...document.querySelectorAll('[data-crew-bets]')], outBoxes = [...document.querySelectorAll('[data-crew-outcomes]')];
 const ago = (t) => { const m = Math.max(0, Math.round((Date.now() - (typeof t === 'number' ? t : Date.parse(t))) / 60e3)); return !Number.isFinite(m) ? '' : m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 const fmt = (v) => (v == null ? '?' : Math.round(v * 10) / 10);
 const STATE = { open: 'open', met: 'met', 'set aside': 'set aside' };

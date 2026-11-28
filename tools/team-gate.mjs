@@ -22,16 +22,20 @@ import { hostOf } from '../void-live-deploy/lib/crew-outcomes.js';
 
 export const SITE = process.env.VOID_SITE || 'https://a-to-mind.com';
 export const REPO = 'Adammbeam/Verse-A-to-Mind'; // the live repo (was atomeam/void-loop, now flagged)
-const PR_RE = /^review by team:([^·]+?) · PR: (https:\/\/github\.com\/Adammbeam\/Verse-A-to-Mind\/pull\/(\d+))\b/;
+const PR_RE = /review by team:([^·]+?) · PR: (https:\/\/github\.com\/Adammbeam\/Verse-A-to-Mind\/pull\/(\d+))\b/;
 const NOTES = /^(domains\/|docs\/)|\.md$/i;
 const PAGE = /^void-live-deploy\/([a-z0-9][a-z0-9-]*)\/index\.html$/;
 const ENGINE = /^void-live-deploy\/lib\/[^/]+\.js$/;
 export const SMALL = 40; // net lines (out minus in) a fix may take away without question
 
-/** the handed-in job a queue row is: { agent, url, number } or null. Pure. */
+/** the handed-in job a queue row is: { agent, url, number } or null. A merge that has not been opened on the live site stays a candidate even after its queue row says live. Pure. */
 export function handedIn(job) {
-  const m = PR_RE.exec(String((job && job.note) || ''));
-  return job && job.state === 'building' && m ? { agent: m[1].trim(), url: m[2], number: Number(m[3]) } : null;
+  const note = String((job && job.note) || '');
+  const m = PR_RE.exec(note);
+  if (!job || !m) return null;
+  if (job.state === 'building' || (job.state === 'live' && /live page check still to come/.test(note)))
+    return { agent: m[1].trim(), url: m[2], number: Number(m[3]) };
+  return null;
 }
 
 /** the pages a pull request changes: ['/slug/']. Pure. */
@@ -104,9 +108,14 @@ async function main() {
   if (replay) rows = replayJobs(replay);
   else {
     if (!owner()) { console.log('team gate: no VOID_OWNER_TOKEN, nothing checked'); return 0; }
-    const res = await fetch(SITE + '/api/queue?state=building&limit=500', { headers: headers() });
-    if (!res.ok) { console.log('team gate: GET /api/queue answered HTTP ' + res.status); return 1; }
-    rows = (await res.json()).items || [];
+    const load = async (state) => {
+      const res = await fetch(SITE + '/api/queue?state=' + state + '&limit=500', { headers: headers() });
+      if (!res.ok) return null;
+      return (await res.json()).items || [];
+    };
+    const building = await load('building');
+    if (!building) { console.log('team gate: GET /api/queue answered HTTP error'); return 1; }
+    rows = building.concat(await load('live') || []);
   }
   const jobs = rows.map((j) => ({ j, h: handedIn(j) })).filter((x) => x.h);
   console.log('team gate: ' + jobs.length + (replay ? ' replayed' : ' handed-in') + ' job' + (jobs.length === 1 ? '' : 's') + ' to check' + (dry ? ' (moves nothing)' : ''));
