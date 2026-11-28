@@ -387,6 +387,15 @@
       "what": "TypeScript is a superset of JavaScript that compiles to clean JavaScript output.",
       "gap": "Verse fixes any automation, as it is",
       "target": "skill"
+    },
+    {
+      "id": "photonstorm/phaser",
+      "url": "https://github.com/photonstorm/phaser",
+      "author": "Richard Davey",
+      "license": "MIT",
+      "what": "Phaser 3.80.1, the HTML5 game framework Orbit Catch runs",
+      "gap": "a browser game that plays with the CDN blocked",
+      "target": "page"
     }
   ]
 }
