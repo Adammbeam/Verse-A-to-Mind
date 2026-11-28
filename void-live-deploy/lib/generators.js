@@ -86,10 +86,10 @@ const L = {
 }
 
 // every generator: id, English name, German name, a function (r) => one result string
-const g = (id, en, de, fn) => ({ id, en, de, fn });
+const g = (id, en, de, fn, opt) => Object.freeze({ id, en, de, fn, ...(opt ? { opt: Object.freeze({ ...opt, values: Object.freeze(opt.values.map((v) => Object.freeze(v))) }) } : {}) });
 const syl = (r) => cap(r.pick(L.onset).toLowerCase()) + (r.chance(0.7) ? r.pick(L.mid) : '') + r.pick(L.end);
 export const GENERATORS = Object.freeze([
-  g('fantasy-names', 'Fantasy names', 'Fantasy-Namen', (r) => { const n = syl(r); return r.chance(0.35) ? n + ' ' + cap(syl(r).toLowerCase()) : n; }),
+  g('fantasy-names', 'Fantasy names', 'Fantasy-Namen', (r, o) => { const n = syl(r); const full = n + ' ' + cap(syl(r).toLowerCase()); if (o === 'single') return n; if (o === 'full') return full; return r.chance(0.35) ? full : n; }, { en: 'Form', de: 'Form', values: [{id:'any',en:'Any',de:'Alle'},{id:'single',en:'Single name',de:'Einzelname'},{id:'full',en:'Full name',de:'Vollname'}] }),
   g('town-names', 'Town names', 'Ortsnamen', (r) => r.pick(L.place1) + r.pick(L.place2)),
   g('band-names', 'Band names', 'Bandnamen', (r) => (r.chance(0.3) ? 'The ' : '') + r.pick(L.bandA) + ' ' + r.pick(L.bandB)),
   g('usernames', 'Usernames', 'Benutzernamen', (r) => cap(r.pick(L.adj)) + cap(r.pick(L.noun)) + (r.chance(0.7) ? String(r.int(100)) : '')),
@@ -98,7 +98,15 @@ export const GENERATORS = Object.freeze([
   g('superhero-names', 'Superhero names', 'Superhelden-Namen', (r) => r.chance(0.4) ? r.pick(L.heroA) + ' ' + r.pick(L.heroB) : r.pick(L.heroB) + r.pick(L.heroC).toLowerCase()),
   g('potion-names', 'Potion names', 'Trank-Namen', (r) => r.pick(L.potionA) + ' of ' + r.pick(L.potionB)),
   g('planet-names', 'Planet names', 'Planetennamen', (r) => { const n = r.pick(L.planetA) + r.pick(L.planetB); return n + (r.chance(0.4) ? ' ' + 'IVX'.charAt(r.int(3)) + ['', 'I', 'II'][r.int(3)] : '') + ': ' + cap(r.pick(L.planetKind)) + ' with ' + r.pick(L.planetLine); }),
-  g('villain-plots', 'Villain plots', 'Schurkenpläne', (r) => cap(r.pick(L.villainWho)) + ' plans to ' + r.pick(L.villainWant) + ', ' + r.pick(L.villainHow) + '; ' + r.pick(L.villainFlaw) + '.'),
+  g('villain-plots', 'Villain plots', 'Schurkenpläne', (r, o) => {
+    const pettyWho = ['A grumpy neighbour','A jealous rival','A petty bureaucrat','A disgruntled former intern'];
+    const pettyWant = ['steal the town\'s best parking spot forever','replace every song on the radio with their own jingle','ban all desserts except licorice','win the garden contest by sabotage'];
+    const epicWho = ['A fallen star-god','An immortal emperor','A rogue artificial intelligence','A time-travelling tyrant'];
+    const epicWant = ['freeze the sun in place','rewrite history so they always won','merge every mind into one','turn the moon into a throne'];
+    const who = o === 'petty' ? r.pick(pettyWho) : o === 'epic' ? r.pick(epicWho) : r.pick(L.villainWho);
+    const want = o === 'petty' ? r.pick(pettyWant) : o === 'epic' ? r.pick(epicWant) : r.pick(L.villainWant);
+    return cap(who) + ' plans to ' + want + ', ' + r.pick(L.villainHow) + '; ' + r.pick(L.villainFlaw) + '.';
+  }, { en: 'Scale', de: 'Maßstab', values: [{id:'any',en:'Any',de:'Alle'},{id:'petty',en:'Petty',de:'Kleinlich'},{id:'epic',en:'Epic',de:'Episch'}] }),
   g('story-prompts', 'Story prompts', 'Geschichtenideen', (r) => r.pick(L.prompt1) + ' ' + r.pick(L.prompt2) + ' ' + r.pick(L.prompt3)),
   g('writing-prompts', 'Writing prompts', 'Schreibanregungen', (r) => r.pick(L.wprompt)),
   g('dnd-npcs', 'D&D NPCs', 'D&D-NSCs', (r) => r.pick(L.npcFirst) + ' ' + r.pick(L.npcLast) + ', ' + a_(r.pick(L.npcJob)) + ' who ' + r.pick(L.npcTrait) + ' and ' + r.pick(L.npcQuirk)),
@@ -114,7 +122,13 @@ export const GENERATORS = Object.freeze([
   g('palette-names', 'Colour palette names', 'Farbpaletten-Namen', (r) => r.pick(L.palA) + ' ' + r.pick(L.palB) + ' + ' + r.pick(L.palA) + ' ' + r.pick(L.palB)),
   g('album-titles', 'Album titles', 'Albumtitel', (r) => r.pick(L.albA) + ' ' + r.pick(L.albB)),
   g('book-titles', 'Book titles', 'Buchtitel', (r) => (r.chance(0.5) ? 'The ' + r.pick(L.bookB) + ' ' + r.pick(L.bookC) : r.pick(L.bookA) + ' ' + r.pick(L.bookB)).replace('The The', 'The')),
-  g('superpowers', 'Superpowers', 'Superkräfte', (r) => r.pick(L.power)),
+  g('superpowers', 'Superpowers', 'Superkräfte', (r, o) => {
+    const body = ['Turn invisible whenever nobody is looking','Walk through walls, but only at walking pace','Control the weather in a 10-metre bubble','Heal any plant with a touch','Fly, but only as high as a first floor','Shrink to the size of a thumb for one minute'];
+    const mind = ['Always know the exact time without a clock','Speak every language, but only while singing','Sense where lost things are','Never be lost','Hear music in everyone\'s footsteps','Always find a parking space','Copy any handwriting at a glance'];
+    const weird = ['Talk to houseplants and understand their complaints','Pause time for exactly eleven seconds a day','Make any food taste perfect'];
+    const pool = o === 'body' ? body : o === 'mind' ? mind : o === 'weird' ? weird : L.power;
+    return r.pick(pool);
+  }, { en: 'Type', de: 'Art', values: [{id:'any',en:'Any',de:'Alle'},{id:'body',en:'Body',de:'Körper'},{id:'mind',en:'Mind',de:'Geist'},{id:'weird',en:'Weird',de:'Seltsam'}] }),
   g('side-quests', 'Side quests', 'Nebenquests', (r) => r.pick(L.quest)),
 ]);
 // haiku: a line of exactly n syllables built from word kinds whose lengths are known (the word lists above are keyed by syllables)
@@ -131,10 +145,12 @@ export const syllablesOf = (word) => { const m = String(word).toLowerCase().matc
 export const idsOf = () => GENERATORS.map((x) => x.id);
 export const byId = (id) => GENERATORS.find((x) => x.id === id) || null;
 /** n unique results from generator `id` for `seed` (same inputs, same output). n is clamped to 1..20. Pure. */
-export function generate(id, seed, n = 5) {
+export function generate(id, seed, n = 5, opt = '') {
   const gen = byId(id); if (!gen) return [];
+  const optId = String(opt || '');
+  const o = (gen.opt && gen.opt.values.some((v) => v.id === optId)) ? optId : '';
   const count = Math.max(1, Math.min(20, Math.floor(Number(n)) || 5)), r = prng(seed), out = [], seen = new Set();
-  for (let tries = 0; out.length < count && tries < count * 60; tries++) { const s = gen.fn(r); if (s && !seen.has(s)) { seen.add(s); out.push(s); } }
+  for (let tries = 0; out.length < count && tries < count * 60; tries++) { const s = gen.fn(r, o); if (s && !seen.has(s)) { seen.add(s); out.push(s); } }
   return out;
 }
 /** "Make your own": shuffled picks from the lines a person typed, by seed. Pure. */
