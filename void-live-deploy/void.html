@@ -2938,8 +2938,10 @@ say('nothing selected to remove');
       // fenced code keeps its whitespace and gets a monospace block (fixHtml); sources are a citation when one
       // genuinely matched, not a claim that nothing else went into the answer
       const flat = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ''), shown = heading ? heading : j.name && flat(j.name).length > 2 && (flat(text).includes(flat(j.name)) || flat(j.name).includes(flat(text))) ? String(j.name) : text; // the thing's own name, cased, when it is what was asked
-      const longAnswer = String(j.answer).length > 700;
-      el.innerHTML = '<h2>' + esc(shown) + '</h2>' + about + (j.fuzzy ? '<p class="thin" style="color:#8a8a8a;font-size:13px;margin:0 0 8px">A guess: nothing I read names \u201c' + esc(String(head).slice(0, 80)) + '\u201d exactly.</p>' : '') + (longAnswer ? '<div class="vc-long">' + fixHtml(j.answer) + '</div>' : fixHtml(j.answer)) // a long answer stays in the card and scrolls
+      const CB = await import('/lib/card-body.js').catch(() => null);
+      const bodyHtml = CB && CB.answerCardBody ? CB.answerCardBody(j.answer, text, esc, (t) => fixHtml(t)) : fixHtml(j.answer); // a blank model reply still fills the box
+      const longAnswer = bodyHtml.length > 700;
+      el.innerHTML = '<h2>' + esc(shown) + '</h2>' + about + (j.fuzzy ? '<p class="thin" style="color:#8a8a8a;font-size:13px;margin:0 0 8px">A guess: nothing I read names \u201c' + esc(String(head).slice(0, 80)) + '\u201d exactly.</p>' : '') + (longAnswer ? '<div class="vc-long">' + bodyHtml + '</div>' : bodyHtml) // a long answer stays in the card and scrolls
         + '<div class="src">' + (page ? 'from the page you were on' + (pageHost(page.url) ? ' (' + esc(pageHost(page.url)) + ')' : '') + ' · written by Verse' : j.told ? 'from what you told me · written by Verse' + (srcs ? ' · Source: ' + srcs : '') : srcs ? 'Source: ' + srcs + ' · written by Verse' : 'written by Verse, from what it knows') + '</div>';
       // a real, licensed picture of a real place, animal, event or work (lib/free-pics.js, chosen by the server from the fetched source): the art box shows it, with its credit and an "archive photo" label; never for a character or a person
       if (j.pic && /^https:\/\//i.test(String(j.pic.url || '')) && !page && imgSafe && !imgSafe.unsafeImage({ url: j.pic.url, alt: j.pic.alt || '', title: shown, desc: j.desc || '', context: [text, String(j.answer || '').slice(0, 800)] })) {
@@ -3008,7 +3010,7 @@ say('nothing selected to remove');
     }
     // Verse's voice: what it thinks of itself, in its own words (GET /api/reflect, lib/voice.js). Asked after every build and once a day.
     function wantsVoice(lower) {
-      const a = /^(so\s+)?(what\s+do\s+you\s+(really\s+)?think\s+(of|about)\s+yourself|how\s+do\s+you\s+feel\s+about\s+yourself|what('?s|\s+is|\s+feels)\s+(the\s+)?weakest\s+(thing\s+|part\s+)?(about|in|of)\s+you|your\s+(reflections?|self[- ]review)|what\s+would\s+you\s+change\s+about\s+yourself|how\s+would\s+you\s+make\s+yourself\s+better|(?:(?:can|could)\s+you\s+|please\s+)?(?:open|show|see|bring\s+up|pull\s+up|go\s+to)\s+(?:me\s+)?(?:the\s+|your\s+|(?:verse|void)'?s\s+|(?:verse|v01d)'?s\s+)?(?:self[- ]?(?:card|page|review|reflection)s?|reflections?|voice(?:\s+(?:card|page))?|what\s+i\s+think\s+of\s+myself))\s*[?.!]?$/.test(lower);
+      const a = /^(so\s+)?(what\s+do\s+you\s+(really\s+)?think\s+(of|about)\s+yourself|how\s+do\s+you\s+feel\s+about\s+yourself|what('?s|\s+is|\s+feels)\s+(the\s+)?weakest\s+(thing\s+|part\s+)?(about|in|of)\s+you|your\s+(reflections?|self[- ]review)|what\s+would\s+you\s+change\s+about\s+yourself|how\s+would\s+you\s+make\s+yourself\s+better|what\s+i\s+think\s+of\s+myself|(?:(?:can|could)\s+you\s+|please\s+)?(?:open|show|see|bring\s+up|pull\s+up|go\s+to)\s+(?:me\s+)?(?:the\s+|your\s+|(?:verse|void)'?s\s+|(?:verse|v01d)'?s\s+)?(?:self[- ]?(?:card|page|review|reflection)s?|reflections?|voice(?:\s+(?:card|page))?|what\s+i\s+think\s+of\s+myself))\s*[?.!]?$/.test(lower);
       // "since i last looked" (owner, 2026-10-19: it reached the model, which made up news on three topics): what changed on Verse, the card's "Since you last looked"
       if (/^(?:so\s+)?(?:(?:what(?:'?s|\s+is|\s+has)?|anything)\s+(?:new|changed|different|happened)\s+)?since\s+(?:i|you)\s+(?:last\s+)?(?:looked|checked(?:\s+in)?|visited|came(?:\s+by)?|was\s+(?:here|last\s+here)|were\s+here)(?:\s+(?:at|on)\s+(?:you|verse|void))?\s*[?.!]*$/.test(lower)) return true;
       return a || /^(?:(?:can\s+you\s+|could\s+you\s+|please\s+)?(?:open|show|go\s+to|bring\s+up)\s+(?:me\s+)?(?:the\s+|your\s+|its\s+|void'?s\s+|verse'?s\s+|v01d'?s\s+)?self[- ]?(?:card|page)\b.*|(?:tell|let)\s+(?:void|v01d|verse)\b.*\b(?:wrong|mistake|mistaken|error)\b.*|(?:void|v01d|verse)\s+(?:got|has|had|made)\s+(?:this|that|it|something|one)\s+(?:wrong|a\s+mistake).*|(?:correct|fix)\s+(?:void|v01d|verse)\b.*|i\s+(?:want|need)\s+to\s+(?:correct|fix)\s+(?:void|v01d|verse|you)\b.*)\s*[?.!]*$/.test(lower);
@@ -3036,7 +3038,7 @@ say('nothing selected to remove');
       // the card's body is structured blocks (lib/self-blocks.js): Verse's own words in the reading font, the changelog in monospace,
       // real headings, one bullet per ask; a failed import falls back to the plain sentence so the card never opens empty
       el.classList.add('vc-self');
-      const [SB, fam0] = await Promise.all([import('/lib/self-blocks.js').catch(() => null), fetch('/skills/families.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
+      const [SB, fam0, CB] = await Promise.all([import('/lib/self-blocks.js').catch(() => null), fetch('/skills/families.json').then((r) => (r.ok ? r.json() : null)).catch(() => null), import('/lib/card-body.js').catch(() => null)]);
       if (vpageEl !== el) return;
       // never the same card twice (owner, 2026-10-19: "the whole card need to be different im sick of reading the same thing even when verse updates",
       // "no repeats ever", "all cards should constantly update"): "Since you last looked" leads, from what this device kept the last time; every
@@ -3048,7 +3050,8 @@ say('nothing selected to remove');
       // a copy of the library older than this page (the service worker serves its cached one when the network drops a request) has no selfCard: the
       // card is then drawn the way it was before, and anything that throws while drawing falls back to Verse's own words, never a stuck "…"
       const bodyOf = (vv, fam) => { const es = (vv && Array.isArray(vv.entries)) ? vv.entries : [], w = es.find((e) => e.kind === 'daily') || es.find((e) => e.kind === 'build') || {};
-        const plain = '<p>' + esc(w.thoughts || '') + '</p>';
+        const say = CB && CB.fallbackFor ? CB.fallbackFor(said || 'myself') : 'I am a blank stage that answers what you ask, and I am still learning where I fall short.';
+        const plain = String(w.thoughts || '').trim() ? '<p>' + esc(w.thoughts) + '</p>' : '<p>' + esc(say) + '</p>';
         if (!SB) return plain;
         try {
           // the stage keeps Verse's words only; what it did and when (since you last looked, asks, builds, numbers) is on its log page, /log/ (lib/verse-log.js)
@@ -3057,7 +3060,9 @@ say('nothing selected to remove');
           const r = SB.selfCard(vv, lastAtOpen, seenAtOpen, Date.now(), fam), w = words(r.sections);
           bodyOf.shown = r.shown; return w.length ? SB.selfHtml(w, esc) : '<p class="sub">Nothing new from me since you last read this.</p>';
         } catch (_) { return plain; } };
-      let h = '<h2>What I think of myself</h2><div data-v-body>' + bodyOf(v, fam0) + '</div>';
+      let built = bodyOf(v, fam0);
+      if (CB && CB.visibleText && !CB.visibleText(built)) built = '<p>' + esc(CB.fallbackFor(said || 'myself')) + '</p>';
+      let h = '<h2>What I think of myself</h2><div data-v-body>' + built + '</div>';
       // what was built and when, skill by skill, the weekly chart and the tester trend are on the log page (/log/), linked here quietly
       h += '<p class="sub vs-loglink"><a href="/log/">Log</a>: what was built and when, and the numbers behind this card.</p>';
       if (SB && SB.sinceMark) try { localStorage.setItem(SEEN, JSON.stringify([...seenAtOpen, ...(bodyOf.shown || [])].slice(-800))); } catch (_) {}

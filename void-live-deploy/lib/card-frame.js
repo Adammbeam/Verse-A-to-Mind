@@ -23,6 +23,7 @@ import { lookOfSkill, LOOK_CSS } from './card-look.js'; // the family's frame: o
 import { artSource } from './art-source.js';
 import { cardUnsafe, scrubCard } from './image-safety.js'; // fail closed: a card about nudity, sex, the explicit body or minors in such a context carries no photo (2026-11-20)
 import { sectionsOf } from './card-sections.js';
+import { fallbackFor } from './card-body.js';
 import { badgesOf, noticeOf, themeOf } from './subject-kinds.js';
 import { isNoAnswer, disclaimsSources, UNSOURCED_LINE } from './no-answer.js'; // a refusal body is a Not found card, never a sourced answer with an "Adds to Verse" line
 
@@ -296,6 +297,29 @@ export const ownPageOf = (name, hrefs) => {
 /** the link to a skill's full page, or '' when it has none. Pure. */
 export const pageLinkHtml = (name, esc, page = '') => { const p = pageOfCard(name, page); return p ? '<a class="vc-page" href="' + esc(p[0]) + '" style="display:inline-block;margin-top:6px;margin-bottom:2px;font-size:13px;font-weight:600">Open the full ' + esc(p[1]) + ' page →</a>' : ''; };
 
+const LOADING = /^(?:thinking…|thinking\.\.\.|looking up|reading the page|…|\.\.\.)$/i;
+/** words in the answer box, not the frame, a hidden heading, or the "thinking…" line. `skip` is a node about to be hidden. */
+function bodyWords(el, skip) {
+  let t = '';
+  for (const n of el.children) {
+    if (n === skip || n.hidden) continue;
+    if (n.matches && n.matches('h2,.vc-title,.vc-art,.vc-type,.vc-foot,.vc-arrows,.vc-adds,.vc-share,.vc-page,.src,style,script,button,.vread')) continue;
+    if (n.classList && n.classList.contains('sub') && LOADING.test((n.textContent || '').trim())) continue;
+    t += ' ' + (n.textContent || '');
+  }
+  return t.replace(/\s+/g, ' ').trim();
+}
+/** a settled answer card with nothing in the text box gets one short line. Idempotent. */
+function fillEmpty(el, c) {
+  if (!el || !c || c.isSkill || !/^Answer\b/.test(String(c.typeLine || '')) || el.dataset.skill || (el.dataset.cardOwn != null && el.dataset.cardOwn !== '') || el.querySelector(':scope > p[data-empty-fill]')) return;
+  if (el.querySelector(':scope > .sub') && LOADING.test(el.querySelector(':scope > .sub').textContent.trim())) return;
+  if (bodyWords(el)) return;
+  const p = document.createElement('p');
+  p.dataset.emptyFill = '1';
+  p.textContent = fallbackFor(el._ask || (el.querySelector('h2') && el.querySelector('h2').textContent) || '');
+  const type = el.querySelector(':scope > .vc-type');
+  if (type) type.after(p); else el.appendChild(p);
+}
 /** put the card's frame on a page, or refresh it: idempotent, and safe to call from a MutationObserver (it only writes when it changes). */
 export function keep(el, esc, stats) {
   if (!el || !el.classList) return;
@@ -336,7 +360,7 @@ export function keep(el, esc, stats) {
   // the page keeps its own lines last (a product line, the Tell Verse link): the arrows sit before them, never after, or the two keep moving past each other forever
   const trailing = (n) => n.classList.contains('vtail') || n.classList.contains('vtell') || n.classList.contains('vtell-box');
   let last = el.lastElementChild; while (last && trailing(last)) last = last.previousElementSibling;
-  if (el.dataset.cardKey === key && el.querySelector(':scope > .vc-type') && el.querySelector(':scope > .vc-arrows') === last) return;
+  if (el.dataset.cardKey === key && el.querySelector(':scope > .vc-type') && el.querySelector(':scope > .vc-arrows') === last) { fillEmpty(el, c); return; }
   for (const n of el.querySelectorAll(':scope > .vc-art, :scope > .vc-type, :scope > .vc-adds, :scope > .vc-foot, :scope > .vc-arrows')) n.remove();
   el.style.setProperty('--h', String(c.hue));
   el._vcard = c; el.dataset.cardKey = key; el.dataset.rarity = c.rarity ? c.rarity.name.toLowerCase() : 'answer';
@@ -363,12 +387,14 @@ export function keep(el, esc, stats) {
   // the header box holds the hard facts, so the description line under it keeps only what is new (lib/card-kinds.js newInSub); the "closest match"
   // routing note is a small monospace line at the bottom of the card, by the stats, not above the answer
   const sub = el.querySelector(':scope > .sub'); if (sub && entity) { const rest = newInSub(el.dataset.cardDesc, c.typeLine); sub.textContent = rest; sub.hidden = !rest; }
-  // one title and the small kind label (owner, 2026-10-18): a heading in the answer that only repeats the card's title is dropped
-  if (h2 && !c.isSkill && !own) { const first = [...el.children].find((n) => /^H[1-4]$/.test(n.tagName) && n !== h2); if (first && repeatsTitle(h2.textContent, first.textContent)) first.hidden = true; }
+  // one title and the small kind label (owner, 2026-10-18): a heading in the answer that only repeats the card's title is dropped,
+  // unless it is the only words in the box (hiding it left an empty answer card)
+  if (h2 && !c.isSkill && !own) { const first = [...el.children].find((n) => /^H[1-4]$/.test(n.tagName) && n !== h2); if (first && repeatsTitle(h2.textContent, first.textContent) && bodyWords(el, first)) first.hidden = true; }
   const thin = el.querySelector(':scope > p.thin'), foot0 = el.querySelector(':scope > .vc-foot'); if (thin && foot0) { thin.classList.add('vc-route'); thin.removeAttribute('style'); foot0.before(thin); }
   if (source === 'seal') sealArt(el.querySelector(':scope > .vc-art'), { key: c.key || c.name || c.typeLine, kind: c.artKind || kindWord(c.typeLine), hue: c.artHue != null ? c.artHue : c.hue, rarity: c.rarity, nouns: c.nouns }); // the void seal (lib/void-seal.js): Verse's procedural art under any painted picture
   // the picture says what it shows (a11y, and the page tests read it): the subject's own motif, drawn from the answer, never from one word of the ask
   { const box = el.querySelector(':scope > .vc-art'); if (box && !c.isSkill && !own) { const m = notFound ? '' : kindTitle === 'Person' ? 'a neutral portrait' : (motifsFor(c.nouns)[0] || ''), label = (notFound ? 'Neutral picture' : 'Picture of ' + (m ? m + ' for ' : '') + (h2t ? h2t.textContent.trim() : c.key)); box.setAttribute('role', 'img'); box.setAttribute('aria-label', label); box.dataset.subject = m || (c.nouns || []).slice(0, 3).join(' '); } }
+  fillEmpty(el, c);
   forge(el, c, !!photo); // the Art Forge (lib/card-forge.js): painted art for an answer or merged card, or a "paint this card" button
   accordion(el); // a very long body: sections behind one-line summaries
   shareBar(el); // copy card / save card (lib/card-share.js)
