@@ -398,6 +398,9 @@ test('an opt-in local Ollama backend probes only localhost, and the cloud stack 
   assert.equal(local[0].key, 'local-llm', 'Ollama needs no cloud key');
   assert.throws(() => providersFrom({ OLLAMA_MODEL: 'qwen3:4b', OLLAMA_BASE: 'https://example.invalid' }), /local address/);
   assert.deepEqual(providersFrom({ OLLAMA_MODEL: 'qwen3:4b', VERSE_CODER_OLLAMA_ONLY: '1', OPENROUTER_API_KEY: 'or'.repeat(10) }).map((p) => p.name), ['ollama'], 'local-only keeps every prompt here');
+  assert.deepEqual(providersFrom({ VERSE_CODER_OLLAMA_ONLY: '1', OPENROUTER_API_KEY: 'or'.repeat(10) }), [], 'local-only with no model name selects no cloud provider');
+  assert.deepEqual(providersFrom({ OLLAMA_MODEL: 'gpt-oss:20b', OPENROUTER_API_KEY: 'or'.repeat(10) }).map((p) => p.name + ':' + p.model), ['ollama:gpt-oss:20b', 'openrouter:qwen/qwen3-coder:free'], 'the cloud gpt-oss filter does not drop the local model');
+  assert.deepEqual(providersFrom({ OLLAMA_MODEL: 'gpt-oss:20b', VERSE_CODER_OLLAMA_ONLY: '1' }).map((p) => p.model), ['gpt-oss:20b']);
   assert.deepEqual(providersFrom({ OLLAMA_MODEL: 'qwen3:4b', OPENROUTER_API_KEY: 'or'.repeat(10) }).map((p) => p.name), ['ollama', 'openrouter']);
   const calls = [];
   const fetchImpl = async (url) => {
@@ -408,6 +411,9 @@ test('an opt-in local Ollama backend probes only localhost, and the cloud stack 
   const got = await stackModel(local, { fetchImpl })([{ role: 'user', content: 'hi' }]);
   assert.deepEqual(got, { text: call('finish'), tokens: 0 });
   assert.deepEqual(calls, ['http://127.0.0.1:11434/api/tags', 'http://127.0.0.1:11434/v1/chat/completions']);
+  const redirects = [];
+  await stackModel(local, { fetchImpl: async (url, opts) => { redirects.push(opts && opts.redirect); return fetchImpl(url); } })([{ role: 'user', content: 'hi' }]);
+  assert.deepEqual(redirects, ['error', 'error'], 'a local completion does not follow a redirect off this machine');
   assert.equal((await stackModel(local, { fetchImpl: async () => ({ ok: false, status: 500 }) })([])).error, 'no model answered (ollama not running)', 'an absent server is a clean fall-through, not a hard failure');
 });
 
