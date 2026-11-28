@@ -474,6 +474,12 @@
       "into": "skills/sql-query.js (lib/sql-query.js, sql.js 1.17.0 from jsDelivr)",
       "test": "tools/sql-query.test.mjs",
       "pr": null
+    },
+    "outside:photonstorm/phaser": {
+      "target": "page",
+      "into": "/games/orbit-catch/",
+      "test": "tools/orbit-catch.test.mjs",
+      "pr": null
     }
   }
 }
