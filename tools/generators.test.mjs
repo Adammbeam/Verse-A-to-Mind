@@ -44,6 +44,30 @@ test('the probe reads the page\'s list: five names and the seed', () => {
   assert.equal(score('27 generators Picture it Make your own generator', [].concat(...Object.values(p.askParts))).n, 2);
   assert.equal(p.pageParts['image generation'].img, true, 'a picture button is not image generation: the gate needs a real picture on /image/');
 });
+test('per-generator option dropdowns: metadata, deterministic, filtered, fallback, UI', () => {
+  const withOpt = G.GENERATORS.filter((x) => x.opt && x.opt.values && x.opt.values.length);
+  assert.ok(withOpt.length >= 3, 'expected several generators with options');
+  const power = G.byId('superpowers');
+  assert.ok(power.opt); assert.equal(power.opt.en, 'Type');
+  assert.ok(power.opt.values.some((v) => v.id === 'any'));
+  assert.ok(power.opt.values.some((v) => v.id === 'body'));
+  // deterministic with opt
+  assert.deepEqual(G.generate('superpowers', 7, 5, 'body'), G.generate('superpowers', 7, 5, 'body'));
+  assert.deepEqual(G.generate('fantasy-names', 7, 5, 'full'), G.generate('fantasy-names', 7, 5, 'full'));
+  // opt filters: full names always have a space
+  for (const s of G.generate('fantasy-names', 7, 20, 'full')) assert.match(s, /^[A-Z][a-z]+ [A-Z][a-z]+$/, s);
+  for (const s of G.generate('fantasy-names', 7, 20, 'single')) assert.match(s, /^[A-Z][a-z]+$/, s);
+  // body powers come from body pool
+  const bodyPool = ['Turn invisible whenever nobody is looking','Walk through walls, but only at walking pace','Control the weather in a 10-metre bubble','Heal any plant with a touch','Fly, but only as high as a first floor','Shrink to the size of a thumb for one minute'];
+  for (const s of G.generate('superpowers', 3, 20, 'body')) assert.ok(bodyPool.includes(s), s);
+  // invalid/empty opt falls back to any/default
+  assert.deepEqual(G.generate('superpowers', 7, 5, ''), G.generate('superpowers', 7, 5, 'bogus'));
+  assert.deepEqual(G.generate('superpowers', 7, 5, ''), G.generate('superpowers', 7, 5));
+  // page has option dropdown
+  const html = fs.readFileSync(path.join(root, 'generators/index.html'), 'utf8');
+  assert.match(html, /id="opt"/); assert.match(html, /id="optWrap"/); assert.match(html, /optL/);
+  assert.match(html, /state\.opt/); assert.match(html, /&opt=/);
+});
 test('registered: tool name, related, ask routes, sw, seo, the lane and the floor\'s page', () => {
   assert.equal(TOOLS['/generators/'], 'Generators'); assert.ok(RELATED['/generators/'].includes('/random/'));
   assert.equal(routeAsk('fantasy name'), '/generators/?g=fantasy-names'); assert.equal(routeAsk('writing prompt'), '/generators/?g=writing-prompts'); assert.equal(routeAsk('name generator'), '/generators/?g=fantasy-names');

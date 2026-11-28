@@ -87,6 +87,7 @@
   <nav class="chips" id="chips" aria-label="Generators"></nav>
 
   <div class="row">
+    <label id="optWrap" hidden><span id="optL">Type</span> <select id="opt"></select></label>
     <label><span id="nL">Results</span> <input type="number" id="n" min="1" max="20" value="5" inputmode="numeric"></label>
     <button type="button" class="go" id="regen">Regenerate</button>
     <button type="button" id="copyAll">Copy all</button>
@@ -138,7 +139,7 @@
     try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s && Array.isArray(s.favs)) store = { favs: s.favs.filter((f) => f && typeof f.text === 'string').slice(0, 200) }; if (s && s.own && typeof s.own.text === 'string') store.own = { name: String(s.own.name || '').slice(0, 80), text: s.own.text.slice(0, 20000) }; } catch (_) {}
     const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (_) {} };
     const q = new URLSearchParams(location.search);
-    const state = { g: G.byId(q.get('g')) ? q.get('g') : (G.byId(q.get('g')) ? q.get('g') : 'fantasy-names'), seed: /^\d{1,10}$/.test(q.get('seed') || '') ? +q.get('seed') : G.newSeed(), n: Math.max(1, Math.min(20, +q.get('n') || 5)), own: q.get('g') === 'own' };
+    const state = { g: G.byId(q.get('g')) ? q.get('g') : (G.byId(q.get('g')) ? q.get('g') : 'fantasy-names'), seed: /^\d{1,10}$/.test(q.get('seed') || '') ? +q.get('seed') : G.newSeed(), n: Math.max(1, Math.min(20, +q.get('n') || 5)), opt: String(q.get('opt') || ''), own: q.get('g') === 'own' };
     if (q.get('g') === 'own') state.g = 'own';
     if (store.own && store.own.text) { $('ownText').value = store.own.text; if (store.own.name) $('ownH').textContent = store.own.name; } // the list made by chat (skills/generators-fill.js), or typed here before
     $('ownText').addEventListener('change', () => { store.own = { name: (store.own && store.own.name) || '', text: $('ownText').value }; keep(); });
@@ -148,7 +149,7 @@
     $('favH').textContent = W.favs; $('ownH').textContent = W.own; $('ownL').textContent = W.ownHint; $('ownText').placeholder = W.ownHint; $('ownGo').textContent = W.regenerate; $('gselL').textContent = W.title; $('foot').textContent = de ? 'Es wird nichts gesendet, außer du willst ein Bild oder veröffentlichst einen Generator.' : 'Nothing you make here is sent anywhere unless you ask for a picture or publish a generator.';
     for (const x of G.GENERATORS) { const o = document.createElement('option'); o.value = x.id; o.textContent = nameOf(x); $('gsel').append(o); const a = document.createElement('a'); a.href = '/generators/?g=' + x.id; a.textContent = nameOf(x); a.dataset.id = x.id; a.addEventListener('click', (e) => { e.preventDefault(); state.g = x.id; state.seed = G.newSeed(); go(); }); $('chips').append(a); }
     $('n').value = state.n;
-    const link = () => location.origin + '/generators/?g=' + state.g + '&seed=' + state.seed + '&n=' + state.n;
+    const link = () => location.origin + '/generators/?g=' + state.g + '&seed=' + state.seed + '&n=' + state.n + (state.opt && state.opt !== 'any' ? '&opt=' + encodeURIComponent(state.opt) : '');
     const say = (t) => { $('note').textContent = t || ''; if (t) setTimeout(() => { if ($('note').textContent === t) $('note').textContent = ''; }, 2500); };
     const copy = async (text, btn) => { try { await navigator.clipboard.writeText(text); } catch (_) { const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); try { document.execCommand('copy'); } catch (__) {} t.remove(); } say(W.copied); if (btn) { const o = btn.textContent; btn.textContent = W.copied; setTimeout(() => { btn.textContent = o; }, 1200); } };
     const isKept = (g, text) => store.favs.some((f) => f.g === g && f.text === text);
@@ -177,16 +178,29 @@
     }
     function drawFavs() { $('favBox').hidden = !store.favs.length; $('favs').replaceChildren(...store.favs.map((f) => row(f.text, f.g, true))); }
     let current = [];
+    function syncOpt() {
+      const gen = G.byId(state.g);
+      const opt = gen && gen.opt ? gen.opt : null;
+      $('optWrap').hidden = !opt;
+      if (!opt) { state.opt = ''; $('opt').replaceChildren(); return; }
+      $('optL').textContent = de ? opt.de : opt.en;
+      $('opt').replaceChildren(...opt.values.map((v) => { const o = document.createElement('option'); o.value = v.id; o.textContent = de ? v.de : v.en; return o; }));
+      const ok = opt.values.some((v) => v.id === state.opt);
+      if (!ok) state.opt = opt.values[0] ? opt.values[0].id : '';
+      $('opt').value = state.opt;
+    }
     function draw() {
-      current = state.g === 'own' ? G.fromList($('ownText').value, state.seed, state.n) : G.generate(state.g, state.seed, state.n);
+      syncOpt();
+      current = state.g === 'own' ? G.fromList($('ownText').value, state.seed, state.n) : G.generate(state.g, state.seed, state.n, state.opt);
       $('res').replaceChildren(...current.map((t) => row(t, state.g, true)));
       $('seed').textContent = W.seed + ' ' + state.seed; $('gsel').value = state.g === 'own' ? '' : state.g;
       for (const a of $('chips').children) a.setAttribute('aria-current', String(a.dataset.id === state.g));
-      const x = G.byId(state.g); document.title = (x ? nameOf(x) : W.own) + ' · ' + (de ? 'Zufallsgeneratoren' : 'Random generators') + ' · Verse';
+      const x = G.byId(state.g); document.title = (x ? nameOf(x) : W.own) + ' \u00b7 ' + (de ? 'Zufallsgeneratoren' : 'Random generators') + ' \u00b7 Verse';
       if (state.g === 'own' && !current.length) $('res').replaceChildren(Object.assign(document.createElement('li'), { textContent: W.ownHint }));
     }
-    function go() { try { history.replaceState(null, '', '/generators/?g=' + state.g + '&seed=' + state.seed + (state.n !== 5 ? '&n=' + state.n : '')); } catch (_) {} draw(); document.documentElement.classList.remove('pre'); }
-    $('gsel').addEventListener('change', () => { state.g = $('gsel').value; state.seed = G.newSeed(); go(); });
+    function go() { try { const p = new URLSearchParams({ g: state.g, seed: String(state.seed) }); if (state.n !== 5) p.set('n', String(state.n)); if (state.opt && state.opt !== 'any') p.set('opt', state.opt); history.replaceState(null, '', '/generators/?' + p.toString()); } catch (_) {} draw(); document.documentElement.classList.remove('pre'); }
+    $('gsel').addEventListener('change', () => { state.g = $('gsel').value; state.opt = ''; state.seed = G.newSeed(); go(); });
+    $('opt').addEventListener('change', () => { state.opt = $('opt').value; state.seed = G.newSeed(); go(); });
     $('n').addEventListener('change', () => { state.n = Math.max(1, Math.min(20, +$('n').value || 5)); $('n').value = state.n; go(); });
     $('regen').addEventListener('click', () => { state.seed = G.newSeed(); go(); });
     $('copyAll').addEventListener('click', () => copy(current.join('\n'), $('copyAll')));
