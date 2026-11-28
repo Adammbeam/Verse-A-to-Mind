@@ -1,9 +1,27 @@
 // tools/rival-inventory.mjs: robots first, sitemap parsing, embed folding, matching against Verse, and the PARITY/queue output. No network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as R from './rival-inventory.mjs';
+
+const SITE = fileURLToPath(new URL('../void-live-deploy/', import.meta.url));
+/** _redirects as { from: to }, for the plain 301/302 lines. */
+export function redirects() {
+  const out = new Map();
+  for (const line of readFileSync(join(SITE, '_redirects'), 'utf8').split('\n')) {
+    const s = line.trim();
+    if (!s || s.startsWith('#')) continue;
+    const [from, to, code] = s.split(/\s+/);
+    if (from && to && /^30[12]$/.test(code || '')) out.set(from, to);
+  }
+  return out;
+}
+/** a page path Verse serves: a file, its .html, or a folder with an index */
+export function serves(p) {
+  return existsSync(join(SITE, p)) || existsSync(join(SITE, p + '.html')) || existsSync(join(SITE, p, 'index.html'));
+}
 
 const fx = (f) => fileURLToPath(new URL('./fixtures/rival/' + f, import.meta.url));
 
@@ -58,12 +76,26 @@ test('words and matching: alias first, then a Verse name or id starting with the
   assert.deepEqual(R.matchTool('Scientific Calculator', []), { href: '/calculators/#keypad', by: 'alias', name: '' });
 });
 
-test('every alias points at a Verse page or calculator that exists', async () => {
-  const cat = await R.verseCatalogue(), hrefs = new Set(cat.map((c) => c.href));
+test('every alias points at a Verse page or calculator that exists, through _redirects, without losing its query', async () => {
+  const cat = await R.verseCatalogue(), hrefs = new Set(cat.map((c) => c.href)), moves = redirects();
   for (const [k, href] of Object.entries(R.ALIASES)) {
-    const page = href.replace(/[?#].*$/, '');
-    assert.ok(href.includes('?calc=') ? hrefs.has(href) : hrefs.has(page), 'alias "' + k + '" points at ' + href + ', which Verse does not have');
+    if (href.includes('?calc=')) {
+      assert.ok(hrefs.has(href), 'alias "' + k + '" points at ' + href + ', which the calculator library does not have');
+      continue;
+    }
+    const cut = href.search(/[?#]/), path = cut < 0 ? href : href.slice(0, cut), rest = cut < 0 ? '' : href.slice(cut);
+    const to = moves.get(path) || path;
+    // Cloudflare keeps the caller's query across a redirect only when the target has none of its own
+    assert.ok(!(rest.startsWith('?') && to.includes('?')), 'alias "' + k + '" asks for ' + href + ' but ' + path + ' redirects to ' + to + ', which has its own query, so the caller\'s is dropped');
+    const page = to.replace(/[?#].*$/, '');
+    assert.ok(hrefs.has(page) || serves(page), 'alias "' + k + '" points at ' + href + ', which lands on ' + page + ', which Verse does not serve');
   }
+});
+
+test('the redirects the aliases lean on land on a page that is really there', () => {
+  const moves = redirects();
+  assert.equal(moves.get('/calculators/'), '/calculator/modes/formulas');
+  assert.ok(serves('/calculator/modes/formulas'), 'the formula library page the calculators aliases land on is missing');
 });
 
 test('rivals: one row a host, floors listed, noRival carried', () => {
