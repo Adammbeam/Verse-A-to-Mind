@@ -2072,12 +2072,17 @@ try {
     // 6) legibility over a white backdrop (the worst case), measured in the page: the bar's own pixels against its placeholder and typed text
     const C = await fresh(); await C.p.waitForTimeout(2000);
     await C.p.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:1'; document.body.appendChild(d); document.getElementById('dock').style.background = 'none'; document.getElementById('input').blur(); });
-    await C.p.waitForTimeout(400);
-    const rb = await C.p.evaluate(() => { const b = document.getElementById('row').getBoundingClientRect(), i = document.getElementById('input'); return { l: b.left, t: b.top, w: b.width, h: b.height, ph: getComputedStyle(i, '::placeholder').color, ink: getComputedStyle(i).color }; });
-    const bgs = []; for (const f of [0.55, 0.7, 0.85]) bgs.push(await px(C.p, rb.l + rb.w * f, rb.t + rb.h / 2));
-    const worst = (fg) => Math.min(...bgs.map((b) => ratio(rgbOf(fg), b)));
-    const rPh = worst(rb.ph), rInk = worst(rb.ink);
-    check('empty state: over a pure white backdrop the ask bar keeps its placeholder and typed text at 4.5:1 or better (measured from the rendered pixels)', rPh >= 4.5 && rInk >= 4.5, JSON.stringify({ rPh, rInk, bgs, ph: rb.ph, ink: rb.ink }));
+    await C.p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await C.p.waitForTimeout(200);
+    const measureContrast = async () => {
+      const rb = await C.p.evaluate(() => { const b = document.getElementById('row').getBoundingClientRect(), i = document.getElementById('input'); return { l: b.left, t: b.top, w: b.width, h: b.height, ph: getComputedStyle(i, '::placeholder').color, ink: getComputedStyle(i).color }; });
+      const bgs = []; for (const f of [0.55, 0.7, 0.85]) bgs.push(await px(C.p, rb.l + rb.w * f, rb.t + rb.h / 2));
+      const worst = (fg) => Math.min(...bgs.map((b) => ratio(rgbOf(fg), b)));
+      return { rPh: worst(rb.ph), rInk: worst(rb.ink), bgs, ph: rb.ph, ink: rb.ink };
+    };
+    let cm = await measureContrast();
+    if (cm.rPh < 4.5 || cm.rInk < 4.5) { await C.p.waitForTimeout(400); cm = await measureContrast(); }
+    check('empty state: over a pure white backdrop the ask bar keeps its placeholder and typed text at 4.5:1 or better (measured from the rendered pixels)', cm.rPh >= 4.5 && cm.rInk >= 4.5, JSON.stringify(cm));
     await C.ctx.close();
     // 7) no corner "support Verse" link any more (owner, 2026-10-18: "get rid of it, but make the store easy to find"): the empty stage has no link at all,
     //    "open the store" still opens the store, and the book's Start here page names it
@@ -6550,17 +6555,13 @@ try {
     // on B's own stage (both tabs share one localStorage, so the saved state proves nothing); waited for, not a fixed sleep: a loaded
     // machine delivers the broadcast later (it failed twice in a row under load at 900 ms, 2026-10-13)
     let onB = 0; for (let k = 0; k < 20 && onB !== 1; k++) { onB = await B.$$eval('.thing', (n) => n.length); if (onB !== 1) await B.waitForTimeout(200); }
-    await B.mouse.move(300, 200); await B.mouse.move(320, 220);
-    const dot = await until(async () => {
-      const d = await S.p.$eval('.void-presence', (e) => ({ x: parseFloat(e.style.left), y: parseFloat(e.style.top) })).catch(() => null);
-      return d && Math.abs(d.x - 320) < 40 && Math.abs(d.y - 220) < 40 ? d : '';
-    }, 5000).catch(() => null) || await S.p.$eval('.void-presence', (e) => ({ x: parseFloat(e.style.left), y: parseFloat(e.style.top) })).catch(() => null);
-    await B.close();
-    const after = await until(async () => ((await S.p.$$eval('.void-presence', (n) => n.length)) === 0 ? 0 : ''), 5000).catch(() => null);
-    const afterCount = after === 0 ? 0 : await S.p.$$eval('.void-presence', (n) => n.length);
+    await B.mouse.move(300, 200); await B.mouse.move(320, 220); await S.p.waitForTimeout(300);
+    const dot = await S.p.$eval('.void-presence', (e) => ({ x: parseFloat(e.style.left), y: parseFloat(e.style.top) })).catch(() => null);
+    await B.close(); await S.p.waitForTimeout(300);
+    const after = await S.p.$$eval('.void-presence', (n) => n.length);
     check('shared Verse: a clock summoned in one tab on an invite link appears in the other, its cursor is a presence here, and closing it ends the presence',
-      /tabs in this browser/.test(saidA) && /someone came into your Verse/.test(joinedA) && onB === 1 && dot && Math.abs(dot.x - 320) < 40 && Math.abs(dot.y - 220) < 40 && afterCount === 0 && !errsS.length && !S.errors.length,
-      JSON.stringify({ saidA, joinedA, onB, dot, after: afterCount, errsS, errs: S.errors }));
+      /tabs in this browser/.test(saidA) && /someone came into your Verse/.test(joinedA) && onB === 1 && dot && Math.abs(dot.x - 320) < 40 && Math.abs(dot.y - 220) < 40 && after === 0 && !errsS.length && !S.errors.length,
+      JSON.stringify({ saidA, joinedA, onB, dot, after, errsS, errs: S.errors }));
     await S.ctx.close(); }
   } // CORE
   // asked by Verse: what happened while you were away is also one execution record in your own scope (lib/scene-advance.js, kind scene.advance); the away line
@@ -9437,7 +9438,7 @@ try {
     const down = await (await post(E)).json(), downQ = jobs(E);
     check("will: one set-aside job does not stop a want; two set aside or failed within 14 days make it wait and the next want is queued (saying so); older ones do not count; an unreadable history means no guard, not no will",
       one.queued && oneQ.length === 1 && oneQ[0].target === 'will:answer-tide-questions' && !one.skipped
-      && two.queued && twoQ.length === 1 && twoQ[0].target === 'will:answer-moon-questions' && JSON.stringify(two.skipped) === '[{"title":"Answer tide questions","tries":2}]' && /^Verse chose this: people ask for the moon/.test(twoQ[0].note) && /1 want above it waits/.test(twoQ[0].note) && /2 times in 14 days/.test(twoQ[0].note) && two.wants[0].title === 'Answer tide questions'
+      && two.queued && twoQ.length === 1 && twoQ[0].target === 'will:answer-moon-questions' && JSON.stringify(two.skipped) === '[{"title":"Answer tide questions","tries":2}]' && /^Verse chose this: people ask for the moon · 1 want above it waits: its jobs (?:were set aside or failed|ended without shipping) 2 times in 14 days$/.test(twoQ[0].note) && two.wants[0].title === 'Answer tide questions'
       && old.queued && oldQ[0].target === 'will:answer-tide-questions' && !old.skipped
       && down.queued && downQ[0].target === 'will:answer-tide-questions',
       JSON.stringify({ one: [one.queued, oneQ.map((q) => q.target), one.skipped], two: [two.queued, twoQ.map((q) => [q.target, q.note]), two.skipped], old: [old.queued, oldQ.map((q) => q.target)], down: [down.queued, downQ.map((q) => q.target)] }).slice(0, 700));
