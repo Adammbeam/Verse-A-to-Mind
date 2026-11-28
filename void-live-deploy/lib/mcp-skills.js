@@ -7,11 +7,12 @@ import s2 from '../skills/country.js';
 import s3 from '../skills/define.js';
 import s4 from '../skills/distance.js';
 import s5 from '../skills/eclipse.js';
-import s6 from '../skills/joke.js';
-import s7 from '../skills/swaps.js';
-import s8 from '../skills/translate.js';
-import s9 from '../skills/words.js';
-import s10 from '../skills/worldtime.js';
+import s6 from '../skills/film-metadata.js';
+import s7 from '../skills/joke.js';
+import s8 from '../skills/swaps.js';
+import s9 from '../skills/translate.js';
+import s10 from '../skills/words.js';
+import s11 from '../skills/worldtime.js';
 export const SKILL_TOOLS = [
  {
   "skill": "book",
@@ -80,6 +81,17 @@ export const SKILL_TOOLS = [
   ]
  },
  {
+  "skill": "film-metadata",
+  "tool": "skill_film_metadata",
+  "family": "words",
+  "familyName": "Words and the world",
+  "examples": [
+   "find me a sci-fi film from the 80s",
+   "films by Kurosawa",
+   "movies directed by Hitchcock"
+  ]
+ },
+ {
   "skill": "joke",
   "tool": "skill_joke",
   "family": "words",
@@ -135,4 +147,4 @@ export const SKILL_TOOLS = [
   ]
  }
 ];
-export const SKILL_MODULES = { "book": s0, "constellation": s1, "country": s2, "define": s3, "distance": s4, "eclipse": s5, "joke": s6, "swaps": s7, "translate": s8, "words": s9, "worldtime": s10 };
+export const SKILL_MODULES = { "book": s0, "constellation": s1, "country": s2, "define": s3, "distance": s4, "eclipse": s5, "film-metadata": s6, "joke": s7, "swaps": s8, "translate": s9, "words": s10, "worldtime": s11 };
