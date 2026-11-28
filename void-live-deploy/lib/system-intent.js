@@ -114,3 +114,24 @@ export function fallbackSystem(ask) {
   if (!domainOf(ask)) return '';
   return renderSystem(ask, escHtml);
 }
+
+// A system card may open with one acknowledgement line. An apology is not that line.
+const APOLOGY_OPEN = /^(?:i(?:\s+am|'m)\s+sorry|sorry|i\s+apologi[sz]e|my\s+apologies)\b/i;
+
+/** Keep one acknowledgement line in front of a system card. Drop an apology opener. Pure. */
+export function presentSystem(html) {
+  const card = String(html || '').trim();
+  if (!card) return '';
+  const at = card.search(/<article\b/i);
+  if (at < 0) return APOLOGY_OPEN.test(card) ? '' : card;
+  const article = card.slice(at);
+  const line = card.slice(0, at).split(/\n/).map((s) => s.trim()).filter(Boolean)[0] || '';
+  if (!line || APOLOGY_OPEN.test(line)) return article;
+  return line + '\n' + article;
+}
+
+/** The system card when this ask is a system problem, with no apology opener. Pure. */
+export function systemAnswer(ask) {
+  if (!isSystemNeed(ask)) return '';
+  return presentSystem(fallbackSystem(ask));
+}

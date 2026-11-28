@@ -38,7 +38,7 @@ import { ensure as ensureMemory, lookup as memoryLookup } from '../../lib/memory
 import { prepareProposal, proposalPrompt, parseProposal, ruleProposal, PROPOSAL_SYSTEM } from '../../lib/proposal.js';
 import { cleanGoal, planPrompt, parsePlan, parseTimer, parseNote, keepTimer, PRACTICE_ASK, LEARN_ASK, withLearnStep, PLAN_SYSTEM, PLAN_MIN, planAskOf } from '../../lib/plan.js';
 import { appearanceFails, APPEARANCE_RULE } from '../../lib/appearance.js';
-import { fallbackSystem } from '../../lib/system-intent.js';
+import { fallbackSystem, presentSystem, systemAnswer } from '../../lib/system-intent.js';
 import { analyzeBridge } from '../../lib/bridge.js';
 import { cleanTake } from '../../skills/take.js';
 import { chatMessages, cleanReply, CHAT_SAYS } from '../../lib/character.js';
@@ -527,6 +527,12 @@ async function answerPost({ request, env, waitUntil }, edge = { cache: null, mar
   // an ask about Verse itself is answered from its own facts, which change with every ship: never from the 7-day cache
   // a correction addressed to Verse about one of its own cards is about Verse even when it is long; a passage that only mentions a card is not
   const self = isCardCorrection(ask) || (isSelfAsk(ask) && !isPaste(ask)); // a long paste that mentions Verse is still a paste, not a question about Verse
+  // a system problem (invoices, reports, onboarding, delivery, support) is the system card, before the answer cache and before any model.
+  // a cached answer must not override that match, so these asks skip the cache. One acknowledgement line may lead the card. An apology opener may not.
+  if (!self) {
+    const card = systemAnswer(ask);
+    if (card) { edge.mark = BYPASS; return Response.json({ answer: card, sources: [], at: new Date().toISOString(), note: 'system', route: 'system', skill: 'system-design' }); }
+  }
   // what this person told Verse (their notes and projects): an answer that used them is theirs alone, so it is never read from or written to the shared cache
   const told = self ? null : await toldMe(request, env, ask);
   // free-resource routing (lib/answer-free.js): an exact, computable ask goes to the live Verse bot whose job it is, before any cache or model;
@@ -809,10 +815,10 @@ async function modelAnswer(request, env, waitUntil, t0, ask, masked, key, self, 
       if (again && !appearanceFails(ask, again)) { answer = again; model = MODEL; outcome += '; appearance test, asked again'; }
     } catch (_) { /* a second restatement is still not an answer */ }
     if (appearanceFails(ask, answer)) {
-      const system = fallbackSystem(ask);
+      const system = presentSystem(fallbackSystem(ask));
       await log({ model, outcome: outcome + (system ? '; appearance test, domain system' : '; appearance test') });
       if (!system) return Response.json({ answer: null, sources: [], note: 'appearance', noAnswer: true, route: route.kind, ...nearOut });
-      return Response.json({ answer: system, sources: [], note: 'system', route: route.kind, ...nearOut });
+      return Response.json({ answer: system, sources: [], note: 'system', route: 'system', skill: 'system-design', ...nearOut });
     }
   }
   if (!hasAnswer(answer) && note) answer = noteReading(ask, notePage, noteFacts);
