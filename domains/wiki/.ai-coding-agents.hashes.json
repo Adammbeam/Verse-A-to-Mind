@@ -1,0 +1,14 @@
+{
+  "https://cursor.com/changelog": {
+    "hash": "6195fa36598855d454b56411a1a6b937bab9a3ddebed01b533d4465c301c898a",
+    "at": "2026-11-28T18:13:17.205Z"
+  },
+  "https://www.anthropic.com/news": {
+    "hash": "965d8ad501cbdbb3d1bf0b60b7d5a16ba3b206d3032eb07ca3a8d4ef67b7f58c",
+    "at": "2026-11-28T18:13:17.205Z"
+  },
+  "https://openai.com/news/": {
+    "hash": "68fcaf4c92d7f19b29c9a3e62efddb6211591f4e5f024567601ecebd3d911dad",
+    "at": "2026-11-28T18:13:17.205Z"
+  }
+}

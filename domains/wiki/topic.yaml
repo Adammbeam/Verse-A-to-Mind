@@ -1,0 +1,11 @@
+# One topic, one file. The refresh step reads only this.
+# Minimal on purpose: key: value, and lists of "- item" under a key. No nesting beyond one level.
+topic: ai-coding-agents
+# the intake folder the raw records go into: domains/inputs/wiki-<topic>/records.jsonl
+source: wiki-ai-coding-agents
+# how much of a page's text is kept in a record. The hash is taken over the whole page either way.
+keep: 4000
+watch:
+  - https://cursor.com/changelog
+  - https://www.anthropic.com/news
+  - https://openai.com/news/
