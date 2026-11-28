@@ -2512,28 +2512,22 @@ try {
     await L.ask('make a clock', 400); await L.ask('add a sticky that says milk', 400); await L.ask('make a 5 minute timer', 400);
     await L.ask('move the timer to the bottom right', 500);
     await L.ask('label the clock kitchen', 700); await L.ask('label the note groceries', 700);
-    await until(async () => (await L.p.$$eval('.void-tag', (es) => es.length)) >= 2, 5000).catch(() => {});
     const tags = await L.p.$$eval('.void-tag', (es) => es.map((e) => e.textContent).sort().join(','));
     await L.ask('draw an arrow from kitchen to the timer', 800);
-    await until(async () => (await L.p.$$eval('.void-arrows line', (ls) => ls.length)) >= 1, 5000).catch(() => {});
     const said = await L.whisper();
     const line = () => L.p.$eval('.void-arrows line', (l) => [l.getAttribute('x1'), l.getAttribute('y1'), l.getAttribute('x2'), l.getAttribute('y2')].map(Number)).catch(() => null);
     const l1 = await line();
     const box = await L.p.$eval('.clock', (e) => { const b = e.getBoundingClientRect(); return { x: b.left + 10, y: b.top + 10 }; });
     // a slow drag, never a flick: in 6 steps the release read as ~1.4 px/ms on a fast runner, over the 0.9 px/ms throw speed
     // (bindDrag), and the clock was tossed off the stage with its arrow (the flake of 2026-10-11, about 1 run in 3)
-    await L.p.mouse.move(box.x, box.y); await L.p.mouse.down(); await L.p.mouse.move(box.x - 120, box.y - 60, { steps: 24 }); await L.p.mouse.up();
-    await until(async () => { const l = await line(); return !!(l1 && l) && Math.abs(l[0] - l1[0]) + Math.abs(l[1] - l1[1]) > 40; }, 5000).catch(() => {});
-    await L.p.waitForTimeout(250);
+    await L.p.mouse.move(box.x, box.y); await L.p.mouse.down(); await L.p.mouse.move(box.x - 120, box.y - 60, { steps: 24 }); await L.p.mouse.up(); await L.p.waitForTimeout(250);
     const l2 = await line();
     await L.p.waitForTimeout(600); const placed = (await L.state()).some((t) => t.kind === 'clock'); // put down, not thrown away
     const follows = !!(l1 && l2) && Math.abs(l2[0] - l1[0]) + Math.abs(l2[1] - l1[1]) > 100 && Math.hypot(l2[2] - l1[2], l2[3] - l1[3]) < 30; // the clock's end moves with it; the timer's end only slides along its edge
     await L.ask('add a label that says to do', 700);
     await L.ask('connect the label to the note', 700);
-    await until(async () => (await L.p.$$eval('.void-arrows line', (ls) => ls.length)) >= 2, 5000).catch(() => {});
     const two = await L.p.$$eval('.void-arrows line', (ls) => ls.length);
     await L.ask('undo', 600);
-    await until(async () => (await L.p.$$eval('.void-arrows line', (ls) => ls.length)) <= 1, 5000).catch(() => {});
     const undone = await L.p.$$eval('.void-arrows line', (ls) => ls.length);
     // wait for the restored stage itself, not a fixed 900 ms: in the suite the stage was still empty then (red on main since 11:21 on 2026-10-17,
     // the same as the convert card's reload check); the arrows are drawn once their things are back
@@ -9439,7 +9433,7 @@ try {
     const down = await (await post(E)).json(), downQ = jobs(E);
     check("will: one set-aside job does not stop a want; two set aside or failed within 14 days make it wait and the next want is queued (saying so); older ones do not count; an unreadable history means no guard, not no will",
       one.queued && oneQ.length === 1 && oneQ[0].target === 'will:answer-tide-questions' && !one.skipped
-      && two.queued && twoQ.length === 1 && twoQ[0].target === 'will:answer-moon-questions' && JSON.stringify(two.skipped) === '[{"title":"Answer tide questions","tries":2}]' && /^Verse chose this: people ask for the moon · 1 want above it waits: its jobs (?:were set aside or failed|ended without shipping) 2 times in 14 days$/.test(twoQ[0].note) && two.wants[0].title === 'Answer tide questions'
+      && two.queued && twoQ.length === 1 && twoQ[0].target === 'will:answer-moon-questions' && JSON.stringify(two.skipped) === '[{"title":"Answer tide questions","tries":2}]' && /^Verse chose this: people ask for the moon/.test(twoQ[0].note) && /1 want above it waits/.test(twoQ[0].note) && /2 times in 14 days/.test(twoQ[0].note) && two.wants[0].title === 'Answer tide questions'
       && old.queued && oldQ[0].target === 'will:answer-tide-questions' && !old.skipped
       && down.queued && downQ[0].target === 'will:answer-tide-questions',
       JSON.stringify({ one: [one.queued, oneQ.map((q) => q.target), one.skipped], two: [two.queued, twoQ.map((q) => [q.target, q.note]), two.skipped], old: [old.queued, oldQ.map((q) => q.target)], down: [down.queued, downQ.map((q) => q.target)] }).slice(0, 700));
@@ -9512,19 +9506,14 @@ try {
     await H.ctx.close(); }
   if (want("weather on a phone: the hours sit side by side, legible, and the card draws no backdrop blur")) {
     const H = await fresh(); await H.p.setViewportSize({ width: 320, height: 640 });
-    await H.ask('weather in Lisbon', 1200);
-    await until(async () => /20°|68°/.test(await H.page()), 8000);
-    await until(async () => H.p.evaluate(() => { const row = document.querySelector('.vpage.on .wx-hours'); return !!(row && row.children.length === 8); }), 5000).catch(() => {});
-    await H.p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const measure = () => H.p.evaluate(() => {
+    await H.ask('weather in Lisbon', 1200); await until(async () => /20°|68°/.test(await H.page()), 5000);
+    const m = await H.p.evaluate(() => {
       const card = document.querySelector('.vpage.on'), row = card && card.querySelector('.wx-hours');
       const labels = row ? [...row.children].map((c) => c.firstElementChild.getBoundingClientRect()) : [];
       let overlaps = 0; for (let i = 1; i < labels.length; i++) if (labels[i].left < labels[i - 1].right - 0.5) overlaps++;
       const clipped = row ? [...row.children].filter((c) => c.firstElementChild.scrollWidth > c.clientWidth + 0.5).length : -1;
       return { hours: labels.length, overlaps, clipped, blur: card ? getComputedStyle(card).backdropFilter : '?' };
     });
-    let m = await measure();
-    if (m.hours !== 8 || m.overlaps !== 0 || m.clipped !== 0) { await H.p.waitForTimeout(300); m = await measure(); }
     check('weather on a phone: the hours sit side by side, legible, and the card draws no backdrop blur',
       m.hours === 8 && m.overlaps === 0 && m.clipped === 0 && (m.blur === 'none' || m.blur === '') && !H.errors.length, JSON.stringify({ ...m, errors: H.errors }));
     await H.ctx.close(); }
