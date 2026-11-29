@@ -1,0 +1,1 @@
+- Tool: `hf-pins.mjs` verifies the pinned airport heights data used by the flights salvage entry.
