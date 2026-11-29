@@ -141,6 +141,14 @@
    "isolated": false
   },
   {
+   "name": "AWeirdDev/airports",
+   "author": "AWeirdDev",
+   "license": "MIT",
+   "link": "https://huggingface.co/datasets/AWeirdDev/airports",
+   "used": "/flights/airports/ note and data/hf-pins.json (flights/hf-airports.json, MIT licence beside it)",
+   "isolated": false
+  },
+  {
    "name": "dwyl/english-words",
    "author": "dwyl",
    "license": "Unlicense",
