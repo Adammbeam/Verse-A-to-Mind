@@ -1,0 +1,1 @@
+- Workflow: `verse-pitcrew.yml` (event-driven, deterministic-first PR repair and sub-400-line auto-split; design in `docs/playbooks/verse-pitcrew.md`).
