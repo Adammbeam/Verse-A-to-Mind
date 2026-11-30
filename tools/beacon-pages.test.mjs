@@ -8,6 +8,7 @@ test('every HTML page in sitemap.xml loads /visit.js (a page without it is traff
   const bad = missing();
   assert.deepEqual(bad.map((b) => b.url + ' ' + b.why), [], 'run node tools/beacon-pages.mjs, or add ' + TAG + ' to the generator that writes the page');
   assert.ok(pages().length > 50);
+  assert.equal(pages().some((p) => p.url === '/markets/screener/'), false, 'a 301 has no page to carry a beacon');
 });
 
 test('withBeacon: once, before </head>, nothing without a head', () => {
