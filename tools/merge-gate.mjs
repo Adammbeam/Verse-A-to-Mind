@@ -52,6 +52,26 @@ export function freshFailures(prFailed, mainFailed) {
   return [...new Set(prFailed || [])].filter((name) => !inherited.has(name));
 }
 
+export const REQUIRED_AUTO_CHECKS = ['Verse check'];
+export const HUMAN_HOLD = 'pitcrew:needs-human';
+
+/** When the bot may land a pull request: required checks green on this head, no human hold. Pure. */
+export function automergeGate({ labels = [], checks = [] } = {}) {
+  const names = (Array.isArray(labels) ? labels : String(labels || '').split('\n'))
+    .map((l) => (l && typeof l === 'object' ? l.name : l)).filter(Boolean);
+  if (names.some((n) => String(n).trim() === HUMAN_HOLD)) return { state: 'stop', why: HUMAN_HOLD + ' is on this pull request' };
+  const runs = Array.isArray(checks) ? checks : [];
+  for (const name of REQUIRED_AUTO_CHECKS) {
+    const latest = runs.filter((c) => c && c.name === name).sort((a, b) => (b.id || 0) - (a.id || 0))[0];
+    if (!latest) return { state: 'wait', why: name + ' has not reported on this head' };
+    if (latest.status !== 'completed' || latest.conclusion !== 'success') {
+      const what = latest.status === 'completed' ? latest.conclusion : latest.status;
+      return { state: 'wait', why: name + ' is ' + what + ' on this head' };
+    }
+  }
+  return { state: 'merge', why: REQUIRED_AUTO_CHECKS.join(', ') + ' green and no human hold' };
+}
+
 /** true when every conflicted path is a file the deploy rewrites. Pure. */
 export function onlyBuildConflicts(files) {
   return files.length > 0 && files.every((f) => build.has(f));
