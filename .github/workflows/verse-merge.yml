@@ -1,5 +1,16 @@
 name: Verse merge
 on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request to retry
+        required: true
+        type: string
+      attempt:
+        description: Merge attempt number (bounded by tools/merge-rearm.mjs)
+        required: false
+        default: '1'
+        type: string
   workflow_run:
     workflows: ["Verse check"]
     types: [completed]
@@ -8,25 +19,39 @@ permissions:
   pull-requests: write
 jobs:
   merge:
-    if: github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'push')
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 1 }
       - name: merge when green
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          DISPATCH_PR: ${{ inputs.pr }}
+          ATTEMPT: ${{ inputs.attempt || '1' }}
         run: |
           set -eu
-          [ "$HEAD_REPO" = "$REPO" ] || { echo "a fork: a person merges it"; exit 0; }
-          n=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" --jq '.[] | select(.state=="open") | .number' | head -n1)
-          [ -n "$n" ] || { echo "no open pull request for $HEAD_SHA"; exit 0; }
-          pr=$(gh api "repos/$REPO/pulls/$n")
-          head=$(echo "$pr" | jq -r .head.sha); author=$(echo "$pr" | jq -r .user.login); draft=$(echo "$pr" | jq -r .draft)
+          if [ -n "$DISPATCH_PR" ]; then
+            n="$DISPATCH_PR"
+            pr=$(gh api "repos/$REPO/pulls/$n")
+          else
+            [ "$HEAD_REPO" = "$REPO" ] || { echo "a fork: a person merges it"; exit 0; }
+            n=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" --jq '.[] | select(.state=="open") | .number' | head -n1)
+            [ -n "$n" ] || { echo "no open pull request for $HEAD_SHA"; exit 0; }
+            pr=$(gh api "repos/$REPO/pulls/$n")
+            head=$(echo "$pr" | jq -r .head.sha)
+            [ "$head" = "$HEAD_SHA" ] || { echo "#$n has a newer commit; its own check decides"; exit 0; }
+          fi
+          head=$(echo "$pr" | jq -r .head.sha)
+          author=$(echo "$pr" | jq -r .user.login); draft=$(echo "$pr" | jq -r .draft)
           labels=$(echo "$pr" | jq -r '[.labels[].name] | join(",")'); title=$(echo "$pr" | jq -r .title)
-          [ "$head" = "$HEAD_SHA" ] || { echo "#$n has a newer commit; its own check decides"; exit 0; }
+          [ "$(echo "$pr" | jq -r .head.repo.full_name)" = "$REPO" ] || { echo "#$n is a fork; a person merges it"; exit 0; }
           [ "$draft" = "false" ] || { echo "#$n is a draft"; exit 0; }
           ok=no
           case ",$labels," in *,automerge,*) ok=yes ;; esac
@@ -37,4 +62,6 @@ jobs:
             done
           fi
           [ "$ok" = yes ] || { echo "#$n is not labelled automerge (or is a major version bump)"; exit 0; }
-          gh pr merge "$n" -R "$REPO" --squash --match-head-commit "$HEAD_SHA" && echo "merged #$n"
+          # A pending Devin Review makes this fail with a base-branch-policy error. The tool re-arms the
+          # label, retries with a short backoff, and escalates on the pull request if it is still pending.
+          node tools/merge-rearm.mjs --pr "$n" --sha "$head" --repo "$REPO" --attempt "$ATTEMPT"
