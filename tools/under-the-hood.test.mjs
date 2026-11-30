@@ -79,12 +79,17 @@ test('visit.js: a prerendered page waits to be opened, and a skipped fade never 
   let skipped = 0;
   const transition = { skipTransition() { skipped++; }, ready: { catch() {} }, finished: { catch() {} }, updateCallbackDone: { catch() {} } };
   const link = (href) => ({ href, target: '', closest() { return this; } });
+  listeners.click({ target: link('http://localhost/?q=fix+this'), metaKey: true });
+  listeners.pageswap({ viewTransition: transition });
+  assert.equal(skipped, 0, 'a new tab does not spend the next page\'s fade');
   listeners.click({ target: link('http://localhost/?q=fix+this') });
   listeners.pageswap({ viewTransition: transition });
   assert.equal(skipped, 1, 'an ask link cleans its query without aborting a page fade');
+  listeners.click({ target: link('http://localhost/?q=fix+this') });
+  listeners.pagereveal({ viewTransition: transition });
   listeners.click({ target: link('http://localhost/store/') });
   listeners.pageswap({ viewTransition: transition });
-  assert.equal(skipped, 1, 'an ordinary page link keeps its fade');
+  assert.equal(skipped, 1, 'a fade skipped only on arrival cannot spill into the next click');
 });
 
 test('page fades are an inline style on every page, off when the reader asked for less motion', () => {

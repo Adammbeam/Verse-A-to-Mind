@@ -1,13 +1,12 @@
-// Visit beacon, fresh scripts, Verse Brain, and benign page-fade handling.
+// Visit beacon, fresh scripts, Verse Brain, and page-fade handling.
 (function () {
   var d = document, w = navigator.serviceWorker;
-  // q/ask links skip the fade before the destination cleans its URL.
   var swallow = function () {}, quiet = function (t) { if (!t) return; ['finished', 'ready', 'updateCallbackDone'].forEach(function (k) { var p = t[k]; if (p && p.catch) p.catch(swallow); }); };
   var skipFade = false;
-  addEventListener('click', function (e) { var a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a || a.target) return; try { var u = new URL(a.href, location.href); if (u.origin === location.origin && (u.searchParams.has('q') || u.searchParams.has('ask'))) skipFade = true; } catch (_) {} }, true);
+  addEventListener('click', function (e) { var a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a || a.target || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; try { var u = new URL(a.href, location.href); if (u.origin === location.origin && (u.searchParams.has('q') || u.searchParams.has('ask'))) skipFade = true; } catch (_) {} }, true);
   addEventListener('pageswap', function (e) { quiet(e.viewTransition); if (skipFade && e.viewTransition && e.viewTransition.skipTransition) { try { e.viewTransition.skipTransition(); } catch (_) {} } skipFade = false; });
-  addEventListener('pagereveal', function (e) { quiet(e.viewTransition); });
-  addEventListener('unhandledrejection', function (e) { var m = e.reason && (e.reason.message || e.reason); if (typeof m === 'string' && /^Transition was (skipped|aborted because of invalid state)/.test(m)) e.preventDefault(); });
+  addEventListener('pagereveal', function (e) { quiet(e.viewTransition); skipFade = false; });
+  addEventListener('unhandledrejection', function (e) { var m = e.reason && (e.reason.message || e.reason); if (typeof m === 'string' && /^Transition was (skipped|aborted)/.test(m)) e.preventDefault(); });
   var after = function (ms, f) {
     var run = function () { setTimeout(f, ms); }, loaded = function () { d.readyState == 'complete' ? run() : addEventListener('load', run, { once: true }); };
     d.prerendering ? d.addEventListener('prerenderingchange', loaded, { once: true }) : loaded();
