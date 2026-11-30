@@ -6,7 +6,7 @@ The workflow is `.github/workflows/verse-pitcrew.yml`. This is the repeatable de
 
 - Inputs: `diagnosis.json` (per-file added + deleted lines from `git diff --numstat origin/main...HEAD`, the `pre-pr` cap and its "Largest:" list, protected facts, head SHA).
 - Outputs: `split-plan.json` (`{ limit, batches: [{ name, sum, files: [{ path, lines, source }] }] }`), a `split-plan.md` table posted on the parent, and one branch + child PR per batch.
-- Opt in: `workflow_dispatch` with `mode=split`, the `pitcrew:auto` label plus a `pre-pr` failure, `/pitcrew` from a maintainer, or a failed Verse check. `apply=false` (the default) only posts the plan.
+- Opt in: `workflow_dispatch` with `mode=split`, the `pitcrew:auto` label plus a `pre-pr` failure, `/pitcrew` from a maintainer, or a failed Verse check. `apply=false` (the default) posts the split plan and stops there; `apply=true` also opens the child pull requests.
 
 ## Algorithm
 
