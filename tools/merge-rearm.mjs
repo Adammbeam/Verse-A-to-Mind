@@ -64,13 +64,22 @@ export async function rearmMerge({ pr, sha, repo = 'Adammbeam/Verse-A-to-Mind', 
   return { merged: false, attempts: MAX_ATTEMPTS, why: 'merge did not settle' };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const flags = {};
-  for (let i = 2; i < process.argv.length; i++) {
-    if (process.argv[i].startsWith('--')) flags[process.argv[i].slice(2)] = process.argv[++i] || '';
-  }
+/** gh helpers using the caller's token, so CI and a person at a terminal behave the same. */
+export function cliDeps() {
   const run = (args, input) => execFileSync('gh', args, { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'] });
-  const gh = (path) => JSON.parse(run(['api', path]) || 'null');
-  const result = await rearmMerge({ pr: flags.pr, sha: flags.sha, repo: flags.repo, attempt: flags.attempt });
+  return { run, gh: (path) => JSON.parse(run(['api', path]) || 'null') };
+}
+
+/** Parse flags and run the merge with the supplied gh helpers. Exported because the wiring itself can break. */
+export async function main(argv, deps) {
+  const flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i].startsWith('--')) flags[argv[i].slice(2)] = argv[++i] || '';
+  }
+  return rearmMerge({ pr: flags.pr, sha: flags.sha, repo: flags.repo, attempt: flags.attempt, ...deps });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const result = await main(process.argv.slice(2), cliDeps());
   if (!result.merged) process.exitCode = 1;
 }
