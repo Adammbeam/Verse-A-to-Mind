@@ -2,7 +2,7 @@
 // (directly, two levels down, or through the dependency map), an unrelated change skips them, void.html picks all, structural stays on.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { select, whyRun, testImports, reached, resolveRepo, isStructural, parsePorcelain, REACHES_ALL, STRUCTURAL } from './checks-changed.mjs';
+import { select, whyRun, testImports, reached, resolveRepo, isStructural, parsePorcelain, REACHES_ALL, STRUCTURAL, DEPENDENCY_CHECKS } from './checks-changed.mjs';
 
 const texts = {
   'tools/where.test.mjs': "import test from 'node:test';\nimport { findPlace } from '../void-live-deploy/lib/where.js';\n",
@@ -76,6 +76,17 @@ test('void.html, index.html, sw.js, a workflow, package.json or the runner itsel
   for (const f of ['void-live-deploy/lib/where.js', 'tools/grow.mjs', 'docs/index.md', 'void-live-deploy/skills/sw-helper.js']) assert.ok(!REACHES_ALL.test(f), f);
   const s = select(jobs, null, { deps, readText });
   assert.equal(s.run.length, jobs.length); assert.equal(s.line, '--changed: all 7 checks (git could not say what changed)');
+});
+
+test('the gate narrows a package-only pull to the dependency checks; a normal run and a mixed pull still run everything', () => {
+  const depJobs = [...DEPENDENCY_CHECKS].map((name) => ({ name })).concat({ name: 'where', file: 'where.test.mjs' });
+  const narrow = select(depJobs, ['package.json', 'package-lock.json'], { deps, readText, gate: true });
+  assert.deepEqual(names(narrow), [...DEPENDENCY_CHECKS]);
+  for (const j of narrow.run) assert.equal(narrow.why[j.name], 'dependency change');
+  assert.equal(narrow.line, '--changed: 5 of 6 checks (dependency-only: package.json, package-lock.json; main runs everything)');
+  assert.equal(select(depJobs, ['package-lock.json'], { deps, readText, gate: true }).run.length, 5);
+  assert.equal(select(depJobs, ['package.json'], { deps, readText }).run.length, depJobs.length);
+  assert.equal(select(depJobs, ['package.json', 'docs/RULES.md'], { deps, readText, gate: true }).run.length, depJobs.length);
 });
 
 test('structural: no test file of its own, or a name in STRUCTURAL', () => {

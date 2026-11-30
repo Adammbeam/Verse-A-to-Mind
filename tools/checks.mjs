@@ -862,7 +862,7 @@ add('noise', async () => { // test traffic (probe, ping, test) never becomes a m
 // Run them: the browser checks one after another in their own lane from the start, the pure ones through the gate beside them.
 // A check that throws fails with its message; the report below is in the order the checks were added, whatever finished first.
 // --changed: the structural checks and the ones whose files, imports or names a changed file touches (tools/checks-changed.mjs); one line says what was left out
-const chosen = changedMode ? selectChanged(jobs, process.env.VOID_GATE === '1' && changedList ? changedList.filter((f) => !gateFile(f)) : changedList, { deps: readDeps() }) : null;
+const chosen = changedMode ? selectChanged(jobs, process.env.VOID_GATE === '1' && changedList ? changedList.filter((f) => !gateFile(f)) : changedList, { deps: readDeps(), gate: process.env.VOID_GATE === '1' }) : null;
 // Structural checks run on every change, and several of them are already red on main. The gate is here to
 // catch what this pull request did. Main still runs the structural checks after the merge.
 if (process.env.VOID_GATE === '1' && chosen) {
