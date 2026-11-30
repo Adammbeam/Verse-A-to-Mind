@@ -32,8 +32,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm ci --ignore-scripts
@@ -45,7 +45,7 @@ jobs:
           QA_DEEP: ${{ inputs.deep }}
         run: |
           node tools/live-smoke.mjs --site "$QA_URL" $([ "$QA_DEEP" = "true" ] && echo --deep) --json qa-report.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: post-deploy-qa
