@@ -34,13 +34,12 @@ const KEPT = [
   ['/keep-it-running/', 'weekly', '0.8', [D + 'keep-it-running/index.html']],
   ['/fix/audit/', 'weekly', '0.8', [D + 'fix/audit/index.html']],
   ['/first-automation-setup/', 'weekly', '0.8', [D + 'first-automation-setup/index.html']],
-  // pages the site links to that no other list holds: Verse's own films and podcast, the obituaries studio, the markets screener
+  // pages the site links to that no other list holds: Verse's own films and podcast, the obituaries studio
   ['/films/', 'weekly', '0.6', [D + 'films/index.html']],
   ['/podcast/', 'weekly', '0.6', [D + 'podcast/index.html']],
   ['/progress/', 'daily', '0.6', [D + 'progress/index.html', D + 'exam/latest.json']],
   ['/self/', 'daily', '0.6', [D + 'self/index.html', D + 'lib/self-model.js']],
   ['/under-the-hood/', 'weekly', '0.5', [D + 'under-the-hood/index.html', D + 'under-the-hood/app.js']],
-  ['/markets/screener/', 'weekly', '0.7', [D + 'markets/screener/index.html']],
   // pages linked from the site and its footers that no list held, so neither a search engine nor the self-check opened them: the privacy policy,
   // the boards' rules, and the four pages under /generators/ (the editor, the character chat, the story writer, the forum)
   ['/privacy/', 'monthly', '0.3', [D + 'privacy/index.html']],

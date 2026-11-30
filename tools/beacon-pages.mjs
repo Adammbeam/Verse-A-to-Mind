@@ -19,9 +19,15 @@ export const FUNCTIONS = Object.freeze({ '/is-it/': 'void-live-deploy/functions/
 export function pages(cwd = root) {
   const xml = readFileSync(resolve(cwd, 'void-live-deploy/sitemap.xml'), 'utf8');
   const urls = [...xml.matchAll(/<loc>https:\/\/a-to-mind\.com([^<]*)<\/loc>/g)].map((m) => m[1] || '/');
+  // a redirected address has no page of its own, so there is no head to carry the beacon
+  let redirects = new Set();
+  try {
+    redirects = new Set(readFileSync(resolve(cwd, 'void-live-deploy/_redirects'), 'utf8').split(/\r?\n/)
+      .map((l) => l.trim().split(/\s+/)).filter((p) => p.length >= 3 && /^30[12]$/.test(p[2])).map((p) => p[0]));
+  } catch (_) { /* no redirects file: every listed page is a file or function */ }
   const out = [];
   for (const u of urls) {
-    if (/\.(txt|xml|json)$/.test(u)) continue;
+    if (redirects.has(u) || /\.(txt|xml|json)$/.test(u)) continue;
     const fn = Object.keys(FUNCTIONS).find((p) => u.startsWith(p) && u !== p);
     if (fn) { out.push({ url: u, file: FUNCTIONS[fn], fn: true }); continue; }
     out.push({ url: u, file: 'void-live-deploy' + (u === '/' ? '/index.html' : u.endsWith('/') ? u + 'index.html' : u) });
