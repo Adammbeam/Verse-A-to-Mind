@@ -885,4 +885,7 @@ for (const [n, ok, line] of results) console.log((ok ? (/^inconclusive/.test(lin
 { const pure = timings.filter((t) => !t.browser), br = timings.filter((t) => t.browser);
   console.log(`\n${results.length} checks in ${fmtMs(wall)} (${pure.length} pure, up to ${poolSize(false)} at once: ${fmtMs(pure.reduce((t, x) => t + x.ms, 0))} of work; ${br.length} browser: ${fmtMs(br.reduce((t, x) => t + x.ms, 0))})${chosen ? '; ' + chosen.line.replace(/^--changed: /, '--changed ran ') : ''}`);
   console.log('slowest: ' + slowest(timings).map((t) => `${t.name}${t.browser ? ' (browser)' : ''} ${fmtMs(t.ms)}`).join(', ')); }
+// the names a red gate run hands back to merge-gate.mjs, which runs them again on main alone: only a check this pull
+// request turned red holds it (tools/suite-diff.mjs's rule for a batch, applied to one pull request)
+if (process.env.VOID_GATE_FAILED === '1') for (const [n, ok] of results) if (!ok) console.log('FAILED-CHECK ' + n);
 process.exit(results.every((r) => r[1]) ? 0 : 1);
