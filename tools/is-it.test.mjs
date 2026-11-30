@@ -28,7 +28,8 @@ test('the word in the visitor\'s language, the flag of their region, the live co
   assert.equal(wordFor(true, ['de']).word, 'JA'); assert.equal(wordFor(false, ['pl']).word, 'NIE'); assert.equal(wordFor(false, ['tr']).word, 'HAYIR'); assert.equal(wordFor(false, ['id']).word, 'TIDAK');
   assert.equal(wordFor(false, ['xx']).word, 'NO');
   assert.equal(flagOf('en-CA'), '🇨🇦'); assert.equal(flagOf('fr'), '');
-  assert.equal(countdown(new Date(2026, 11, 25), FRI), '62 days 12 hours'); assert.equal(countdown(FRI, FRI), '');
+  // UTC dates here: local midnight/noon crosses a DST boundary on some machines and reads as 62 days 13 hours
+  assert.equal(countdown(new Date(Date.UTC(2026, 11, 25)), new Date(Date.UTC(2026, 9, 23, 12))), '62 days 12 hours'); assert.equal(countdown(FRI, FRI), '');
 });
 test('questions that are not about the day are left alone', () => {
   for (const a of ['is it going to rain', 'is it safe to eat raw eggs', 'is it cold in london', 'is it open', 'what is christmas', 'is it christmas in narnia']) assert.equal(isIt(a, FRI), null, a);
@@ -39,6 +40,7 @@ test('questions that are not about the day are left alone', () => {
 test('/is-it/<day>: a page that answers with scripts off, in the browser\'s language, and a daily feed', async () => {
   const get = (path, lang = 'fr-CA,fr;q=0.9') => onRequestGet({ request: new Request('https://a-to-mind.com' + path, { headers: { 'accept-language': lang } }), params: { what: new URL('https://x' + path).pathname.split('/').pop() } });
   const page = await (await get('/is-it/christmas')).text();
+  assert.match(page, /<link rel="canonical" href="https:\/\/a-to-mind\.com\/is-it\/christmas">/, 'the Worker-rendered page has its own canonical; the static seo audit cannot see it');
   assert.match(page, /<h1 id="w" style="--n:3">(?:NON|OUI)<\/h1>/); assert.match(page, /og:title" content="Is it Christmas\? (?:NON|OUI)"/); assert.match(page, /id="s">Share</); assert.match(page, /<html lang="fr" class="vs-tool">/);
   const rss = await get('/is-it/christmas.rss', 'en'); assert.match(rss.headers.get('content-type'), /rss/); assert.match(await rss.text(), /<item><title>(?:NO|YES)<\/title>/);
   assert.equal((await get('/is-it/narnia')).status, 404);
