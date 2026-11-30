@@ -33,6 +33,12 @@ export function missingPackages(report) {
   return [...out].sort();
 }
 
+/** true when a pull request changes only package metadata; its lockfile is installed before the narrow gate checks run. Pure. */
+export function dependencyOnly(files) {
+  const list = (Array.isArray(files) ? files : String(files || '').split('\n')).map((f) => String(f).trim()).filter(Boolean);
+  return list.length > 0 && list.every((f) => /^package(?:-lock)?\.json$/.test(f));
+}
+
 /** the failed check names a gate run printed for merge-gate (VOID_GATE_FAILED), once each. Pure. */
 export function failedChecks(report) {
   const out = [];
@@ -248,7 +254,19 @@ function main() {
     });
     let install = null; // the lockfile is installed at most once per gate (no install scripts), whoever needs it first
     const installOnce = () => install || (install = spawnSync('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: dir, encoding: 'utf8', maxBuffer: 20e6, timeout: 300000 }));
-    let checks = runChecks();
+    const prFiles = String(git(['diff', '--name-only', base + '...HEAD'], dir).stdout || '').split('\n').map((s) => s.trim()).filter(Boolean);
+    let checks;
+    if (dependencyOnly(prFiles)) {
+      // A dependency-only pull has no source for the whole suite to cover. Install its lockfile so a bad one fails here,
+      // then run just the dependency checks; main still runs every check after the merge.
+      console.log('merge-gate: dependency-only change; installing the lockfile before the narrow checks');
+      const ci = installOnce();
+      if (ci.status !== 0) {
+        console.error('merge-gate: npm ci exited ' + ci.status + ': ' + String(ci.stderr || (ci.error && ci.error.message) || '').split('\n').slice(-3).join(' ').slice(0, 300));
+        process.exit(ci.status ?? 1);
+      }
+      checks = runChecks();
+    } else checks = runChecks();
     // a red run that only lacked an installed package: install the lockfile once (no install scripts) and run the checks again, so a
     // missing package does not fail every pull request; a second red run is the real answer
     const missing = (checks.status ?? 1) !== 0 ? missingPackages(String(checks.stdout || '') + String(checks.stderr || '')) : [];
@@ -290,7 +308,7 @@ function main() {
     // the runtime gate: a pull request that changes a page people see does not land unless that page, opened in a real browser at
     // desktop and phone size, shows no console error, plays its media and passes the look checks (tools/vision-judge.mjs)
     if (code === 0) {
-      const files = String(git(['diff', '--name-only', base + '...HEAD'], dir).stdout || '').split('\n').map((s) => s.trim()).filter(Boolean);
+      const files = prFiles;
       if (surfacesOf(files).length) {
         if (!existsSync(resolve(dir, 'node_modules/playwright-core'))) installOnce();
         const shots = process.env.VISION_JUDGE_SHOTS; const vj = [resolve(dir, 'tools/vision-judge.mjs'), '--files', files.join(',')];
