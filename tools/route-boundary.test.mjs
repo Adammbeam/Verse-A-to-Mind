@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ARTIFACT, assertCase, loadCases, stateSignal, verdict } from './route-boundary.mjs';
+import { systemAnswer } from '../void-live-deploy/lib/system-intent.js';
 
 const set = loadCases();
 const byId = (id) => set.cases.find((c) => c.id === id);
@@ -91,6 +92,16 @@ test('RT-04 fails on advice, and fails on a thin checklist with too few artifact
   assert.equal(thin.ok, false, 'state appeared but the Moving System did not');
   assert.match(thin.why.join(' '), /artifacts 2\/4/);
   assert.equal(verdict([advice]).rt04, false, 'the gate holds even if every other case passed');
+});
+
+test('the answer engine composes a state card for every system case and none of the controls', () => {
+  const rows = set.cases.filter((c) => !c.deferred).map((c) => {
+    const html = systemAnswer(c.ask);
+    return assertCase(c, { html, answer: html, route: html ? 'system' : 'simple' });
+  });
+  for (const r of rows) assert.equal(r.ok, true, r.id + ': ' + r.why.join('; '));
+  assert.equal(verdict(rows).ok, true);
+  for (const c of set.cases.filter((c) => c.expect === 'no-state')) assert.equal(systemAnswer(c.ask), '', c.id + ' must not create state');
 });
 
 test('the gate cannot be declared passed without RT-04', () => {
