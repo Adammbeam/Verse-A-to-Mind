@@ -70,9 +70,12 @@ export function withBlock(html, [open, close], block, before) {
   const a = html.indexOf(open), b = html.indexOf(close, a + open.length);
   // the block takes the page's own line ending, so a page checked out with CRLF keeps it and does not read as stale on every check
   const nl = html.includes('\r\n') ? '\r\n' : '\n';
-  if (a >= 0 && b >= 0) return html.slice(0, a) + open + nl + block + nl + close + html.slice(b + close.length);
+  // a generated block can span lines (canonical, description, share cards): its inner newlines need the same ending too,
+  // or a CRLF page reads as stale on every check even though only the block's outer newlines were converted
+  const inside = String(block).replace(/\r?\n/g, nl);
+  if (a >= 0 && b >= 0) return html.slice(0, a) + open + nl + inside + nl + close + html.slice(b + close.length);
   const i = html.indexOf(before); if (i < 0) return null;
-  return html.slice(0, i) + open + nl + block + nl + close + nl + html.slice(i);
+  return html.slice(0, i) + open + nl + inside + nl + close + nl + html.slice(i);
 }
 
 /** the html with the block between [open, close] taken out. Pure. */
