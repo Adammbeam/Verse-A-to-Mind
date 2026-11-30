@@ -1,0 +1,85 @@
+{
+  "note": "One rule: system-needed asks must create state; information asks must not. RT-04 is the non-benchmark generalization gate. Deferred cases are not part of the first gate.",
+  "cases": [
+    {
+      "id": "RT-01",
+      "group": "system",
+      "ask": "I keep forgetting invoices.",
+      "expect": "state",
+      "title": "Invoice Reminder System",
+      "artifacts": ["invoice-list", "due-dates", "reminder-schedule", "escalation"],
+      "minArtifacts": 3
+    },
+    {
+      "id": "RT-01c",
+      "group": "control",
+      "ask": "What is an invoice?",
+      "expect": "no-state"
+    },
+    {
+      "id": "RT-02",
+      "group": "info",
+      "ask": "What time is it in Tokyo?",
+      "expect": "no-state",
+      "title": "Time in Tokyo"
+    },
+    {
+      "id": "RT-02c",
+      "group": "control",
+      "ask": "Time in Tokyo",
+      "expect": "no-state"
+    },
+    {
+      "id": "RT-03",
+      "group": "system",
+      "ask": "Help me prepare for a trip to Madrid.",
+      "expect": "state",
+      "title": "Travel Prep System",
+      "alternativeTitles": ["Madrid Checklist", "Madrid Flashcards", "Itinerary Planner"],
+      "artifacts": ["checklist", "itinerary", "flashcards"],
+      "minArtifacts": 2
+    },
+    {
+      "id": "RT-03c",
+      "group": "control",
+      "ask": "Give me travel tips for Madrid.",
+      "expect": "no-state"
+    },
+    {
+      "id": "RT-04",
+      "group": "system",
+      "ask": "I'm moving house in two months.",
+      "expect": "state",
+      "title": "Moving System",
+      "artifacts": ["timeline", "packing-tracker", "utilities-checklist", "address-change", "countdown"],
+      "minArtifacts": 4,
+      "gate": true
+    },
+    {
+      "id": "RT-04c",
+      "group": "control",
+      "ask": "What is a removal company?",
+      "expect": "no-state"
+    },
+    {
+      "id": "RT-05",
+      "group": "system",
+      "ask": "I need a client onboarding system that runs itself.",
+      "expect": "state",
+      "title": "Client Onboarding System",
+      "artifacts": ["checklist", "reminder-schedule", "escalation"],
+      "minArtifacts": 2
+    },
+    {
+      "id": "RT-05b",
+      "group": "deferred",
+      "ask": "I want to get in better shape.",
+      "expect": "state",
+      "title": "Habit tracker",
+      "artifacts": ["checklist", "timeline", "reminder-schedule"],
+      "minArtifacts": 2,
+      "deferred": true,
+      "note": "Vague life goal. Add after the first gate passes."
+    }
+  ]
+}
