@@ -1,12 +1,13 @@
-// Every Verse page loads this file: counts the visit, keeps scripts fresh, loads Verse Brain, catches a skipped page fade.
+// Visit beacon, fresh scripts, Verse Brain, and benign page-fade handling.
 (function () {
   var d = document, w = navigator.serviceWorker;
-  // A skipped fade rejects a promise nobody is waiting on ("Transition was aborted because of invalid state") and the page throws.
-  // pageswap and pagereveal hand over the transition when there is one; a skip that never does still rejects, so that one is caught too.
+  // q/ask links skip the fade before the destination cleans its URL.
   var swallow = function () {}, quiet = function (t) { if (!t) return; ['finished', 'ready', 'updateCallbackDone'].forEach(function (k) { var p = t[k]; if (p && p.catch) p.catch(swallow); }); };
-  addEventListener('pageswap', function (e) { quiet(e.viewTransition); });
+  var skipFade = false;
+  addEventListener('click', function (e) { var a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a || a.target) return; try { var u = new URL(a.href, location.href); if (u.origin === location.origin && (u.searchParams.has('q') || u.searchParams.has('ask'))) skipFade = true; } catch (_) {} }, true);
+  addEventListener('pageswap', function (e) { quiet(e.viewTransition); if (skipFade && e.viewTransition && e.viewTransition.skipTransition) { try { e.viewTransition.skipTransition(); } catch (_) {} } skipFade = false; });
   addEventListener('pagereveal', function (e) { quiet(e.viewTransition); });
-  addEventListener('unhandledrejection', function (e) { var m = e.reason && (e.reason.message || e.reason); if (typeof m === 'string' && m.indexOf('Transition was aborted because of invalid state') === 0) e.preventDefault(); });
+  addEventListener('unhandledrejection', function (e) { var m = e.reason && (e.reason.message || e.reason); if (typeof m === 'string' && /^Transition was (skipped|aborted because of invalid state)/.test(m)) e.preventDefault(); });
   var after = function (ms, f) {
     var run = function () { setTimeout(f, ms); }, loaded = function () { d.readyState == 'complete' ? run() : addEventListener('load', run, { once: true }); };
     d.prerendering ? d.addEventListener('prerenderingchange', loaded, { once: true }) : loaded();

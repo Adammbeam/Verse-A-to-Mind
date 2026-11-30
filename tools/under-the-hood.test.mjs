@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 
 const D = new URL('../void-live-deploy/', import.meta.url);
 const read = (p) => readFileSync(new URL(p, D), 'utf8');
@@ -56,7 +57,34 @@ test('visit.js: a prerendered page waits to be opened, and a skipped fade never 
   // this file is deferred, so it cannot opt the next page in before pagereveal. The rule lives in view-transition.css.
   assert.doesNotMatch(v, /@view-transition/, 'a rule added here opts in the page you leave and not the one you open, and the fade throws');
   assert.match(v, /addEventListener\('pageswap'/); assert.match(v, /addEventListener\('pagereveal'/);
-  assert.match(v, /updateCallbackDone/); assert.match(v, /Transition was aborted because of invalid state/);
+  assert.match(v, /updateCallbackDone/);
+  const listeners = {};
+  const ctx = {
+    document: { readyState: 'complete', prerendering: false, addEventListener() {} },
+    navigator: {}, location: { hostname: 'localhost', pathname: '/', href: 'http://localhost/fix/', origin: 'http://localhost' },
+    addEventListener(type, fn) { listeners[type] = fn; }, setTimeout() {}, URL,
+  };
+  vm.createContext(ctx); vm.runInContext(v, ctx);
+  const rejected = listeners.unhandledrejection;
+  assert.equal(typeof rejected, 'function', 'visit.js handles a rejected page fade');
+  for (const message of ['Transition was skipped', 'Transition was aborted because of invalid state']) {
+    let prevented = false;
+    rejected({ reason: { message }, preventDefault() { prevented = true; } });
+    assert.equal(prevented, true, message + ' is a benign skipped page fade');
+  }
+  let prevented = false;
+  rejected({ reason: new Error('a real page error'), preventDefault() { prevented = true; } });
+  assert.equal(prevented, false, 'an unrelated rejection still reaches the browser console');
+  assert.equal(typeof listeners.click, 'function', 'visit.js can opt an action link out of the page fade');
+  let skipped = 0;
+  const transition = { skipTransition() { skipped++; }, ready: { catch() {} }, finished: { catch() {} }, updateCallbackDone: { catch() {} } };
+  const link = (href) => ({ href, target: '', closest() { return this; } });
+  listeners.click({ target: link('http://localhost/?q=fix+this') });
+  listeners.pageswap({ viewTransition: transition });
+  assert.equal(skipped, 1, 'an ask link cleans its query without aborting a page fade');
+  listeners.click({ target: link('http://localhost/store/') });
+  listeners.pageswap({ viewTransition: transition });
+  assert.equal(skipped, 1, 'an ordinary page link keeps its fade');
 });
 
 test('page fades are an inline style on every page, off when the reader asked for less motion', () => {
