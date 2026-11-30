@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const verify = readFileSync(new URL('../.github/workflows/verify.yml', import.meta.url), 'utf8');
+const verify = readFileSync(new URL('../.github/workflows-parked/verify.yml', import.meta.url), 'utf8');
 const action = readFileSync(new URL('../.github/actions/void-test/action.yml', import.meta.url), 'utf8');
 const jobOf = (name) => { const m = verify.match(new RegExp('\\n  ' + name + ':\\n([\\s\\S]*?)(?=\\n  [a-z][\\w-]*:\\n|$)')); return m ? m[1] : ''; };
 
