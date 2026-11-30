@@ -1,13 +1,14 @@
 {
- "pages": 857,
- "defects": 224,
- "notes": 227,
+ "pages": 953,
+ "defects": 205,
+ "notes": 237,
  "byKind": {
-  "duplicate": 186,
-  "canonical": 9,
-  "h1": 9,
-  "share": 20
+  "duplicate": 200,
+  "h1": 1,
+  "description": 1,
+  "canonical": 1,
+  "share": 2
  },
- "orphans": 16,
+ "orphans": 10,
  "toOffers": 31
 }

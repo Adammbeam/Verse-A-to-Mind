@@ -1335,3 +1335,4 @@ Format: `ISO | slug | role | event | note`
 2026-11-28T05:40:41Z | bigpickle2 | grow | Alien Speed crew outcomes: one row per job per site, public counts of handed/verified/could-not-tell and median time, hand-out and hand-in events from /api/team, verdicts from the live gate; focused tests
 2026-11-28T20:31:02Z | opencode | build | Wire post-deploy smoke into CI and deepen live checks
 2026-11-27T00:46:44Z | claude | build | Every done hands off: a handoff note on its job and up to three follow-up jobs
+2026-11-29T19:58:06Z | claude | grow | Filled the head on eight pages and linked every orphan so search engines can index them

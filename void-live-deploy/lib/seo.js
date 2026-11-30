@@ -219,6 +219,30 @@ export const PAGES = Object.freeze(firstOfEach([
 /** the row for a path, or null. Pure. */
 export const pageOf = (path) => PAGES.find((p) => p.path === path) || null;
 
+/** pages with a head of their own that the tool table does not describe (an app, a game, a lab): name and what it does, for the head alone.
+ *  They stay out of PAGES so that table remains exactly lib/toolkit.js TOOLS (tools/seo.test.mjs); tools/seo-pages.mjs writes their canonical,
+ *  description and share card from these rows, so a page added here gets a full head and never drifts. */
+export const HEAD_PAGES = Object.freeze([
+  { path: '/budget/', name: 'Verse Budget Super-Page', does: 'A unified monthly allocator, receipt and Cash App CSV expenses, and recurring subscriptions, kept on your device.' },
+  { path: '/resume/', name: 'Resume, Cover Letter & Email Studio', does: 'Build a resume, a cover letter and the email that sends them from one form, with a live preview, copy, download as .txt or .eml, and print.' },
+  { path: '/line-speed/', name: 'Line speed check', does: 'Measure download speed, upload speed, latency and jitter directly against Verse\'s edge, with no ads and no trackers.' },
+  { path: '/phase/', name: 'Phase', does: 'Verse as a see-through layer over a tab, a window, a screen or a video: read what is under it, put a character or yourself into it, and record a clip. It stays on your device.' },
+  { path: '/nes/', name: 'NES (jsnes)', does: 'Play a free NES homebrew ROM in your browser with jsnes. No commercial ROMs are included.' },
+  { path: '/lab/v86/', name: 'v86 lab', does: 'Boot a tiny free boot sector in the browser with v86. No copyrighted operating system is included.' },
+  { path: '/games/orbit-catch/', name: 'Orbit Catch', does: 'A tiny Phaser game: catch the stars and avoid the rocks, played in the browser.' },
+  { path: '/internet-history/', name: 'Internet history', does: 'A museum of sites on the public internet that Verse studied or took on, in plain words. Nothing is deleted.' },
+].map(Object.freeze));
+/** the page a head is written for: a tool page first, then a head-only page. Pure. */
+export const headOf = (path) => pageOf(path) || HEAD_PAGES.find((p) => p.path === path) || null;
+/** a description cut to what a search result shows (about 160 characters), at a word boundary. Pure. */
+export const shorten = (s, max = 160) => {
+  const t = String(s || '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1), at = cut.lastIndexOf(' ');
+  return (at > 60 ? cut.slice(0, at) : cut).replace(/[,;:.\-–—]$/, '');
+};
+const plain = (s) => String(s || '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&nbsp;/g, ' ');
+
 /** the JSON-LD for a page: a WebApplication (free, any OS) and a BreadcrumbList, with a potentialAction when the link takes a setting; null for an
  *  unknown path. Pure. */
 export function jsonLd(path, origin = SITE) {
@@ -242,9 +266,25 @@ export function jsonLd(path, origin = SITE) {
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** the head lines for a page: the canonical link (left out when the page writes its own) and the one JSON-LD script ('</' is escaped so the JSON
  *  can never close the script). Pure. */
-export function headTags(path, origin = SITE, { canonical = true } = {}) {
-  const ld = jsonLd(path, origin); if (!ld) return '';
-  return (canonical ? '<link rel="canonical" href="' + esc(origin + path) + '">\n' : '') + '<script type="application/ld+json">' + JSON.stringify(ld).replace(/<\//g, '<\\/') + '</script>';
+export function headTags(path, origin = SITE, { canonical = true, description = false, share = false, title = '' } = {}) {
+  const p = headOf(path), ld = jsonLd(path, origin);
+  if (!p && !ld) return '';
+  const said = p ? shorten(p.does) : '', t = esc(plain(title || (p ? p.name : ''))), url = esc(origin + path);
+  const out = [];
+  if (canonical) out.push('<link rel="canonical" href="' + url + '">');
+  if (description && said) out.push('<meta name="description" content="' + esc(said) + '">');
+  if (share && p) out.push(
+    '<meta property="og:type" content="website">',
+    '<meta property="og:title" content="' + t + '">',
+    '<meta property="og:description" content="' + esc(said) + '">',
+    '<meta property="og:url" content="' + url + '">',
+    '<meta property="og:image" content="' + esc(origin + '/og.png') + '">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    '<meta name="twitter:title" content="' + t + '">',
+    '<meta name="twitter:description" content="' + esc(said) + '">',
+    '<meta name="twitter:image" content="' + esc(origin + '/og.png') + '">');
+  if (ld) out.push('<script type="application/ld+json">' + JSON.stringify(ld).replace(/<\//g, '<\\/') + '</script>');
+  return out.join('\n');
 }
 
 /** the visible "Common asks" row: real links to the exact setups people most often want, in the toolkit's row style; '' when the page has none. Pure. */
