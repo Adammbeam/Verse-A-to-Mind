@@ -9,6 +9,8 @@
 //   names       a changed file's basename (without extension) is in the check's name or its test file's name, or its basename with the extension
 //               is written in the test (a test that reads skills/chess.js by path, not by import).
 //   reaches all void.html, index.html, sw.js, a workflow, package.json, or this runner itself changed: everything runs.
+//   gate  in the merge gate a package(-lock).json-only pull installs the lockfile and runs the dependency checks below;
+//         a normal run still lets those files reach everything, and main runs every check after the merge.
 // When git cannot say what changed, everything runs. Over-inclusion is fine; a skipped check that was needed is the bug to report.
 import { readFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -21,6 +23,9 @@ const SITE = 'void-live-deploy/';
 
 /** the files that reach every check */
 export const REACHES_ALL = /^(?:void\.html|package(?:-lock)?\.json|\.github\/workflows\/[^/]+\.ya?ml|tools\/(?:checks|pool|checks-changed)\.mjs)$|(?:^|\/)(?:index\.html|sw\.js)$/;
+/** a pull request that changes only package metadata: the gate installs its lockfile before these checks */
+export const DEPENDENCY_CHECKS = new Set(['deps-json', 'secrets', 'tracked', 'vendor', 'merge-policy']);
+const DEPENDENCY_FILE = /^package(?:-lock)?\.json$/;
 /** checks with a test file of their own that still run on every change (what they check is shared by every build) */
 export const STRUCTURAL = new Set(['map-sync', 'map-coverage', 'skills-index', 'skills-unlisted', 'what-skills', 'ledger-proof', 'growth', 'preload', 'families',
   'guide', 'secret-scan', 'doc-drift-unit', 'untested-unit', 'deps', 'moved-check', 'refresh-tool', 'frontier', 'self-blocks', 'rule-registry', 'misses-snapshot',
@@ -90,11 +95,17 @@ export function whyRun(job, changed, { reach, readText }) {
 
 /**
  * The selection: { run: [jobs], skipped: [jobs], why: { name: reason }, line }. `changed` null (git could not say) or a file that reaches
- * everything runs every job. Pure given readText and deps.
+ * everything runs every job, except in the gate where a package-only change runs DEPENDENCY_CHECKS. Pure given readText and deps.
  */
-export function select(jobs, changed, { deps = null, readText = readRepo } = {}) {
+export function select(jobs, changed, { deps = null, readText = readRepo, gate = false } = {}) {
   const n = jobs.length;
   if (!changed) return { run: jobs, skipped: [], why: {}, line: `--changed: all ${n} checks (git could not say what changed)` };
+  if (gate && changed.length && changed.every((f) => DEPENDENCY_FILE.test(f))) {
+    const run = jobs.filter((j) => DEPENDENCY_CHECKS.has(j.name));
+    const skipped = jobs.filter((j) => !DEPENDENCY_CHECKS.has(j.name));
+    const why = Object.fromEntries(run.map((j) => [j.name, 'dependency change']));
+    return { run, skipped, why, line: `--changed: ${run.length} of ${n} checks (dependency-only: ${changed.join(', ')}; main runs everything)` };
+  }
   const all = changed.find((f) => REACHES_ALL.test(f));
   if (all) return { run: jobs, skipped: [], why: {}, line: `--changed: all ${n} checks (${all} changed: it reaches everything)` };
   const reach = reached(changed, deps), why = {}, run = [], skipped = [];
