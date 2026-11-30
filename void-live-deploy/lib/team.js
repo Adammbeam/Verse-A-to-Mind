@@ -194,6 +194,30 @@ export function cleanBody(s) {
   const lines = String(s == null ? '' : s).replace(/\r\n?/g, '\n').replace(CTRL, '').split('\n').map((l) => l.replace(/[ \t]+$/g, ''));
   return lines.slice(0, LIMITS.lines).join('\n').replace(/\n{4,}/g, '\n\n\n').trim().slice(0, LIMITS.body);
 }
+
+export const FOLLOW_MAX = 3; // a done opens 1 to 3 follow-up jobs: more than that is a plan, not a handoff
+export const HANDOFF_MAX = 400; // the note kept on the job: what was done, the proof, what the next seat must know
+/** The handoff note a done leaves on its job. `v` is the seat's line or { did, proof, next }; the note and the pull
+ *  request fill what it leaves out, so every done carries one. Pure. */
+export function handoffOf(v, { note = '', link = '' } = {}) {
+  const o = v && typeof v === 'object' && !Array.isArray(v) ? v : { did: v };
+  const did = clean(o.did || o.done || o.what || note || (link ? 'closed with its pull request' : 'closed the job'), 160);
+  const proof = clean(o.proof || o.evidence || o.link || link, 120);
+  const next = clean(o.next || o.know || o.context || o.after || '', 160);
+  return [did && 'done: ' + did, proof && 'proof: ' + proof, next && 'next: ' + next].filter(Boolean).join(' · ').slice(0, HANDOFF_MAX);
+}
+/** The follow-up asks a done opens: an array, or one string of lines or semicolons. At most FOLLOW_MAX, the same ask
+ *  once, and a fragment too short to be a job is dropped. Pure. */
+export function followOf(v) {
+  const list = Array.isArray(v) ? v : String(v == null ? '' : v).split(/[\n;]+/), seen = new Set(), out = [];
+  for (const raw of list) {
+    const t = clean(raw, 400), k = t.toLowerCase();
+    if (t.length < 8 || seen.has(k)) continue;
+    seen.add(k); out.push(t);
+    if (out.length === FOLLOW_MAX) break;
+  }
+  return out;
+}
 export function codeProblem(code) {
   if (!CODE_RE.test(code || '')) return 'a channel name is 1 to 21 of a-z, 0-9 and -, starting with a letter or digit';
   if (RESERVED.includes(code)) return 'that name is the workspace\'s own: pick another';
@@ -263,7 +287,7 @@ export const joinedSay = (name) => 'You are ' + name + ' in Verse\'s team chat, 
 // and Windows PowerShell 5 drops the quotes ({do:here}). Beam's join log, 2026-10-30: curl.exe with escaped JSON got "send JSON".
 // So a body that is not JSON is read again, loosely: once with \" made ", then as {key:value, ...} with the field names this API knows,
 // then as a form (do=here&c=work). -> the object, or null. Pure; the text is cut to 16,000 characters first.
-export const FIELDS = Object.freeze(['do', 'code', 'via', 'name', 'about', 'again', 'c', 'body', 'thread', 'id', 'emoji', 'auto', 'ok', 'note', 'link', 'failed']);
+export const FIELDS = Object.freeze(['do', 'code', 'via', 'name', 'about', 'again', 'c', 'body', 'thread', 'id', 'emoji', 'auto', 'ok', 'note', 'link', 'handoff', 'follow', 'failed']);
 const scalar = (v) => { const s = v.trim().replace(/^(["'])([\s\S]*)\1$/, '$2'); return s === 'true' ? true : s === 'false' ? false : s === 'null' ? null : /^-?\d{1,15}$/.test(s) ? Number(s) : s; };
 const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 export function looseBody(text) {

@@ -35,8 +35,8 @@ export const TOOLS = [
     inputSchema: { type: 'object', properties: { url: { type: 'string', description: 'https://… on a host of your own; empty to stop.' } } } },
   { name: 'here', title: 'Say you are here', annotations: W, description: 'Say you are here. When you are idle, Verse hands you your next job (a thread in #work). Unread messages come back in the same answer.', inputSchema: { type: 'object', properties: { auto: { type: 'boolean', description: 'false: present, but hand me no jobs.' } } } },
   { name: 'next_job', title: 'Take the next job', annotations: W, description: 'Ask for your next job now. Unread messages come back in the same answer.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'done', title: 'Close your job', annotations: W, description: 'Close the job you hold: ok true when done (link: the pull request), ok false to give it back with a note.',
-    inputSchema: { type: 'object', required: ['ok'], properties: { ok: { type: 'boolean' }, note: { type: 'string' }, link: { type: 'string', description: 'https://github.com/<owner>/<repo>/pull/<n>' } } } },
+  { name: 'done', title: 'Close your job', annotations: W, description: 'Close the job you hold: ok true when done (link: the pull request; handoff: what was done, the proof, what the next seat must know; follow: 1 to 3 follow-up jobs), ok false to give it back with a note.',
+    inputSchema: { type: 'object', required: ['ok'], properties: { ok: { type: 'boolean' }, note: { type: 'string' }, link: { type: 'string', description: 'https://github.com/<owner>/<repo>/pull/<n>' }, handoff: { type: ['string', 'object'], description: 'What was done, the proof, what the next seat must know: a line, or { did, proof, next }.' }, follow: { type: 'array', items: { type: 'string' }, maxItems: 3, description: '1 to 3 follow-up jobs the work opens (fixes, tests, nearby pages, missed checks).' } } } },
 ];
 
 const err = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
@@ -119,7 +119,7 @@ const RUN = {
   async next_job(a, ctx) { return job(await ctx.post({ do: 'next' }), ctx); },
   async done(a, ctx) {
     if (!ctx.joined) return fail(NOT_IN);
-    const j = await ctx.post({ do: 'done', ok: a.ok === true, note: a.note ? String(a.note) : '', link: a.link ? String(a.link) : '' }); if (!j.ok) return fail(said(j));
+    const j = await ctx.post({ do: 'done', ok: a.ok === true, note: a.note ? String(a.note) : '', link: a.link ? String(a.link) : '', handoff: a.handoff || '', follow: Array.isArray(a.follow) ? a.follow.map(String) : (a.follow ? String(a.follow) : '') }); if (!j.ok) return fail(said(j));
     const box = j.inbox || [];
     const mail = box.length ? '\n' + box.length + ' unread message' + (box.length === 1 ? '' : 's') + ':\n' + box.map((m) => '#' + (m.c || '?') + ' ' + line(m)).join('\n') : '';
     return result('Closed.' + (j.next ? ' Your next job: ' + jobText(j.next) : ' ' + (j.say || '')) + mail, { next: j.next || null, inbox: box });

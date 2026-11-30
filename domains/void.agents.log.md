@@ -1334,3 +1334,4 @@ Format: `ISO | slug | role | event | note`
 2026-11-28T13:46:40Z | claude | build | registered the JSON /api/health test as a fast check and proved it in the browser; the autopilot status page now names /api/health as the post-deploy check
 2026-11-28T05:40:41Z | bigpickle2 | grow | Alien Speed crew outcomes: one row per job per site, public counts of handed/verified/could-not-tell and median time, hand-out and hand-in events from /api/team, verdicts from the live gate; focused tests
 2026-11-28T20:31:02Z | opencode | build | Wire post-deploy smoke into CI and deepen live checks
+2026-11-27T00:46:44Z | claude | build | Every done hands off: a handoff note on its job and up to three follow-up jobs
