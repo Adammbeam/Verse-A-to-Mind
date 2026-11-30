@@ -15,6 +15,7 @@ import { dirname } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readiness, resolveMain } from './pr-ready.mjs';
+import { automergeGate } from './merge-gate.mjs';
 import { WAITS } from '../void-live-deploy/lib/v01d-fixes.js';
 import { safety } from './skill-safety.mjs';
 import { jobOfBody, moveJob } from './job-link.mjs';
@@ -143,7 +144,14 @@ async function markLive(p) {
 if (process.argv.includes('--label')) {
   if (!one) { console.error('usage: node tools/automerge.mjs <pr> --label'); process.exit(2); }
   run(['api', '-X', 'POST', `repos/${repo}/issues/${one}/labels`, '--input', '-'], JSON.stringify({ labels: [LABEL] }));
-  console.log(`#${one} labelled ${LABEL}: GitHub merges it as soon as Verse's review is clean; the suite runs on main after the deploy`);
+  // The label is only an intent: the bot does not land a pull request until the required check is green on this head
+  // and the pit crew's human hold is gone (tools/merge-gate.mjs automergeGate).
+  try {
+    const p = gh(`repos/${repo}/pulls/${one}`);
+    const runs = gh(`repos/${repo}/commits/${p.head.sha}/check-runs?per_page=100`).check_runs || [];
+    const v = automergeGate({ labels: p.labels || [], checks: runs });
+    console.log(`#${one} labelled ${LABEL}; ` + (v.state === 'merge' ? 'ready to merge, the suite runs on main after the deploy' : 'inert until ' + v.why));
+  } catch (e) { console.log(`#${one} labelled ${LABEL}; the merge gate could not read its state: ${String(e.stderr || e.message).slice(0, 160)}`); }
   process.exit(0);
 }
 
@@ -267,6 +275,9 @@ for (let p of prs) {
   try { r = readiness(gh, repo, p.number); }
   catch (e) { if (limited) continue; console.log(`#${p.number}: could not read its state: ${String(e.stderr || e.message || e).slice(0, 200)}`); continue; }
   console.log(`#${p.number}: ${r.state} (${r.why})` + (r.extra ? ' · ' + r.extra : ''));
+  // The label is an intent, not permission: no merge while a required check is red/absent or the pit crew asked for a person.
+  const auto = automergeGate({ labels: p.labels || [], checks: gh(`repos/${repo}/commits/${p.head.sha}/check-runs?per_page=100`).check_runs || [] });
+  if (auto.state !== 'merge') { console.log(`#${p.number}: automerge inert: ${auto.why}`); continue; }
   const gateFailure = mergeGateFailure(r.sha);
   if (gateFailure) { console.log(`#${p.number}: merge-gate failed, blocked until it is green (${gateFailure.html_url || gateFailure.id})`); continue; }
   if (r.state === 'resolve') {
