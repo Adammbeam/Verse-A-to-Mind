@@ -7,8 +7,8 @@
 //   node tools/pre-pr.mjs --check-only    only the refusals (helper-pr.yml runs this before it opens a PR)
 //   --pr <n>                              this pull request: left out, and a newer overlap does not hold it
 // Refusals: behind main; a build output in the diff (tools/generated.mjs); more than MAX_LINES changed lines (added + removed, not
-// counting build outputs, the append-only records and binary files); a file a live older open pull request also changes.
-// Split a big change into PRs that each stand alone.
+// counting build outputs, the append-only records and binary files); a file a live older open pull request also changes;
+// a lockfile edit outside a dependency lane. Split a big change into PRs that each stand alone.
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,6 +58,17 @@ export function diffSize(numstat) {
     counted.push({ file, n: Number(m[1]) + Number(m[2]) });
   }
   return { lines: counted.reduce((s, x) => s + x.n, 0), counted: counted.sort((a, b) => b.n - a.n) };
+}
+
+/** dependency lanes own the lockfile without a manifest change. Pure. */
+export const DEPENDENCY_BRANCH = /(?:^|\/)(?:dependabot|dependency|dependencies|deps|bump)(?:[\/_-]|$)|dependenc/i;
+
+/** why a lockfile edit is refused on this branch, or '' when it is deliberate. Pure. */
+export function lockfileRefusal({ files = [], branch = '', allowLock = false } = {}) {
+  const list = (Array.isArray(files) ? files : String(files || '').split('\n')).map((f) => String(f).trim()).filter(Boolean);
+  if (!list.some((f) => /(^|\/)package-lock\.json$/.test(f)) || allowLock) return '';
+  if (list.some((f) => /(^|\/)package\.json$/.test(f)) || DEPENDENCY_BRANCH.test(String(branch || ''))) return '';
+  return 'package-lock.json changed on a non-dependency branch (' + (branch || 'unknown') + '). Restore it with git checkout -- package-lock.json, or pair it with package.json on a dependabot/, dependency/, deps/ or bump/* branch. An intentional lock-only refresh sets PRE_PR_ALLOW_LOCK=1.';
 }
 
 const isSharedEntry = (f) => f.startsWith('growth/entries/') || f.startsWith('void-live-deploy/growth/entries/');
@@ -131,18 +142,23 @@ export function overlapping(files, prs, self = null, ok = SHARED_OK, now = Date.
 }
 
 /** every refusal for this branch, as lines to print; empty when it may open. Pure apart from what it is handed. */
-export function refusals({ behind, files, numstat, prs, self, max = MAX_LINES, fresh = [], deleted = 0, treeSize = 0, allowWipe: allow = false, indexNames = [], now = Date.now() }) {
+export function refusals({ behind, files, numstat, prs, self, max = MAX_LINES, fresh = [], stale = [], deleted = 0, treeSize = 0, allowWipe: allow = false, allowLock = false, branch = '', indexNames = [], now = Date.now() }) {
   const out = [];
   if (behind > 0) out.push('this branch is ' + behind + ' commit(s) behind main. Bring main in first (node tools/merge-main.mjs).');
   const wipe = wipeRefusal({ deleted, treeSize, allow });
   if (wipe) out.push(wipe);
+  const lock = lockfileRefusal({ files, branch, allowLock });
+  if (lock) out.push(lock);
   const gaps = skillIndexGaps({ files, indexNames });
   if (gaps.length) out.push('these new skills are not in void-live-deploy/skills/index.json (deploy.yml is parked, so the ask bar will not see them): ' + gaps.join(', ') + '. Run node tools/skills-index.mjs --write and include the index in the commit.');
   // a deploy-only copy is never fresh enough for a pull request: it names the newest commit, a time window or live facts
   const freshSet = new Set(fresh.filter((f) => !DEPLOY_ONLY.includes(f)));
-  const generated = generatedTouched(files).filter((f) => !freshSet.has(f));
+  const staleSet = new Set((stale || []).filter((f) => !DEPLOY_ONLY.includes(f)));
+  const generated = generatedTouched(files).filter((f) => !freshSet.has(f) && !staleSet.has(f));
   if (generated.length) out.push('these are written at deploy, from their own sources. Take them out of the commit:\n  ' + generated.join('\n  ') +
     '\nsources: skills/order/ (the index), growth/entries/ (the ledger), incidents/entries/ (one file per suite run), tower-evidence/ (one file per floor). Then node tools/refresh.mjs on the deploy, not in the pull request.');
+  if (staleSet.size) out.push('these generated files do not match what their sources write (a hand edit or a stale copy):\n  ' + [...staleSet].join('\n  ') +
+    '\nrun node tools/refresh.mjs --write and commit only the exact output.');
   const size = diffSize(numstat);
   if (size.lines > max) out.push(size.lines + ' changed lines, more than ' + max + ' (build outputs and run records not counted). Split it into pull requests that each do one thing and land alone. Largest:\n  ' + size.counted.slice(0, 8).map((x) => x.n + '  ' + x.file).join('\n  '));
   if (prs) for (const p of overlapping(files, prs, self, SHARED_OK, now)) out.push('open PR #' + p.number + ' (' + String(p.title || '').slice(0, 70) + ') also changes ' + p.shared.join(', ') + '. It is the older pull request, and it is green or was pushed in the last 2 hours. Wait for it to land, then bring main in, or leave those files out.');
@@ -193,11 +209,12 @@ function main() {
   // copies in DEPLOY_ONLY are refused even when a generator calls them current: they name the newest commit
   // or a time window and only the deploy can settle them.
   const touchedGenerated = generatedTouched(files);
-  const fresh = [];
+  const fresh = [], stale = [];
   if (touchedGenerated.length && !touchedGenerated.some((f) => DEPLOY_ONLY.includes(f))) {
     const r = spawnSync(process.execPath, [resolve(root, 'tools', 'refresh.mjs'), '--check'], { cwd: root, encoding: 'utf8' });
     const text = String(r.stdout || '') + String(r.stderr || '');
     if (r.status === 0 && !/FAIL|stale:/.test(text)) fresh.push(...touchedGenerated);
+    else stale.push(...touchedGenerated);
   }
   const del = git(['diff', '--name-only', '--diff-filter=D', BASE + '...HEAD']);
   const tree = git(['ls-tree', '-r', '--name-only', BASE]);
@@ -210,7 +227,11 @@ function main() {
       : git(['show', BASE + ':void-live-deploy/skills/index.json']);
     if (src.status === 0) indexNames = JSON.parse(src.stdout);
   } catch (_) {}
-  const out = refusals({ behind, files, numstat: numstat.stdout, prs, self, fresh, deleted, treeSize, allowWipe: allowWipe(), indexNames });
+  const out = refusals({
+    behind, files, numstat: numstat.stdout, prs, self, fresh, stale, deleted, treeSize,
+    allowWipe: allowWipe(), allowLock: process.env.PRE_PR_ALLOW_LOCK === '1',
+    branch: process.env.PRE_PR_BRANCH || process.env.GITHUB_HEAD_REF || branch, indexNames,
+  });
   for (const hit of publicRivalHits()) out.push('a public page names or links its rival: ' + hit);
   if (out.length) { for (const o of out) console.error('pre-pr: ' + o); process.exit(1); }
   console.log('pre-pr: on top of main, ' + diffSize(numstat.stdout).lines + ' changed lines (at most ' + MAX_LINES + '), no build output, ' + (prs ? 'no live older open PR changes the same file' : 'open PRs not checked (gh could not list them)'));
