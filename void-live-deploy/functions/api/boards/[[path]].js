@@ -120,7 +120,7 @@ async function getBoard(env, code) { return CODECHECK.test(code) ? q1(env, 'SELE
 const CODECHECK = /^[a-z0-9]{1,10}$/;
 const intOf = (x) => (/^\d{1,9}$/.test(String(x || '')) ? +x : 0);
 
-export async function onRequestGet({ request, env, params }) {
+async function getOnce({ request, env, params }) {
   const u = new URL(request.url), sp = u.searchParams, path = [].concat((params && params.path) || []);
   if (path[0] === 'i') return image(env, path[1] || '');
   if (path.length) return bad(404, 'no such page');
@@ -176,6 +176,16 @@ export async function onRequestGet({ request, env, params }) {
   return json({ ok: true, board, threads: live.map((r, i) => ({ ...shape(r, env, owner), body: excerpt(r.body, 300), page: Math.floor(i / LIMITS.perPage) + 1 })) });
 }
 
+export async function onRequestGet(ctx) {
+  for (let i = 0; i < 2; i++) {
+    try { return await getOnce(ctx); } catch (e) { if (i === 0) { await new Promise((r) => setTimeout(r, 60)); continue; } }
+  }
+  // a transient D1/read failure must not become an opaque 500 (selfcheck flags it and the page breaks)
+  const u = new URL(ctx.request.url), sp = u.searchParams;
+  if (!sp.has('b') && !sp.has('q') && !sp.has('review') && !sp.has('overboard')) return json({ ok: false, boards: [], unavailable: true, say: 'the boards could not be read just now' }, 200);
+  return bad(503, 'the boards could not be read just now');
+}
+
 async function search(env, raw, code, owner) {
   const words = String(raw || '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6).map((w) => w.slice(0, 40));
   if (!words.length) return bad(400, 'search for a word');
@@ -209,7 +219,7 @@ async function bodyOf(request) {
 }
 const randName = () => { const r = new Uint8Array(12); crypto.getRandomValues(r); return hex(r); };
 
-export async function onRequestPost({ request, env, fetchFn = fetch, now = Date.now() }) {
+async function postOnce({ request, env, fetchFn = fetch, now = Date.now() }) {
   if (!env.DB || !env.SALT) return bad(503, 'the boards are not set up here');
   await tables(env);
   const body = await bodyOf(request); if (!body || !body.data || typeof body.data !== 'object') return bad(400, 'send JSON, or a form with data and a picture');
@@ -223,6 +233,10 @@ export async function onRequestPost({ request, env, fetchFn = fetch, now = Date.
   if (d.do === 'post') return makePost(request, env, d, body, ip, fetchFn, now);
   if (d.do === 'report') return report(request, env, d, ip, fetchFn, now);
   return bad(400, 'do is board, post, report or mod');
+}
+
+export async function onRequestPost(ctx) {
+  try { return await postOnce(ctx); } catch (_) { return bad(503, 'the boards could not take that just now'); }
 }
 
 async function makeBoard(request, env, d, ip, fetchFn, now) {

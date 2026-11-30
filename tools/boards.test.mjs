@@ -266,3 +266,33 @@ test('more than the chans: a delete password per post, poster IDs, an overboard,
   const ob = await J(await get(env, '?overboard')); assert.deepEqual(ob.threads.map((t) => [t.board, t.nsfw]), [['nsf', true], ['ids', false]]);
   assert.deepEqual((await J(await get(env, '?overboard&sfw=1'))).threads.map((t) => t.board), ['ids']);
 });
+
+test('listing degrades gracefully on a transient D1 read failure (no opaque 500)', async () => {
+  const env = world();
+  // tables made on the first normal request
+  const ok = await J(await get(env, '')); assert.equal(ok.ok, true); assert.deepEqual(ok.boards, []);
+  const real = env.DB;
+  let failAll = true;
+  env.DB = {
+    prepare: (sql) => {
+      const st = real.prepare(sql);
+      const wrap = (s) => ({
+        run: (...a) => s.run(...a), first: (...a) => s.first(...a),
+        all: async (...a) => { if (failAll && /^\s*SELECT \* FROM void_boards/i.test(sql)) throw new Error('D1 unavailable'); return s.all(...a); },
+        bind: (...b) => wrap(st.bind(...b)),
+      });
+      return wrap(st);
+    }
+  };
+  route.resetReady();
+  const r = await get(env, '');
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  if (j.ok !== false || j.unavailable !== true) throw new Error('got: ' + JSON.stringify(j));
+  assert.deepEqual(j.boards, []); assert.equal(j.unavailable, true);
+  assert.match(j.say, /could not be read/);
+  // a transient failure recovers on retry
+  failAll = false;
+  route.resetReady();
+  const r2 = await J(await get(env, '')); assert.equal(r2.ok, true); assert.equal(Array.isArray(r2.boards), true);
+});
