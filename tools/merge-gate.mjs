@@ -6,7 +6,7 @@
 //   node tools/merge-gate.mjs
 import { spawnSync } from 'node:child_process';
 import { surfacesOf } from './vision-judge.mjs';
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,6 +31,19 @@ export function missingPackages(report) {
     out.add(spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]);
   }
   return [...out].sort();
+}
+
+/** the failed check names a gate run printed for merge-gate (VOID_GATE_FAILED), once each. Pure. */
+export function failedChecks(report) {
+  const out = [];
+  for (const m of String(report || '').matchAll(/^FAILED-CHECK (.+)$/gm)) out.push(m[1].trim());
+  return [...new Set(out)];
+}
+
+/** the failed checks this pull request turned red: the ones main alone does not also fail. Pure. */
+export function freshFailures(prFailed, mainFailed) {
+  const inherited = new Set(mainFailed || []);
+  return [...new Set(prFailed || [])].filter((name) => !inherited.has(name));
 }
 
 /** true when every conflicted path is a file the deploy rewrites. Pure. */
@@ -98,6 +111,31 @@ export function mergeWipe({ deletedText, treeText, allow = false } = {}) {
   return wipeRefusal({ deleted, treeSize, allow });
 }
 
+/** Run only the failed checks on main alone, in its own worktree. -> { failed, timedOut } or { error }. */
+function redOnMain({ repo, base, failed, installFrom }) {
+  const dir = resolve(mkdtempSync(resolve(tmpdir(), 'merge-gate-main-')), 'tree');
+  const added = git(['worktree', 'add', '--detach', '-q', dir, base], repo);
+  if (added.status !== 0) return { error: String(added.stderr || added.stdout || 'git worktree add failed').trim().slice(0, 300) };
+  try {
+    // run the runner that printed the names: an older main's checks.mjs predates VOID_GATE_FAILED, so lend it
+    // this pull request's runner when that is the only way the comparison can see the red checks (a bootstrap)
+    const mainRunner = resolve(dir, 'tools/checks.mjs'), pullRunner = resolve(installFrom, 'tools/checks.mjs');
+    if (existsSync(pullRunner) && !readFileSync(mainRunner, 'utf8').includes('VOID_GATE_FAILED')) copyFileSync(pullRunner, mainRunner);
+    // the pull request's worktree already installed the lockfile; lend it to main so a package a check needs
+    // fails for its own reason, not because this worktree never ran npm ci
+    const modules = resolve(installFrom, 'node_modules');
+    if (existsSync(modules)) {
+      try { symlinkSync(modules, resolve(dir, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir'); } catch (_) {}
+    }
+    const r = spawnSync(process.execPath, [resolve(dir, 'tools/checks.mjs'), '--only', ...failed, '--skip-browser', '--all'], {
+      cwd: dir, encoding: 'utf8', maxBuffer: 20e6, timeout: 300000,
+      env: { ...process.env, VOID_ALLOW_CHANGED: '1', VOID_SKIP_BENCH: '1', VOID_GATE_FAILED: '1', CI: '', GITHUB_ACTIONS: '' },
+    });
+    return { failed: failedChecks(String(r.stdout || '') + String(r.stderr || '')), timedOut: !!(r.error && r.error.code === 'ETIMEDOUT') };
+  } finally {
+    git(['worktree', 'remove', '--force', dir], repo);
+  }
+}
 
 function main() {
   const repo = process.env.MERGE_GATE_ROOT ? resolve(process.env.MERGE_GATE_ROOT) : root;
@@ -202,7 +240,7 @@ function main() {
     if ((guard.status ?? 1) !== 0) { console.error('merge-gate: guard-source failed (scripts must parse and ledgers must not be wiped)'); process.exit(guard.status ?? 1); }
     const runChecks = () => spawnSync(process.execPath, [resolve(dir, 'tools/checks.mjs'), '--changed', '--skip-browser'], {
       cwd: dir, encoding: 'utf8', maxBuffer: 20e6,
-      env: { ...process.env, VOID_ALLOW_CHANGED: '1', VOID_SKIP_BENCH: '1', VOID_GATE: '1', CI: '', GITHUB_ACTIONS: '' },
+      env: { ...process.env, VOID_ALLOW_CHANGED: '1', VOID_SKIP_BENCH: '1', VOID_GATE: '1', VOID_GATE_FAILED: '1', CI: '', GITHUB_ACTIONS: '' },
     });
     let install = null; // the lockfile is installed at most once per gate (no install scripts), whoever needs it first
     const installOnce = () => install || (install = spawnSync('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: dir, encoding: 'utf8', maxBuffer: 20e6, timeout: 300000 }));
@@ -228,6 +266,23 @@ function main() {
       else console.error('merge-gate: merge-policy failed and named no rule');
     }
     code = checks.status ?? 1;
+    // a check just as red on main alone does not hold this pull request (the rule tools/suite-diff.mjs applies to a
+    // batch, for the single-pull-request gate): run the failed checks on main, and let only the fresh reds hold it
+    if (code !== 0) {
+      const failed = failedChecks(report);
+      if (failed.length) {
+        const onMain = redOnMain({ repo, base, failed, installFrom: dir });
+        if (onMain.error) console.error('merge-gate: could not run the red checks on main alone: ' + onMain.error);
+        else if (onMain.timedOut) console.error('merge-gate: the main-alone run timed out; the red checks hold this pull request');
+        else {
+          const fresh = freshFailures(failed, onMain.failed);
+          const inherited = failed.filter((name) => !fresh.includes(name));
+          if (inherited.length) console.log('merge-gate: ' + inherited.length + ' of ' + failed.length + ' failed check(s) are just as red on ' + base + ' alone: ' + inherited.join(', '));
+          if (fresh.length) console.error('merge-gate: red here and not on main alone: ' + fresh.join(', '));
+          else { console.log('merge-gate: no new red check; this pull request can merge'); code = 0; }
+        }
+      }
+    }
     // the runtime gate: a pull request that changes a page people see does not land unless that page, opened in a real browser at
     // desktop and phone size, shows no console error, plays its media and passes the look checks (tools/vision-judge.mjs)
     if (code === 0) {

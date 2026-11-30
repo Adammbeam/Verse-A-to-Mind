@@ -1340,3 +1340,4 @@ Format: `ISO | slug | role | event | note`
 2026-11-30T10:29:18Z | claude | fix | Remove the /markets/screener/ sitemap entry; the URL now 301s to /markets/ and has no page to carry the visit beacon
 2026-11-30T10:54:49Z | claude | fix | Make natural system needs compose a state card before the model can answer with advice; the routing boundary gate now passes locally
 2026-11-26T16:52:35Z | claude | fix | Card art now keeps its picture when a recipe says chicken breasts, and never spends a painting on a card that already shows its own photo
+2026-11-30T12:24:00Z | deepseekflash | fix | A red check that is just as red on main alone no longer holds a pull request: the gate runs its failed checks on main and only a fresh red stops the merge
