@@ -1,7 +1,7 @@
 // The automerge race: a green Verse check but a pending Devin Review. node --test tools/merge-rearm.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rearmDecision, rearmMerge, escalateNote, MARK, MAX_ATTEMPTS } from './merge-rearm.mjs';
+import { rearmDecision, rearmMerge, escalateNote, main, cliDeps, MARK, MAX_ATTEMPTS } from './merge-rearm.mjs';
 
 const policy = 'GraphQL: Pull request merge blocked by base branch policy';
 const devin = [{ name: 'Devin Review', status: 'in_progress', conclusion: null }];
@@ -37,6 +37,18 @@ test('rearmMerge: waits, re-arms the label, then escalates once', async () => {
   assert.equal(comments.length, 1);
   assert.ok(comments[0].startsWith(MARK));
   assert.ok(escalateNote('why', 3).includes('why'));
+});
+
+test('CLI: flags reach rearmMerge with its gh helpers', async () => {
+  const calls = [];
+  const run = (args) => { calls.push(args.join(' ')); return ''; };
+  const gh = () => ({});
+  const r = await main(['--pr', '42', '--sha', 'abc123', '--repo', 'org/repo', '--attempt', '2'], { run, gh, log: () => {} });
+  assert.deepEqual(r, { merged: true, attempts: 2 });
+  assert.deepEqual(calls, ['pr merge 42 -R org/repo --squash --match-head-commit abc123']);
+  const deps = cliDeps();
+  assert.equal(typeof deps.run, 'function');
+  assert.equal(typeof deps.gh, 'function');
 });
 
 test('rearmMerge: a successful retry stops early; a non-policy failure stops at once', async () => {
