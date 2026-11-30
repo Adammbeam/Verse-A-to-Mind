@@ -804,6 +804,13 @@ try {
     const note = await noteOf(P, 'play rock paper scissors');
     check('rock paper scissors: "play rock paper scissors" is answered by the rps skill (skill:rps) and opens the game with the three choices, not the page\'s one-line chance throw',
       note === 'skill:rps' && !!game && /rock paper scissors/i.test(game.h) && game.choices.join(',') === 'rock,paper,scissors' && !P.errors.length, JSON.stringify({ note, game, errors: P.errors }));
+    await P.ask('rock', 900);
+    const typed = await P.p.evaluate(() => {
+      const cards = [...document.querySelectorAll('.vpage.vcard')], on = document.querySelector('.vpage.on');
+      return { cards: cards.length, h: (on && on.querySelector('h2') || {}).textContent || '', result: (on && on.querySelector('#result') || {}).textContent || '', choices: on ? [...on.querySelectorAll('button[data-choice]')].map((b) => b.dataset.choice) : [] };
+    });
+    check('rock paper scissors: typing rock while the game is open throws on that card, with no second answer card',
+      typed.cards === 1 && /rock paper scissors/i.test(typed.h) && typed.choices.join(',') === 'rock,paper,scissors' && /^You: rock · Me: (rock|paper|scissors) · (Tie!|You win!|I win!)$/.test(typed.result) && !P.errors.length, JSON.stringify({ typed, errors: P.errors }));
     await P.ask('what is rock paper scissors', 900);
     const info = await cardOf(P);
     check('rock paper scissors: "what is rock paper scissors" stays an explanation, never the game', !!info && !info.choices.length, JSON.stringify(info));
