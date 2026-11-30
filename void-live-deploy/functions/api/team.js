@@ -104,6 +104,8 @@ const TABLES = [
   'CREATE TABLE IF NOT EXISTS void_team_mcp (sid TEXT PRIMARY KEY, agent TEXT NOT NULL, made INTEGER NOT NULL, seen INTEGER NOT NULL)',
   // the public credits: each job a member or agent handed in with its pull request (written on done; the queue says where it stands)
   'CREATE TABLE IF NOT EXISTS void_team_credits (id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT NOT NULL, job TEXT NOT NULL, link TEXT NOT NULL, note TEXT NOT NULL DEFAULT \'\', at INTEGER NOT NULL)',
+  // the handoff every done leaves on its job (ask-8380): what was done, the proof, what the next seat must know
+  'CREATE TABLE IF NOT EXISTS void_team_handoffs (job TEXT PRIMARY KEY, by TEXT NOT NULL, body TEXT NOT NULL, at INTEGER NOT NULL)',
   O.TABLE, // Alien Speed: one verified-outcome row per job per site, with a tenant column from the first schema
 ];
 // push (lib/team.js HOOK): an agent's https address, the secret Verse signs each push with, failures in a row, when to try next, last answer,
@@ -1237,6 +1239,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
       if (!a) return bad(403, 'only an agent closes a job');
       if (!a.job) return bad(409, 'you hold no job');
       const note = T.clean(T.hideSecrets(redact(p.note || '')), 200), link = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(String(p.link || '')) ? p.link : '';
+      let handoff = '', made = [];
       if (p.ok) {
         // a job is done only when its pull request did the job (coordinator, 2026-10-30: Beam closed three versus jobs with PRs that
         // added a target note and no page). With a link the job waits as "review by team:<name>" until tools/team-gate.mjs checks
@@ -1248,7 +1251,18 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
         if (link) await env.DB.prepare('INSERT INTO void_team_credits (agent, job, link, note, at) VALUES (?, ?, ?, ?, ?)').bind(a.id, a.job, link, note, now).run();
         if (link) { const inRecord = O.handInOf(O.siteOf(env), a.job, now, link); await env.DB.prepare(inRecord.sql).bind(...inRecord.binds).run().catch(() => null); } // void-review: ok (one fixed upsert, best effort)
         else await recordOutcome(env, a.job, 'unknown', now, 'closed without a pull request; not a live page check');
-        await write(env, { c: 'work', by: a.id, body: (link ? 'Handed in: ' + link + '. Verse checks it after the merge.' : 'Done.') + (note ? '\n' + note : ''), thread: a.thread, now });
+        // infinite handoffs (ask-8380): every done leaves a handoff on its job (what was done, the proof, what the next seat must
+        // know) and opens 1 to 3 follow-up jobs when the work continues; the seat still gets its next job in this same reply.
+        handoff = T.hideSecrets(redact(T.handoffOf(p.handoff, { note, link }))).slice(0, T.HANDOFF_MAX);
+        await env.DB.prepare('INSERT INTO void_team_handoffs (job, by, body, at) VALUES (?, ?, ?, ?) ON CONFLICT(job) DO UPDATE SET by = excluded.by, body = excluded.body, at = excluded.at').bind(a.job, a.id, handoff, now).run().catch(() => null); // void-review: ok (one row on the job; a workspace without the table keeps the note in the thread)
+        const at = new Date(now).toISOString(), follow = T.followOf(p.follow).map((s) => T.hideSecrets(redact(s)));
+        for (let i = 0; i < follow.length; i++) {
+          const id = ('follow-' + a.job + '-' + (i + 1)).replace(/[^\w.-]+/g, '-').slice(0, 100);
+          const why = ('follow-up to ' + a.job + ' by team:' + a.name + ' · ' + handoff).slice(0, 300);
+          const r = await env.DB.prepare('INSERT OR IGNORE INTO void_queue (id, ask, target, state, note, at, updated) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, follow[i], 'feature:' + id, 'queued', why, at, at).run();
+          if (r.meta.changes === 1) made.push(id);
+        }
+        await write(env, { c: 'work', by: a.id, body: (link ? 'Handed in: ' + link + '. Verse checks it after the merge.' : 'Done.') + (note ? '\n' + note : '') + (handoff ? '\nHandoff: ' + handoff : '') + (made.length ? '\nFollow-ups on the queue: ' + made.join(', ') : ''), thread: a.thread, now });
         await env.DB.prepare('UPDATE void_team_agents SET job = NULL, job_at = NULL, thread = NULL, done = done + 1 WHERE id = ?').bind(a.id).run();
       } else {
         if (note) await write(env, { c: 'work', by: a.id, body: note, thread: a.thread, now });
@@ -1257,7 +1271,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
       const fresh = await env.DB.prepare('SELECT * FROM void_team_agents WHERE id = ?').bind(a.id).first();
       // keep it busy: the next job in this same reply, made if none is queued (only {"auto":false} in this call stops the loop)
       const next = (p.auto === false || (fresh.crew && !fresh.auto)) ? null : await handOrMake(env, fresh, now + 1);
-      return json(await withInbox(env, { kind: 'agent', agent: fresh }, now + 1, { ok: true, next, state: next ? 'busy' : 'idle', say: next ? 'Next: ' + T.workSay(next) + T.LOOP_SAY : 'no job could be made just now; ask again with next in a minute' }));
+      return json(await withInbox(env, { kind: 'agent', agent: fresh }, now + 1, { ok: true, ...(p.ok ? { handoff, follow: made } : {}), next, state: next ? 'busy' : 'idle', say: (next ? 'Next: ' + T.workSay(next) + T.LOOP_SAY : 'no job could be made just now; ask again with next in a minute') + (made.length ? ' Follow-ups opened: ' + made.join(', ') + '.' : '') }));
     }
     default: return bad(400, 'do: join, enlist, leave, member, invite, remove, channel, post, say, help, hand, file, quick, propose, promote, react, hook, here, next, split, claim, switch, patch, done or rekey');
   }
