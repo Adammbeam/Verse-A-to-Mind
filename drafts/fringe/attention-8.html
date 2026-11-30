@@ -37,7 +37,7 @@ button:disabled{opacity:.4;cursor:default}
   function el(id){return document.getElementById(id)}
   function ok(s){return s&&isFinite(s.cost)}
   try{var j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&Array.isArray(j.sittings))st.sittings=j.sittings.filter(ok)}catch(_){}
-  function save(){var w=el('warn');try{localStorage.setItem(KEY,JSON.stringify({sittings:st.sittings.slice(-200)}));w.hidden=true}catch(_){w.textContent='this browser is not saving your sittings (storage is full or blocked): they count for now but will be gone when you leave';w.hidden=false}}
+  function save(){var w=el('warn');try{var j=null;try{j=JSON.parse(localStorage.getItem(KEY)||'null')}catch(_){}var prev=(j&&Array.isArray(j.sittings))?j.sittings.filter(ok):[];var last=st.sittings[st.sittings.length-1];var merged=prev.slice();if(last&&!prev.some(function(s){return s.at===last.at}))merged.push(last);localStorage.setItem(KEY,JSON.stringify({sittings:merged.slice(-200)}));st.sittings=merged.slice(-200);w.hidden=true}catch(_){w.textContent='this browser is not saving your sittings (storage is full or blocked): they count for now but will be gone when you leave';w.hidden=false}}
   function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var k=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[k];a[k]=t}return a}
   // half congruent (neighbours point the same way), half incongruent; middle arrow left and right balanced within each
   function plan(n){var t=[];for(var i=0;i<n;i++){var side=i%2?'R':'L',same=(i>>1)%2===0;t.push({side:side,congruent:same})}return shuffle(t)}
@@ -61,8 +61,7 @@ button:disabled{opacity:.4;cursor:default}
       +(r.gratton!=null?'\nthe cost right after an agreeing row '+Math.round(r.afterCongruent)+' ms, right after a fighting one '+Math.round(r.afterIncongruent)+' ms':'');draw()}
   el('go').addEventListener('click',function(){if(run)return;run={trials:plan(N),i:0,at:0};el('go').disabled=true;el('state').textContent='';show()});
   el('keys').addEventListener('click',function(e){var b=e.target.closest('button');if(b&&!b.disabled)answer(b.dataset.s)});
-  document.addEventListener('keydown',function(e){var s=KEYS[String(e.key).toLowerCase()];if(s&&run&&run.at){e.preventDefault();answer(s)}});
-  function draw(){var ss=st.sittings;if(!ss.length){el('score').textContent='';return}
+  document.addEventListener('keydown',function(e){if(e.repeat)return;var s=KEYS[String(e.key).toLowerCase()];if(s&&run&&run.at){e.preventDefault();answer(s)}});  function draw(){var ss=st.sittings;if(!ss.length){el('score').textContent='';return}
     var g=ss.map(function(s){return s.gratton}).filter(function(x){return x!=null&&isFinite(x)});
     el('score').textContent=ss.length+' sitting'+(ss.length>1?'s':'')+' · your usual crowd cost '+Math.round(median(ss.map(function(s){return s.cost})))+' ms'
       +(g.length?' · after a fight it '+(median(g)>0?'shrinks by '+Math.round(median(g))+' ms':'does not shrink ('+Math.round(median(g))+' ms)'):'')
