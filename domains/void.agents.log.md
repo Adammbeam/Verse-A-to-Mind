@@ -1337,3 +1337,4 @@ Format: `ISO | slug | role | event | note`
 2026-11-27T00:46:44Z | claude | build | Every done hands off: a handoff note on its job and up to three follow-up jobs
 2026-11-29T19:58:06Z | claude | grow | Filled the head on eight pages and linked every orphan so search engines can index them
 2026-11-30T10:29:18Z | claude | fix | Remove the /markets/screener/ sitemap entry; the URL now 301s to /markets/ and has no page to carry the visit beacon
+2026-11-26T16:52:35Z | claude | fix | Card art now keeps its picture when a recipe says chicken breasts, and never spends a painting on a card that already shows its own photo
