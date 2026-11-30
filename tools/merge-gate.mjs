@@ -6,7 +6,7 @@
 //   node tools/merge-gate.mjs
 import { spawnSync } from 'node:child_process';
 import { surfacesOf } from './vision-judge.mjs';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -116,6 +116,7 @@ function redOnMain({ repo, base, failed, installFrom }) {
   const dir = resolve(mkdtempSync(resolve(tmpdir(), 'merge-gate-main-')), 'tree');
   const added = git(['worktree', 'add', '--detach', '-q', dir, base], repo);
   if (added.status !== 0) return { error: String(added.stderr || added.stdout || 'git worktree add failed').trim().slice(0, 300) };
+  let linked = '';
   try {
     // run the runner that printed the names: an older main's checks.mjs predates VOID_GATE_FAILED, so lend it
     // this pull request's runner when that is the only way the comparison can see the red checks (a bootstrap)
@@ -125,7 +126,8 @@ function redOnMain({ repo, base, failed, installFrom }) {
     // fails for its own reason, not because this worktree never ran npm ci
     const modules = resolve(installFrom, 'node_modules');
     if (existsSync(modules)) {
-      try { symlinkSync(modules, resolve(dir, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir'); } catch (_) {}
+      linked = resolve(dir, 'node_modules');
+      try { symlinkSync(modules, linked, process.platform === 'win32' ? 'junction' : 'dir'); } catch (_) { linked = ''; }
     }
     const r = spawnSync(process.execPath, [resolve(dir, 'tools/checks.mjs'), '--only', ...failed, '--skip-browser', '--all'], {
       cwd: dir, encoding: 'utf8', maxBuffer: 20e6, timeout: 300000,
@@ -133,6 +135,8 @@ function redOnMain({ repo, base, failed, installFrom }) {
     });
     return { failed: failedChecks(String(r.stdout || '') + String(r.stderr || '')), timedOut: !!(r.error && r.error.code === 'ETIMEDOUT') };
   } finally {
+    // remove the junction first: a recursive delete that follows it would eat the pull request's real node_modules
+    if (linked) { try { rmdirSync(linked); } catch (_) {} }
     git(['worktree', 'remove', '--force', dir], repo);
   }
 }

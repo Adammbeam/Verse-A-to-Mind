@@ -26,6 +26,7 @@ test('a red gate run compares with main alone before it decides', () => {
   assert.match(src, /VOID_GATE_FAILED: '1'/);
   assert.match(src, /'--only', \.\.\.failed/);
   assert.match(src, /copyFileSync\(pullRunner, mainRunner\)/, 'an older main gets the runner that prints the names');
+  assert.match(src, /rmdirSync\(linked\)/, 'the node_modules junction is removed before the worktree, never followed');
   const runner = readFileSync(new URL('./checks.mjs', import.meta.url), 'utf8');
   assert.match(runner, /FAILED-CHECK /);
 });
