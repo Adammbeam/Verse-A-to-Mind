@@ -117,7 +117,8 @@ jobs:
           const files = execFileSync('git', ['diff', '--numstat', 'origin/main...HEAD'], { encoding: 'utf8' })
             .trim().split('\n').filter(Boolean).map((l) => { const [a, d, path] = l.split('\t'); return { path, lines: (Number(a) || 0) + (Number(d) || 0) }; });
           const cap = /pre-pr:[^\n]*?(\d[\d,]*) changed lines, more than (\d+)/.exec(log);
-          const lines = cap ? Number(cap[1].replace(/,/g, '')) : 0;
+          // A labelled pull request wakes this job before Verse check has written a failure log: count the diff itself.
+          const lines = cap ? Number(cap[1].replace(/,/g, '')) : files.reduce((sum, f) => sum + f.lines, 0);
           const limit = cap ? Number(cap[2]) : 400;
           const failed = [...log.matchAll(/^\s*FAIL\s+(\S+)/gim)].map((m) => m[1]);
           const dirty = String(pull.mergeable_state).toUpperCase() === 'DIRTY' || /CONFLICT \(content\)/i.test(log);
@@ -128,7 +129,7 @@ jobs:
           writeFileSync('diagnosis.json', JSON.stringify(d, null, 2));
           writeFileSync('diagnosis.md', `# Verse Pit Crew diagnosis\n\nbucket \`${kind}\`, ${lines} lines (cap ${limit}), failed: ${failed.join(', ') || 'none'}, protected: ${protect.join(', ') || 'none'}, head \`${pull.head.sha.slice(0, 10)}\`\n`);
           NODE
-          gh api "repos/$REPO/issues/$N/comments" -f body=@diagnosis.md >/dev/null
+          jq -Rs '{body: .}' diagnosis.md | gh api "repos/$REPO/issues/$N/comments" --input - >/dev/null
 
       - name: Circuit breaker
         id: gate
@@ -175,7 +176,7 @@ jobs:
           set -eu
           gh api "repos/$REPO/issues/$N/labels" -f 'labels[]=pitcrew:needs-human' >/dev/null
           printf 'Verse Pit Crew stopped: %s. Attempts: %s on this head, %s on this PR. Nothing was pushed.\n' "$(jq -r .why decision.json)" "$(jq -r .perSha decision.json)" "$(jq -r .total decision.json)" > escalate.md
-          gh api "repos/$REPO/issues/$N/comments" -f body=@escalate.md >/dev/null
+          jq -Rs '{body: .}' escalate.md | gh api "repos/$REPO/issues/$N/comments" --input - >/dev/null
 
       - name: Deterministic repair
         id: repair
@@ -266,7 +267,7 @@ jobs:
           set -eu
           git push --force-with-lease="refs/heads/$BRANCH:$SHA" origin "HEAD:refs/heads/$BRANCH"
           printf '<!-- pitcrew:attempt %s %s --> Verse Pit Crew applied a deterministic repair after local pre-PR and merge-gate checks passed. Start Verse check on this head to arm automerge.\n' "$SHA" "$(jq -r '.perSha + 1' decision.json)" > push.md
-          gh api "repos/$REPO/issues/$N/comments" -f body=@push.md >/dev/null
+          jq -Rs '{body: .}' push.md | gh api "repos/$REPO/issues/$N/comments" --input - >/dev/null
           if gh workflow run verse-check.yml --ref "$BRANCH" >/dev/null 2>&1; then echo 'Verse check dispatched'; else echo 'Verse check has no workflow_dispatch; a rerun is needed'; fi
 
       - name: Open child pull requests
@@ -304,7 +305,7 @@ jobs:
             gh pr create --repo "$REPO" --base main --head "$name" --title "Split PR #${N}: ${name}" \
               --body "Child of #${N}, opened by Verse Pit Crew. Each batch is under the pre-PR line cap and labelled automerge." --label automerge >/dev/null
           done
-          gh api "repos/$REPO/issues/$N/comments" -f body=@split-plan.md >/dev/null
+          jq -Rs '{body: .}' split-plan.md | gh api "repos/$REPO/issues/$N/comments" --input - >/dev/null
 
       - name: Scoped free-model repair
         if: steps.repair.outputs.change == 'none' && steps.gate.outputs.action == 'patch' && inputs.use_model && inputs.apply
