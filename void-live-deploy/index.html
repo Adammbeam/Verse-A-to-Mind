@@ -6857,6 +6857,14 @@ say('nothing selected to remove');
         loopLog({ domain: 'void.page', ask: typed, score: 'pass', note: 'skill:safety-kit' });
         return;
       }
+      // A typed throw while the game card is open plays on that card; without it a bare "rock" opened a blank answer card.
+      const rpsChoice = /^(rock|paper|scissors)$/i.test(typed) ? typed.toLowerCase() : '';
+      if (rpsChoice && vpageEl && vpageEl.dataset.skill === 'rps' && typeof vpageEl.play === 'function' && vpageEl.play(rpsChoice)) {
+        if (!quiet) rememberAsk(typed);
+        say('');
+        loopLog({ domain: 'void.page', ask: typed, score: 'pass', note: 'rps-choice' });
+        return;
+      }
       // the self card is the page's own ask. Waiting out the skill index at 1280 left .vc-self unopened for the whole 30s probe (#2250).
       if (wantsVoice(typed.toLowerCase())) {
         if (!quiet) rememberAsk(typed);
