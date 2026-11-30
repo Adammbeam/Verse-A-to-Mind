@@ -10,12 +10,16 @@ const DOMAIN = [
   [/\bonboard|\bnew clients?\b|\bclient setup\b|\bwelcome\b|\bnew accounts?\b/, 'onboarding'],
   [/\bmilestones?\b|\bproject delivery\b|\bprojects?\b.{0,24}\bon time\b|\bhandoff progress\b|\btrack projects?\b/, 'delivery'],
   [/\bsupports?\b|\btickets?\b|\bcustomer help\b|\bcustomer problems\b/, 'support'],
+  // a house move and a trip are systems too: the person needs several trackers, not an explanation of what a removal company is
+  [/\b(?:moving|move|relocat\w*)\b.{0,48}\b(?:house|home|flat|apartment)\b|\b(?:house|home|flat|apartment)\b.{0,48}\b(?:move|moving|relocat\w*)\b/, 'moving'],
+  [/\b(?:prepare|preparing|plan|planning)\b.{0,30}\btrip\b|\btrip to\b|\btravel prep\b/, 'travel'],
 ];
+const EVENT = /\b(?:moving|move|relocat\w*)\b.{0,48}\b(?:house|home|flat|apartment)\b|\b(?:prepare|preparing|plan|planning)\b.{0,30}\btrip\b/i;
 
 const PACKS = {
   onboarding: {
     title: 'Client onboarding',
-    steps: ['Capture the new client', 'Send the welcome sequence', 'Collect what only the client knows', 'Watch for a stalled step', 'Hand off a running welcome'],
+    steps: ['Capture the new client on a checklist', 'Send the welcome sequence on a reminder schedule', 'Collect what only the client knows', 'Watch for a stalled step and escalate it', 'Hand off a running welcome'],
     automations: ['Intake capture', 'Welcome sequence', 'Stall nudge'],
     next: 'Ask for the kickoff pack when the first client is named.',
   },
@@ -44,6 +48,18 @@ const PACKS = {
     next: 'Name the queue owner, then turn the SLA reminders on.',
     surprise: 'Escalation Risk Monitor',
   },
+  moving: {
+    title: 'Moving System',
+    steps: ['Set the moving date and work back from it', 'Pack room by room and label every box', 'Tell gas, electric, water, internet and council tax', 'Send an address change to the post office and everyone who bills you', 'Read the countdown each week and close what slipped'],
+    automations: ['Timeline to moving day', 'Packing tracker by room', 'Utilities checklist', 'Address change tracker', 'Countdown to moving day'],
+    next: 'Name the moving date and Verse will keep the timeline on a tracker.',
+  },
+  travel: {
+    title: 'Travel Prep System',
+    steps: ['Choose the dates and book the journey', 'List the places to visit', 'Write the phrases you will need', 'Check what to pack and what to book ahead'],
+    automations: ['Checklist', 'Itinerary, day 1', 'Phrase flashcards'],
+    next: 'Name the dates and Verse will fill the itinerary.',
+  },
 };
 
 export function domainOf(text) {
@@ -54,7 +70,7 @@ export function domainOf(text) {
 
 export function kindOf(text) {
   const t = norm(text);
-  if (!PAIN.test(t)) return '';
+  if (!PAIN.test(t) && !EVENT.test(t)) return '';
   return domainOf(t);
 }
 
@@ -85,6 +101,8 @@ export function renderSystem(text, esc) {
     invoices: [['unpaid-list', 'Process'], ['reminder', 'Automations Verse owns'], ['overdue-nudge', 'Monitoring'], ['invoice-hours', 'Time saved (estimate)'], ['escalate', 'Next']],
     delivery: [['milestones', 'Process'], ['status-board', 'Automations Verse owns'], ['late-flag', 'Monitoring'], ['tracker', 'Time saved (estimate)'], ['delivery-next', 'Next']],
     support: [['ticket-intake', 'Process'], ['queue-sort', 'Automations Verse owns'], ['ticket-routing', 'Monitoring'], ['unanswered', 'Time saved (estimate)'], ['close-note', 'Next']],
+    moving: [['timeline', 'Timeline to moving day'], ['packing-tracker', 'Packing tracker by room'], ['utilities-checklist', 'Utilities checklist'], ['address-change', 'Address change tracker'], ['countdown', 'Countdown to moving day']],
+    travel: [['checklist', 'Checklist'], ['itinerary', 'Itinerary, day 1'], ['flashcards', 'Phrase flashcards'], ['booking', 'Bookings'], ['travel-next', 'Next']],
   };
   const flow = flows[id] || flows.onboarding;
   const sec = (key, label, body) => '<h3 data-system="' + e(id) + '" data-artifact="' + key + '">' + e(label) + '</h3>' + body;
@@ -112,5 +130,11 @@ const escHtml = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '
 
 export function fallbackSystem(ask) {
   if (!domainOf(ask)) return '';
+  return renderSystem(ask, escHtml);
+}
+
+/** A composed system for a natural system need, before the model can answer with advice instead of state. Pure. */
+export function systemAnswer(ask) {
+  if (!isSystemNeed(ask)) return '';
   return renderSystem(ask, escHtml);
 }

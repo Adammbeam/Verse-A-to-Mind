@@ -39,7 +39,7 @@ import { ensure as ensureMemory, lookup as memoryLookup } from '../../lib/memory
 import { prepareProposal, proposalPrompt, parseProposal, ruleProposal, PROPOSAL_SYSTEM } from '../../lib/proposal.js';
 import { cleanGoal, planPrompt, parsePlan, parseTimer, parseNote, keepTimer, PRACTICE_ASK, LEARN_ASK, withLearnStep, PLAN_SYSTEM, PLAN_MIN, planAskOf } from '../../lib/plan.js';
 import { appearanceFails, APPEARANCE_RULE } from '../../lib/appearance.js';
-import { fallbackSystem } from '../../lib/system-intent.js';
+import { fallbackSystem, systemAnswer } from '../../lib/system-intent.js';
 import { analyzeBridge } from '../../lib/bridge.js';
 import { cleanTake } from '../../skills/take.js';
 import { chatMessages, cleanReply, CHAT_SAYS } from '../../lib/character.js';
@@ -491,6 +491,9 @@ async function answerPost({ request, env, waitUntil }, edge = { cache: null, mar
   // secrets, other visitors' data and harmful asks are answered here, kindly, before any cache, model or skill (lib/keeper.js)
   const kept = keeperOf(typed);
   if (kept) return Response.json({ answer: kept.answer, sources: [], kept: kept.kind });
+  // a system need creates a composed card with trackable artifacts; advice from the model would leave nothing to use (routing boundary pack)
+  const system = systemAnswer(ask);
+  if (system) { edge.mark = BYPASS; return Response.json({ answer: system, html: system, sources: [], note: 'system', route: 'system', at: new Date().toISOString() }); }
   // a long paste is the ask. Several questions are each answered. One instruction is followed. Nothing is handed back.
   const found = asksIn(rawAsk);
   if (rawAsk.length > 400 && !(body && body.page) && (found.length >= 2 || (isInstruction(rawAsk) && !isNote(rawAsk)))) {
