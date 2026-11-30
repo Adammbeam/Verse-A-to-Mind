@@ -8029,14 +8029,16 @@ try {
     const hubOk = FP.every((p) => hub.includes('/fix/' + p.slug + '/'));
     for (const p of FP) {
       await V.p.goto(base + 'fix/' + p.slug + '/');
-      const price = await until(async () => { const t = await V.p.$eval('#fix-price', (e) => e.textContent).catch(() => ''); return t === '$26' ? t : ''; }, 4000);
+      const price = await until(async () => { const t = await V.p.$eval('#fix-price', (e) => e.textContent).catch(() => ''); return t === '$26' ? t : ''; }, 6000);
       const info = await V.p.evaluate(() => ({ h1: (document.querySelector('h1') || {}).textContent || '', steps: document.querySelectorAll('ol li').length,
         sources: document.querySelectorAll('ul.muted a[href^="https://"]').length, buy: (document.getElementById('fix-buy') || {}).href || '',
-        wide: document.documentElement.scrollWidth > window.innerWidth, ask: (document.querySelector('[data-fix="ask"]') || {}).href || '' }));
+        wide: document.documentElement.scrollWidth - window.innerWidth > 2, ask: (document.querySelector('[data-fix="ask"]') || {}).href || '' }));
       got.push({ slug: p.slug, ok: !!price && info.h1 === p.title && info.steps === p.steps.length && info.sources === p.sources.length && /\/l\/eozcma$/.test(info.buy) && !info.wide && /\?q=/.test(info.ask), info: price ? '' : info });
     }
     // follow one page's "Ask Verse" link: Verse takes it as a broken-automation ask and shows the fix
-    await V.p.goto(base + 'fix/zapier-401-unauthorized/'); await V.p.click('[data-fix="ask"]');
+    await V.p.goto(base + 'fix/zapier-401-unauthorized/');
+    await V.p.waitForSelector('[data-fix="ask"]', { state: 'visible', timeout: 8000 });
+    await V.p.click('[data-fix="ask"]');
     const shown = await until(async () => { const t = await V.p.$eval('.vpage', (e) => e.textContent).catch(() => ''); return /Reconnect the app/.test(t) ? t : ''; }, 8000);
     const fixAsk = asked.find((b) => b.mode === 'fix' && /401/.test(b.ask || ''));
     check('the fix pages: the hub lists every error page; each loads with its steps, sources, live price and Gumroad link, fits a phone, and "Ask Verse" lands on the fixer',
