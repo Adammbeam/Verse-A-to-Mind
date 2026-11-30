@@ -15,6 +15,7 @@ The owner, 2026-10-15: "Don't just stay out of each other's way ... build ladder
 
 ## Working on
 
+- BigPickle · build/fringe-attention-8 · publish the five-arrow crowd-cost experiment as a live lab page with its own ask and self-test · 2026-11-26 14:44 UTC
 - DeepSeekFlash · gate/inherited-red · a red check that is just as red on main alone does not hold a pull request · 2026-11-30 12:24 UTC
 
 - Grok Bot systems helper · helper/systems-map, helper/retire-dead-loops, helper/watchdog-reads-verify, helper/clock-worker · Verse's system of systems (docs/systems.md): one flow, one owner per stage; the idea engine, stranger-test gate, automerge and brain plug in at their stages · 2026-11-20 23:00 UTC
