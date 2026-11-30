@@ -12939,7 +12939,7 @@ try {
         && /physics\.stackexchange\.com\/questions\/221848/.test(fpHtml) && /CC BY-SA 4\.0/.test(fpHtml)
         && !/\/api\/publish/.test(fpHtml),
       fpMod ? fpMod.examples.map((e) => e + ' -> ' + fpFirst(e)).join(' | ') + ' ; ' + JSON.stringify({ rot: fpRot, routes: fpRoutes }) : 'missing faddeev-popov skill');
-
+  }
   // DIY Stack Exchange gap 328779: an unlabeled panel was needed for an insurer's recall check. The card tells the
   // visitor where the real marking lives, that a breaker brand is only a clue, and that a model plus date code is
   // what a recall needs; it does not guess a manufacturer from a photo.
