@@ -226,7 +226,7 @@ jobs:
               writeFileSync('split-plan.md', `# Split plan\n\n| Branch | Lines | Files |\n| --- | ---: | --- |\n` +
                 batches.map((b) => `| \`${b.name}\` | ${b.sum} | ${b.files.map((f) => f.path).join(', ')} |`).join('\n') +
                 `\n\nEvery branch is under ${limit} lines and opens with \`automerge\`.\n`);
-              NODE
+          NODE
               printf 'change=plan\n' >> "$GITHUB_OUTPUT" ;;
           esac
 
@@ -298,7 +298,7 @@ jobs:
               mkdirSync(dirname(f.path), { recursive: true });
               writeFileSync(f.path, text);
             }
-            NODE
+          NODE
             git add -A
             git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Split PR ${N} into ${name}" >/dev/null
             git push -u origin "$name" >/dev/null 2>&1
