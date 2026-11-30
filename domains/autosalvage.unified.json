@@ -181,6 +181,24 @@
       "test": "tools/salvaged-bots.test.mjs",
       "pr": null
     },
+    "outside:huggingface/transformers.js": {
+      "target": "page",
+      "into": "/embeddings/ (on-device sentence similarity)",
+      "test": "tools/embeddings.test.mjs",
+      "pr": null
+    },
+    "outside:mlc-ai/web-llm": {
+      "target": "page",
+      "into": "/ (opt-in on-device answers)",
+      "test": "tools/local-model.test.mjs",
+      "pr": null
+    },
+    "outside:ollama/ollama": {
+      "target": "tool",
+      "into": "tools/verse-coder.mjs (opt-in local crew model)",
+      "test": "tools/verse-coder.test.mjs",
+      "pr": null
+    },
     "archive/repos/a-to-mind.com/drafts/047-attested-heading-permalinks": {
       "target": "bot",
       "into": "/bots/ (permalink-check)",
@@ -461,6 +479,12 @@
       "target": "tool",
       "into": "skills/sql-query.js (lib/sql-query.js, sql.js 1.17.0 from jsDelivr)",
       "test": "tools/sql-query.test.mjs",
+      "pr": null
+    },
+    "outside:photonstorm/phaser": {
+      "target": "page",
+      "into": "/games/orbit-catch/",
+      "test": "tools/orbit-catch.test.mjs",
       "pr": null
     }
   }

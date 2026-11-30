@@ -98,6 +98,7 @@ for (const [name, file] of [
   ['walker', 'walker.test.mjs'],
   ['humble-copy', 'humble-copy.test.mjs'],
   ['plain-words', 'plain-words.test.mjs'],
+  ['cannot-plan', 'cannot-plan.test.mjs'],
   ['log-only', 'log-only.test.mjs'],
   ['handoff-scan', 'handoff-scan.test.mjs'],
   ['rival-public', 'rival-public.test.mjs'],
@@ -597,6 +598,7 @@ for (const [name, file] of [
   ['agent-answer', 'agent-answer.test.mjs'],
   ['agent-core', 'agent-core.test.mjs'],
   ['agent-probe', 'agent-probe.test.mjs'],
+  ['follow-line-live', 'follow-line-live.test.mjs'], // the live homepage's follow-on line must follow /api/answer's followed field, not the page's memory
   ['agent-watch', 'agent-watch.test.mjs'],
   ['verse-shell', 'verse-shell.test.mjs'],
   ['glass-pages', 'glass-pages.test.mjs'],

@@ -2,6 +2,15 @@
   "_": "Outside work autosalvage weighs (owner, 2026-11-03: salvage free outside work into Verse, crediting each). license is the SPDX id GitHub reports (node tools/autosalvage/unify.mjs --outside-refresh rewrites it); a source with no license is skipped, never guessed. gap names the Verse gap it would fill.",
   "sources": [
     {
+      "id": "AWeirdDev/airports",
+      "url": "https://huggingface.co/datasets/AWeirdDev/airports",
+      "author": "AWeirdDev",
+      "license": "MIT",
+      "what": "A small permissive airport code dataset on Hugging Face, pinned and vendored for the travel floor",
+      "gap": "a checked outside dataset with its own licence next to the pin, with no runtime fetch",
+      "target": "data"
+    },
+    {
       "id": "public-apis/public-apis",
       "url": "https://github.com/public-apis/public-apis",
       "author": "public-apis",
@@ -27,6 +36,15 @@
       "what": "SVG icons for popular brands",
       "gap": "bot and connector icons",
       "target": "data"
+    },
+    {
+      "id": "mlc-ai/web-llm",
+      "url": "https://github.com/mlc-ai/web-llm",
+      "author": "MLC AI",
+      "license": "Apache-2.0",
+      "what": "In-browser LLM inference with WebGPU",
+      "gap": "opt-in on-device answers",
+      "target": "page"
     },
     {
       "id": "tabler/tabler-icons",
@@ -378,6 +396,24 @@
       "what": "TypeScript is a superset of JavaScript that compiles to clean JavaScript output.",
       "gap": "Verse fixes any automation, as it is",
       "target": "skill"
+    },
+    {
+      "id": "photonstorm/phaser",
+      "url": "https://github.com/photonstorm/phaser",
+      "author": "Richard Davey",
+      "license": "MIT",
+      "what": "Phaser 3.80.1, the HTML5 game framework Orbit Catch runs",
+      "gap": "a browser game that plays with the CDN blocked",
+      "target": "page"
+    },
+    {
+      "id": "ollama/ollama",
+      "url": "https://github.com/ollama/ollama",
+      "author": "ollama",
+      "license": "MIT",
+      "what": "Run open models locally with a small command and an OpenAI-compatible endpoint",
+      "gap": "free local model runner for crew agents (team)",
+      "target": "tool"
     }
   ]
 }

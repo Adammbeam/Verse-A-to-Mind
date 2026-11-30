@@ -18,19 +18,24 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { backNote, kindOf, reviewNote } from '../void-live-deploy/lib/team.js';
+import { hostOf } from '../void-live-deploy/lib/crew-outcomes.js';
 
 export const SITE = process.env.VOID_SITE || 'https://a-to-mind.com';
-export const REPO = 'atomeam/void-loop';
-const PR_RE = /^review by team:([^·]+?) · PR: (https:\/\/github\.com\/atomeam\/void-loop\/pull\/(\d+))\b/;
+export const REPO = 'Adammbeam/Verse-A-to-Mind'; // the live repo (was atomeam/void-loop, now flagged)
+const PR_RE = /review by team:([^·]+?) · PR: (https:\/\/github\.com\/Adammbeam\/Verse-A-to-Mind\/pull\/(\d+))\b/;
 const NOTES = /^(domains\/|docs\/)|\.md$/i;
 const PAGE = /^void-live-deploy\/([a-z0-9][a-z0-9-]*)\/index\.html$/;
 const ENGINE = /^void-live-deploy\/lib\/[^/]+\.js$/;
 export const SMALL = 40; // net lines (out minus in) a fix may take away without question
 
-/** the handed-in job a queue row is: { agent, url, number } or null. Pure. */
+/** the handed-in job a queue row is: { agent, url, number } or null. A merge that has not been opened on the live site stays a candidate even after its queue row says live. Pure. */
 export function handedIn(job) {
-  const m = PR_RE.exec(String((job && job.note) || ''));
-  return job && job.state === 'building' && m ? { agent: m[1].trim(), url: m[2], number: Number(m[3]) } : null;
+  const note = String((job && job.note) || '');
+  const m = PR_RE.exec(note);
+  if (!job || !m) return null;
+  if (job.state === 'building' || (job.state === 'live' && /live page check still to come/.test(note)))
+    return { agent: m[1].trim(), url: m[2], number: Number(m[3]) };
+  return null;
 }
 
 /** the pages a pull request changes: ['/slug/']. Pure. */
@@ -85,6 +90,17 @@ async function move(id, state, note, dry) {
   return res.ok ? '-> ' + state : 'not moved: HTTP ' + res.status;
 }
 
+/** the verified-outcome line for Alien Speed: only a page this gate actually opened becomes "verified"; a failed check is
+ *  "not-verified"; a gate that could not read either leaves the earlier "could not tell" alone. Never blocks the queue move. */
+async function outcome(id, verdict, note, dry) {
+  if (dry) return '';
+  try {
+    const res = await fetch(SITE + '/api/crew-outcomes', { method: 'POST', headers: headers(true), signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ site: hostOf(SITE), job: id, verdict, note: note.slice(0, 200), at: Date.now() }) });
+    return res.ok ? '' : ' (outcome not recorded: HTTP ' + res.status + ')';
+  } catch (_) { return ' (outcome not recorded)'; }
+}
+
 async function main() {
   const replay = (process.argv.find((a) => a.startsWith('--replay=')) || '').slice(9).trim();
   const dry = !!replay || process.argv.includes('--dry');
@@ -92,9 +108,14 @@ async function main() {
   if (replay) rows = replayJobs(replay);
   else {
     if (!owner()) { console.log('team gate: no VOID_OWNER_TOKEN, nothing checked'); return 0; }
-    const res = await fetch(SITE + '/api/queue?state=building&limit=500', { headers: headers() });
-    if (!res.ok) { console.log('team gate: GET /api/queue answered HTTP ' + res.status); return 1; }
-    rows = (await res.json()).items || [];
+    const load = async (state) => {
+      const res = await fetch(SITE + '/api/queue?state=' + state + '&limit=500', { headers: headers() });
+      if (!res.ok) return null;
+      return (await res.json()).items || [];
+    };
+    const building = await load('building');
+    if (!building) { console.log('team gate: GET /api/queue answered HTTP error'); return 1; }
+    rows = building.concat(await load('live') || []);
   }
   const jobs = rows.map((j) => ({ j, h: handedIn(j) })).filter((x) => x.h);
   console.log('team gate: ' + jobs.length + (replay ? ' replayed' : ' handed-in') + ' job' + (jobs.length === 1 ? '' : 's') + ' to check' + (dry ? ' (moves nothing)' : ''));
@@ -116,8 +137,9 @@ async function main() {
     } catch (e) { v = { wait: 'not read: ' + String((e && e.message) || e).slice(0, 80) }; }
     const line = j.id + ' (#' + h.number + ', ' + kindOf(j.target) + '): ';
     if (v.wait) console.log(line + 'waits, ' + v.wait);
-    else if (v.back) console.log(line + 'back, ' + v.back + ' ' + await move(j.id, 'queued', backNote(j.note.replace(/^review by team:[^·]*·\s*PR: \S+\s*·?\s*/, ''), v.back + ' (' + h.url + ')', true), dry));
-    else console.log(line + 'done ' + await move(j.id, 'live', v.live, dry));
+    else if (v.back) console.log(line + 'back, ' + v.back + ' ' + await move(j.id, 'queued', backNote(j.note.replace(/^review by team:[^·]*·\s*PR: \S+\s*·?\s*/, ''), v.back + ' (' + h.url + ')', true), dry)
+      + await outcome(j.id, 'not-verified', v.back, dry));
+    else console.log(line + 'done ' + await move(j.id, 'live', v.live, dry) + await outcome(j.id, 'verified', v.live, dry));
   }
   return 0;
 }
