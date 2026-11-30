@@ -130,7 +130,7 @@ function redOnMain({ repo, base, failed, installFrom }) {
       try { symlinkSync(modules, linked, process.platform === 'win32' ? 'junction' : 'dir'); } catch (_) { linked = ''; }
     }
     const r = spawnSync(process.execPath, [resolve(dir, 'tools/checks.mjs'), '--only', ...failed, '--skip-browser', '--all'], {
-      cwd: dir, encoding: 'utf8', maxBuffer: 20e6, timeout: 300000,
+      cwd: dir, encoding: 'utf8', maxBuffer: 20e6, timeout: 600000,
       env: { ...process.env, VOID_ALLOW_CHANGED: '1', VOID_SKIP_BENCH: '1', VOID_GATE_FAILED: '1', CI: '', GITHUB_ACTIONS: '' },
     });
     return { failed: failedChecks(String(r.stdout || '') + String(r.stderr || '')), timedOut: !!(r.error && r.error.code === 'ETIMEDOUT') };
