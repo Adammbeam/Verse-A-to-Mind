@@ -2,7 +2,7 @@
 // (Not skills/forge.js, which makes 3D things.)
 //
 //   POST  { branch, title, diff, author?, tests?, id? }   a patch arrives. Bearer VOID_FORGE_TOKEN (an outside agent) or the owner.
-//   GET   ?state=open                                      what is waiting. Owner only: a diff is not public.
+//   GET   ?state=open,checking                             what is waiting, including work already checked. Owner only.
 //   PATCH { id, action, verdict? }                          check | ship | refuse | revert. Owner only; the runner is the owner.
 //
 // The Worker never applies a patch. It cannot: there is no git here, and applying a diff inside a request would be a way to run
@@ -52,6 +52,17 @@ export async function onRequestPost({ request, env }) {
   return json({ ok: true, id: p.id, files: p.files, added: p.added, removed: p.removed, state: p.state }, 201);
 }
 
+/**
+ * The list query. `state` may name one state or several (`open,checking`): each is a bound value, never SQL text.
+ * The runner needs the already-checked queue too, or --ship could not find the patch --check just proved.
+ */
+export function proposalList(DB, state = '') {
+  const states = String(state || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 2);
+  if (states.length === 2) return DB.prepare('select id, created_at, author, branch, title, tests, files, added, removed, state, verdict, decided_at from void_proposals where state in (?, ?) order by created_at asc limit 50').bind(states[0], states[1]);
+  if (states.length === 1) return DB.prepare('select id, created_at, author, branch, title, tests, files, added, removed, state, verdict, decided_at from void_proposals where state = ? order by created_at asc limit 50').bind(states[0]);
+  return DB.prepare('select id, created_at, author, branch, title, tests, files, added, removed, state, verdict, decided_at from void_proposals order by created_at desc limit 50');
+}
+
 export async function onRequestGet({ request, env }) {
   if (!(await ownerOk(request, env))) return json({ error: 'owner only' }, 401);
   if (!env.DB) return json({ error: 'no database bound' }, 503);
@@ -63,10 +74,7 @@ export async function onRequestGet({ request, env }) {
     const full = await env.DB.prepare('select * from void_proposals where id = ?').bind(one).first();
     return full ? json({ proposal: { ...row(full), diff: full.diff } }) : json({ error: 'no such proposal' }, 404);
   }
-  const state = url.searchParams.get('state') || '';
-  const q = state
-    ? env.DB.prepare('select id, created_at, author, branch, title, tests, files, added, removed, state, verdict, decided_at from void_proposals where state = ? order by created_at asc limit 50').bind(state)
-    : env.DB.prepare('select id, created_at, author, branch, title, tests, files, added, removed, state, verdict, decided_at from void_proposals order by created_at desc limit 50');
+  const q = proposalList(env.DB, url.searchParams.get('state') || '');
   const out = await q.all();
   return json({ proposals: (out?.results || []).map(row) });
 }
