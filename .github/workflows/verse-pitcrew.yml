@@ -230,6 +230,15 @@ jobs:
               printf 'change=plan\n' >> "$GITHUB_OUTPUT" ;;
           esac
 
+      - name: Post split plan
+        if: steps.repair.outputs.change == 'plan'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          N: ${{ steps.pr.outputs.number }}
+        run: |
+          jq -Rs '{body: .}' split-plan.md | gh api "repos/$REPO/issues/$N/comments" --input - >/dev/null
+
       - name: Verify candidate
         id: verify
         if: steps.repair.outputs.change == 'sync' || steps.repair.outputs.change == 'regenerated'
@@ -305,7 +314,6 @@ jobs:
             gh pr create --repo "$REPO" --base main --head "$name" --title "Split PR #${N}: ${name}" \
               --body "Child of #${N}, opened by Verse Pit Crew. Each batch is under the pre-PR line cap and labelled automerge." --label automerge >/dev/null
           done
-          jq -Rs '{body: .}' split-plan.md | gh api "repos/$REPO/issues/$N/comments" --input - >/dev/null
 
       - name: Scoped free-model repair
         if: steps.repair.outputs.change == 'none' && steps.gate.outputs.action == 'patch' && inputs.use_model && inputs.apply
