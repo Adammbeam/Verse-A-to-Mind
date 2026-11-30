@@ -24,7 +24,10 @@ const TOKEN = process.env.VOID_OWNER_TOKEN || '';
 
 const sh = (cmd, args, opts = {}) => {
   // stdio keeps a pipe on stdin: a patch arrives through stdin (git apply -), so it must not be 'ignore'
-  try { return { ok: true, out: execFileSync(cmd, args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], ...opts }) }; }
+  // strip owner credentials from the environment so a patched seat worktree cannot read them (Devin Review: runner privilege)
+  const env = { ...process.env };
+  for (const k of Object.keys(env)) if (/TOKEN|SECRET|KEY|PASSWORD|CREDENTIAL/i.test(k)) delete env[k];
+  try { return { ok: true, out: execFileSync(cmd, args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], env, ...opts }) }; }
   catch (e) { return { ok: false, out: String(e.stdout || '') + String(e.stderr || '') }; }
 };
 
@@ -67,6 +70,9 @@ export async function prove(p, { root = process.cwd(), run = sh } = {}) {
     const tree = run('git', ['ls-tree', '-r', '--name-only', 'HEAD'], { cwd: dir });
     const wipe = wipeRefusal({ deleted: deletedNames(del.ok ? del.out : '').length, treeSize: tree.ok ? String(tree.out || '').split('\n').filter(Boolean).length : 0, allow: allowWipe() });
     if (wipe) return { ok: false, why: wipe, gates };
+    // commit the applied patch first so the gates (which read committed changes) actually validate it
+    const commit = run('git', ['-c', 'user.email=runner@local', '-c', 'user.name=verse-runner', 'commit', '-m', 'proposal ' + p.id], { cwd: dir });
+    if (!commit.ok) return { ok: false, why: 'green, but the patch would not commit: ' + commit.out.trim().split('\n')[0], gates };
     for (const [name, cmd, args] of [
       ['review', 'node', ['tools/review-pr.mjs', '--gate']],
       ['merge-gate', 'node', ['tools/merge-gate.mjs']],
@@ -75,8 +81,6 @@ export async function prove(p, { root = process.cwd(), run = sh } = {}) {
       gates.push({ name, ok: r.ok, why: r.ok ? '' : r.out.trim().split('\n').slice(-3).join(' ') });
       if (!r.ok) return { ok: false, why: name + ': ' + gates[gates.length - 1].why, gates };
     }
-    const commit = run('git', ['-c', 'user.email=runner@local', '-c', 'user.name=verse-runner', 'commit', '-m', 'proposal ' + p.id], { cwd: dir });
-    if (!commit.ok) return { ok: false, why: 'green, but the patch would not commit: ' + commit.out.trim().split('\n')[0], gates };
     const sha = String(run('git', ['rev-parse', 'HEAD'], { cwd: dir }).out || '').trim();
     if (!sha) return { ok: false, why: 'green, but the commit has no sha to merge', gates };
     return { ok: true, why: 'both gates passed on ' + sha.slice(0, 7), gates, sha };
@@ -87,7 +91,7 @@ export async function prove(p, { root = process.cwd(), run = sh } = {}) {
 }
 
 async function main() {
-  const list = await api('?state=open');
+  const list = await api('?state=open,checking');
   const wanted = arg('--id', '');
   const picks = (list.proposals || []).filter((p) => !wanted || p.id === wanted);
   if (!picks.length) { console.log('nothing waiting'); return 0; }
