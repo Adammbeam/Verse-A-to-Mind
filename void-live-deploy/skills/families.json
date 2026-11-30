@@ -1592,7 +1592,7 @@
    "count": {
     "experiment": 0,
     "tested": 2,
-    "checked": 0,
+    "checked": 1,
     "proven": 31
    },
    "skills": [
@@ -1836,6 +1836,13 @@
      "last_tested": "2026-11-24",
      "last_tested_by": "the benchmark",
      "success_rate": 1
+    },
+    {
+     "name": "electrical-panel-id",
+     "tier": "checked",
+     "why": "a self-test, 3 browser-suite mentions",
+     "last_tested": "2026-11-30",
+     "last_tested_by": "its tests"
     },
     {
      "name": "appraise",

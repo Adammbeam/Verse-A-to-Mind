@@ -1,0 +1,1 @@
+- **Electrical panel identification (`void-live-deploy/skills/electrical-panel-id.js`, `tools/test_void.mjs --only "electrical-panel-id"`):** a method card for DIY Stack Exchange 328779 — identify an unlabeled electrical panel's make, model and date code for an insurer recall check; breaker brands are clues, not identification; credited CC BY-SA 4.0.
