@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { diffStat, idOf, newProposal, canDecide, nextState, describe, sameSecret, MAX_DIFF } from '../void-live-deploy/lib/proposals.js';
-import { prove } from './local-ship.mjs';
+import { readFileSync } from 'node:fs';
+import { prove, runnerEnv, collectProposals, deployCommand, checkAction } from './local-ship.mjs';
+import { proposalList } from '../void-live-deploy/functions/api/proposals.js';
 
 const DIFF = `diff --git a/tools/a.mjs b/tools/a.mjs
 index 1111111..2222222 100644
@@ -66,7 +68,7 @@ function fakeRun(answers) {
   const calls = [];
   const run = (cmd, args, opts = {}) => {
     const key = cmd + ' ' + args.join(' ');
-    calls.push({ key, input: opts.input, args });
+    calls.push({ key, input: opts.input, args, env: opts.env });
     for (const [match, answer] of Object.entries(answers)) if (key.includes(match)) return typeof answer === 'function' ? answer({ cmd, args, opts, key }) : answer;
     return { ok: true, out: '' };
   };
@@ -91,7 +93,7 @@ test('prove() applies the patch, runs both gates, and hands back the commit it p
 
 test('prove() refuses when the patch would not commit, and carries no sha', async () => {
   const run = fakeRun({
-    'git worktree add': { ok: true }, 'git apply': { ok: true },
+    'git worktree add': { ok: true }, 'git rev-parse HEAD': { ok: true, out: 'abc1234\n' }, 'git apply': { ok: true },
     'commit -m proposal': { ok: false, out: 'nothing to commit' },
   });
   const r = await prove(P, { root: '/repo', run });
@@ -113,12 +115,12 @@ test('prove() refuses a branch that is not here, a patch that does not apply, an
   assert.equal(missing.ok, false);
   assert.match(missing.why, /no such branch/);
 
-  const bad = await prove(P, { root: '/repo', run: fakeRun({ 'git worktree add': { ok: true }, 'git apply': { ok: false, out: 'error: patch failed' } }) });
+  const bad = await prove(P, { root: '/repo', run: fakeRun({ 'git worktree add': { ok: true }, 'git rev-parse HEAD': { ok: true, out: 'abc1234\n' }, 'git apply': { ok: false, out: 'error: patch failed' } }) });
   assert.equal(bad.ok, false);
   assert.match(bad.why, /does not apply/);
 
   const red = await prove(P, { root: '/repo', run: fakeRun({
-    'git worktree add': { ok: true }, 'git apply': { ok: true },
+    'git worktree add': { ok: true }, 'git rev-parse HEAD': { ok: true, out: 'abc1234\n' }, 'git apply': { ok: true },
     'tools/review-pr.mjs': { ok: false, out: 'blocking: empty catch\nsecond line' },
   }) });
   assert.equal(red.ok, false);
@@ -137,4 +139,90 @@ test('prove() falls back to main for a seat patch when its team branch is not he
   assert.equal(r.sha, 'def5678');
   const adds = run.calls.filter((c) => c.key.includes('git worktree add'));
   assert.ok(adds.some((c) => c.args.includes('origin/main') || c.args.includes('main') || c.args.includes('HEAD')), 'falls back to a main base');
+});
+
+test('a child of a patched seat does not inherit owner credentials, even through opts.env', () => {
+  const env = {
+    PATH: '/bin', ComSpec: 'C:\\Windows\\System32\\cmd.exe', CI: 'true',
+    VOID_OWNER_TOKEN: 'not-a-real-token', CLOUDFLARE_API_TOKEN: 'not-a-real-token',
+    VERSE_KEY: 'not-a-real-key', DB_PASSWORD: 'not-a-real-password',
+  }; // secret-scan: ok (these are placeholder words, not credentials)
+  const safe = runnerEnv(env);
+  assert.equal(safe.PATH, '/bin', 'the machine basics still reach the child');
+  assert.equal(safe.CI, 'true', 'a harmless flag is not a credential');
+  for (const k of ['VOID_OWNER_TOKEN', 'CLOUDFLARE_API_TOKEN', 'VERSE_KEY', 'DB_PASSWORD']) assert.ok(!(k in safe), k + ' must not reach a patched child');
+
+  const extra = { CLOUDFLARE_API_TOKEN: 'not-a-real-token', CUSTOM: 'ok' };
+  assert.ok(!('CLOUDFLARE_API_TOKEN' in runnerEnv(env, extra)), 'opts.env cannot smuggle one back');
+  const trusted = runnerEnv(env, extra, ['CLOUDFLARE_API_TOKEN']);
+  assert.equal(trusted.CLOUDFLARE_API_TOKEN, 'not-a-real-token', 'the trusted deploy opts in by name');
+  assert.equal(trusted.CUSTOM, 'ok');
+  assert.ok(!('VOID_OWNER_TOKEN' in trusted), 'opting in one key does not open the door to the rest');
+});
+
+test('collectProposals reads both queues, once each, and an id filter still finds a checked patch', async () => {
+  const calls = [];
+  const api = async (path) => {
+    calls.push(path);
+    if (path === '?state=open') return { proposals: [{ id: '1', state: 'open' }, { id: '2', state: 'open' }] };
+    if (path === '?state=checking') return { proposals: [{ id: '2', state: 'checking' }, { id: '3', state: 'checking' }] };
+    return { proposals: [] };
+  };
+  assert.deepEqual((await collectProposals(api)).map((p) => p.id), ['1', '2', '3'], 'a checked patch is not lost between --check and --ship');
+  assert.deepEqual(calls, ['?state=open', '?state=checking']);
+  assert.deepEqual((await collectProposals(api, '2')).map((p) => p.id), ['2'], 'a second queue cannot duplicate a proposal');
+});
+
+test('a checked proposal moves on to ship, never back to check', () => {
+  assert.equal(checkAction({ state: 'open' }, false), 'check');
+  assert.equal(checkAction({ state: 'checking' }, false), 'already-checked');
+  assert.equal(checkAction({ state: 'checking' }, true), 'ship');
+  const src = readFileSync(new URL('./local-ship.mjs', import.meta.url), 'utf8');
+  assert.match(src, /const next = checkAction\(p, has\('--ship'\)\)/, 'the runner uses the same rule');
+});
+
+test('prove() pins both gates to the patched commit, not to a moving main', async () => {
+  let parses = 0;
+  const run = fakeRun({
+    'git worktree add': { ok: true, out: '' },
+    'git rev-parse HEAD': () => ({ ok: true, out: (++parses === 1 ? 'parentsha' : 'patchedsha') + '\n' }),
+    'git apply': { ok: true, out: '' },
+    'commit -m proposal': { ok: true, out: '' },
+  });
+  const r = await prove(P, { root: '/repo', run });
+  assert.equal(r.ok, true);
+  assert.equal(r.sha, 'patchedsha');
+  const review = run.calls.find((c) => c.key.includes('tools/review-pr.mjs'));
+  assert.deepEqual(review.args.slice(-4), ['--base', 'parentsha', '--head', 'patchedsha']);
+  const gate = run.calls.find((c) => c.key.includes('tools/merge-gate.mjs'));
+  assert.equal(gate.env.MERGE_GATE_BASE, 'parentsha');
+  assert.ok(!('VOID_OWNER_TOKEN' in gate.env));
+});
+
+test('the deploy goes through cmd.exe on Windows so npx is never spawned as a bare file', () => {
+  assert.deepEqual(deployCommand('win32'), {
+    cmd: 'cmd.exe', args: ['/c', 'npx', 'wrangler', 'pages', 'deploy', 'void-live-deploy', '--project-name', 'a-to-mind'],
+  });
+  assert.equal(deployCommand('linux').cmd, 'npx');
+});
+
+test('the proposals list accepts several states as bound values, never as SQL text', () => {
+  const seen = [];
+  const DB = {
+    prepare(sql) {
+      const rec = { sql, args: [] };
+      seen.push(rec);
+      return { bind(...args) { rec.args = args; return this; } };
+    },
+  };
+  proposalList(DB, ' open, checking ');
+  assert.match(seen[0].sql, /where state in \(\?, \?\)/);
+  assert.deepEqual(seen[0].args, ['open', 'checking']);
+  assert.match(seen[0].sql, /order by created_at asc/);
+  proposalList(DB, 'checking');
+  assert.match(seen[1].sql, /where state = \?/);
+  assert.deepEqual(seen[1].args, ['checking']);
+  proposalList(DB, '');
+  assert.match(seen[2].sql, /order by created_at desc/);
+  assert.deepEqual(seen[2].args, [], 'no state means no bind, and no pasted SQL');
 });

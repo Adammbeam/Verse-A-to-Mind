@@ -24,12 +24,24 @@ const has = (k) => process.argv.includes(k);
 const URL_ = process.env.FORGE_URL || 'https://a-to-mind.com/api/proposals';
 const TOKEN = process.env.VOID_OWNER_TOKEN || '';
 
+const CREDENTIAL = /TOKEN|SECRET|KEY|PASSWORD|CREDENTIAL/i;
+// A patched seat runs gates in a child process. It gets the machine basics and nothing that identifies the owner;
+// a caller can add one named credential back for the trusted deploy with allowEnv (never from opts.env by accident).
+export function runnerEnv(env = process.env, extra = {}, allowEnv = []) {
+  const keep = new Set(['PATH', 'PATHEXT', 'SystemRoot', 'TEMP', 'TMP', 'TMPDIR', 'HOME', 'USERPROFILE', 'ComSpec', 'LANG', 'LC_ALL']);
+  const allow = new Set(allowEnv || []);
+  const safe = (k) => keep.has(k) || allow.has(k) || !CREDENTIAL.test(k);
+  const out = {};
+  for (const [k, v] of Object.entries(env || {})) if (safe(k) && v !== undefined) out[k] = v;
+  for (const [k, v] of Object.entries(extra || {})) if (safe(k) && v !== undefined) out[k] = v;
+  return out;
+}
+
 const sh = (cmd, args, opts = {}) => {
   // stdio keeps a pipe on stdin: a patch arrives through stdin (git apply -), so it must not be 'ignore'
-  // strip owner credentials from the environment so a patched seat worktree cannot read them (Devin Review: runner privilege)
-  const env = { ...process.env };
-  for (const k of Object.keys(env)) if (/TOKEN|SECRET|KEY|PASSWORD|CREDENTIAL/i.test(k)) delete env[k];
-  try { return { ok: true, out: execFileSync(cmd, args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], env, ...opts }) }; }
+  const { env: extra, allowEnv = [], ...rest } = opts;
+  const env = runnerEnv(process.env, extra, allowEnv);
+  try { return { ok: true, out: execFileSync(cmd, args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], env, ...rest }) }; }
   catch (e) { return { ok: false, out: String(e.stdout || '') + String(e.stderr || '') }; }
 };
 
@@ -66,6 +78,10 @@ export async function prove(p, { root = process.cwd(), run = sh } = {}) {
       }
       if (!base) return { ok: false, why: 'no base to apply this patch on: ' + p.branch, gates };
     }
+    // Pin the gates to this exact parent, not to a moving origin/main: a fallback may have based the worktree on
+    // main or HEAD, and the patch has to be judged against the commit it was applied to.
+    const baseSha = String(run('git', ['rev-parse', 'HEAD'], { cwd: dir }).out || '').trim();
+    if (!baseSha) return { ok: false, why: 'the throwaway worktree has no base commit', gates };
     const apply = run('git', ['apply', '--index', '-'], { cwd: dir, input: p.diff });
     if (!apply.ok) return { ok: false, why: 'the patch does not apply: ' + apply.out.trim().split('\n')[0], gates };
     const del = run('git', ['diff', '--cached', '--name-only', '--diff-filter=D'], { cwd: dir });
@@ -75,20 +91,21 @@ export async function prove(p, { root = process.cwd(), run = sh } = {}) {
     // commit the applied patch first so the gates (which read committed changes) actually validate it
     const commit = run('git', ['-c', 'user.email=runner@local', '-c', 'user.name=verse-runner', 'commit', '-m', 'proposal ' + p.id], { cwd: dir });
     if (!commit.ok) return { ok: false, why: 'green, but the patch would not commit: ' + commit.out.trim().split('\n')[0], gates };
-    for (const [name, cmd, args] of [
-      ['review', 'node', ['tools/review-pr.mjs', '--gate']],
-      ['merge-gate', 'node', ['tools/merge-gate.mjs']],
+    const sha = String(run('git', ['rev-parse', 'HEAD'], { cwd: dir }).out || '').trim();
+    if (!sha) return { ok: false, why: 'green, but the commit has no sha to merge', gates };
+    for (const [name, cmd, args, env] of [
+      ['review', 'node', ['tools/review-pr.mjs', '--gate', '--base', baseSha, '--head', sha], {}],
+      ['merge-gate', 'node', ['tools/merge-gate.mjs'], { MERGE_GATE_BASE: baseSha }],
     ]) {
-      const r = run(cmd, args, { cwd: dir });
+      const r = run(cmd, args, { cwd: dir, env });
       gates.push({ name, ok: r.ok, why: r.ok ? '' : r.out.trim().split('\n').slice(-3).join(' ') });
       if (!r.ok) return { ok: false, why: name + ': ' + gates[gates.length - 1].why, gates };
     }
-    const sha = String(run('git', ['rev-parse', 'HEAD'], { cwd: dir }).out || '').trim();
-    if (!sha) return { ok: false, why: 'green, but the commit has no sha to merge', gates };
     return { ok: true, why: 'both gates passed on ' + sha.slice(0, 7), gates, sha };
   } finally {
-    // the worktree is throwaway either way: a red patch must not leave a directory behind
+    // the worktree is throwaway either way: a red patch must not leave a directory or an empty worktree dir behind
     run('git', ['worktree', 'remove', '--force', dir], { cwd: root });
+    try { rmSync(dir, { recursive: true, force: true }); } catch (_) {}
   }
 }
 
@@ -126,10 +143,35 @@ export async function toStore(p, { key = CS.keyOf(), run = sh, clone = CS.clone,
   }
 }
 
+/** What to do after a green prove(): a proposal already in `checking` must not be sent back to `check`. Pure. */
+export function checkAction(p, ship = false) {
+  if (ship) return 'ship';
+  return String(p && p.state) === 'checking' ? 'already-checked' : 'check';
+}
+
+/** The trusted deploy child. On Windows npx is a batch file: spawn it through cmd.exe, not as a bare executable. Pure. */
+export function deployCommand(platform = process.platform) {
+  const args = ['wrangler', 'pages', 'deploy', 'void-live-deploy', '--project-name', 'a-to-mind'];
+  return platform === 'win32' ? { cmd: 'cmd.exe', args: ['/c', 'npx', ...args] } : { cmd: 'npx', args };
+}
+
+/** Read both queues: a proposal that --check moved to `checking` is still waiting for --ship. Pure apart from api. */
+export async function collectProposals(api, id = '') {
+  const out = [], seen = new Set();
+  for (const state of ['open', 'checking']) {
+    const list = await api('?state=' + state);
+    for (const p of list.proposals || []) {
+      if (id && p.id !== id) continue;
+      if (seen.has(p.id)) continue;
+      seen.add(p.id);
+      out.push(p);
+    }
+  }
+  return out;
+}
+
 async function main() {
-  const list = await api('?state=open,checking');
-  const wanted = arg('--id', '');
-  const picks = (list.proposals || []).filter((p) => !wanted || p.id === wanted);
+  const picks = await collectProposals(api, arg('--id', ''));
   if (!picks.length) { console.log('nothing waiting'); return 0; }
   let bad = 0;
   for (const p of picks) {
@@ -140,17 +182,25 @@ async function main() {
       const r = await toStore(full);
       console.log('  ' + (r.ok ? 'pushed' : 'red') + ': ' + r.why);
       if (!r.ok) { bad++; await api('', { method: 'PATCH', body: JSON.stringify({ id: p.id, action: 'refuse', verdict: r.why.slice(0, 400) }) }); continue; }
-      await api('', { method: 'PATCH', body: JSON.stringify({ id: p.id, action: 'check', verdict: r.why.slice(0, 400) }) });
+      if (p.state === 'open') await api('', { method: 'PATCH', body: JSON.stringify({ id: p.id, action: 'check', verdict: r.why.slice(0, 400) }) });
+      else console.log('  already checked');
       continue;
     }
     const r = await prove(full);
     console.log('  ' + (r.ok ? 'green' : 'red') + ': ' + r.why);
     if (!r.ok) { bad++; await api('', { method: 'PATCH', body: JSON.stringify({ id: p.id, action: 'refuse', verdict: r.why.slice(0, 400) }) }); continue; }
-    if (!has('--ship')) { await api('', { method: 'PATCH', body: JSON.stringify({ id: p.id, action: 'check', verdict: 'gates passed on a throwaway worktree' }) }); continue; }
+    const next = checkAction(p, has('--ship'));
+    if (next === 'already-checked') { console.log('  already checked; pass --ship to land it'); continue; }
+    if (next === 'check') {
+      await api('', { method: 'PATCH', body: JSON.stringify({ id: p.id, action: 'check', verdict: 'gates passed on a throwaway worktree' }) });
+      continue;
+    }
     // merge the commit that was proven, never the branch it arrived from: that branch never received the patch
     const merged = sh('git', ['merge', '--no-ff', '-m', 'proposal: ' + p.title + ' (#' + p.id + ')', r.sha]);
     if (!merged.ok) { bad++; console.log('  merge refused: ' + merged.out.trim().split('\n')[0]); continue; }
-    const dep = sh('npx', ['wrangler', 'pages', 'deploy', 'void-live-deploy', '--project-name', 'a-to-mind']);
+    // The trusted deploy is the one child that needs a credential; runnerEnv adds it back by name.
+    const { cmd, args } = deployCommand();
+    const dep = sh(cmd, args, { allowEnv: ['CLOUDFLARE_API_TOKEN'] });
     const verdict = dep.ok ? 'merged and deployed' : 'merged, deploy failed: ' + dep.out.trim().split('\n').slice(-2).join(' ');
     console.log('  ' + verdict);
     await api('', { method: 'PATCH', body: JSON.stringify({ id: p.id, action: 'ship', verdict: verdict.slice(0, 400) }) });
