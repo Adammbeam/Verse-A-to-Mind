@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PAGES, headTags, asksRow, llmsLines } from '../void-live-deploy/lib/seo.js';
+import { PAGES, HEAD_PAGES, headTags, asksRow, llmsLines } from '../void-live-deploy/lib/seo.js';
 import { TOOLS, MORE_PAGES, QUIET, relatedOf } from '../void-live-deploy/lib/toolkit.js';
 import { PRODUCTS } from '../void-live-deploy/lib/products.js';
 
@@ -70,9 +70,12 @@ export function withBlock(html, [open, close], block, before) {
   const a = html.indexOf(open), b = html.indexOf(close, a + open.length);
   // the block takes the page's own line ending, so a page checked out with CRLF keeps it and does not read as stale on every check
   const nl = html.includes('\r\n') ? '\r\n' : '\n';
-  if (a >= 0 && b >= 0) return html.slice(0, a) + open + nl + block + nl + close + html.slice(b + close.length);
+  // a generated block can span lines (canonical, description, share cards): its inner newlines need the same ending too,
+  // or a CRLF page reads as stale on every check even though only the block's outer newlines were converted
+  const inside = String(block).replace(/\r?\n/g, nl);
+  if (a >= 0 && b >= 0) return html.slice(0, a) + open + nl + inside + nl + close + html.slice(b + close.length);
   const i = html.indexOf(before); if (i < 0) return null;
-  return html.slice(0, i) + open + nl + block + nl + close + nl + html.slice(i);
+  return html.slice(0, i) + open + nl + inside + nl + close + nl + html.slice(i);
 }
 
 /** the html with the block between [open, close] taken out. Pure. */
@@ -84,7 +87,13 @@ export function withoutBlock(html, [open, close]) {
 /** a page's html as it should be: the head block (a page that writes its own canonical, the /tools/ kit page, keeps it and gets the JSON-LD alone)
  *  and, when the table has common asks for it, the visible row of real links just above the "Use with" row. Pure. */
 export function seoOf(html, path) {
-  const head = withBlock(html, HEAD, headTags(path, undefined, { canonical: !/rel="canonical"/.test(withoutBlock(html, HEAD)) }), '</head>');
+  const outside = withoutBlock(html, HEAD), title = ((outside.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '').trim();
+  const head = withBlock(html, HEAD, headTags(path, undefined, {
+    canonical: !/rel="canonical"/i.test(outside),
+    description: !/<meta\b[^>]*\bname\s*=\s*["']description["']/i.test(outside),
+    share: !/\bproperty\s*=\s*["']og:title["']/i.test(outside),
+    title,
+  }), '</head>');
   const row = asksRow(path); if (head === null || !row) return head;
   return withBlock(head, ASKS, row, '<nav id="related"') ?? head;
 }
@@ -95,7 +104,7 @@ export const llmsOf = (text) => (text.includes(LLMS[0]) ? withBlock(text, LLMS, 
 /** every file the generator reaches: [{ path, file, html, want }] (want null when a page has no </head>, or llms.txt no "Tool pages" markers). */
 export function build(cwd = root) {
   const out = [];
-  for (const p of PAGES) {
+  for (const p of [...PAGES, ...HEAD_PAGES]) {
     if (SKIP[p.path]) continue;
     const file = resolve(cwd, 'void-live-deploy' + p.path + 'index.html');
     if (!existsSync(file)) continue;

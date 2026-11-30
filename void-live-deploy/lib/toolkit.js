@@ -35,7 +35,10 @@ export const TOOLS = Object.freeze({
 // pages /tools/ lists that TOOLS does not (no "Use with" row reaches them yet): the Tools page and its stage card list them both, from here
 export const MORE_PAGES = Object.freeze([['/prizes/', 'Prize Wheel'], ['/is-it/christmas', 'Is it…?'], ['/code-review/', 'Code review'], ['/fix/', 'Fix a broken automation'],
   ['/books/', 'Books'], ['/films/', 'Videos'], ['/cpan/', 'CPAN Testers'], ['/identity/', 'Sign-In Demo'],
-  ['/hosting/', 'Hosting Calculator'], ['/lab/', 'Lab'], ['/autopilot/', 'Status'], ['/progress/', 'Progress']].map(Object.freeze));
+  ['/hosting/', 'Hosting Calculator'], ['/lab/', 'Lab'], ['/autopilot/', 'Status'], ['/progress/', 'Progress'],
+  // pages a search engine found nothing linking to (tools/seo-audit.mjs orphans, 2026-11-29): linked here so each has a way in
+  ['/budget/', 'Budget & Subscriptions'], ['/resume/', 'Resume & Cover Letter'], ['/line-speed/', 'Line Speed Check'],
+  ['/games/orbit-catch/', 'Orbit Catch'], ['/nes/', 'NES Emulator'], ['/lab/v86/', 'v86 Lab'], ['/phase/', 'Phase'], ['/internet-history/', 'Internet History']].map(Object.freeze));
 /** every page /tools/ lists, as [href, label]: TOOLS, then MORE_PAGES, without /tools/ itself. Pure. */
 // modes listed by hand on /tools/ so the stage card and the catalog stay in sync
 export const HAND_PAGES = Object.freeze([
