@@ -149,8 +149,11 @@ export function refusals({ behind, files, numstat, prs, self, max = MAX_LINES, f
   if (wipe) out.push(wipe);
   const lock = lockfileRefusal({ files, branch, allowLock });
   if (lock) out.push(lock);
-  const gaps = skillIndexGaps({ files, indexNames });
-  if (gaps.length) out.push('these new skills are not in void-live-deploy/skills/index.json (deploy.yml is parked, so the ask bar will not see them): ' + gaps.join(', ') + '. Run node tools/skills-index.mjs --write and include the index in the commit.');
+  // only flag skill-index gaps when the index is actually committed (not a build output being left for the deploy)
+  if ((files || []).includes('void-live-deploy/skills/index.json')) {
+    const gaps = skillIndexGaps({ files, indexNames });
+    if (gaps.length) out.push('these new skills are not in void-live-deploy/skills/index.json (deploy.yml is parked, so the ask bar will not see them): ' + gaps.join(', ') + '. Run node tools/skills-index.mjs --write and include the index in the commit.');
+  }
   // a deploy-only copy is never fresh enough for a pull request: it names the newest commit, a time window or live facts
   const freshSet = new Set(fresh.filter((f) => !DEPLOY_ONLY.includes(f)));
   const staleSet = new Set((stale || []).filter((f) => !DEPLOY_ONLY.includes(f)));
