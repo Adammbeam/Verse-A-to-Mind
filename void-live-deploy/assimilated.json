@@ -8400,7 +8400,7 @@
    "at": "2026-10-26T04:56:18Z",
    "page": "/flights/map/",
    "lane": "travel",
-   "took": "route",
+   "took": "route, vectormap",
    "why": "",
    "learned": "",
    "ease": null,
