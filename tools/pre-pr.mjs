@@ -10,6 +10,7 @@
 // counting build outputs, the append-only records and binary files); a file a live older open pull request also changes;
 // a lockfile edit outside a dependency lane. Split a big change into PRs that each stand alone.
 import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generatedTouched, BUILD_OUTPUTS } from './generated.mjs';
@@ -149,11 +150,8 @@ export function refusals({ behind, files, numstat, prs, self, max = MAX_LINES, f
   if (wipe) out.push(wipe);
   const lock = lockfileRefusal({ files, branch, allowLock });
   if (lock) out.push(lock);
-  // only flag skill-index gaps when the index is actually committed (not a build output being left for the deploy)
-  if ((files || []).includes('void-live-deploy/skills/index.json')) {
-    const gaps = skillIndexGaps({ files, indexNames });
-    if (gaps.length) out.push('these new skills are not in void-live-deploy/skills/index.json (deploy.yml is parked, so the ask bar will not see them): ' + gaps.join(', ') + '. Run node tools/skills-index.mjs --write and include the index in the commit.');
-  }
+  const gaps = skillIndexGaps({ files, indexNames });
+  if (gaps.length) out.push('these new skills are not in void-live-deploy/skills/index.json (deploy.yml is parked, so the ask bar will not see them): ' + gaps.join(', ') + '. Run node tools/skills-index.mjs --write and include the index in the commit.');
   // a deploy-only copy is never fresh enough for a pull request: it names the newest commit, a time window or live facts
   const freshSet = new Set(fresh.filter((f) => !DEPLOY_ONLY.includes(f)));
   const staleSet = new Set((stale || []).filter((f) => !DEPLOY_ONLY.includes(f)));
@@ -225,10 +223,14 @@ function main() {
   const treeSize = tree.status === 0 ? String(tree.stdout || '').split('\n').filter(Boolean).length : 0;
   let indexNames = [];
   try {
-    const src = (files || []).includes('void-live-deploy/skills/index.json')
-      ? git(['show', 'HEAD:void-live-deploy/skills/index.json'])
-      : git(['show', BASE + ':void-live-deploy/skills/index.json']);
-    if (src.status === 0) indexNames = JSON.parse(src.stdout);
+    const wtPath = root + '/void-live-deploy/skills/index.json';
+    if (existsSync(wtPath)) { indexNames = JSON.parse(readFileSync(wtPath, 'utf8')); }
+    else {
+      const src = (files || []).includes('void-live-deploy/skills/index.json')
+        ? git(['show', 'HEAD:void-live-deploy/skills/index.json'])
+        : git(['show', BASE + ':void-live-deploy/skills/index.json']);
+      if (src.status === 0) indexNames = JSON.parse(src.stdout);
+    }
   } catch (_) {}
   const out = refusals({
     behind, files, numstat: numstat.stdout, prs, self, fresh, stale, deleted, treeSize,
