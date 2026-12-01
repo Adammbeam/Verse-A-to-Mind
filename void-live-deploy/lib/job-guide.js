@@ -13,6 +13,8 @@ export const GUIDE = Object.freeze({
   feature: 'Build the smallest useful version of this, with a test. Reuse what docs/MAP.md lists before writing new code.',
   flake: 'Make this check reliable without skipping, weakening, deleting or special-casing it. First write or tighten a cheap, deterministic node test (node --test) that fails with a precise message for the same cause; do not start by reproducing it in a full browser suite. Then find the cause and fix that.',
   heal: 'A scheduled workflow keeps failing. Read the failing run named in the note, find the cause and fix it in the repository; never by disabling the workflow.',
+  issue: 'An open GitHub issue on Verse. Read it and its comments, do what its acceptance asks with a test, and link the pull request that closes it. Close the issue only when the change is on main; never close it just to clear the queue.',
+  pr: 'An open GitHub pull request on Verse. Read its diff and its checks, fix what blocks it in its own branch, and land it only when the required checks are green and no human hold remains. Never merge with a hold or open a competing pull request.',
   review: 'Verse reviewed its own code and found this. Fix it with a test, touching only what the finding names.',
   gap: 'This is a gap Verse found against public wish lists. Build the smallest useful version, with a test.',
   miss: 'Verse could not answer this ask. Teach the right skill to handle it without taking asks that belong to another skill.',
@@ -29,6 +31,8 @@ const START = Object.freeze({
   versus: 'The site and what its page lacks are in the ask. The family rows are void-live-deploy/lib/self-sites.js and lib/tool-sites.js; sh tools/tower-self-land.sh writes the row, the page and the checks.', // a target with no host (versusSpec gives nothing)
   will: 'An "overhaul surface:<name>" ask means the skills of that surface (void-live-deploy/skills/, matched by tools/lap-items.mjs SURFACES); the "(before: ...)" facts in the note are how it is measured: ship when one rises and none falls.',
   heal: 'The workflows are .github/workflows/; the failing run is named in the note.',
+  issue: 'The number after issue: is the GitHub issue. Read the issue and its comments before changing code; the ask carries its link.',
+  pr: 'The number after pr: is the GitHub pull request. Read its branch, diff and check runs before changing anything; the ask carries its link.',
 });
 
 // the surfaces a will lap overhauls: a name and the skill files (void-live-deploy/skills/<name>.js) that make it up (tools/lap-items.mjs measures them)
