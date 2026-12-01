@@ -729,4 +729,6 @@ Every tool in `tools/` (tests aside) and every workflow in `.github/workflows/`,
 
 - **Surface toss (2026-12-01):** `void-live-deploy/lib/surface-toss.js` (normalizeThrow, stepToss, hasSettled, settleOnSurface, isGone) + `tools/surface-toss.test.mjs`. Toss & settle for playable surfaces. Reuses bindDrag velocity, stepCard motion, stepBed collisions. Test: `tools/surface-toss.test.mjs`.
 
+- **Subscription scanner (2026-12-01):** `subscription-scanner` (`void-live-deploy/skills/subscription-scanner.js`, "scan my subscriptions", "find unused subscriptions"): lists recurring charges, totals monthly spend, flags duplicates and unused ones for cancellation. Opens `/budget/`. Test: `tools/subscription-scanner.test.mjs` (to be added).
+
 <!-- automerge proof #8062 -->
