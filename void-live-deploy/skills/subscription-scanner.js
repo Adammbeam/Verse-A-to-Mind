@@ -1,6 +1,6 @@
 /**
  * subscription-scanner skill — "scan my subscriptions", "find unused subscriptions", "subscription scanner": helps a user
- * list recurring charges and spot ones they may not be using, so they can cancel and save money. Runs entirely in the
+ * list recurring charges and review what to keep, pause, or cancel. Runs entirely in the
  * browser; nothing is uploaded. Contract: { name, examples, nearMisses, match(lower, text), run(text, api) }
  */
 const MAKE = /^(?:please\s+)?(?:(?:can|could|will|would)\s+you\s+)?(?:scan|check|find|list|audit|review)\s+(?:my\s+)?(?:subscriptions?|recurring\s+(?:charges?|payments?|bills?)|unused\s+(?:subscriptions?|charges?))$/i;
@@ -20,7 +20,7 @@ function run(text, api) {
   showPage((p) => {
     if (p.dataset) p.dataset.page = to.href;
     p.innerHTML = '<h2>' + esc(to.title) + '</h2>'
-      + '<p>List your recurring charges (name, amount, last used). The scanner totals your monthly spend and flags duplicates or anything unused so you can cancel and save.</p>'
+      + '<p>List your recurring charges (name, amount, cycle). The tracker totals your monthly and annual spend so you can review what to keep, pause, or cancel.</p>'
       + '<p><a href="' + esc(to.href) + '">' + esc(to.label) + '</a></p>'
       + '<div class="src">Verse\'s <a href="/budget/">budget, expenses and subscriptions page</a> · nothing is uploaded</div>';
   });

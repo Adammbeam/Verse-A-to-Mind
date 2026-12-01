@@ -10,6 +10,12 @@ test('subscriptionAsk: matches subscription scan asks', () => {
   assert.ok(subscriptionAsk('check my recurring charges'));
 });
 
+test('subscriptionAsk: links to the subscriptions tab', () => {
+  const r = subscriptionAsk('scan my subscriptions');
+  assert.equal(r?.href, '/budget/?tab=subscriptions');
+  assert.equal(r?.label, 'Open the subscription tracker');
+});
+
 test('subscriptionAsk: rejects non-subscription asks', () => {
   assert.equal(subscriptionAsk('make a budget'), null);
   assert.equal(subscriptionAsk('expense tracker'), null);
