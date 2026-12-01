@@ -259,9 +259,11 @@ const duties = {
   },
   'merge-train': (env) => async () => {
     const h = { accept: 'application/vnd.github+json', ...(env.GITHUB_TOKEN ? { authorization: 'Bearer ' + env.GITHUB_TOKEN } : {}) };
-    const open = json((await get(env, 'https://api.github.com/repos/' + REPO + '/pulls?state=open&per_page=30', { headers: h })).text);
-    const closed = json((await get(env, 'https://api.github.com/repos/' + REPO + '/pulls?state=closed&sort=updated&direction=desc&per_page=30', { headers: h })).text);
-    if (!Array.isArray(open)) return { say: 'GitHub did not answer the pull request list.', line: 'GitHub did not answer', ok: false };
+    const openRes = await get(env, 'https://api.github.com/repos/' + REPO + '/pulls?state=open&per_page=30', { headers: h });
+    const open = json(openRes.text);
+    const closedRes = await get(env, 'https://api.github.com/repos/' + REPO + '/pulls?state=closed&sort=updated&direction=desc&per_page=30', { headers: h });
+    const closed = json(closedRes.text);
+    if (!Array.isArray(open)) return { say: 'GitHub did not answer the pull request list (HTTP ' + openRes.status + '): ' + (openRes.text || '').slice(0, 120), line: 'GitHub did not answer (HTTP ' + openRes.status + ')', ok: false };
     const rows = await Promise.all(open.slice(0, 8).map(async (p) => {
       const cr = json((await get(env, 'https://api.github.com/repos/' + REPO + '/commits/' + p.head.sha + '/check-runs?per_page=100', { headers: h })).text);
       const runs = (cr && cr.check_runs) || [], red = runs.filter((r) => ['failure', 'timed_out', 'cancelled', 'action_required'].includes(r.conclusion)), wait = runs.filter((r) => r.status !== 'completed');

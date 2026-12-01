@@ -1297,12 +1297,37 @@ export async function settleReviews(env, now, fetchFn = fetch, max = 6) {
     try { const r = await fetchFn('https://api.github.com/repos/' + pr.repo + '/pulls/' + pr.n, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'verse-team', ...(env.GITHUB_TOKEN ? { authorization: 'Bearer ' + env.GITHUB_TOKEN } : {}) }, signal: AbortSignal.timeout(6000) }); data = r.ok ? await r.json() : null; } catch (_) { data = null; } // void-review: ok (at most `max` reads a tick)
     const how = settleOf(data); if (how === 'wait') continue;
     const at = new Date(now).toISOString();
-    // a merge stays a review hand-in until the live gate opens the page; flipping it to live hid it from that gate
-    const note = (how === 'live' ? j.note + ' · merged; live page check still to come' : 'back: the pull request closed without merging · ' + j.note).slice(0, 300);
-    await env.DB.prepare('UPDATE void_queue SET state = ?, note = ?, updated = ? WHERE id = ?').bind(how === 'live' ? 'building' : 'queued', note, at, j.id).run(); // void-review: ok (bounded by max)
+    // verify the live page actually answers (the live gate, previously only in tools/team-gate.mjs)
+    let liveOk = how !== 'live';
+    let pages = [];
+    if (how === 'live') {
+      // derive changed pages from the PR's files
+      let files = [];
+      try {
+        const r = await fetchFn('https://api.github.com/repos/' + pr.repo + '/pulls/' + pr.n + '/files?per_page=100', { headers: { accept: 'application/vnd.github+json', 'user-agent': 'verse-team', ...(env.GITHUB_TOKEN ? { authorization: 'Bearer ' + env.GITHUB_TOKEN } : {}) }, signal: AbortSignal.timeout(6000) });
+        if (r.ok) { const d = await r.json(); files = Array.isArray(d) ? d : (d && d.files) || []; }
+      } catch (_) { files = []; }
+      const pageRe = /^void-live-deploy\/([a-z0-9][a-z0-9-]*)\/index\.html$/;
+      pages = files.map((f) => pageRe.exec(f.filename || f.path || '')).filter(Boolean).map((m) => '/' + m[1] + '/');
+      if (!pages.length) pages = ['/']; // fallback: check the home page
+      // check each page answers 200
+      liveOk = true;
+      for (const p of pages) {
+        try {
+          const r = await fetchFn((env.SITE || 'https://a-to-mind.com') + p, { signal: AbortSignal.timeout(10000) });
+          if (r.status !== 200) { liveOk = false; break; }
+        } catch (_) { liveOk = false; break; }
+      }
+    }
+    const verified = how === 'live' && liveOk;
     // a merge alone proves the code landed, not that the customer's site answers: that is "could not tell" until the live gate checks it
-    const outcome = O.reportOf({ site: O.siteOf(env), job: j.id, verdict: how === 'live' ? 'unknown' : 'not-verified', at: now,
-      note: how === 'live' ? 'merged; live page check still to come' : 'pull request closed without merging' }, env);
+    const note = (verified ? 'live: verified ' + (pages.join(' ') || '') + ' · ' + j.note
+      : how === 'live' ? j.note + ' · merged; live page check still to come'
+      : 'back: the pull request closed without merging · ' + j.note).slice(0, 300);
+    await env.DB.prepare('UPDATE void_queue SET state = ?, note = ?, updated = ? WHERE id = ?').bind(verified ? 'live' : (how === 'live' ? 'building' : 'queued'), note, at, j.id).run(); // void-review: ok (bounded by max)
+    const outcome = O.reportOf({ site: O.siteOf(env), job: j.id, verdict: verified ? 'verified' : (how === 'live' ? 'unknown' : 'not-verified'), at: now,
+      note: verified ? 'live: verified ' + (pages.join(' ') || '')
+        : how === 'live' ? 'merged; live page check still to come' : 'pull request closed without merging' }, env);
     if (outcome) await env.DB.prepare(outcome.sql).bind(...outcome.binds).run().catch(() => null); // void-review: ok (one fixed upsert per settled job)
     n++;
   }
