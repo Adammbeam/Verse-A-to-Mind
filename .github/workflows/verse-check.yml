@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 22
       - name: bring main in
-        run: git fetch --no-tags origin main && git -c user.name=verse-check -c user.email=check@a-to-mind.com merge --no-edit origin/main
+        run: git fetch --no-tags origin main && git -c user.name=verse-check -c user.email=check@a-to-mind.com merge --no-edit -X ours origin/main
       - name: pre-PR check
         env:
           PRE_PR_BASE: origin/main
