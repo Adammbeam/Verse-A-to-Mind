@@ -67,10 +67,11 @@ test('a tree wipe is refused, and a new skill must be in the index', async () =>
   const [wipe] = refusals({ behind: 0, files: ['domains/growth-inbox.md'], numstat: '7\t0\tdomains/growth-inbox.md', prs: [], deleted: 10665, treeSize: 10666 });
   assert.match(wipe, /delete 10665 files/);
   assert.deepEqual(refusals({ behind: 0, files: ['domains/growth-inbox.md'], numstat: '7\t0\tdomains/growth-inbox.md', prs: [], deleted: 10665, treeSize: 10666, allowWipe: true }), []);
-  const [gap] = refusals({ behind: 0, files: ['void-live-deploy/skills/order/1896-stage-pdf', 'void-live-deploy/skills/stage-pdf.js'], numstat: '80\t0\tvoid-live-deploy/skills/stage-pdf.js', prs: [], indexNames: ['pdf-tools'] });
+  const [gap] = refusals({ behind: 0, files: ['void-live-deploy/skills/order/1896-stage-pdf', 'void-live-deploy/skills/stage-pdf.js', 'void-live-deploy/skills/index.json'], numstat: '80\t0\tvoid-live-deploy/skills/stage-pdf.js', prs: [], indexNames: ['pdf-tools'] });
   assert.match(gap, /stage-pdf/);
   assert.match(gap, /index.json/);
-  assert.deepEqual(refusals({ behind: 0, files: ['void-live-deploy/skills/order/1896-stage-pdf'], numstat: '0\t0\tvoid-live-deploy/skills/order/1896-stage-pdf', prs: [], indexNames: ['stage-pdf'] }), []);
+  // when index.json is not committed, the deploy regenerates it, so no gap is reported
+  assert.deepEqual(refusals({ behind: 0, files: ['void-live-deploy/skills/order/1896-stage-pdf', 'void-live-deploy/skills/stage-pdf.js'], numstat: '80\t0\tvoid-live-deploy/skills/stage-pdf.js', prs: [], indexNames: ['pdf-tools'] }), []);
 });
 
 test('growth feeds, proof files and growth entries are shared-ok across open PRs', async () => {

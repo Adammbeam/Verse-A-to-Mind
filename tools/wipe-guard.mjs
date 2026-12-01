@@ -65,6 +65,8 @@ export function contentsPut({ exists, sha } = {}) {
 
 /** skill order files in `files` whose names are not in the served index. Pure. */
 export function skillIndexGaps({ files = [], indexNames = [] } = {}) {
+  // only flag when the index is also committed: a build output left for the deploy is regenerated there
+  if (!(files || []).includes('void-live-deploy/skills/index.json')) return [];
   const have = new Set(indexNames || []);
   const gaps = [];
   for (const f of files || []) {
