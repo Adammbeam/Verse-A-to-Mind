@@ -470,10 +470,10 @@ export async function run3dChecks({ check, fresh, want = () => true }) {
     const r = await F.p.evaluate(async () => { const g = await import('/skills/mini/counter.js'); return { a: g.wheelDigits(1234).join(''), b: g.wheelDigits(7).join(''), c: g.wheelDigits(-12).join(''), d: g.wheelDigits(123456).join('') }; });
     // tap the plunger in the 3D view (the button sits 0.0765 m up in the miniature's scene)
     const pt = drawn && await F.p.evaluate((k) => window.__voidMini.project(k, [0, 0.0765, 0]), drawn.key);
-    if (pt) { await F.p.mouse.click(pt.x, pt.y); await F.p.waitForTimeout(400); }
-    const value = (await F.state()).find((x) => x.kind === 'counter');
+    if (pt) { await F.p.mouse.click(pt.x, pt.y); }
+    const value = await until(async () => { const v = (await F.state()).find((x) => x.kind === 'counter'); return v && v.value === 1 ? v : false; }, pt ? 5000 : 1000);
     check('3D counter: "make a counter" puts a chrome tally counter beside it; wheelDigits pads to four (1234, 0007, 0012, 3456); tapping its plunger counts one up on the card',
-      !!drawn && r.a === '1234' && r.b === '0007' && r.c === '0012' && r.d === '3456' && value && value.value === 1 && !F.errors.length, JSON.stringify({ drawn, r, pt, value, e: F.errors }));
+      !!drawn && r.a === '1234' && r.b === '0007' && r.c === '0012' && r.d === '3456' && !!value && value.value === 1 && !F.errors.length, JSON.stringify({ drawn, r, pt, value, e: F.errors }));
     await F.ctx.close();
   }
 
