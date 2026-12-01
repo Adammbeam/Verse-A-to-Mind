@@ -721,8 +721,8 @@
   "wheel"
  ],
  "canon": {
-  "version": 8,
-  "motto": "Ask, and it appears. Speak it into being. From thought to thing.",
+  "version": 7,
+  "motto": "You name it, Verse learns it and does it better.",
   "voidquest": "Verse's own better, updated version of the board game Solar Quest, with Verse as the rival player. \"play voidquest\" and \"play solar quest\" both open it. Every other trademarked board game gets the same treatment (a Verse name, original art and upgrades; classic names still route to it). Pure classics like chess and Go keep their real names.",
   "terms": [
    {
@@ -836,92 +836,88 @@
  },
  "commits": [
   {
-   "at": "2026-12-01T03:51:59Z",
-   "subject": "Revert generated file churn, keep only subscription-scanner changes"
+   "at": "2026-11-26T00:51:43Z",
+   "subject": "Phase over any page, and the ask that opens it"
   },
   {
-   "at": "2026-12-01T03:39:53Z",
-   "subject": "Run refresh.mjs to regenerate generated files after adding subscription-scanner"
+   "at": "2026-11-26T00:51:20Z",
+   "subject": "Visit: a day that began on the D1 salt keeps it, so SALT's return mid-day counts no one twice"
   },
   {
-   "at": "2026-12-01T03:29:16Z",
-   "subject": "Add subscription-scanner skill: scan and flag unused recurring charges"
+   "at": "2026-11-26T00:49:15Z",
+   "subject": "The clock says when a set secret goes blank; /api/free names the model that answers now"
   },
   {
-   "at": "2026-12-01T03:03:38Z",
-   "subject": "Add surface-toss: toss physics, rail bounce, settle detection, zone mapping (#314)"
+   "at": "2026-11-26T00:48:02Z",
+   "subject": "team: any agent joins itself over MCP by name; agents.txt, llms.txt and the /team/ card advertise the one-call join and that Verse…"
   },
   {
-   "at": "2026-12-01T02:45:53Z",
-   "subject": "Harden 3D counter flake with deterministic wheelDigits test (#312)"
+   "at": "2026-11-26T00:48:02Z",
+   "subject": "Salvage: serve the GitHub finds on the live site"
   },
   {
-   "at": "2026-11-30T18:05:14Z",
-   "subject": "Fix stale owner status card flake names and guard flakes.json (#313)"
+   "at": "2026-11-26T00:46:34Z",
+   "subject": "Salvage: GitHub finds for the travel floor and crew"
   },
   {
-   "at": "2026-11-30T17:26:31Z",
-   "subject": "Harden fix pages flake with deterministic checks and browser waits (#311)"
+   "at": "2026-11-26T00:44:32Z",
+   "subject": "Status pages say whether each secret reached this deploy: set, empty or absent (never a value)"
   },
   {
-   "at": "2026-11-30T17:06:24Z",
-   "subject": "Harden /api/boards reads against transient D1 failures (#310)"
+   "at": "2026-11-26T00:44:29Z",
+   "subject": "team: Verse's tick makes #ideas proposals jobs with automated guards (secret scan, acceptance gate, dedupe, caps, rival names out); a seat…"
   },
   {
-   "at": "2026-11-30T16:38:19Z",
-   "subject": "Add faddeev-popov toy-integral card for SE 221848 gap (#309)"
+   "at": "2026-11-26T00:42:07Z",
+   "subject": "Phase: a see-through layer at /phase/ that sees what you share, puts a character or you into it, and records a clip"
   },
   {
-   "at": "2026-11-30T16:02:22Z",
-   "subject": "Add electrical-panel-id card for SE 328779 gap (#308)"
+   "at": "2026-11-26T00:41:00Z",
+   "subject": "crew: lanes from closed work steer the hand-out, a starter job on self-join, stock scaled to working seats, owner crew panel API"
   },
   {
-   "at": "2026-11-30T15:00:50Z",
-   "subject": "Add field-surface: pure schema, bounds, rails, zones, settle (playable surfaces #303) (#307)"
+   "at": "2026-11-26T00:38:51Z",
+   "subject": "Test: the suite-end catch names the last check that ran"
   },
   {
-   "at": "2026-11-30T14:53:18Z",
-   "subject": "Build/fringe attention 8 (#306)"
+   "at": "2026-11-26T00:36:25Z",
+   "subject": "Self: always state the aim, and file a floor-gap job past stale wants"
   },
   {
-   "at": "2026-11-30T14:50:06Z",
-   "subject": "Add field-surface: pure schema, bounds, rails, zones, settle (playable surfaces #303) (#305)"
+   "at": "2026-11-26T00:33:50Z",
+   "subject": "meta-ask: a pasted card code is read field by field, not taken for a passage"
   },
   {
-   "at": "2026-11-30T14:47:54Z",
-   "subject": "docs: add outside cannot-1000 plan rows (#304)"
+   "at": "2026-11-26T00:32:44Z",
+   "subject": "Refresh every generated card (node tools/refresh.mjs --keep-going)"
   },
   {
-   "at": "2026-11-30T14:31:05Z",
-   "subject": "Play a typed throw on the open rock paper scissors card (#302)"
+   "at": "2026-11-26T00:30:45Z",
+   "subject": "meta-ask: a reasoning test gets a puzzle, memory gets the truth, a make ask is written not looked up"
   },
   {
-   "at": "2026-11-30T14:20:04Z",
-   "subject": "Keep both tabs' sittings in the crowd of arrows (#300)"
+   "at": "2026-11-26T00:29:53Z",
+   "subject": "Regenerate the preload graph and the similar index (both stale on main)"
   },
   {
-   "at": "2026-11-30T14:08:33Z",
-   "subject": "Ship checked proposals without losing them between runs (#299)"
+   "at": "2026-11-26T00:28:40Z",
+   "subject": "follow-ask: carry an earlier ask only when the new one cannot stand alone"
   },
   {
-   "at": "2026-11-30T13:57:02Z",
-   "subject": "Add a pull request checklist and deterministic merge guardrails (#298)"
+   "at": "2026-11-26T00:28:01Z",
+   "subject": "bench-live: an honesty benchmark against the live answer engine, three states"
   },
   {
-   "at": "2026-11-30T13:36:25Z",
-   "subject": "Publish the crowd of arrows fringe experiment (#83)"
+   "at": "2026-11-26T00:27:34Z",
+   "subject": "Answer engine: a slow source or free model no longer holds an uncached answer"
   },
   {
-   "at": "2026-11-30T13:27:27Z",
-   "subject": "Run only dependency checks for package-only pull requests (#296)"
+   "at": "2026-11-26T00:27:31Z",
+   "subject": "Point agent-facing guides and live pages at Verse-A-to-Mind"
   }
  ],
  "builders": {
   "finished": [
-   {
-    "name": "Dependency gate (opencode, 2026-11-30): package-only pull requests no longer…",
-    "line": "PR https://github.com/Adammbeam/Verse-A-to-Mind/pull/296: the merge gate installs the lockfile and runs five dependency checks (5 checks in 2.8 seconds, down from 786); a normal change still lets package files reach every check, and main…"
-   },
    {
     "name": "Helper backlog already on main (atomeam, 2026-11-25)",
     "line": "no helper/ branches on Adammbeam/Verse-A-to-Mind. reliability-pack, roi-pack, kickoff-pack, systems-owned, delivery-ready and delivery-dashboard are on main with order files and index entries. full-handoff is on main as a part of the…"
@@ -941,6 +937,10 @@
    {
     "name": "CYOA engine part 2 (opencode, 2026-11-17): full-screen /games/adventure/ plus…",
     "line": "PR #2927 (helper/cyoa-fullscreen, automerge): illustrated book page (seeded pixel art, page-turn audio, 3 save slots, card bookmark compat, keyboard + touch, ?book= picker, run export), verse-handoff tag, manifest row, Read-full-screen…"
+   },
+   {
+    "name": "CYOA engine PR 1 (opencode, 2026-11-17): data-driven branching stories as…",
+    "line": "PR #2914 (helper/cyoa-adventure, automerge): lib/adventure.js (nodes, item/flag gates, endings, seeds, shareable run codes), data/adventures/chrono-signal.json (sci-fi time loop, 10 nodes, 3 endings), skills/adventure.js (order…"
    }
   ],
   "ladders": [
