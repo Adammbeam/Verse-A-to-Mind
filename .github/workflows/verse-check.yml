@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 22
       - name: bring main in
-        run: git fetch --no-tags origin main && git -c user.name=verse-check -c user.email=check@a-to-mind.com merge --no-edit -X ours origin/main && node tools/skills-index.mjs --write && git add void-live-deploy/skills/index.json && git -c user.name=verse-check -c user.email=check@a-to-mind.com commit --amend --no-edit || true && node tools/skills-index.mjs --write && git add void-live-deploy/skills/index.json && git -c user.name=verse-check -c user.email=check@a-to-mind.com commit --amend --no-edit || true
+        run: git fetch --no-tags origin main && git -c user.name=verse-check -c user.email=check@a-to-mind.com merge --no-edit -X ours origin/main && node tools/skills-index.mjs --write && git add void-live-deploy/skills/index.json && git -c user.name=verse-check -c user.email=check@a-to-mind.com commit -m "regenerate skills index" || true
       - name: pre-PR check
         env:
           PRE_PR_BASE: origin/main
