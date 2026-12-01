@@ -15,6 +15,7 @@ import { wantsOf } from './visitor-pass.mjs';
 import { queueBlueprints } from './watch-build.mjs'; // every blueprint Verse wrote becomes a tv: build job, a few an hour
 import { composeAsk } from './skill-compose.mjs'; // Tower does not write skill files; this is the call a lane uses when a job is a new skill
 import { issueJobsOf } from './site-test-close.mjs'; // open site-test issues become one fix job each
+import { githubClearJobs, githubWorkJobs } from '../void-live-deploy/lib/job-flow.js'; // every open issue, then every PR, before new PRs
 import { pauseState, PAUSE_TITLE, LOOP_CODE } from './verse-loop.mjs'; // the coder's own back-off rule, so the conductor and the loop agree
 
 const API = process.env.VOID_API || 'https://a-to-mind.com/api/queue';
@@ -120,7 +121,7 @@ async function tick() {
   const handed = Object.fromEntries(Object.entries(state.handed || {}).filter(([, t]) => now - t < 24 * 3600000));
   const open = await queue('GET', null, '?state=queued,building&limit=500');
   if (open.status !== 200 || !open.json) { warn('the queue answered ' + open.status + ' (' + open.text.slice(0, 80) + '); nothing started this tick'); return finish(state, now, null); }
-  const jobs = open.json.items || [];
+  let jobs = open.json.items || [];
   const closed = await queue('GET', null, '?state=failed,done&limit=500');
   const recent = (closed.json && closed.json.items || []).filter((j) => kindOf(j.target) === 'probe' && now - Date.parse(j.updated || 0) < 24 * 3600000);
   const wf = {}, runs = {};
@@ -148,7 +149,6 @@ async function tick() {
   const short = coderShort(budget, now, undefined, process.env.VERSE_CODER_SPARE === '1');
   if (short) for (const f of [AGENT, LAP]) if (wf[f] && wf[f].exists) wf[f].noModel = short;
   let exam = null; try { exam = JSON.parse(fs.readFileSync('void-live-deploy/exam/latest.json', 'utf8')); } catch (_) { exam = null; }
-  const p = plan({ jobs, wf, handed, now, exam });
   const done = { started: [], requeued: [], setAside: [], healed: [], probe: false, fallback: null };
   const act = async (label, fn) => { if (DRY) return true; try { return await fn(); } catch (e) { warn(label + ': ' + String(e.message || e).slice(0, 120)); return false; } };
   // the one fallback claim this tick may own: clear it when the run finished or was taken by someone else, requeue it with a try
@@ -187,6 +187,27 @@ async function tick() {
     }
     state.issuesFiled = [...seen].filter((t) => /^issue:/.test(t)).slice(-80);
   } catch (e) { warn('site-test issues: ' + String(e.message || e).slice(0, 80)); }
+  // every other open issue and pull request is work too: file each once, clear the ones GitHub closed, then plan from the fresh queue
+  try {
+    const rows = JSON.parse(gh('api', `repos/${REPO}/issues?state=open&per_page=100`));
+    const pulls = JSON.parse(gh('api', `repos/${REPO}/pulls?state=open&per_page=100`));
+    const closedIssues = JSON.parse(gh('api', `repos/${REPO}/issues?state=closed&sort=updated&direction=desc&per_page=100`));
+    const closedPulls = JSON.parse(gh('api', `repos/${REPO}/pulls?state=closed&sort=updated&direction=desc&per_page=100`));
+    // a job for work that is no longer open must not hold the owner's cycle forever
+    const clear = githubClearJobs(jobs, { issues: closedIssues, pulls: closedPulls });
+    for (const done of clear) {
+      if (!DRY) await act('clear ' + done.target, async () => (await queue('PATCH', { id: done.id, state: 'done', note: done.note })).status === 200);
+    }
+    const seen = new Set(jobs.filter((j) => !clear.some((d) => d.id === j.id)).map((j) => String(j.target)));
+    const flow = githubWorkJobs({ issues: (rows || []).filter((i) => !(i.labels || []).some((l) => l && l.name === 'site-test')), pulls, openTargets: [...seen], now });
+    for (const job of flow) if (await act('flow ' + job.target, async () => (await queue('POST', { ask: job.ask, target: job.target })).status === 200)) seen.add(job.target);
+    if (clear.length || flow.length) {
+      const fresh = await queue('GET', null, '?state=queued,building&limit=500');
+      if (fresh.status === 200 && fresh.json) jobs = fresh.json.items || jobs;
+    }
+  } catch (e) { warn('open GitHub work: ' + String(e.message || e).slice(0, 80)); }
+  // plan only after the new issue and PR jobs are on the board: the owner's order cycles back on the very next tick
+  const p = plan({ jobs, wf, handed, now, exam });
   for (const s of p.start) {
     const ok = await act('start ' + s.id, async () => {
       const job = jobs.find((x) => x.id === s.id) || {};

@@ -1,6 +1,6 @@
 {
  "note": "Who imports whom under void-live-deploy/ (tools/deps.mjs, from the import lines; asked by Verse). libs: each lib file with the skills that depend on it, directly or through another file (skills), directly (direct), and every dependant of any kind (dependants). files: each file's imports, the files that import it (importedBy) and the ones that reach it through them (reachedBy).",
- "counted": 1516,
+ "counted": 1518,
  "libs": [
   {
    "file": "lib/stage-pack.js",
@@ -2656,6 +2656,13 @@
    "tests": 2
   },
   {
+   "file": "lib/job-flow.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 49,
+   "tests": 1
+  },
+  {
    "file": "lib/job-guide.js",
    "skills": 0,
    "direct": 0,
@@ -2674,7 +2681,7 @@
    "skills": 0,
    "direct": 0,
    "dependants": 48,
-   "tests": 14
+   "tests": 15
   },
   {
    "file": "lib/shortfall.js",
@@ -2814,7 +2821,7 @@
    "skills": 0,
    "direct": 0,
    "dependants": 38,
-   "tests": 2
+   "tests": 3
   },
   {
    "file": "lib/build-id.js",
@@ -3657,6 +3664,13 @@
    "tests": 1
   },
   {
+   "file": "lib/field-surface.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 2
+  },
+  {
    "file": "lib/flights-coast.js",
    "skills": 0,
    "direct": 0,
@@ -4203,13 +4217,6 @@
    "tests": 1
   },
   {
-   "file": "lib/field-surface.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 0,
-   "tests": 1
-  },
-  {
    "file": "lib/field-vector-worker.js",
    "skills": 0,
    "direct": 0,
@@ -4722,6 +4729,13 @@
   },
   {
    "file": "lib/sun-day.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/surface-toss.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
@@ -6284,7 +6298,8 @@
     "lib/verse-repo.js",
     "lib/automations-run.js",
     "lib/automations.js",
-    "lib/http.js"
+    "lib/http.js",
+    "lib/job-flow.js"
    ],
    "importedBy": [
     "functions/api/automations/tick.js",
@@ -11360,7 +11375,9 @@
   },
   "lib/field-surface.js": {
    "imports": [],
-   "importedBy": []
+   "importedBy": [
+    "lib/surface-toss.js"
+   ]
   },
   "lib/field-swarm.js": {
    "imports": [
@@ -13062,6 +13079,62 @@
    ],
    "reachedBy": [
     "functions/api/workshop.js"
+   ]
+  },
+  "lib/job-flow.js": {
+   "imports": [],
+   "importedBy": [
+    "functions/api/team.js",
+    "lib/team-priorities.js",
+    "lib/team.js"
+   ],
+   "reachedBy": [
+    "functions/api/approval.js",
+    "functions/api/automations.js",
+    "functions/api/automations/tick.js",
+    "functions/api/brain.js",
+    "functions/api/crew.js",
+    "functions/api/github-events.js",
+    "functions/api/gumroad.js",
+    "functions/api/hook/[id].js",
+    "functions/api/members.js",
+    "functions/api/unbidden.js",
+    "functions/api/watch.js",
+    "functions/api/will.js",
+    "functions/code/[[path]].js",
+    "functions/team/join/[code].js",
+    "functions/team/mcp.js",
+    "lib/auto-post-landing.js",
+    "lib/auto-post-main.js",
+    "lib/auto-post-tick.js",
+    "lib/auto-post.js",
+    "lib/autoPost.js",
+    "lib/automations-run.js",
+    "lib/change-landing.js",
+    "lib/codestore-tick.js",
+    "lib/landing-auto-post.js",
+    "lib/landing-post.js",
+    "lib/landing-tick.js",
+    "lib/landing.js",
+    "lib/landingpost.js",
+    "lib/landings-post.js",
+    "lib/landings.js",
+    "lib/main-auto-post.js",
+    "lib/main-landing-post.js",
+    "lib/main-landing-tick.js",
+    "lib/main-landing.js",
+    "lib/post-landing.js",
+    "lib/team-claim-board.js",
+    "lib/team-crew-run.js",
+    "lib/team-crew.js",
+    "lib/team-handoff-notes.js",
+    "lib/team-lanes.js",
+    "lib/team-leverage.js",
+    "lib/team-patch.js",
+    "lib/team-promote.js",
+    "lib/team-rally.js",
+    "lib/team-skills.js",
+    "lib/team-wake.js"
    ]
   },
   "lib/job-guide.js": {
@@ -19780,6 +19853,12 @@
    ],
    "importedBy": []
   },
+  "lib/surface-toss.js": {
+   "imports": [
+    "lib/field-surface.js"
+   ],
+   "importedBy": []
+  },
   "lib/synth-graph.js": {
    "imports": [],
    "importedBy": []
@@ -20233,7 +20312,8 @@
   "lib/team-priorities.js": {
    "imports": [
     "lib/team.js",
-    "lib/team-leverage.js"
+    "lib/team-leverage.js",
+    "lib/job-flow.js"
    ],
    "importedBy": [
     "functions/api/team.js",
@@ -20359,7 +20439,8 @@
   },
   "lib/team.js": {
    "imports": [
-    "lib/job-guide.js"
+    "lib/job-guide.js",
+    "lib/job-flow.js"
    ],
    "importedBy": [
     "functions/api/team.js",
