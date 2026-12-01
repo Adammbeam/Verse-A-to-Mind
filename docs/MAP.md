@@ -727,4 +727,6 @@ Every tool in `tools/` (tests aside) and every workflow in `.github/workflows/`,
 
 - **Field surface (2026-11-30):** `void-live-deploy/lib/field-surface.js` (pure schema, bounds clamping, rail reflection, zone lookup, settle detection) + `tools/field-surface.test.mjs`. Playable surfaces: toss pieces onto a field or felt tabletop. Store key: `a2m.void.surface.v1`.
 
+- **Surface toss (2026-12-01):** `void-live-deploy/lib/surface-toss.js` (normalizeThrow, stepToss, hasSettled, settleOnSurface, isGone) + `tools/surface-toss.test.mjs`. Toss & settle for playable surfaces. Reuses bindDrag velocity, stepCard motion, stepBed collisions. Test: `tools/surface-toss.test.mjs`.
+
 <!-- automerge proof #8062 -->
