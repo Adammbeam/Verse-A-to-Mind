@@ -83,6 +83,7 @@ import { REPO } from '../../lib/verse-repo.js';
 import { fire } from '../../lib/automations-run.js';
 import { teamEvent } from '../../lib/automations.js';
 import { jsonNoStore } from '../../lib/http.js'; // one copy (lib/http.js, convergence step 3)
+import { flowGate, flowOf } from '../../lib/job-flow.js';
 
 const json = (o, status = 200) => jsonNoStore(o, status, { 'x-robots-tag': 'noindex, nofollow' });
 const bad = (status, say) => json({ ok: false, say }, status);
@@ -318,7 +319,11 @@ export async function handOut(env, a, now, only = null) {
   const skip = only ? [] : String(a.skip || '').split(' ').filter(Boolean); // a job picked on the board is taken even if this agent gave it back once
   // a job named by id (a claim, a switch, a split) is read by its id: the first 300 queued are not every job (ask-8097 could not be claimed)
   const one = only ? await env.DB.prepare("SELECT id, ask, target, state, note, at FROM void_queue WHERE id = ? AND state = 'queued'").bind(only).first().catch(() => null) : null;
-  const ranked = T.rank(only ? [one].filter(Boolean) : await queued(env), now, skip), { list: order, pr } = await ordered(env, ranked, now);
+  // the owner's cycle: an open issue or PR holds every new-PR creation job, whether it is queued, held, or named in a claim
+  const waiting = await queued(env), gate = flowGate([...waiting, ...(await buildingNow(env))]);
+  if (one && gate.blocked && flowOf(one) === 'create') return null;
+  const candidates = gate.blocked ? waiting.filter((j) => flowOf(j) !== 'create') : waiting;
+  const ranked = T.rank(only ? [one].filter(Boolean) : candidates, now, skip), { list: order, pr } = await ordered(env, ranked, now);
   const lane = only ? order : LN.preferLane(order, await laneFor(env, a.id)); // the seat's lane first among Verse's next few, the owner's asks still first
   // a job a teammate offered this seat goes next after the owner's asks, before other work
   const list = only ? order : [...lane.filter((j) => T.ownerAsk(j) || T.offeredTo(j, a.name)), ...lane.filter((j) => !T.ownerAsk(j) && !T.offeredTo(j, a.name))];
@@ -349,8 +354,10 @@ export async function handOrMake(env, a, now, fetchFn = fetch) {
   try { open = ((await env.DB.prepare("SELECT target FROM void_queue WHERE state <> 'retired' AND (target LIKE 'review:%' OR target LIKE 'gap:%' OR target LIKE 'auto:stranger-%')").all()).results || []).map((r) => r.target); } catch (_) {}
   try { review = await env.DB.prepare("SELECT id, note FROM void_queue WHERE state = 'building' AND note LIKE 'review by team:%' AND note NOT LIKE ? ORDER BY updated ASC LIMIT 1").bind('review by team:' + a.name + ' %').first(); } catch (_) {}
   if (!review) try { const r = await fetchFn(GAPS_URL, { signal: AbortSignal.timeout(4000) }); if (r.ok) gaps = gapsOf(await r.text()); } catch (_) {}
-  const w = makeWorkOf({ name: a.name, now, open, review, gaps }), at = new Date(now).toISOString();
-  if (!w) return null;
+  // while an issue or PR is open, Verse makes only repair work: no new capability gap that would become another PR
+  const gate = flowGate([...(await queued(env)), ...(await buildingNow(env))]);
+  const w = makeWorkOf({ name: a.name, now, open, review, gaps: gate.blocked ? [] : gaps }), at = new Date(now).toISOString();
+  if (!w || (gate.blocked && flowOf(w) === 'create')) return null;
   try { await env.DB.prepare('INSERT INTO void_queue (id, ask, target, state, note, at, updated) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(w.id, w.ask, w.target, 'queued', 'made by Verse so no seat stands by', at, at).run(); } catch (_) { return null; }
   return handOut(env, a, now, w.id);
 }
