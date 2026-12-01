@@ -731,4 +731,6 @@ Every tool in `tools/` (tests aside) and every workflow in `.github/workflows/`,
 
 - **Subscription scanner (2026-12-01):** `subscription-scanner` (`void-live-deploy/skills/subscription-scanner.js`, "scan my subscriptions", "find unused subscriptions"): lists recurring charges, totals monthly spend, flags duplicates and unused ones for cancellation. Opens `/budget/`. Test: `tools/subscription-scanner.test.mjs` (to be added).
 
+- **Verse Git + CRs (2026-12-01):** `docs/verse-git-cr.md` — architecture spec for Verse becoming its own Git host (code store, change requests, checks, auto-merge). Layer 1 (native push + CR submit) is doable now via `tools/codestore.mjs` + `lib/codestore.js`. GitHub becomes a read-only mirror.
+
 <!-- automerge proof #8062 -->
