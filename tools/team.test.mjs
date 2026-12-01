@@ -241,15 +241,19 @@ test('tools/team-agent.mjs keeps an agent busy: it runs each job\'s command and 
   assert.equal(ok.state, 'done'); assert.equal(ok.job.job, 'j2'); assert.equal(ok.link, 'https://github.com/atomeam/void-loop/pull/7');
   assert.equal(job(env, 'j2').state, 'building'); assert.match(job(env, 'j2').note, /^review by team:Runner · PR: .*pull\/7/);
   assert.equal(ok.next.job, 'j5', 'handed the next at once');
+  assert.notEqual(ok.next.target, 'feature:tides', 'new creation work waits while the pull request is open');
   assert.match(ok.next.brief || '', /^The spec: [\s\S]*\nDeliver: /, 'the hand-out carries the job\'s brief (lib/job-guide.js)');
   const bad = await workOnce(o, { run: 'node -e "console.error(\'no mirror source\'); process.exit(3)"', log });
   assert.equal(bad.state, 'given back'); assert.equal(bad.job.job, 'j5'); assert.equal(bad.job.kind, 'will', 'a job handed out earlier is read back off its thread');
   assert.equal(job(env, 'j5').state, 'queued'); assert.match(job(env, 'j5').note, /^tries 1 · exit 3: no mirror source/);
   const idle = await workOnce({ ...o }, { log });
-  assert.equal(idle.state, 'busy', 'without a command it holds the next job and prints it'); assert.equal(idle.job.job, 'j1');
+  assert.equal(idle.state, 'idle', 'with an open pull request and no PR-clearing job, creation work stays on the queue');
+  assert.equal(job(env, 'j1').state, 'queued');
+  env.DB.raw.prepare("UPDATE void_queue SET state = 'done' WHERE id = 'j2'").run(); // the review landed; the cycle opens again
   const quiet = await workOnce(o, { run: 'node -e "console.log(\'all looks fine\')"', log });
   assert.equal(quiet.state, 'given back', 'a run that ends well with no pull request does not close the job');
-  assert.match(job(env, quiet.job.job).note, /^tries 1 · no pull request: all looks fine/);
+  assert.equal(quiet.job.job, 'j1');
+  assert.match(job(env, 'j1').note, /^tries 1 · no pull request: all looks fine/);
 });
 
 test('a finished-work line is one sentence from the pull request title, and Tower wording is left out', () => {
@@ -466,7 +470,8 @@ test('Verse pushes the job to an agent\'s address, signed; a failed push goes ba
 
   // it closes the job; the address stops answering: the next job goes back at once, no try counted, and the next push waits
   const done = await post(env, { do: 'here', auto: true }, ag.key, T0 + 3000); assert.equal(done.job.job, 'team-9');
-  await post(env, { do: 'done', ok: true, link: 'https://github.com/atomeam/void-loop/pull/1', note: 'ok' }, ag.key, T0 + 4000);
+  // no pull request link here: the push test needs the next queued job, and an open PR would hold creation work by design
+  await post(env, { do: 'done', ok: true, note: 'ok' }, ag.key, T0 + 4000);
   // done hands the next job in its answer; give it back so push is what hands it out
   await post(env, { do: 'done', ok: false, failed: false, note: 'later' }, ag.key, T0 + 5000);
   env.DB.raw.prepare("UPDATE void_team_agents SET skip = ''").run();
@@ -935,7 +940,7 @@ test('self-join: a few a minute from one address, the team cap holds, a self sea
   assert.equal(seat(env, 'quiet').off, 1, 'an idle self seat leaves on its own'); assert.equal((await get(env, '?me', s.key, T0 + T.SELF_IDLE_MS + 6000)).me, null);
 });
 
-test('never idle: a seat that hands in gets its next job in the same reply, and with nothing queued Verse makes one (a review, a capability gap, a visitor pass)', async () => {
+test('never idle: a seat that hands in gets its next job in the same reply, and while its PR is open Verse makes only non-creation work (a review or a visitor pass)', async () => {
   const env = world([JOBS[0]]); delete env.MAKE_WORK;
   const real = globalThis.fetch;
   globalThis.fetch = async () => new Response('## Ranked build list\n\n| Rank | Job | Why | Page | Salvage | Notes |\n| ---: | --- | --- | --- | --- | --- |\n| 1 | Transcribe audio | People ask for it. | `/lab/dictation/` | none | x |\n');
@@ -946,13 +951,13 @@ test('never idle: a seat that hands in gets its next job in the same reply, and 
     assert.match(h.say, /Do not stand by/);
     const d = await post(env, { do: 'done', ok: true, link: 'https://github.com/Adammbeam/Verse-A-to-Mind/pull/9' }, g, T0 + 1000);
     assert.ok(d.next && d.next.job, 'the next job is in the same reply as done');
-    assert.match(d.next.target, /^gap:transcribe-audio$/, 'its own hand-in is not its review, so the next capability gap');
+    assert.match(d.next.target, /^auto:stranger-gee-/, 'its own hand-in is not its review, and a capability gap would be a new PR while one is open');
     const e = (await admit(env, 'Eye')).key;
     const r = await post(env, { do: 'here' }, e, T0 + 2000);
     assert.equal(r.job.target, 'review:j1', 'a free seat reviews the hand-in another seat is waiting on');
     const v = await post(env, { do: 'done', ok: true, note: 'merge: read the diff, tests pass' }, e, T0 + 3000);
     assert.equal(v.ok, true, 'a review closes with a note, no pull request');
-    assert.match(v.next.target, /^auto:stranger-eye-/, 'gap taken, review done: a first-time-visitor pass');
+    assert.equal(v.next, null, 'the PR is still open and this hour\'s visitor pass was used: no creation job is made');
   } finally { globalThis.fetch = real; }
 });
 

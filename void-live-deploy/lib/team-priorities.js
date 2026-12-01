@@ -5,6 +5,7 @@
 // and writes are lib/team-crew-run.js prioritize and functions/api/team.js handOut.
 import { kindOf } from './team.js';
 import { leverageOf } from './team-leverage.js';
+import { clearToStart, tierOf } from './job-flow.js';
 
 export const WIP = Object.freeze({ build: Infinity, research: Infinity }); // no cap on build or research lanes; file reservations prevent clashes
 export const BETS_MAX = 3;
@@ -107,8 +108,9 @@ export function prioritize(jobs, wants, ev = {}, override = null, now = Date.now
   const byJob = new Map((wants || []).filter((w) => w.job).map((w) => [w.job, w]));
   const live = override && now - (override.at || 0) < OVERRIDE_MS ? override : { pin: [], drop: [] };
   const open = (jobs || []).filter((j) => j && ['queued', 'building'].includes(j.state)), done = ev.done || [];
-  const ranked = open.map((j) => { const r = scoreOf(j, byJob.get(j.id), { now, ...ev }); const f = repairFails(j, open, done); if (f >= GIVE_UP) r.gaveUp = 'gave up after ' + f + ' failed repairs'; else if (r.stale) r.gaveUp = r.stale; return r; })
-    .sort((a, b) => b.score - a.score || a.effort - b.effort || String(a.id).localeCompare(String(b.id)));
+  // open issues and pull requests first; a job that would create a new pull request waits until they are all cleared
+  const ranked = clearToStart(open).map((j) => { const r = scoreOf(j, byJob.get(j.id), { now, ...ev }); const f = repairFails(j, open, done); if (f >= GIVE_UP) r.gaveUp = 'gave up after ' + f + ' failed repairs'; else if (r.stale) r.gaveUp = r.stale; return r; })
+    .sort((a, b) => tierOf(a) - tierOf(b) || b.score - a.score || a.effort - b.effort || String(a.id).localeCompare(String(b.id)));
   for (const r of ranked) { if (live.pin.includes(r.id)) r.override = 'pinned by the owner'; if (live.drop.includes(r.id)) r.override = 'dropped by the owner'; }
   const pinned = live.pin.map((id) => ranked.find((r) => r.id === id)).filter(Boolean), dropped = ranked.filter((r) => live.drop.includes(r.id));
   const free = (r) => !live.pin.includes(r.id) && !live.drop.includes(r.id);

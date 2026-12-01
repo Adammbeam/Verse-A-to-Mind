@@ -15,6 +15,7 @@
 import { rankAdjust } from '../void-live-deploy/lib/visible.js';
 import { overlapOf } from '../void-live-deploy/lib/team-leverage.js';
 import { TEAM_KINDS } from '../void-live-deploy/lib/team.js';
+import { flowGate, flowOrder, flowOf } from '../void-live-deploy/lib/job-flow.js';
 
 const H = 3600000;
 
@@ -26,6 +27,9 @@ export const LAP = 'verse-loop.yml';    // one lap of the Verse loop: red checks
 // the two share a concurrency group (one coder at a time: the free model budget, docs/TAGTEAM.md): busy if either runs
 export const ALSO_BUSY = Object.freeze({ [AGENT]: [LAP], [LAP]: [AGENT] });
 export const ROUTES = Object.freeze({
+  // open GitHub work, in the owner's order: every issue, then every pull request, before new creation work
+  issue: { wf: AGENT, input: 'job', claims: true, cap: 72 },
+  pr: { wf: AGENT, input: 'job', claims: true, cap: 72 },
   probe: { wf: 'propose-fix.yml', input: 'job', claims: false, cap: 72 },
   miss: { wf: 'build-miss.yml', input: 'job', claims: false, cap: 8, lane: /lane: new skill/i, else: AGENT },
   'store-gap': { wf: 'store-gap.yml', input: null, claims: false, cap: 6 },
@@ -52,10 +56,10 @@ export const ROUTES = Object.freeze({
 
 // what a kind of job is worth (AGENTS.md: Verse's own asks come first; STANDING.md and RULES.md 2026-10-26: Verse earns on its own, and the
 // tower never stops). A broken loop stops everything after it, so its repair outranks all.
-export const WEIGHT = Object.freeze({ heal: 100, will: 95, voice: 95, visit: 92, 'store-gap': 90, member: 88, tv: 87, versus: 85, feature: 75, review: 70, miss: 60, gap: 60, novelty: 50, auto: 50, flake: 45, probe: 40 });
-// what goes before any score: a broken loop's repair, then a paid member's idea (2026-10-30: with every free versus job aged to 91, a member's
-// pilot idea at 88 waited behind them tick after tick; a member paid for Verse to build it, so it waits behind nothing but a repair)
-export const FIRST = Object.freeze({ heal: 2, member: 1 });
+export const WEIGHT = Object.freeze({ issue: 130, pr: 125, heal: 100, will: 95, voice: 95, visit: 92, 'store-gap': 90, member: 88, tv: 87, versus: 85, feature: 75, review: 70, miss: 60, gap: 60, novelty: 50, auto: 50, flake: 45, probe: 40 });
+// what goes before any score: an open issue, then an open PR, a broken loop's repair, then a paid member's idea. lib/job-flow.js is the
+// one rule the team API and this planner share; FIRST only breaks ties inside the same tier.
+export const FIRST = Object.freeze({ issue: 4, pr: 3, heal: 2, member: 1 });
 export const MAX_TRIES = 3; // a job tried this often without landing is set aside with its last reason
 export const STALE_H = 3; // a job the conductor claimed that is still `building` after this long was left by a dead run
 export const SAME_JOB_H = 6; // an executor that claims for itself is not handed the same job again within this many hours
@@ -239,7 +243,10 @@ export function plan({ jobs = [], wf = {}, handed = {}, now, exam }) {
   // an open team want (id or target want-*, or the note fileWants writes) starts before an old repair: those repairs were taking every coder run
   const teamWant = (j) => /^want-/.test(String(j.id || '')) || /(?:^|:)want-/.test(String(j.target || '')) || /wanted by Verse/.test(String(j.note || ''));
   const first = (j) => (teamWant(j) ? 3 : 0) || (FIRST[kindOf(j.target)] || 0);
-  const queued = jobs.filter((j) => j.state === 'queued').sort((a, b) => first(b) - first(a) || score(b, now, exam) - score(a, now, exam) || ms(a.at) - ms(b.at));
+  // one rule everywhere: issues, then PRs, then other work; new PR creation waits until every issue and PR is cleared
+  const gate = flowGate(jobs);
+  const startable = gate.blocked ? jobs.filter((j) => flowOf(j) !== 'create') : jobs;
+  const queued = flowOrder(startable.filter((j) => j.state === 'queued'), (a, b) => first(b) - first(a) || score(b, now, exam) - score(a, now, exam) || ms(a.at) - ms(b.at));
   for (const j of queued) {
     // a repair of a loop that is green again (its newest finished run passed) has nothing left to repair: it is set aside, not handed to
     // the coder, where it spent a lap reaching the turn cap and the third such lap paused the Verse loop for 6 hours (#2252)
@@ -295,7 +302,8 @@ export function fallbackJob({ jobs = [], wf = {}, now, skip = [] }) {
   if (!coder.exists || coder.busy || lap.busy || coder.paused || coder.noModel) return null;
   if (coder.fails >= FAIL_STREAK && now - (coder.last || 0) < RETRY_BROKEN_H * H) return null;
   const no = new Set(skip), building = jobs.filter((j) => j.state === 'building' && !no.has(j.id));
-  return jobs.filter((j) => j.state === 'queued' && !no.has(j.id) && triesOf(j.note) < MAX_TRIES
+  const gate = flowGate(jobs), startable = gate.blocked ? jobs.filter((j) => flowOf(j) !== 'create') : jobs;
+  return startable.filter((j) => j.state === 'queued' && !no.has(j.id) && triesOf(j.note) < MAX_TRIES
       && !routeOf(j) && !TEAM_KINDS.includes(kindOf(j.target))) // handIdle and pushAll cannot take these: they have no route
     .sort((a, b) => score(b, now) - score(a, now) || ms(a.at) - ms(b.at))
     .find((j) => !building.some((b) => overlapOf(j, b))) || null;

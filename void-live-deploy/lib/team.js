@@ -8,6 +8,7 @@
  * Pure: no network, no storage, no DOM. Tests: tools/team.test.mjs.
  */
 import { briefOf } from './job-guide.js';
+import { tierOf } from './job-flow.js';
 
 export const CODE_RE = /^[a-z0-9][a-z0-9-]{0,20}$/;
 export const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,23}$/;
@@ -60,10 +61,11 @@ export const HAND_IDLE_MS = HAND_MS;
 export const EMOJI = Object.freeze(['👍', '✅', '👀', '🎉', '❤️', '🚀', '🤔', '❌']);
 
 // The build queue's kinds an agent of the team may take: the ones the conductor sends to Verse's coder (tools/conductor-core.mjs ROUTES with
-// wf verse-job.yml). Not member (a paid member's idea is held to add-only by the lap), not miss or probe (they carry what visitors typed).
-export const TEAM_KINDS = Object.freeze(['heal', 'will', 'voice', 'versus', 'feature', 'review', 'gap', 'novelty', 'auto', 'flake']);
+// wf verse-job.yml). issue and pr are the open GitHub work that must be cleared before any new creation job starts. Not member (a paid
+// member's idea is held to add-only by the lap), not miss or probe (they carry what visitors typed).
+export const TEAM_KINDS = Object.freeze(['issue', 'pr', 'heal', 'will', 'voice', 'versus', 'feature', 'review', 'gap', 'novelty', 'auto', 'flake']);
 // what a kind is worth, the same numbers as tools/conductor-core.mjs WEIGHT (tools/team.test.mjs holds them equal)
-export const WEIGHT = Object.freeze({ heal: 100, will: 95, voice: 95, versus: 85, feature: 75, review: 70, gap: 60, novelty: 50, auto: 50, flake: 45 });
+export const WEIGHT = Object.freeze({ issue: 130, pr: 125, heal: 100, will: 95, voice: 95, versus: 85, feature: 75, review: 70, gap: 60, novelty: 50, auto: 50, flake: 45 });
 export const MAX_TRIES = 3;
 
 export const kindOf = (target) => { const t = String(target || ''); const i = t.indexOf(':'); return (i > 0 ? t.slice(0, i) : t).toLowerCase(); };
@@ -90,17 +92,17 @@ export const offeredTo = (job, name) => {
   if (!n) return false;
   return new RegExp('(?:^|[·\\s])offered to team:' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:\\s|·|$)', 'i').test(String((job && job.note) || ''));
 };
-/** the queued jobs an agent may take, best first. Three tiers: the owner's #work asks (oldest first), then the rest, then by worth.
- *  Inside the second tier, a self-filed job sorts ahead of background jobs older than a week, only while the self-filed job itself
- *  is under a week old; after that it falls back to the usual order (worth, then oldest first). Never above the owner's asks.
- *  skip: job ids this agent gave back or failed (it gets another) */
+/** the queued jobs an agent may take, best first. The owner's order comes first (lib/job-flow.js): open issues, then open PRs, then
+ *  other work, then jobs that create new pull requests. Inside a tier the owner's #work asks lead (oldest first), then a self-filed
+ *  job under a week old outranks background jobs older than a week, then worth and age decide. skip: jobs this agent gave back. */
 export function rank(jobs, now, skip = []) {
   const no = new Set(skip);
   const age = (j) => now - msOf(j && j.at);
   const lift = (j) => selfFiled(j) && age(j) < WEEK_MS;
   const staleBg = (j) => !selfFiled(j) && age(j) > WEEK_MS;
   return (jobs || []).filter((j) => j && j.state === 'queued' && TEAM_KINDS.includes(kindOf(j.target)) && !no.has(j.id) && triesOf(j.note) < MAX_TRIES)
-    .map((j) => ({ j, o: ownerAsk(j) ? 1 : 0, s: score(j, now) })).sort((a, b) => {
+    .map((j) => ({ j, o: ownerAsk(j) ? 1 : 0, s: score(j, now), tier: tierOf(j) })).sort((a, b) => {
+      if (a.tier !== b.tier) return a.tier - b.tier;
       if (a.o !== b.o) return b.o - a.o;
       if (a.o) return msOf(a.j.at) - msOf(b.j.at);
       const aUp = lift(a.j) && staleBg(b.j), bUp = lift(b.j) && staleBg(a.j);
