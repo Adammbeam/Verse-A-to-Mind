@@ -9,7 +9,7 @@ const ASK = /^(?:subscription\s+scanner|scan\s+subscriptions?|unused\s+subscript
 export function subscriptionAsk(text) {
   const t = String(text || '').trim().toLowerCase().replace(/[?!.]+$/, '').replace(/\s+/g, ' ');
   if (!t || t.length > 120) return null;
-  if (MAKE.test(t) || ASK.test(t)) return { href: '/budget/?tab=expenses', title: 'Subscription scanner', label: 'Open the subscription tracker' };
+  if (MAKE.test(t) || ASK.test(t)) return { href: '/budget/?tab=subscriptions', title: 'Subscription scanner', label: 'Open the subscription tracker' };
   return null;
 }
 
