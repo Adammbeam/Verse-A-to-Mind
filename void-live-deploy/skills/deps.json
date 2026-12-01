@@ -1,6 +1,6 @@
 {
  "note": "Who imports whom under void-live-deploy/ (tools/deps.mjs, from the import lines; asked by Verse). libs: each lib file with the skills that depend on it, directly or through another file (skills), directly (direct), and every dependant of any kind (dependants). files: each file's imports, the files that import it (importedBy) and the ones that reach it through them (reachedBy).",
- "counted": 1518,
+ "counted": 1516,
  "libs": [
   {
    "file": "lib/stage-pack.js",
@@ -3657,13 +3657,6 @@
    "tests": 1
   },
   {
-   "file": "lib/field-surface.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 1,
-   "tests": 2
-  },
-  {
    "file": "lib/flights-coast.js",
    "skills": 0,
    "direct": 0,
@@ -4210,6 +4203,13 @@
    "tests": 1
   },
   {
+   "file": "lib/field-surface.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
    "file": "lib/field-vector-worker.js",
    "skills": 0,
    "direct": 0,
@@ -4722,13 +4722,6 @@
   },
   {
    "file": "lib/sun-day.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 0,
-   "tests": 1
-  },
-  {
-   "file": "lib/surface-toss.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
@@ -11367,9 +11360,7 @@
   },
   "lib/field-surface.js": {
    "imports": [],
-   "importedBy": [
-    "lib/surface-toss.js"
-   ]
+   "importedBy": []
   },
   "lib/field-swarm.js": {
    "imports": [
@@ -19789,12 +19780,6 @@
    ],
    "importedBy": []
   },
-  "lib/surface-toss.js": {
-   "imports": [
-    "lib/field-surface.js"
-   ],
-   "importedBy": []
-  },
   "lib/synth-graph.js": {
    "imports": [],
    "importedBy": []
@@ -27476,10 +27461,6 @@
     "lib/stage-pack.js",
     "lib/study-cards.js"
    ],
-   "importedBy": []
-  },
-  "skills/subscription-scanner.js": {
-   "imports": [],
    "importedBy": []
   },
   "skills/sudden-death.js": {
