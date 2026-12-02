@@ -1375,7 +1375,7 @@ try {
   // the base converter (lib/baseconv.js, /base-converter/, skills/baseconv.js; owner, 2026-10-24: back to the easy sites): worked out on the device
   // the rest of hextobinary.com on /base-converter/: any base 3 to 36, fractions exactly (a repeating part in brackets), and the working shown
   if (want("base converter: a fraction is written exactly in every base with its repeating part, base 36 joins in, and the working is shown step by step")) {
-    const Z = await fresh(); await Z.p.goto(base + 'base-converter/?v=ff&b=16'); await Z.p.waitForTimeout(200);
+    const Z = await fresh(); await Z.p.goto(base + 'base-converter/?v=ff&b=16'); await Z.p.waitForFunction(() => document.getElementById('steps')?.textContent?.trim().length > 0 && document.getElementById('bn')?.value, null, { timeout: 5000 }).catch(() => {});
     const work = await Z.p.$eval('#steps', (e) => e.textContent), b36 = await Z.p.$eval('#bn', (e) => e.value);
     await Z.p.fill('#b10', '0.1'); const frac = { bin: await Z.p.$eval('#b2', (e) => e.value), hex: await Z.p.$eval('#b16', (e) => e.value), note: await Z.p.$eval('#note', (e) => e.textContent) };
     await Z.p.fill('#b10', ''); await Z.p.selectOption('#anyb', '7'); await Z.p.fill('#bn', '10'); const seven = await Z.p.$eval('#b10', (e) => e.value);
