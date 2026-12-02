@@ -71,12 +71,12 @@
    "kind": "family",
    "count": {
     "experiment": 0,
-    "tested": 2,
+    "tested": 3,
     "checked": 1,
     "proven": 31
    },
    "from": 177,
-   "to": 211
+   "to": 212
   },
   {
    "id": "body",
@@ -89,8 +89,8 @@
     "checked": 0,
     "proven": 14
    },
-   "from": 212,
-   "to": 226
+   "from": 213,
+   "to": 227
   },
   {
    "id": "words",
@@ -103,8 +103,8 @@
     "checked": 3,
     "proven": 46
    },
-   "from": 227,
-   "to": 279
+   "from": 228,
+   "to": 280
   },
   {
    "id": "life",
@@ -117,8 +117,8 @@
     "checked": 0,
     "proven": 7
    },
-   "from": 280,
-   "to": 287
+   "from": 281,
+   "to": 288
   },
   {
    "id": "stage",
@@ -131,8 +131,8 @@
     "checked": 0,
     "proven": 103
    },
-   "from": 288,
-   "to": 394
+   "from": 289,
+   "to": 395
   },
   {
    "id": "self",
@@ -145,8 +145,8 @@
     "checked": 6,
     "proven": 97
    },
-   "from": 395,
-   "to": 509
+   "from": 396,
+   "to": 510
   },
   {
    "id": "decide",
@@ -159,8 +159,8 @@
     "checked": 0,
     "proven": 3
    },
-   "from": 510,
-   "to": 513
+   "from": 511,
+   "to": 514
   },
   {
    "id": "safety-play",
@@ -173,31 +173,31 @@
     "checked": 0,
     "proven": 6
    },
-   "from": 514,
-   "to": 521
+   "from": 515,
+   "to": 522
   },
   {
    "id": "minis",
    "name": "3D miniatures",
    "for": "the small 3D things cards carry: a clock whose hands keep time, a board you play on",
    "kind": "minis",
-   "from": 522,
-   "to": 572
+   "from": 523,
+   "to": 573
   },
   {
    "id": "rules",
    "name": "Rule registry",
    "for": "every active router rule, in the order an ask meets them: the first that catches it answers",
    "kind": "rules",
-   "from": 573,
-   "to": 627
+   "from": 574,
+   "to": 628
   },
   {
    "id": "index",
    "name": "Index",
    "kind": "index",
-   "from": 628,
-   "to": 643
+   "from": 629,
+   "to": 644
   }
  ],
  "pages": [
@@ -3410,6 +3410,7 @@
     "drive-share",
     "tip",
     "budget-planner",
+    "subscription-scanner",
     "crypto",
     "stocks",
     "markets",
@@ -3669,6 +3670,21 @@
   {
    "kind": "skill",
    "chapter": "numbers",
+   "name": "subscription-scanner",
+   "title": "Subscription scanner",
+   "line": "\"scan my subscriptions\", \"find unused subscriptions\", \"subscription scanner\": helps a user list recurring charges and spot ones they may not be using, so they can cancel and save money",
+   "examples": [
+    "scan my subscriptions",
+    "find unused subscriptions",
+    "subscription scanner"
+   ],
+   "tier": "tested",
+   "why": "a self-test",
+   "n": 192
+  },
+  {
+   "kind": "skill",
+   "chapter": "numbers",
    "name": "crypto",
    "title": "Crypto",
    "line": "The price of a cryptocurrency now, from CoinGecko through Verse's own /api/markets",
@@ -3680,7 +3696,7 @@
    "tier": "proven",
    "why": "a self-test, 7 real asks in the benchmark",
    "flavor": "Written by the hands that use it; 7 real askings stand behind this page.",
-   "n": 192
+   "n": 193
   },
   {
    "kind": "skill",
@@ -3697,7 +3713,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "An old art of the numbers and money, tested each day before the sun is up. Turn the page when you are done.",
    "glow": 100,
-   "n": 193
+   "n": 194
   },
   {
    "kind": "skill",
@@ -3714,7 +3730,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Among the numbers and money it is the one a traveller is told to ask for first. It has not failed a reader yet.",
    "glow": 100,
-   "n": 194
+   "n": 195
   },
   {
    "kind": "skill",
@@ -3731,7 +3747,7 @@
    "why": "a self-test, 8 browser-suite mentions, 20 real asks in the benchmark",
    "flavor": "Of the numbers and money; set down here after it answered true 20 times. So it is written.",
    "glow": 100,
-   "n": 195
+   "n": 196
   },
   {
    "kind": "skill",
@@ -3748,7 +3764,7 @@
    "why": "a self-test, 1 browser-suite mention, 71 real asks in the benchmark",
    "flavor": "Of all the numbers and money, this one is trusted enough to be taught. Say the words below and it answers.",
    "glow": 100,
-   "n": 196
+   "n": 197
   },
   {
    "kind": "skill",
@@ -3765,7 +3781,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Keep this page; the numbers and money are built on it. The void remembers each asking.",
    "glow": 100,
-   "n": 197
+   "n": 198
   },
   {
    "kind": "skill",
@@ -3782,7 +3798,7 @@
    "why": "a self-test, 4 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "An old art of the numbers and money, tested each day before the sun is up. The void remembers each asking.",
    "glow": 100,
-   "n": 198
+   "n": 199
   },
   {
    "kind": "skill",
@@ -3799,7 +3815,7 @@
    "why": "a self-test, 7 browser-suite mentions, 14 real asks in the benchmark",
    "flavor": "14 who came with a need went away with an answer. The page is theirs. Ask, and see.",
    "glow": 100,
-   "n": 199
+   "n": 200
   },
   {
    "kind": "skill",
@@ -3816,7 +3832,7 @@
    "why": "a self-test, 10 browser-suite mentions, 16 real asks in the benchmark",
    "flavor": "Asked 16 times in earnest, and never once left unanswered. Say the words below and it answers.",
    "glow": 100,
-   "n": 200
+   "n": 201
   },
   {
    "kind": "skill",
@@ -3833,7 +3849,7 @@
    "why": "a self-test, 12 browser-suite mentions, 19 real asks in the benchmark",
    "flavor": "Asked 19 times in earnest, and never once left unanswered. Ask, and see.",
    "glow": 100,
-   "n": 201
+   "n": 202
   },
   {
    "kind": "skill",
@@ -3848,7 +3864,7 @@
    ],
    "tier": "checked",
    "why": "a self-test, 3 browser-suite mentions",
-   "n": 202
+   "n": 203
   },
   {
    "kind": "skill",
@@ -3865,7 +3881,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Not a boast but a record: 3 askings, each one answered.",
    "glow": 100,
-   "n": 203
+   "n": 204
   },
   {
    "kind": "skill",
@@ -3882,7 +3898,7 @@
    "why": "2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Among the numbers and money it is the one a traveller is told to ask for first. Say the words below and it answers.",
    "glow": 100,
-   "n": 204
+   "n": 205
   },
   {
    "kind": "skill",
@@ -3899,7 +3915,7 @@
    "why": "a self-test, 11 real asks in the benchmark",
    "flavor": "Asked 11 times in earnest, and never once left unanswered. Let the stage be the proof.",
    "glow": 100,
-   "n": 205
+   "n": 206
   },
   {
    "kind": "skill",
@@ -3915,7 +3931,7 @@
    "why": "a self-test, 1 browser-suite mention, 4 real asks in the benchmark",
    "flavor": "An old art of the numbers and money, tested each day before the sun is up. Let the stage be the proof.",
    "glow": 100,
-   "n": 206
+   "n": 207
   },
   {
    "kind": "skill",
@@ -3932,7 +3948,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the numbers and money. Say the words below and it answers.",
    "glow": 100,
-   "n": 207
+   "n": 208
   },
   {
    "kind": "skill",
@@ -3949,7 +3965,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the numbers and money. The void remembers each asking.",
    "glow": 100,
-   "n": 208
+   "n": 209
   },
   {
    "kind": "skill",
@@ -3966,7 +3982,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the numbers and money, this one is trusted enough to be taught. Let the stage be the proof.",
    "glow": 100,
-   "n": 209
+   "n": 210
   },
   {
    "kind": "skill",
@@ -3983,7 +3999,7 @@
    "why": "a self-test, 5 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the numbers and money. Say the words below and it answers.",
    "glow": 100,
-   "n": 210
+   "n": 211
   },
   {
    "kind": "skill",
@@ -3999,7 +4015,7 @@
    "tier": "tested",
    "why": "2 real asks in the benchmark",
    "glow": 100,
-   "n": 211
+   "n": 212
   },
   {
    "kind": "opener",
@@ -4022,7 +4038,7 @@
     "pointing-arrow",
     "noise"
    ],
-   "n": 212
+   "n": 213
   },
   {
    "kind": "skill",
@@ -4039,7 +4055,7 @@
    "why": "a self-test, 3 browser-suite mentions, 14 real asks in the benchmark",
    "flavor": "Not a boast but a record: 14 askings, each one answered. Turn the page when you are done.",
    "glow": 100,
-   "n": 213
+   "n": 214
   },
   {
    "kind": "skill",
@@ -4056,7 +4072,7 @@
    "why": "a self-test, 4 browser-suite mentions, 18 real asks in the benchmark",
    "flavor": "Asked 18 times in earnest, and never once left unanswered. The void remembers each asking.",
    "glow": 100,
-   "n": 214
+   "n": 215
   },
   {
    "kind": "skill",
@@ -4073,7 +4089,7 @@
    "why": "a self-test, 8 browser-suite mentions, 21 real asks in the benchmark",
    "flavor": "Proven 21 times over by those who asked, and kept among the body and mind. Say the words below and it answers.",
    "glow": 100,
-   "n": 215
+   "n": 216
   },
   {
    "kind": "skill",
@@ -4090,7 +4106,7 @@
    "why": "a self-test, 4 browser-suite mentions, 14 real asks in the benchmark",
    "flavor": "Not a boast but a record: 14 askings, each one answered. Let the stage be the proof.",
    "glow": 100,
-   "n": 216
+   "n": 217
   },
   {
    "kind": "skill",
@@ -4107,7 +4123,7 @@
    "why": "a self-test, 9 browser-suite mentions, 22 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the body and mind.",
    "glow": 100,
-   "n": 217
+   "n": 218
   },
   {
    "kind": "skill",
@@ -4124,7 +4140,7 @@
    "why": "a self-test, 11 real asks in the benchmark",
    "flavor": "Of the body and mind; set down here after it answered true 11 times. Turn the page when you are done.",
    "glow": 100,
-   "n": 218
+   "n": 219
   },
   {
    "kind": "skill",
@@ -4141,7 +4157,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Of the body and mind; set down here after it answered true 3 times. It has not failed a reader yet.",
    "glow": 100,
-   "n": 219
+   "n": 220
   },
   {
    "kind": "skill",
@@ -4157,7 +4173,7 @@
    "tier": "proven",
    "why": "a self-test, 2 browser-suite mentions, 10 real asks in the benchmark",
    "flavor": "An old art of the body and mind, tested each day before the sun is up. Say the words below and it answers.",
-   "n": 220
+   "n": 221
   },
   {
    "kind": "skill",
@@ -4174,7 +4190,7 @@
    "why": "a self-test, 8 browser-suite mentions, 16 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the body and mind. It has not failed a reader yet.",
    "glow": 100,
-   "n": 221
+   "n": 222
   },
   {
    "kind": "skill",
@@ -4191,7 +4207,7 @@
    "why": "a self-test, 8 real asks in the benchmark",
    "flavor": "Written by the hands that use it; 8 real askings stand behind this page. Say the words below and it answers.",
    "glow": 100,
-   "n": 222
+   "n": 223
   },
   {
    "kind": "skill",
@@ -4208,7 +4224,7 @@
    "why": "3 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Of all the body and mind, this one is trusted enough to be taught. It has not failed a reader yet.",
    "glow": 100,
-   "n": 223
+   "n": 224
   },
   {
    "kind": "skill",
@@ -4225,7 +4241,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of the body and mind; set down here after it answered true 3 times. So it is written.",
    "glow": 100,
-   "n": 224
+   "n": 225
   },
   {
    "kind": "skill",
@@ -4242,7 +4258,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Among the body and mind it is the one a traveller is told to ask for first. It has not failed a reader yet.",
    "glow": 100,
-   "n": 225
+   "n": 226
   },
   {
    "kind": "skill",
@@ -4259,7 +4275,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the body and mind, this one is trusted enough to be taught. The void remembers each asking.",
    "glow": 100,
-   "n": 226
+   "n": 227
   },
   {
    "kind": "opener",
@@ -4320,7 +4336,7 @@
     "anagram",
     "pig-latin"
    ],
-   "n": 227
+   "n": 228
   },
   {
    "kind": "skill",
@@ -4337,7 +4353,7 @@
    "why": "a self-test, 1 browser-suite mention, 2 real asks in the benchmark",
    "flavor": "Keep this page; the words and the world are built on it. Ask, and see.",
    "glow": 100,
-   "n": 228
+   "n": 229
   },
   {
    "kind": "skill",
@@ -4354,7 +4370,7 @@
    "why": "a self-test, 2 browser-suite mentions, 1 real ask in the benchmark",
    "flavor": "Among the words and the world it is the one a traveller is told to ask for first. The void remembers each asking.",
    "glow": 100,
-   "n": 229
+   "n": 230
   },
   {
    "kind": "skill",
@@ -4371,7 +4387,7 @@
    "why": "a self-test, 2 browser-suite mentions, 2 real asks in the benchmark",
    "flavor": "Keep this page; the words and the world are built on it. It has not failed a reader yet.",
    "glow": 100,
-   "n": 230
+   "n": 231
   },
   {
    "kind": "skill",
@@ -4388,7 +4404,7 @@
    "why": "a self-test, 5 real asks in the benchmark",
    "flavor": "An old art of the words and the world, tested each day before the sun is up. Let the stage be the proof.",
    "glow": 100,
-   "n": 231
+   "n": 232
   },
   {
    "kind": "skill",
@@ -4405,7 +4421,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "An old art of the words and the world, tested each day before the sun is up.",
    "glow": 100,
-   "n": 232
+   "n": 233
   },
   {
    "kind": "skill",
@@ -4422,7 +4438,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Written by the hands that use it; 3 real askings stand behind this page. Turn the page when you are done.",
    "glow": 100,
-   "n": 233
+   "n": 234
   },
   {
    "kind": "skill",
@@ -4439,7 +4455,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Keep this page; the words and the world are built on it. Turn the page when you are done.",
    "glow": 100,
-   "n": 234
+   "n": 235
   },
   {
    "kind": "skill",
@@ -4456,7 +4472,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Keep this page; the words and the world are built on it. Let the stage be the proof.",
    "glow": 100,
-   "n": 235
+   "n": 236
   },
   {
    "kind": "skill",
@@ -4473,7 +4489,7 @@
    "why": "a self-test, 41 real asks in the benchmark",
    "flavor": "41 who came with a need went away with an answer. The page is theirs. It has not failed a reader yet.",
    "glow": 100,
-   "n": 236
+   "n": 237
   },
   {
    "kind": "skill",
@@ -4490,7 +4506,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the words and the world.",
    "glow": 100,
-   "n": 237
+   "n": 238
   },
   {
    "kind": "skill",
@@ -4505,7 +4521,7 @@
    ],
    "tier": "checked",
    "why": "a self-test, 3 browser-suite mentions",
-   "n": 238
+   "n": 239
   },
   {
    "kind": "skill",
@@ -4522,7 +4538,7 @@
    "why": "a self-test, 60 real asks in the benchmark",
    "flavor": "Earned, not claimed, over 60 real askings. Ask, and see.",
    "glow": 100,
-   "n": 239
+   "n": 240
   },
   {
    "kind": "skill",
@@ -4539,7 +4555,7 @@
    "why": "a self-test, 1 browser-suite mention, 4 real asks in the benchmark",
    "flavor": "Among the words and the world it is the one a traveller is told to ask for first. Ask, and see.",
    "glow": 100,
-   "n": 240
+   "n": 241
   },
   {
    "kind": "skill",
@@ -4556,7 +4572,7 @@
    "why": "a self-test, 17 browser-suite mentions, 33 real asks in the benchmark",
    "flavor": "Of the words and the world; set down here after it answered true 33 times. Say the words below and it answers.",
    "glow": 100,
-   "n": 241
+   "n": 242
   },
   {
    "kind": "skill",
@@ -4573,7 +4589,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the words and the world. Say the words below and it answers.",
    "glow": 100,
-   "n": 242
+   "n": 243
   },
   {
    "kind": "skill",
@@ -4590,7 +4606,7 @@
    "why": "a self-test, 11 real asks in the benchmark",
    "flavor": "Earned, not claimed, over 11 real askings. Let the stage be the proof.",
    "glow": 100,
-   "n": 243
+   "n": 244
   },
   {
    "kind": "skill",
@@ -4607,7 +4623,7 @@
    "why": "a self-test, 5 real asks in the benchmark",
    "flavor": "Among the words and the world it is the one a traveller is told to ask for first.",
    "glow": 100,
-   "n": 244
+   "n": 245
   },
   {
    "kind": "skill",
@@ -4624,7 +4640,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the words and the world. Turn the page when you are done.",
    "glow": 100,
-   "n": 245
+   "n": 246
   },
   {
    "kind": "skill",
@@ -4640,7 +4656,7 @@
    "tier": "proven",
    "why": "a self-test, 10 real asks in the benchmark",
    "flavor": "Earned, not claimed, over 10 real askings. Let the stage be the proof.",
-   "n": 246
+   "n": 247
   },
   {
    "kind": "skill",
@@ -4656,7 +4672,7 @@
    "tier": "checked",
    "why": "a self-test, 2 real asks in the benchmark",
    "glow": 100,
-   "n": 247
+   "n": 248
   },
   {
    "kind": "skill",
@@ -4673,7 +4689,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of the words and the world; set down here after it answered true 3 times. Say the words below and it answers.",
    "glow": 100,
-   "n": 248
+   "n": 249
   },
   {
    "kind": "skill",
@@ -4690,7 +4706,7 @@
    "why": "a self-test, 7 real asks in the benchmark",
    "flavor": "Not a boast but a record: 7 askings, each one answered. Turn the page when you are done.",
    "glow": 100,
-   "n": 249
+   "n": 250
   },
   {
    "kind": "skill",
@@ -4707,7 +4723,7 @@
    "why": "a self-test, 5 real asks in the benchmark",
    "flavor": "Not a boast but a record: 5 askings, each one answered.",
    "glow": 100,
-   "n": 250
+   "n": 251
   },
   {
    "kind": "skill",
@@ -4724,7 +4740,7 @@
    "why": "a self-test, 4 real asks in the benchmark",
    "flavor": "Of the words and the world; set down here after it answered true 4 times. It has not failed a reader yet.",
    "glow": 100,
-   "n": 251
+   "n": 252
   },
   {
    "kind": "skill",
@@ -4740,7 +4756,7 @@
    "tier": "checked",
    "why": "a self-test, 1 real ask in the benchmark",
    "glow": 100,
-   "n": 252
+   "n": 253
   },
   {
    "kind": "skill",
@@ -4757,7 +4773,7 @@
    "why": "a self-test, 1 browser-suite mention, 12 real asks in the benchmark",
    "flavor": "An old art of the words and the world, tested each day before the sun is up. It has not failed a reader yet.",
    "glow": 100,
-   "n": 253
+   "n": 254
   },
   {
    "kind": "skill",
@@ -4774,7 +4790,7 @@
    "why": "a self-test, 1 browser-suite mention, 6 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the words and the world. The void remembers each asking.",
    "glow": 100,
-   "n": 254
+   "n": 255
   },
   {
    "kind": "skill",
@@ -4791,7 +4807,7 @@
    "why": "a self-test, 7 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the words and the world. It has not failed a reader yet.",
    "glow": 100,
-   "n": 255
+   "n": 256
   },
   {
    "kind": "skill",
@@ -4808,7 +4824,7 @@
    "why": "a self-test, 7 real asks in the benchmark",
    "flavor": "Written by the hands that use it; 7 real askings stand behind this page. Ask, and see.",
    "glow": 100,
-   "n": 256
+   "n": 257
   },
   {
    "kind": "skill",
@@ -4825,7 +4841,7 @@
    "why": "a self-test, 4 real asks in the benchmark",
    "flavor": "Written by the hands that use it; 4 real askings stand behind this page. Ask, and see.",
    "glow": 100,
-   "n": 257
+   "n": 258
   },
   {
    "kind": "skill",
@@ -4842,7 +4858,7 @@
    "why": "a self-test, 4 real asks in the benchmark",
    "flavor": "Of all the words and the world, this one is trusted enough to be taught. The void remembers each asking.",
    "glow": 100,
-   "n": 258
+   "n": 259
   },
   {
    "kind": "skill",
@@ -4859,7 +4875,7 @@
    "why": "a self-test, 3 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Asked 3 times in earnest, and never once left unanswered. Ask, and see.",
    "glow": 100,
-   "n": 259
+   "n": 260
   },
   {
    "kind": "skill",
@@ -4876,7 +4892,7 @@
    "why": "a self-test, 4 real asks in the benchmark",
    "flavor": "An old art of the words and the world, tested each day before the sun is up. So it is written.",
    "glow": 100,
-   "n": 260
+   "n": 261
   },
   {
    "kind": "skill",
@@ -4892,7 +4908,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Among the words and the world it is the one a traveller is told to ask for first. Let the stage be the proof.",
    "glow": 100,
-   "n": 261
+   "n": 262
   },
   {
    "kind": "skill",
@@ -4909,7 +4925,7 @@
    "why": "a self-test, 3 browser-suite mentions, 14 real asks in the benchmark",
    "flavor": "14 who came with a need went away with an answer. The page is theirs. Say the words below and it answers.",
    "glow": 100,
-   "n": 262
+   "n": 263
   },
   {
    "kind": "skill",
@@ -4926,7 +4942,7 @@
    "why": "a self-test, 4 real asks in the benchmark",
    "flavor": "Among the words and the world it is the one a traveller is told to ask for first. Turn the page when you are done.",
    "glow": 100,
-   "n": 263
+   "n": 264
   },
   {
    "kind": "skill",
@@ -4943,7 +4959,7 @@
    "why": "a self-test, 6 real asks in the benchmark",
    "flavor": "Among the words and the world it is the one a traveller is told to ask for first. Say the words below and it answers.",
    "glow": 100,
-   "n": 264
+   "n": 265
   },
   {
    "kind": "skill",
@@ -4960,7 +4976,7 @@
    "why": "a self-test, 4 browser-suite mentions, 6 real asks in the benchmark",
    "flavor": "Asked 6 times in earnest, and never once left unanswered. Say the words below and it answers.",
    "glow": 100,
-   "n": 265
+   "n": 266
   },
   {
    "kind": "skill",
@@ -4977,7 +4993,7 @@
    "why": "a self-test, 4 real asks in the benchmark",
    "flavor": "An old art of the words and the world, tested each day before the sun is up. Ask, and see.",
    "glow": 100,
-   "n": 266
+   "n": 267
   },
   {
    "kind": "skill",
@@ -4994,7 +5010,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the words and the world. Turn the page when you are done.",
    "glow": 100,
-   "n": 267
+   "n": 268
   },
   {
    "kind": "skill",
@@ -5011,7 +5027,7 @@
    "why": "a self-test, 1 browser-suite mention, 5 real asks in the benchmark",
    "flavor": "Not a boast but a record: 5 askings, each one answered. It has not failed a reader yet.",
    "glow": 100,
-   "n": 268
+   "n": 269
   },
   {
    "kind": "skill",
@@ -5028,7 +5044,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "An old art of the words and the world, tested each day before the sun is up. Turn the page when you are done.",
    "glow": 100,
-   "n": 269
+   "n": 270
   },
   {
    "kind": "skill",
@@ -5045,7 +5061,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Keep this page; the words and the world are built on it. Say the words below and it answers.",
    "glow": 100,
-   "n": 270
+   "n": 271
   },
   {
    "kind": "skill",
@@ -5062,7 +5078,7 @@
    "why": "a self-test, 1 browser-suite mention, 2 real asks in the benchmark",
    "flavor": "Proven 2 times over by those who asked, and kept among the words and the world.",
    "glow": 100,
-   "n": 271
+   "n": 272
   },
   {
    "kind": "skill",
@@ -5079,7 +5095,7 @@
    "why": "a self-test, 5 real asks in the benchmark",
    "flavor": "Of all the words and the world, this one is trusted enough to be taught. Say the words below and it answers.",
    "glow": 100,
-   "n": 272
+   "n": 273
   },
   {
    "kind": "skill",
@@ -5096,7 +5112,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Keep this page; the words and the world are built on it. The void remembers each asking.",
    "glow": 100,
-   "n": 273
+   "n": 274
   },
   {
    "kind": "skill",
@@ -5113,7 +5129,7 @@
    "why": "a self-test, 4 real asks in the benchmark",
    "flavor": "Proven 4 times over by those who asked, and kept among the words and the world. Let the stage be the proof.",
    "glow": 100,
-   "n": 274
+   "n": 275
   },
   {
    "kind": "skill",
@@ -5130,7 +5146,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Earned, not claimed, over 3 real askings. The void remembers each asking.",
    "glow": 100,
-   "n": 275
+   "n": 276
   },
   {
    "kind": "skill",
@@ -5147,7 +5163,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the words and the world. So it is written.",
    "glow": 100,
-   "n": 276
+   "n": 277
   },
   {
    "kind": "skill",
@@ -5162,7 +5178,7 @@
    ],
    "tier": "tested",
    "why": "a self-test",
-   "n": 277
+   "n": 278
   },
   {
    "kind": "skill",
@@ -5177,7 +5193,7 @@
    ],
    "tier": "tested",
    "why": "a self-test",
-   "n": 278
+   "n": 279
   },
   {
    "kind": "skill",
@@ -5192,7 +5208,7 @@
    ],
    "tier": "tested",
    "why": "a self-test",
-   "n": 279
+   "n": 280
   },
   {
    "kind": "opener",
@@ -5208,7 +5224,7 @@
     "dating",
     "service-health"
    ],
-   "n": 280
+   "n": 281
   },
   {
    "kind": "skill",
@@ -5225,7 +5241,7 @@
    "why": "a self-test, 3 browser-suite mentions, 3 real asks in the benchmark, 44 live findings, 2026-11-24",
    "flavor": "Keep this page; the out in the world are built on it. Say the words below and it answers.",
    "glow": 100,
-   "n": 281
+   "n": 282
   },
   {
    "kind": "skill",
@@ -5242,7 +5258,7 @@
    "why": "a self-test, 6 real asks in the benchmark",
    "flavor": "Proven 6 times over by those who asked, and kept among the out in the world. Ask, and see.",
    "glow": 100,
-   "n": 282
+   "n": 283
   },
   {
    "kind": "skill",
@@ -5259,7 +5275,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Among the out in the world it is the one a traveller is told to ask for first. The void remembers each asking.",
    "glow": 100,
-   "n": 283
+   "n": 284
   },
   {
    "kind": "skill",
@@ -5276,7 +5292,7 @@
    "why": "a self-test, 4 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the out in the world. Let the stage be the proof.",
    "glow": 100,
-   "n": 284
+   "n": 285
   },
   {
    "kind": "skill",
@@ -5293,7 +5309,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Written by the hands that use it; 3 real askings stand behind this page. Ask, and see.",
    "glow": 100,
-   "n": 285
+   "n": 286
   },
   {
    "kind": "skill",
@@ -5310,7 +5326,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "An old art of the out in the world, tested each day before the sun is up. So it is written.",
    "glow": 100,
-   "n": 286
+   "n": 287
   },
   {
    "kind": "skill",
@@ -5327,7 +5343,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Of all the out in the world, this one is trusted enough to be taught.",
    "glow": 100,
-   "n": 287
+   "n": 288
   },
   {
    "kind": "opener",
@@ -5442,7 +5458,7 @@
     "stage-pdf",
     "phase"
    ],
-   "n": 288
+   "n": 289
   },
   {
    "kind": "skill",
@@ -5457,7 +5473,7 @@
    "why": "a self-test, 7 browser-suite mentions, 2 real asks in the benchmark",
    "flavor": "Not a boast but a record: 2 askings, each one answered. Say the words below and it answers.",
    "glow": 100,
-   "n": 289
+   "n": 290
   },
   {
    "kind": "skill",
@@ -5474,7 +5490,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Keep this page; the stage are built on it. The void remembers each asking.",
    "glow": 100,
-   "n": 290
+   "n": 291
   },
   {
    "kind": "skill",
@@ -5491,7 +5507,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Keep this page; the stage are built on it. Say the words below and it answers.",
    "glow": 100,
-   "n": 291
+   "n": 292
   },
   {
    "kind": "skill",
@@ -5508,7 +5524,7 @@
    "why": "a self-test, 17 browser-suite mentions, 4 real asks in the benchmark",
    "flavor": "An old art of the stage, tested each day before the sun is up.",
    "glow": 100,
-   "n": 292
+   "n": 293
   },
   {
    "kind": "skill",
@@ -5525,7 +5541,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Keep this page; the stage are built on it. Let the stage be the proof.",
    "glow": 100,
-   "n": 293
+   "n": 294
   },
   {
    "kind": "skill",
@@ -5542,7 +5558,7 @@
    "why": "a self-test, 2 browser-suite mentions, 4 real asks in the benchmark",
    "flavor": "Proven 4 times over by those who asked, and kept among the stage. Turn the page when you are done.",
    "glow": 100,
-   "n": 294
+   "n": 295
   },
   {
    "kind": "skill",
@@ -5558,7 +5574,7 @@
    "tier": "proven",
    "why": "a self-test, 5 real asks in the benchmark",
    "flavor": "Proven 5 times over by those who asked, and kept among the stage. Turn the page when you are done.",
-   "n": 295
+   "n": 296
   },
   {
    "kind": "skill",
@@ -5574,7 +5590,7 @@
    "why": "a self-test, 5 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the stage. Ask, and see.",
    "glow": 100,
-   "n": 296
+   "n": 297
   },
   {
    "kind": "skill",
@@ -5590,7 +5606,7 @@
    "why": "a self-test, 4 real asks in the benchmark",
    "flavor": "Asked 4 times in earnest, and never once left unanswered. It has not failed a reader yet.",
    "glow": 100,
-   "n": 297
+   "n": 298
   },
   {
    "kind": "skill",
@@ -5606,7 +5622,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Among the stage it is the one a traveller is told to ask for first. So it is written.",
    "glow": 100,
-   "n": 298
+   "n": 299
   },
   {
    "kind": "skill",
@@ -5621,7 +5637,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Of all the stage, this one is trusted enough to be taught. Ask, and see.",
    "glow": 100,
-   "n": 299
+   "n": 300
   },
   {
    "kind": "skill",
@@ -5638,7 +5654,7 @@
    "why": "a self-test, 5 browser-suite mentions, 5 real asks in the benchmark",
    "flavor": "5 who came with a need went away with an answer. The page is theirs. Turn the page when you are done.",
    "glow": 100,
-   "n": 300
+   "n": 301
   },
   {
    "kind": "skill",
@@ -5655,7 +5671,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Among the stage it is the one a traveller is told to ask for first. The void remembers each asking.",
    "glow": 100,
-   "n": 301
+   "n": 302
   },
   {
    "kind": "skill",
@@ -5672,7 +5688,7 @@
    "why": "a self-test, 5 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Among the stage it is the one a traveller is told to ask for first. Ask, and see.",
    "glow": 100,
-   "n": 302
+   "n": 303
   },
   {
    "kind": "skill",
@@ -5689,7 +5705,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the stage, this one is trusted enough to be taught. The void remembers each asking.",
    "glow": 100,
-   "n": 303
+   "n": 304
   },
   {
    "kind": "skill",
@@ -5706,7 +5722,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Of the stage; set down here after it answered true 3 times. The void remembers each asking.",
    "glow": 100,
-   "n": 304
+   "n": 305
   },
   {
    "kind": "skill",
@@ -5722,7 +5738,7 @@
    "why": "a self-test, 2 browser-suite mentions, 2 real asks in the benchmark",
    "flavor": "Of the stage; set down here after it answered true 2 times. The void remembers each asking.",
    "glow": 100,
-   "n": 305
+   "n": 306
   },
   {
    "kind": "skill",
@@ -5739,7 +5755,7 @@
    "why": "a self-test, 8 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Among the stage it is the one a traveller is told to ask for first. Say the words below and it answers.",
    "glow": 100,
-   "n": 306
+   "n": 307
   },
   {
    "kind": "skill",
@@ -5756,7 +5772,7 @@
    "why": "a self-test, 12 browser-suite mentions, 17 real asks in the benchmark",
    "flavor": "Keep this page; the stage are built on it.",
    "glow": 100,
-   "n": 307
+   "n": 308
   },
   {
    "kind": "skill",
@@ -5772,7 +5788,7 @@
    "tier": "proven",
    "why": "a self-test, 3 browser-suite mentions, 1 real ask in the benchmark",
    "flavor": "Not a boast but a record: 1 askings, each one answered. The void remembers each asking.",
-   "n": 308
+   "n": 309
   },
   {
    "kind": "skill",
@@ -5789,7 +5805,7 @@
    "why": "a self-test, 3 browser-suite mentions, 9 real asks in the benchmark",
    "flavor": "Proven 9 times over by those who asked, and kept among the stage. The void remembers each asking.",
    "glow": 100,
-   "n": 309
+   "n": 310
   },
   {
    "kind": "skill",
@@ -5805,7 +5821,7 @@
    "tier": "proven",
    "why": "a self-test, 7 real asks in the benchmark",
    "flavor": "7 who came with a need went away with an answer. The page is theirs.",
-   "n": 310
+   "n": 311
   },
   {
    "kind": "skill",
@@ -5822,7 +5838,7 @@
    "why": "a self-test, 4 browser-suite mentions, 15 real asks in the benchmark",
    "flavor": "Of the stage; set down here after it answered true 15 times. Say the words below and it answers.",
    "glow": 100,
-   "n": 311
+   "n": 312
   },
   {
    "kind": "skill",
@@ -5839,7 +5855,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the stage. Turn the page when you are done.",
    "glow": 100,
-   "n": 312
+   "n": 313
   },
   {
    "kind": "skill",
@@ -5856,7 +5872,7 @@
    "why": "a self-test, 1 browser-suite mention, 5 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the stage.",
    "glow": 100,
-   "n": 313
+   "n": 314
   },
   {
    "kind": "skill",
@@ -5873,7 +5889,7 @@
    "why": "a self-test, 4 real asks in the benchmark",
    "flavor": "Of all the stage, this one is trusted enough to be taught.",
    "glow": 100,
-   "n": 314
+   "n": 315
   },
   {
    "kind": "skill",
@@ -5890,7 +5906,7 @@
    "why": "a self-test, 4 real asks in the benchmark",
    "flavor": "Proven 4 times over by those who asked, and kept among the stage. Say the words below and it answers.",
    "glow": 100,
-   "n": 315
+   "n": 316
   },
   {
    "kind": "skill",
@@ -5907,7 +5923,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the stage. The void remembers each asking.",
    "glow": 100,
-   "n": 316
+   "n": 317
   },
   {
    "kind": "skill",
@@ -5924,7 +5940,7 @@
    "why": "a self-test, 5 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the stage. It has not failed a reader yet.",
    "glow": 100,
-   "n": 317
+   "n": 318
   },
   {
    "kind": "skill",
@@ -5941,7 +5957,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Earned, not claimed, over 3 real askings.",
    "glow": 100,
-   "n": 318
+   "n": 319
   },
   {
    "kind": "skill",
@@ -5958,7 +5974,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "3 who came with a need went away with an answer. The page is theirs. Ask, and see.",
    "glow": 100,
-   "n": 319
+   "n": 320
   },
   {
    "kind": "skill",
@@ -5975,7 +5991,7 @@
    "why": "5 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Keep this page; the stage are built on it. Ask, and see.",
    "glow": 100,
-   "n": 320
+   "n": 321
   },
   {
    "kind": "skill",
@@ -5991,7 +6007,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Among the stage it is the one a traveller is told to ask for first.",
    "glow": 100,
-   "n": 321
+   "n": 322
   },
   {
    "kind": "skill",
@@ -6008,7 +6024,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "An old art of the stage, tested each day before the sun is up. So it is written.",
    "glow": 100,
-   "n": 322
+   "n": 323
   },
   {
    "kind": "skill",
@@ -6024,7 +6040,7 @@
    "why": "a self-test, 2 browser-suite mentions, 2 real asks in the benchmark",
    "flavor": "Of the stage; set down here after it answered true 2 times. Let the stage be the proof.",
    "glow": 100,
-   "n": 323
+   "n": 324
   },
   {
    "kind": "skill",
@@ -6040,7 +6056,7 @@
    "why": "a self-test, 1 browser-suite mention, 2 real asks in the benchmark",
    "flavor": "Not a boast but a record: 2 askings, each one answered.",
    "glow": 100,
-   "n": 324
+   "n": 325
   },
   {
    "kind": "skill",
@@ -6055,7 +6071,7 @@
    "why": "a self-test, 1 browser-suite mention, 1 real ask in the benchmark",
    "flavor": "1 who came with a need went away with an answer. The page is theirs.",
    "glow": 100,
-   "n": 325
+   "n": 326
   },
   {
    "kind": "skill",
@@ -6072,7 +6088,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the stage. The void remembers each asking.",
    "glow": 100,
-   "n": 326
+   "n": 327
   },
   {
    "kind": "skill",
@@ -6089,7 +6105,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Asked 3 times in earnest, and never once left unanswered. The void remembers each asking.",
    "glow": 100,
-   "n": 327
+   "n": 328
   },
   {
    "kind": "skill",
@@ -6106,7 +6122,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the stage. Let the stage be the proof.",
    "glow": 100,
-   "n": 328
+   "n": 329
   },
   {
    "kind": "skill",
@@ -6123,7 +6139,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Keep this page; the stage are built on it. Turn the page when you are done.",
    "glow": 100,
-   "n": 329
+   "n": 330
   },
   {
    "kind": "skill",
@@ -6140,7 +6156,7 @@
    "why": "a self-test, 6 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "An old art of the stage, tested each day before the sun is up. It has not failed a reader yet.",
    "glow": 100,
-   "n": 330
+   "n": 331
   },
   {
    "kind": "skill",
@@ -6156,7 +6172,7 @@
    "why": "a self-test, 1 browser-suite mention, 2 real asks in the benchmark",
    "flavor": "Proven 2 times over by those who asked, and kept among the stage.",
    "glow": 100,
-   "n": 331
+   "n": 332
   },
   {
    "kind": "skill",
@@ -6173,7 +6189,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Not a boast but a record: 3 askings, each one answered. It has not failed a reader yet.",
    "glow": 100,
-   "n": 332
+   "n": 333
   },
   {
    "kind": "skill",
@@ -6189,7 +6205,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the stage.",
    "glow": 100,
-   "n": 333
+   "n": 334
   },
   {
    "kind": "skill",
@@ -6206,7 +6222,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the stage. Ask, and see.",
    "glow": 100,
-   "n": 334
+   "n": 335
   },
   {
    "kind": "skill",
@@ -6223,7 +6239,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "An old art of the stage, tested each day before the sun is up. The void remembers each asking.",
    "glow": 100,
-   "n": 335
+   "n": 336
   },
   {
    "kind": "skill",
@@ -6239,7 +6255,7 @@
    "why": "a self-test, 1 browser-suite mention, 2 real asks in the benchmark",
    "flavor": "Asked 2 times in earnest, and never once left unanswered. It has not failed a reader yet.",
    "glow": 100,
-   "n": 336
+   "n": 337
   },
   {
    "kind": "skill",
@@ -6255,7 +6271,7 @@
    "why": "a self-test, 1 browser-suite mention, 2 real asks in the benchmark",
    "flavor": "2 who came with a need went away with an answer. The page is theirs. The void remembers each asking.",
    "glow": 100,
-   "n": 337
+   "n": 338
   },
   {
    "kind": "skill",
@@ -6272,7 +6288,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Earned, not claimed, over 3 real askings. Ask, and see.",
    "glow": 100,
-   "n": 338
+   "n": 339
   },
   {
    "kind": "skill",
@@ -6289,7 +6305,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of the stage; set down here after it answered true 3 times. Let the stage be the proof.",
    "glow": 100,
-   "n": 339
+   "n": 340
   },
   {
    "kind": "skill",
@@ -6306,7 +6322,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Among the stage it is the one a traveller is told to ask for first. It has not failed a reader yet.",
    "glow": 100,
-   "n": 340
+   "n": 341
   },
   {
    "kind": "skill",
@@ -6323,7 +6339,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Keep this page; the stage are built on it. So it is written.",
    "glow": 100,
-   "n": 341
+   "n": 342
   },
   {
    "kind": "skill",
@@ -6340,7 +6356,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Of the stage; set down here after it answered true 3 times.",
    "glow": 100,
-   "n": 342
+   "n": 343
   },
   {
    "kind": "skill",
@@ -6357,7 +6373,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the stage. It has not failed a reader yet.",
    "glow": 100,
-   "n": 343
+   "n": 344
   },
   {
    "kind": "skill",
@@ -6374,7 +6390,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Asked 3 times in earnest, and never once left unanswered.",
    "glow": 100,
-   "n": 344
+   "n": 345
   },
   {
    "kind": "skill",
@@ -6390,7 +6406,7 @@
    "why": "a self-test, 2 browser-suite mentions, 2 real asks in the benchmark",
    "flavor": "2 who came with a need went away with an answer. The page is theirs. Ask, and see.",
    "glow": 100,
-   "n": 345
+   "n": 346
   },
   {
    "kind": "skill",
@@ -6407,7 +6423,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the stage. So it is written.",
    "glow": 100,
-   "n": 346
+   "n": 347
   },
   {
    "kind": "skill",
@@ -6423,7 +6439,7 @@
    "why": "a self-test, 1 browser-suite mention, 4 real asks in the benchmark",
    "flavor": "Not a boast but a record: 4 askings, each one answered. The void remembers each asking.",
    "glow": 100,
-   "n": 347
+   "n": 348
   },
   {
    "kind": "skill",
@@ -6439,7 +6455,7 @@
    "why": "a self-test, 1 browser-suite mention, 2 real asks in the benchmark",
    "flavor": "Proven 2 times over by those who asked, and kept among the stage. It has not failed a reader yet.",
    "glow": 100,
-   "n": 348
+   "n": 349
   },
   {
    "kind": "skill",
@@ -6455,7 +6471,7 @@
    "why": "a self-test, 1 browser-suite mention, 2 real asks in the benchmark",
    "flavor": "Of the stage; set down here after it answered true 2 times. It has not failed a reader yet.",
    "glow": 100,
-   "n": 349
+   "n": 350
   },
   {
    "kind": "skill",
@@ -6471,7 +6487,7 @@
    "why": "a self-test, 2 browser-suite mentions, 2 real asks in the benchmark",
    "flavor": "Earned, not claimed, over 2 real askings. The void remembers each asking.",
    "glow": 100,
-   "n": 350
+   "n": 351
   },
   {
    "kind": "skill",
@@ -6487,7 +6503,7 @@
    "why": "a self-test, 5 real asks in the benchmark",
    "flavor": "Of all the stage, this one is trusted enough to be taught. Turn the page when you are done.",
    "glow": 100,
-   "n": 351
+   "n": 352
   },
   {
    "kind": "skill",
@@ -6503,7 +6519,7 @@
    "why": "a self-test, 1 browser-suite mention, 2 real asks in the benchmark",
    "flavor": "Written by the hands that use it; 2 real askings stand behind this page.",
    "glow": 100,
-   "n": 352
+   "n": 353
   },
   {
    "kind": "skill",
@@ -6519,7 +6535,7 @@
    "why": "a self-test, 4 real asks in the benchmark",
    "flavor": "Written by the hands that use it; 4 real askings stand behind this page.",
    "glow": 100,
-   "n": 353
+   "n": 354
   },
   {
    "kind": "skill",
@@ -6535,7 +6551,7 @@
    "why": "a self-test, 1 browser-suite mention, 2 real asks in the benchmark",
    "flavor": "Not a boast but a record: 2 askings, each one answered. Turn the page when you are done.",
    "glow": 100,
-   "n": 354
+   "n": 355
   },
   {
    "kind": "skill",
@@ -6550,7 +6566,7 @@
    "why": "a self-test, 1 browser-suite mention, 1 real ask in the benchmark",
    "flavor": "Earned, not claimed, over 1 real askings. So it is written.",
    "glow": 100,
-   "n": 355
+   "n": 356
   },
   {
    "kind": "skill",
@@ -6567,7 +6583,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the stage, this one is trusted enough to be taught. Say the words below and it answers.",
    "glow": 100,
-   "n": 356
+   "n": 357
   },
   {
    "kind": "skill",
@@ -6584,7 +6600,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the stage. Turn the page when you are done.",
    "glow": 100,
-   "n": 357
+   "n": 358
   },
   {
    "kind": "skill",
@@ -6601,7 +6617,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the stage. Say the words below and it answers.",
    "glow": 100,
-   "n": 358
+   "n": 359
   },
   {
    "kind": "skill",
@@ -6618,7 +6634,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Of the stage; set down here after it answered true 3 times. Ask, and see.",
    "glow": 100,
-   "n": 359
+   "n": 360
   },
   {
    "kind": "skill",
@@ -6635,7 +6651,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Among the stage it is the one a traveller is told to ask for first. Turn the page when you are done.",
    "glow": 100,
-   "n": 360
+   "n": 361
   },
   {
    "kind": "skill",
@@ -6652,7 +6668,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Of the stage; set down here after it answered true 3 times. It has not failed a reader yet.",
    "glow": 100,
-   "n": 361
+   "n": 362
   },
   {
    "kind": "skill",
@@ -6669,7 +6685,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the stage. So it is written.",
    "glow": 100,
-   "n": 362
+   "n": 363
   },
   {
    "kind": "skill",
@@ -6686,7 +6702,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of the stage; set down here after it answered true 3 times. Say the words below and it answers.",
    "glow": 100,
-   "n": 363
+   "n": 364
   },
   {
    "kind": "skill",
@@ -6703,7 +6719,7 @@
    "why": "a self-test, 6 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "An old art of the stage, tested each day before the sun is up. Say the words below and it answers.",
    "glow": 100,
-   "n": 364
+   "n": 365
   },
   {
    "kind": "skill",
@@ -6719,7 +6735,7 @@
    "why": "a self-test, 2 browser-suite mentions, 2 real asks in the benchmark",
    "flavor": "Proven 2 times over by those who asked, and kept among the stage. Say the words below and it answers.",
    "glow": 100,
-   "n": 365
+   "n": 366
   },
   {
    "kind": "skill",
@@ -6735,7 +6751,7 @@
    "why": "a self-test, 1 browser-suite mention, 2 real asks in the benchmark",
    "flavor": "Asked 2 times in earnest, and never once left unanswered.",
    "glow": 100,
-   "n": 366
+   "n": 367
   },
   {
    "kind": "skill",
@@ -6751,7 +6767,7 @@
    "why": "a self-test, 1 browser-suite mention, 2 real asks in the benchmark",
    "flavor": "An old art of the stage, tested each day before the sun is up. Turn the page when you are done.",
    "glow": 100,
-   "n": 367
+   "n": 368
   },
   {
    "kind": "skill",
@@ -6767,7 +6783,7 @@
    "why": "a self-test, 1 browser-suite mention, 2 real asks in the benchmark",
    "flavor": "Of all the stage, this one is trusted enough to be taught. It has not failed a reader yet.",
    "glow": 100,
-   "n": 368
+   "n": 369
   },
   {
    "kind": "skill",
@@ -6783,7 +6799,7 @@
    "why": "a self-test, 2 browser-suite mentions, 2 real asks in the benchmark",
    "flavor": "2 who came with a need went away with an answer. The page is theirs.",
    "glow": 100,
-   "n": 369
+   "n": 370
   },
   {
    "kind": "skill",
@@ -6800,7 +6816,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "An old art of the stage, tested each day before the sun is up. Ask, and see.",
    "glow": 100,
-   "n": 370
+   "n": 371
   },
   {
    "kind": "skill",
@@ -6817,7 +6833,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Of all the stage, this one is trusted enough to be taught. So it is written.",
    "glow": 100,
-   "n": 371
+   "n": 372
   },
   {
    "kind": "skill",
@@ -6834,7 +6850,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "3 who came with a need went away with an answer. The page is theirs. It has not failed a reader yet.",
    "glow": 100,
-   "n": 372
+   "n": 373
   },
   {
    "kind": "skill",
@@ -6851,7 +6867,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of the stage; set down here after it answered true 3 times. Turn the page when you are done.",
    "glow": 100,
-   "n": 373
+   "n": 374
   },
   {
    "kind": "skill",
@@ -6868,7 +6884,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "3 who came with a need went away with an answer. The page is theirs. So it is written.",
    "glow": 100,
-   "n": 374
+   "n": 375
   },
   {
    "kind": "skill",
@@ -6885,7 +6901,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of the stage; set down here after it answered true 3 times. So it is written.",
    "glow": 100,
-   "n": 375
+   "n": 376
   },
   {
    "kind": "skill",
@@ -6902,7 +6918,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the stage. Say the words below and it answers.",
    "glow": 100,
-   "n": 376
+   "n": 377
   },
   {
    "kind": "skill",
@@ -6919,7 +6935,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Among the stage it is the one a traveller is told to ask for first. Let the stage be the proof.",
    "glow": 100,
-   "n": 377
+   "n": 378
   },
   {
    "kind": "skill",
@@ -6936,7 +6952,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the stage. Let the stage be the proof.",
    "glow": 100,
-   "n": 378
+   "n": 379
   },
   {
    "kind": "skill",
@@ -6953,7 +6969,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "An old art of the stage, tested each day before the sun is up. Let the stage be the proof.",
    "glow": 100,
-   "n": 379
+   "n": 380
   },
   {
    "kind": "skill",
@@ -6970,7 +6986,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the stage, this one is trusted enough to be taught. Let the stage be the proof.",
    "glow": 100,
-   "n": 380
+   "n": 381
   },
   {
    "kind": "skill",
@@ -6987,7 +7003,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Keep this page; the stage are built on it. It has not failed a reader yet.",
    "glow": 100,
-   "n": 381
+   "n": 382
   },
   {
    "kind": "skill",
@@ -7004,7 +7020,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Keep this page; the stage are built on it. This is the page of stage-organize.",
    "glow": 100,
-   "n": 382
+   "n": 383
   },
   {
    "kind": "skill",
@@ -7021,7 +7037,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "3 who came with a need went away with an answer. The page is theirs. This is the page of accessibility-modes.",
    "glow": 100,
-   "n": 383
+   "n": 384
   },
   {
    "kind": "skill",
@@ -7038,7 +7054,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Among the stage it is the one a traveller is told to ask for first. This is the page of stage-find.",
    "glow": 100,
-   "n": 384
+   "n": 385
   },
   {
    "kind": "skill",
@@ -7055,7 +7071,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of the stage; set down here after it answered true 3 times. This is the page of dismissed-pile.",
    "glow": 100,
-   "n": 385
+   "n": 386
   },
   {
    "kind": "skill",
@@ -7072,7 +7088,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Asked 3 times in earnest, and never once left unanswered. This is the page of bookmarks.",
    "glow": 100,
-   "n": 386
+   "n": 387
   },
   {
    "kind": "skill",
@@ -7089,7 +7105,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Asked 3 times in earnest, and never once left unanswered. This is the page of stage-export.",
    "glow": 100,
-   "n": 387
+   "n": 388
   },
   {
    "kind": "skill",
@@ -7106,7 +7122,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the stage, this one is trusted enough to be taught. This is the page of copy-stack.",
    "glow": 100,
-   "n": 388
+   "n": 389
   },
   {
    "kind": "skill",
@@ -7123,7 +7139,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Keep this page; the stage are built on it. This is the page of stage-image.",
    "glow": 100,
-   "n": 389
+   "n": 390
   },
   {
    "kind": "skill",
@@ -7140,7 +7156,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Keep this page; the stage are built on it. This is the page of media-object.",
    "glow": 100,
-   "n": 390
+   "n": 391
   },
   {
    "kind": "skill",
@@ -7157,7 +7173,7 @@
    "why": "a self-test, 7 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Among the stage it is the one a traveller is told to ask for first. This is the page of backdrop.",
    "glow": 100,
-   "n": 391
+   "n": 392
   },
   {
    "kind": "skill",
@@ -7172,7 +7188,7 @@
    ],
    "tier": "tested",
    "why": "a self-test",
-   "n": 392
+   "n": 393
   },
   {
    "kind": "skill",
@@ -7187,7 +7203,7 @@
    ],
    "tier": "tested",
    "why": "a self-test",
-   "n": 393
+   "n": 394
   },
   {
    "kind": "skill",
@@ -7202,7 +7218,7 @@
    ],
    "tier": "experiment",
    "why": "nothing checks it yet",
-   "n": 394
+   "n": 395
   },
   {
    "kind": "opener",
@@ -7325,7 +7341,7 @@
     "client-work-drop",
     "source-to-site"
    ],
-   "n": 395
+   "n": 396
   },
   {
    "kind": "skill",
@@ -7342,7 +7358,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Keep this page; the verse itself are built on it. Ask, and see.",
    "glow": 100,
-   "n": 396
+   "n": 397
   },
   {
    "kind": "skill",
@@ -7359,7 +7375,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the verse itself, this one is trusted enough to be taught. The void remembers each asking.",
    "glow": 100,
-   "n": 397
+   "n": 398
   },
   {
    "kind": "skill",
@@ -7376,7 +7392,7 @@
    "why": "a self-test, 9 browser-suite mentions, 6 real asks in the benchmark",
    "flavor": "Asked 6 times in earnest, and never once left unanswered. Let the stage be the proof.",
    "glow": 100,
-   "n": 398
+   "n": 399
   },
   {
    "kind": "skill",
@@ -7393,7 +7409,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the verse itself. Say the words below and it answers.",
    "glow": 100,
-   "n": 399
+   "n": 400
   },
   {
    "kind": "skill",
@@ -7410,7 +7426,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Of the verse itself; set down here after it answered true 3 times.",
    "glow": 100,
-   "n": 400
+   "n": 401
   },
   {
    "kind": "skill",
@@ -7427,7 +7443,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "An old art of the verse itself, tested each day before the sun is up. It has not failed a reader yet.",
    "glow": 100,
-   "n": 401
+   "n": 402
   },
   {
    "kind": "skill",
@@ -7444,7 +7460,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "An old art of the verse itself, tested each day before the sun is up. Ask, and see.",
    "glow": 100,
-   "n": 402
+   "n": 403
   },
   {
    "kind": "skill",
@@ -7461,7 +7477,7 @@
    "why": "a self-test, 2 browser-suite mentions, 5 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the verse itself. Ask, and see.",
    "glow": 100,
-   "n": 403
+   "n": 404
   },
   {
    "kind": "skill",
@@ -7478,7 +7494,7 @@
    "why": "a self-test, 15 browser-suite mentions, 22 real asks in the benchmark",
    "flavor": "22 who came with a need went away with an answer. The page is theirs.",
    "glow": 100,
-   "n": 404
+   "n": 405
   },
   {
    "kind": "skill",
@@ -7495,7 +7511,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Keep this page; the verse itself are built on it. Let the stage be the proof.",
    "glow": 100,
-   "n": 405
+   "n": 406
   },
   {
    "kind": "skill",
@@ -7512,7 +7528,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the verse itself. The void remembers each asking.",
    "glow": 100,
-   "n": 406
+   "n": 407
   },
   {
    "kind": "skill",
@@ -7529,7 +7545,7 @@
    "why": "a self-test, 5 browser-suite mentions, 5 real asks in the benchmark",
    "flavor": "Among the verse itself it is the one a traveller is told to ask for first.",
    "glow": 100,
-   "n": 407
+   "n": 408
   },
   {
    "kind": "skill",
@@ -7546,7 +7562,7 @@
    "why": "a self-test, 13 browser-suite mentions, 37 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the verse itself. The void remembers each asking.",
    "glow": 100,
-   "n": 408
+   "n": 409
   },
   {
    "kind": "skill",
@@ -7563,7 +7579,7 @@
    "why": "5 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Among the verse itself it is the one a traveller is told to ask for first. Ask, and see.",
    "glow": 100,
-   "n": 409
+   "n": 410
   },
   {
    "kind": "skill",
@@ -7580,7 +7596,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the verse itself, this one is trusted enough to be taught. It has not failed a reader yet.",
    "glow": 100,
-   "n": 410
+   "n": 411
   },
   {
    "kind": "skill",
@@ -7597,7 +7613,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the verse itself. Ask, and see.",
    "glow": 100,
-   "n": 411
+   "n": 412
   },
   {
    "kind": "skill",
@@ -7614,7 +7630,7 @@
    "why": "a self-test, 20 browser-suite mentions, 11 real asks in the benchmark",
    "flavor": "11 who came with a need went away with an answer. The page is theirs. So it is written.",
    "glow": 100,
-   "n": 412
+   "n": 413
   },
   {
    "kind": "skill",
@@ -7631,7 +7647,7 @@
    "why": "a self-test, 3 browser-suite mentions, 7 real asks in the benchmark",
    "flavor": "Of all the verse itself, this one is trusted enough to be taught. Ask, and see.",
    "glow": 100,
-   "n": 413
+   "n": 414
   },
   {
    "kind": "skill",
@@ -7648,7 +7664,7 @@
    "why": "a self-test, 9 browser-suite mentions, 8 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the verse itself. Say the words below and it answers.",
    "glow": 100,
-   "n": 414
+   "n": 415
   },
   {
    "kind": "skill",
@@ -7666,7 +7682,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Keep this page; the verse itself are built on it. The void remembers each asking.",
    "glow": 100,
-   "n": 415
+   "n": 416
   },
   {
    "kind": "skill",
@@ -7683,7 +7699,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "An old art of the verse itself, tested each day before the sun is up. The void remembers each asking.",
    "glow": 100,
-   "n": 416
+   "n": 417
   },
   {
    "kind": "skill",
@@ -7700,7 +7716,7 @@
    "why": "a self-test, 9 browser-suite mentions, 6 real asks in the benchmark",
    "flavor": "Earned, not claimed, over 6 real askings. Ask, and see.",
    "glow": 100,
-   "n": 417
+   "n": 418
   },
   {
    "kind": "skill",
@@ -7717,7 +7733,7 @@
    "why": "a self-test, 5 browser-suite mentions, 8 real asks in the benchmark",
    "flavor": "Written by the hands that use it; 8 real askings stand behind this page. The void remembers each asking.",
    "glow": 100,
-   "n": 418
+   "n": 419
   },
   {
    "kind": "skill",
@@ -7734,7 +7750,7 @@
    "why": "a self-test, 7 real asks in the benchmark",
    "flavor": "Not a boast but a record: 7 askings, each one answered. Say the words below and it answers.",
    "glow": 100,
-   "n": 419
+   "n": 420
   },
   {
    "kind": "skill",
@@ -7751,7 +7767,7 @@
    "why": "a self-test, 8 browser-suite mentions, 6 real asks in the benchmark",
    "flavor": "Among the verse itself it is the one a traveller is told to ask for first. Say the words below and it answers.",
    "glow": 100,
-   "n": 420
+   "n": 421
   },
   {
    "kind": "skill",
@@ -7768,7 +7784,7 @@
    "why": "a self-test, 11 real asks in the benchmark",
    "flavor": "Among the verse itself it is the one a traveller is told to ask for first. The void remembers each asking.",
    "glow": 100,
-   "n": 421
+   "n": 422
   },
   {
    "kind": "skill",
@@ -7784,7 +7800,7 @@
    "tier": "tested",
    "why": "3 real asks in the benchmark",
    "glow": 100,
-   "n": 422
+   "n": 423
   },
   {
    "kind": "skill",
@@ -7801,7 +7817,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the verse itself. Let the stage be the proof.",
    "glow": 100,
-   "n": 423
+   "n": 424
   },
   {
    "kind": "skill",
@@ -7818,7 +7834,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Keep this page; the verse itself are built on it. It has not failed a reader yet.",
    "glow": 100,
-   "n": 424
+   "n": 425
   },
   {
    "kind": "skill",
@@ -7835,7 +7851,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of the verse itself; set down here after it answered true 3 times. The void remembers each asking.",
    "glow": 100,
-   "n": 425
+   "n": 426
   },
   {
    "kind": "skill",
@@ -7852,7 +7868,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Of the verse itself; set down here after it answered true 3 times. Say the words below and it answers.",
    "glow": 100,
-   "n": 426
+   "n": 427
   },
   {
    "kind": "skill",
@@ -7869,7 +7885,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Among the verse itself it is the one a traveller is told to ask for first. So it is written.",
    "glow": 100,
-   "n": 427
+   "n": 428
   },
   {
    "kind": "skill",
@@ -7886,7 +7902,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of the verse itself; set down here after it answered true 3 times. So it is written.",
    "glow": 100,
-   "n": 428
+   "n": 429
   },
   {
    "kind": "skill",
@@ -7901,7 +7917,7 @@
    ],
    "tier": "tested",
    "why": "a self-test",
-   "n": 429
+   "n": 430
   },
   {
    "kind": "skill",
@@ -7918,7 +7934,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "An old art of the verse itself, tested each day before the sun is up. So it is written.",
    "glow": 100,
-   "n": 430
+   "n": 431
   },
   {
    "kind": "skill",
@@ -7934,7 +7950,7 @@
    "tier": "checked",
    "why": "a self-test, 2 real asks in the benchmark",
    "glow": 100,
-   "n": 431
+   "n": 432
   },
   {
    "kind": "skill",
@@ -7951,7 +7967,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of the verse itself; set down here after it answered true 3 times. Ask, and see.",
    "glow": 100,
-   "n": 432
+   "n": 433
   },
   {
    "kind": "skill",
@@ -7968,7 +7984,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Keep this page; the verse itself are built on it. Turn the page when you are done.",
    "glow": 100,
-   "n": 433
+   "n": 434
   },
   {
    "kind": "skill",
@@ -7985,7 +8001,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of the verse itself; set down here after it answered true 3 times. Turn the page when you are done.",
    "glow": 100,
-   "n": 434
+   "n": 435
   },
   {
    "kind": "skill",
@@ -8002,7 +8018,7 @@
    "why": "a self-test, 14 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Among the verse itself it is the one a traveller is told to ask for first. Let the stage be the proof.",
    "glow": 100,
-   "n": 435
+   "n": 436
   },
   {
    "kind": "skill",
@@ -8019,7 +8035,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the verse itself. Let the stage be the proof.",
    "glow": 100,
-   "n": 436
+   "n": 437
   },
   {
    "kind": "skill",
@@ -8036,7 +8052,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "An old art of the verse itself, tested each day before the sun is up. Say the words below and it answers.",
    "glow": 100,
-   "n": 437
+   "n": 438
   },
   {
    "kind": "skill",
@@ -8053,7 +8069,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Keep this page; the verse itself are built on it. So it is written.",
    "glow": 100,
-   "n": 438
+   "n": 439
   },
   {
    "kind": "skill",
@@ -8070,7 +8086,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "An old art of the verse itself, tested each day before the sun is up. Let the stage be the proof.",
    "glow": 100,
-   "n": 439
+   "n": 440
   },
   {
    "kind": "skill",
@@ -8087,7 +8103,7 @@
    "why": "a self-test, 3 browser-suite mentions, 4 real asks in the benchmark",
    "flavor": "Not a boast but a record: 4 askings, each one answered. Let the stage be the proof.",
    "glow": 100,
-   "n": 440
+   "n": 441
   },
   {
    "kind": "skill",
@@ -8104,7 +8120,7 @@
    "why": "a self-test, 8 browser-suite mentions, 5 real asks in the benchmark",
    "flavor": "Of all the verse itself, this one is trusted enough to be taught. So it is written.",
    "glow": 100,
-   "n": 441
+   "n": 442
   },
   {
    "kind": "skill",
@@ -8121,7 +8137,7 @@
    "why": "a self-test, 3 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the verse itself. Turn the page when you are done.",
    "glow": 100,
-   "n": 442
+   "n": 443
   },
   {
    "kind": "skill",
@@ -8138,7 +8154,7 @@
    "why": "a self-test, 9 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Keep this page; the verse itself are built on it. Say the words below and it answers.",
    "glow": 100,
-   "n": 443
+   "n": 444
   },
   {
    "kind": "skill",
@@ -8155,7 +8171,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "An old art of the verse itself, tested each day before the sun is up. Turn the page when you are done.",
    "glow": 100,
-   "n": 444
+   "n": 445
   },
   {
    "kind": "skill",
@@ -8172,7 +8188,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the verse itself. So it is written.",
    "glow": 100,
-   "n": 445
+   "n": 446
   },
   {
    "kind": "skill",
@@ -8189,7 +8205,7 @@
    "why": "a self-test, 5 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Of all the verse itself, this one is trusted enough to be taught. Let the stage be the proof.",
    "glow": 100,
-   "n": 446
+   "n": 447
   },
   {
    "kind": "skill",
@@ -8206,7 +8222,7 @@
    "why": "a self-test, 3 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the verse itself. It has not failed a reader yet.",
    "glow": 100,
-   "n": 447
+   "n": 448
   },
   {
    "kind": "skill",
@@ -8223,7 +8239,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the verse itself. So it is written.",
    "glow": 100,
-   "n": 448
+   "n": 449
   },
   {
    "kind": "skill",
@@ -8239,7 +8255,7 @@
    "why": "a self-test, 4 real asks in the benchmark",
    "flavor": "Written by the hands that use it; 4 real askings stand behind this page. Turn the page when you are done.",
    "glow": 100,
-   "n": 449
+   "n": 450
   },
   {
    "kind": "skill",
@@ -8256,7 +8272,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Among the verse itself it is the one a traveller is told to ask for first. It has not failed a reader yet.",
    "glow": 100,
-   "n": 450
+   "n": 451
   },
   {
    "kind": "skill",
@@ -8273,7 +8289,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Of the verse itself; set down here after it answered true 3 times. Let the stage be the proof.",
    "glow": 100,
-   "n": 451
+   "n": 452
   },
   {
    "kind": "skill",
@@ -8290,7 +8306,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the verse itself. It has not failed a reader yet.",
    "glow": 100,
-   "n": 452
+   "n": 453
   },
   {
    "kind": "skill",
@@ -8305,7 +8321,7 @@
    ],
    "tier": "checked",
    "why": "a self-test, 2 browser-suite mentions",
-   "n": 453
+   "n": 454
   },
   {
    "kind": "skill",
@@ -8321,7 +8337,7 @@
    "why": "a self-test, 2 browser-suite mentions, 1 real ask in the benchmark",
    "flavor": "1 who came with a need went away with an answer. The page is theirs. Say the words below and it answers.",
    "glow": 100,
-   "n": 454
+   "n": 455
   },
   {
    "kind": "skill",
@@ -8338,7 +8354,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the verse itself. Turn the page when you are done.",
    "glow": 100,
-   "n": 455
+   "n": 456
   },
   {
    "kind": "skill",
@@ -8354,7 +8370,7 @@
    "why": "a self-test, 5 browser-suite mentions, 2 real asks in the benchmark",
    "flavor": "Proven 2 times over by those who asked, and kept among the verse itself. The void remembers each asking.",
    "glow": 100,
-   "n": 456
+   "n": 457
   },
   {
    "kind": "skill",
@@ -8371,7 +8387,7 @@
    "why": "a self-test, 6 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Among the verse itself it is the one a traveller is told to ask for first. Turn the page when you are done.",
    "glow": 100,
-   "n": 457
+   "n": 458
   },
   {
    "kind": "skill",
@@ -8388,7 +8404,7 @@
    "why": "a self-test, 3 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the verse itself.",
    "glow": 100,
-   "n": 458
+   "n": 459
   },
   {
    "kind": "skill",
@@ -8405,7 +8421,7 @@
    "why": "a self-test, 8 browser-suite mentions, 13 real asks in the benchmark",
    "flavor": "Proven 13 times over by those who asked, and kept among the verse itself. Turn the page when you are done.",
    "glow": 100,
-   "n": 459
+   "n": 460
   },
   {
    "kind": "skill",
@@ -8422,7 +8438,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Of the verse itself; set down here after it answered true 3 times. It has not failed a reader yet.",
    "glow": 100,
-   "n": 460
+   "n": 461
   },
   {
    "kind": "skill",
@@ -8439,7 +8455,7 @@
    "why": "a self-test, 5 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Of all the verse itself, this one is trusted enough to be taught. Say the words below and it answers.",
    "glow": 100,
-   "n": 461
+   "n": 462
   },
   {
    "kind": "skill",
@@ -8454,7 +8470,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the verse itself, this one is trusted enough to be taught. Turn the page when you are done.",
    "glow": 100,
-   "n": 462
+   "n": 463
   },
   {
    "kind": "skill",
@@ -8466,7 +8482,7 @@
    "examplesFrom": "header",
    "tier": "tested",
    "why": "a self-test",
-   "n": 463
+   "n": 464
   },
   {
    "kind": "skill",
@@ -8483,7 +8499,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the verse itself.",
    "glow": 100,
-   "n": 464
+   "n": 465
   },
   {
    "kind": "skill",
@@ -8500,7 +8516,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the verse itself, this one is trusted enough to be taught.",
    "glow": 100,
-   "n": 465
+   "n": 466
   },
   {
    "kind": "skill",
@@ -8517,7 +8533,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "An old art of the verse itself, tested each day before the sun is up.",
    "glow": 100,
-   "n": 466
+   "n": 467
   },
   {
    "kind": "skill",
@@ -8534,7 +8550,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "Keep this page; the verse itself are built on it.",
    "glow": 100,
-   "n": 467
+   "n": 468
   },
   {
    "kind": "skill",
@@ -8551,7 +8567,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the verse itself. This is the page of handoff-checklist.",
    "glow": 100,
-   "n": 468
+   "n": 469
   },
   {
    "kind": "skill",
@@ -8568,7 +8584,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "An old art of the verse itself, tested each day before the sun is up. This is the page of reuse-pack.",
    "glow": 100,
-   "n": 469
+   "n": 470
   },
   {
    "kind": "skill",
@@ -8584,7 +8600,7 @@
    "tier": "checked",
    "why": "a self-test, 1 real ask in the benchmark",
    "glow": 100,
-   "n": 470
+   "n": 471
   },
   {
    "kind": "skill",
@@ -8601,7 +8617,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the verse itself. This is the page of client-brief.",
    "glow": 100,
-   "n": 471
+   "n": 472
   },
   {
    "kind": "skill",
@@ -8618,7 +8634,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the verse itself, this one is trusted enough to be taught. This is the page of client-offer.",
    "glow": 100,
-   "n": 472
+   "n": 473
   },
   {
    "kind": "skill",
@@ -8634,7 +8650,7 @@
    "tier": "proven",
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the verse itself. This is the page of automation-pack.",
-   "n": 473
+   "n": 474
   },
   {
    "kind": "skill",
@@ -8650,7 +8666,7 @@
    "tier": "checked",
    "why": "a self-test, 1 real ask in the benchmark",
    "glow": 100,
-   "n": 474
+   "n": 475
   },
   {
    "kind": "skill",
@@ -8667,7 +8683,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the verse itself, this one is trusted enough to be taught. This is the page of lift-summary.",
    "glow": 100,
-   "n": 475
+   "n": 476
   },
   {
    "kind": "skill",
@@ -8684,7 +8700,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Asked 3 times in earnest, and never once left unanswered. This is the page of process-lift-pack.",
    "glow": 100,
-   "n": 476
+   "n": 477
   },
   {
    "kind": "skill",
@@ -8701,7 +8717,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Asked 3 times in earnest, and never once left unanswered. This is the page of full-lift-plan.",
    "glow": 100,
-   "n": 477
+   "n": 478
   },
   {
    "kind": "skill",
@@ -8718,7 +8734,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Not a boast but a record: 3 askings, each one answered. This is the page of monitor-receipt.",
    "glow": 100,
-   "n": 478
+   "n": 479
   },
   {
    "kind": "skill",
@@ -8735,7 +8751,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Asked 3 times in earnest, and never once left unanswered. This is the page of time-saved.",
    "glow": 100,
-   "n": 479
+   "n": 480
   },
   {
    "kind": "skill",
@@ -8752,7 +8768,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Not a boast but a record: 3 askings, each one answered. This is the page of docs-pack.",
    "glow": 100,
-   "n": 480
+   "n": 481
   },
   {
    "kind": "skill",
@@ -8769,7 +8785,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the verse itself. This is the page of feedback-loop.",
    "glow": 100,
-   "n": 481
+   "n": 482
   },
   {
    "kind": "skill",
@@ -8786,7 +8802,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "An old art of the verse itself, tested each day before the sun is up. This is the page of progress-report.",
    "glow": 100,
-   "n": 482
+   "n": 483
   },
   {
    "kind": "skill",
@@ -8803,7 +8819,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Checked by its own test, by the suite, and by strangers: the three witnesses of the verse itself. This is the page of system-slice.",
    "glow": 100,
-   "n": 483
+   "n": 484
   },
   {
    "kind": "skill",
@@ -8820,7 +8836,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "An old art of the verse itself, tested each day before the sun is up. This is the page of reliability-pack.",
    "glow": 100,
-   "n": 484
+   "n": 485
   },
   {
    "kind": "skill",
@@ -8837,7 +8853,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Asked 3 times in earnest, and never once left unanswered. This is the page of kickoff-pack.",
    "glow": 100,
-   "n": 485
+   "n": 486
   },
   {
    "kind": "skill",
@@ -8854,7 +8870,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the verse itself. This is the page of delivery-dashboard.",
    "glow": 100,
-   "n": 486
+   "n": 487
   },
   {
    "kind": "skill",
@@ -8871,7 +8887,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of the verse itself; set down here after it answered true 3 times. This is the page of roi-pack.",
    "glow": 100,
-   "n": 487
+   "n": 488
   },
   {
    "kind": "skill",
@@ -8888,7 +8904,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Earned, not claimed, over 3 real askings. This is the page of client-weekly.",
    "glow": 100,
-   "n": 488
+   "n": 489
   },
   {
    "kind": "skill",
@@ -8905,7 +8921,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "An old art of the verse itself, tested each day before the sun is up. This is the page of delivery-ready.",
    "glow": 100,
-   "n": 489
+   "n": 490
   },
   {
    "kind": "skill",
@@ -8922,7 +8938,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the verse itself, this one is trusted enough to be taught. This is the page of systems-owned.",
    "glow": 100,
-   "n": 490
+   "n": 491
   },
   {
    "kind": "skill",
@@ -8939,7 +8955,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Among the verse itself it is the one a traveller is told to ask for first. This is the page of incident-pack.",
    "glow": 100,
-   "n": 491
+   "n": 492
   },
   {
    "kind": "skill",
@@ -8956,7 +8972,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Among the verse itself it is the one a traveller is told to ask for first. This is the page of scope-pack.",
    "glow": 100,
-   "n": 492
+   "n": 493
   },
   {
    "kind": "skill",
@@ -8973,7 +8989,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Among the verse itself it is the one a traveller is told to ask for first. This is the page of automation-proposal.",
    "glow": 100,
-   "n": 493
+   "n": 494
   },
   {
    "kind": "skill",
@@ -8990,7 +9006,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the verse itself, this one is trusted enough to be taught. This is the page of process-map.",
    "glow": 100,
-   "n": 494
+   "n": 495
   },
   {
    "kind": "skill",
@@ -9007,7 +9023,7 @@
    "why": "a self-test, 8 real asks in the benchmark",
    "flavor": "8 who came with a need went away with an answer. The page is theirs. So it is written.",
    "glow": 100,
-   "n": 495
+   "n": 496
   },
   {
    "kind": "skill",
@@ -9023,7 +9039,7 @@
    "tier": "checked",
    "why": "a self-test, 1 real ask in the benchmark",
    "glow": 100,
-   "n": 496
+   "n": 497
   },
   {
    "kind": "skill",
@@ -9040,7 +9056,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Written by the hands that use it; 3 real askings stand behind this page. This is the page of summon-pack.",
    "glow": 100,
-   "n": 497
+   "n": 498
   },
   {
    "kind": "skill",
@@ -9057,7 +9073,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the verse itself, this one is trusted enough to be taught. This is the page of connect-flows.",
    "glow": 100,
-   "n": 498
+   "n": 499
   },
   {
    "kind": "skill",
@@ -9074,7 +9090,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the verse itself, this one is trusted enough to be taught. This is the page of automation-handoff.",
    "glow": 100,
-   "n": 499
+   "n": 500
   },
   {
    "kind": "skill",
@@ -9090,7 +9106,7 @@
    "tier": "checked",
    "why": "a self-test, 2 real asks in the benchmark",
    "glow": 100,
-   "n": 500
+   "n": 501
   },
   {
    "kind": "skill",
@@ -9107,7 +9123,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of the verse itself; set down here after it answered true 3 times. This is the page of before-after-pack.",
    "glow": 100,
-   "n": 501
+   "n": 502
   },
   {
    "kind": "skill",
@@ -9123,7 +9139,7 @@
    "tier": "tested",
    "why": "1 real ask in the benchmark",
    "glow": 100,
-   "n": 502
+   "n": 503
   },
   {
    "kind": "skill",
@@ -9139,7 +9155,7 @@
    "tier": "tested",
    "why": "1 real ask in the benchmark",
    "glow": 100,
-   "n": 503
+   "n": 504
   },
   {
    "kind": "skill",
@@ -9155,7 +9171,7 @@
    "tier": "tested",
    "why": "2 real asks in the benchmark",
    "glow": 100,
-   "n": 504
+   "n": 505
   },
   {
    "kind": "skill",
@@ -9170,7 +9186,7 @@
    ],
    "tier": "experiment",
    "why": "nothing checks it yet",
-   "n": 505
+   "n": 506
   },
   {
    "kind": "skill",
@@ -9185,7 +9201,7 @@
    ],
    "tier": "experiment",
    "why": "nothing checks it yet",
-   "n": 506
+   "n": 507
   },
   {
    "kind": "skill",
@@ -9200,7 +9216,7 @@
    ],
    "tier": "tested",
    "why": "a self-test",
-   "n": 507
+   "n": 508
   },
   {
    "kind": "skill",
@@ -9215,7 +9231,7 @@
    ],
    "tier": "tested",
    "why": "a self-test",
-   "n": 508
+   "n": 509
   },
   {
    "kind": "skill",
@@ -9230,7 +9246,7 @@
    ],
    "tier": "tested",
    "why": "a self-test",
-   "n": 509
+   "n": 510
   },
   {
    "kind": "opener",
@@ -9242,7 +9258,7 @@
     "decision-matrix",
     "triangulate"
    ],
-   "n": 510
+   "n": 511
   },
   {
    "kind": "skill",
@@ -9259,7 +9275,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "An old art of the deciding, tested each day before the sun is up. Let the stage be the proof.",
    "glow": 100,
-   "n": 511
+   "n": 512
   },
   {
    "kind": "skill",
@@ -9276,7 +9292,7 @@
    "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
    "flavor": "An old art of the deciding, tested each day before the sun is up. Ask, and see.",
    "glow": 100,
-   "n": 512
+   "n": 513
   },
   {
    "kind": "skill",
@@ -9292,7 +9308,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the deciding, this one is trusted enough to be taught.",
    "glow": 100,
-   "n": 513
+   "n": 514
   },
   {
    "kind": "opener",
@@ -9308,7 +9324,7 @@
     "card-play",
     "clear-search-history"
    ],
-   "n": 514
+   "n": 515
   },
   {
    "kind": "skill",
@@ -9325,7 +9341,7 @@
    "why": "a self-test, 3 real asks in the benchmark",
    "flavor": "Of all the safety and small delights, this one is trusted enough to be taught. Turn the page when you are done.",
    "glow": 100,
-   "n": 515
+   "n": 516
   },
   {
    "kind": "skill",
@@ -9342,7 +9358,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Proven 3 times over by those who asked, and kept among the safety and small delights. Say the words below and it answers.",
    "glow": 100,
-   "n": 516
+   "n": 517
   },
   {
    "kind": "skill",
@@ -9359,7 +9375,7 @@
    "why": "a self-test, 6 real asks in the benchmark",
    "flavor": "Asked 6 times in earnest, and never once left unanswered. Turn the page when you are done.",
    "glow": 100,
-   "n": 517
+   "n": 518
   },
   {
    "kind": "skill",
@@ -9376,7 +9392,7 @@
    "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
    "flavor": "Of all the safety and small delights, this one is trusted enough to be taught. Let the stage be the proof.",
    "glow": 100,
-   "n": 518
+   "n": 519
   },
   {
    "kind": "skill",
@@ -9393,7 +9409,7 @@
    "why": "a self-test, 4 real asks in the benchmark",
    "flavor": "Earned, not claimed, over 4 real askings. The void remembers each asking.",
    "glow": 100,
-   "n": 519
+   "n": 520
   },
   {
    "kind": "skill",
@@ -9410,7 +9426,7 @@
    "why": "a self-test, 1 browser-suite mention, 4 real asks in the benchmark",
    "flavor": "Keep this page; the safety and small delights are built on it. It has not failed a reader yet.",
    "glow": 100,
-   "n": 520
+   "n": 521
   },
   {
    "kind": "skill",
@@ -9426,7 +9442,7 @@
    "tier": "tested",
    "why": "3 real asks in the benchmark",
    "glow": 100,
-   "n": 521
+   "n": 522
   },
   {
    "kind": "opener",
@@ -9485,7 +9501,7 @@
     "weather",
     "wheel"
    ],
-   "n": 522
+   "n": 523
   },
   {
    "kind": "mini",
@@ -9500,7 +9516,7 @@
    ],
    "owner": "aggravation",
    "ownerPage": 75,
-   "n": 523
+   "n": 524
   },
   {
    "kind": "mini",
@@ -9515,7 +9531,7 @@
    ],
    "owner": "arcade",
    "ownerPage": 89,
-   "n": 524
+   "n": 525
   },
   {
    "kind": "mini",
@@ -9530,7 +9546,7 @@
    ],
    "owner": "battleship",
    "ownerPage": 85,
-   "n": 525
+   "n": 526
   },
   {
    "kind": "mini",
@@ -9544,8 +9560,8 @@
     "who is the author of dune"
    ],
    "owner": "book",
-   "ownerPage": 256,
-   "n": 526
+   "ownerPage": 257,
+   "n": 527
   },
   {
    "kind": "mini",
@@ -9557,7 +9573,7 @@
    "examples": [
     "translate hello to spanish"
    ],
-   "n": 527
+   "n": 528
   },
   {
    "kind": "mini",
@@ -9572,7 +9588,7 @@
    ],
    "owner": "calc",
    "ownerPage": 181,
-   "n": 528
+   "n": 529
   },
   {
    "kind": "mini",
@@ -9587,7 +9603,7 @@
    ],
    "owner": "rts",
    "ownerPage": 51,
-   "n": 529
+   "n": 530
   },
   {
    "kind": "mini",
@@ -9602,7 +9618,7 @@
    ],
    "owner": "checkers",
    "ownerPage": 82,
-   "n": 530
+   "n": 531
   },
   {
    "kind": "mini",
@@ -9617,7 +9633,7 @@
    ],
    "owner": "chess",
    "ownerPage": 81,
-   "n": 531
+   "n": 532
   },
   {
    "kind": "mini",
@@ -9632,7 +9648,7 @@
    ],
    "owner": "clock",
    "ownerPage": 162,
-   "n": 532
+   "n": 533
   },
   {
    "kind": "mini",
@@ -9647,7 +9663,7 @@
    ],
    "owner": "connect4",
    "ownerPage": 77,
-   "n": 533
+   "n": 534
   },
   {
    "kind": "mini",
@@ -9662,7 +9678,7 @@
    ],
    "owner": "countdown",
    "ownerPage": 163,
-   "n": 534
+   "n": 535
   },
   {
    "kind": "mini",
@@ -9676,8 +9692,8 @@
     "count up"
    ],
    "owner": "counter",
-   "ownerPage": 198,
-   "n": 535
+   "ownerPage": 199,
+   "n": 536
   },
   {
    "kind": "mini",
@@ -9689,7 +9705,7 @@
    "examples": [
     "random number between 1 and 100"
    ],
-   "n": 536
+   "n": 537
   },
   {
    "kind": "mini",
@@ -9704,7 +9720,7 @@
    ],
    "owner": "eightball",
    "ownerPage": 90,
-   "n": 537
+   "n": 538
   },
   {
    "kind": "mini",
@@ -9719,7 +9735,7 @@
    ],
    "owner": "fireworks",
    "ownerPage": 87,
-   "n": 538
+   "n": 539
   },
   {
    "kind": "mini",
@@ -9734,7 +9750,7 @@
    ],
    "owner": "forge",
    "ownerPage": 15,
-   "n": 539
+   "n": 540
   },
   {
    "kind": "mini",
@@ -9749,7 +9765,7 @@
    ],
    "owner": "gears",
    "ownerPage": 30,
-   "n": 540
+   "n": 541
   },
   {
    "kind": "mini",
@@ -9764,7 +9780,7 @@
    ],
    "owner": "go",
    "ownerPage": 83,
-   "n": 541
+   "n": 542
   },
   {
    "kind": "mini",
@@ -9778,8 +9794,8 @@
     "what is the site tester testing"
    ],
    "owner": "growth",
-   "ownerPage": 404,
-   "n": 542
+   "ownerPage": 405,
+   "n": 543
   },
   {
    "kind": "mini",
@@ -9793,8 +9809,8 @@
     "heart rate zones for a 40 year old"
    ],
    "owner": "heart",
-   "ownerPage": 221,
-   "n": 543
+   "ownerPage": 222,
+   "n": 544
   },
   {
    "kind": "mini",
@@ -9808,8 +9824,8 @@
     "list"
    ],
    "owner": "list",
-   "ownerPage": 307,
-   "n": 544
+   "ownerPage": 308,
+   "n": 545
   },
   {
    "kind": "mini",
@@ -9823,8 +9839,8 @@
     "why won't the wrong key turn"
    ],
    "owner": "lock",
-   "ownerPage": 313,
-   "n": 545
+   "ownerPage": 314,
+   "n": 546
   },
   {
    "kind": "mini",
@@ -9839,7 +9855,7 @@
    ],
    "owner": "mancala",
    "ownerPage": 80,
-   "n": 546
+   "n": 547
   },
   {
    "kind": "mini",
@@ -9854,7 +9870,7 @@
    ],
    "owner": "monopoly",
    "ownerPage": 84,
-   "n": 547
+   "n": 548
   },
   {
    "kind": "mini",
@@ -9869,7 +9885,7 @@
    ],
    "owner": "moon",
    "ownerPage": 150,
-   "n": 548
+   "n": 549
   },
   {
    "kind": "mini",
@@ -9883,8 +9899,8 @@
     "notepad: buy bread"
    ],
    "owner": "notepad",
-   "ownerPage": 300,
-   "n": 549
+   "ownerPage": 301,
+   "n": 550
   },
   {
    "kind": "mini",
@@ -9899,7 +9915,7 @@
    ],
    "owner": "othello",
    "ownerPage": 79,
-   "n": 550
+   "n": 551
   },
   {
    "kind": "mini",
@@ -9911,7 +9927,7 @@
    "examples": [
     "how secure is my password"
    ],
-   "n": 551
+   "n": 552
   },
   {
    "kind": "mini",
@@ -9923,7 +9939,7 @@
    "examples": [
     "count words in ..."
    ],
-   "n": 552
+   "n": 553
   },
   {
    "kind": "mini",
@@ -9933,7 +9949,7 @@
    "line": "Shared helpers for the paper miniatures (notepad, clipboard): handwriting on a page canvas, a sharpened pencil",
    "card": "",
    "examples": [],
-   "n": 553
+   "n": 554
   },
   {
    "kind": "mini",
@@ -9948,7 +9964,7 @@
    ],
    "owner": "motorbody",
    "ownerPage": 31,
-   "n": 554
+   "n": 555
   },
   {
    "kind": "mini",
@@ -9963,7 +9979,7 @@
    ],
    "owner": "savings",
    "ownerPage": 186,
-   "n": 555
+   "n": 556
   },
   {
    "kind": "mini",
@@ -9978,7 +9994,7 @@
    ],
    "owner": "poker",
    "ownerPage": 86,
-   "n": 556
+   "n": 557
   },
   {
    "kind": "mini",
@@ -9990,7 +10006,7 @@
    "examples": [
     "recipe for pancakes"
    ],
-   "n": 557
+   "n": 558
   },
   {
    "kind": "mini",
@@ -10005,7 +10021,7 @@
    ],
    "owner": "rack",
    "ownerPage": 88,
-   "n": 558
+   "n": 559
   },
   {
    "kind": "mini",
@@ -10020,7 +10036,7 @@
    ],
    "owner": "ringer",
    "ownerPage": 91,
-   "n": 559
+   "n": 560
   },
   {
    "kind": "mini",
@@ -10035,7 +10051,7 @@
    ],
    "owner": "savings",
    "ownerPage": 186,
-   "n": 560
+   "n": 561
   },
   {
    "kind": "mini",
@@ -10045,7 +10061,7 @@
    "line": "A garden snail (Cornu aspersum), the light version of the 3D scene on /world/ (same shell: a banded logarithmic spiral that closes, 4.5 whorls, the soft body coming out of its opening, two long eye stalks)",
    "card": "",
    "examples": [],
-   "n": 561
+   "n": 562
   },
   {
    "kind": "mini",
@@ -10060,7 +10076,7 @@
    ],
    "owner": "stopwatch",
    "ownerPage": 161,
-   "n": 562
+   "n": 563
   },
   {
    "kind": "mini",
@@ -10075,7 +10091,7 @@
    ],
    "owner": "swarm",
    "ownerPage": 45,
-   "n": 563
+   "n": 564
   },
   {
    "kind": "mini",
@@ -10087,7 +10103,7 @@
    "examples": [
     "color #ff5733"
    ],
-   "n": 564
+   "n": 565
   },
   {
    "kind": "mini",
@@ -10097,7 +10113,7 @@
    "line": "The shared wooden table, board, highlights and piece tweening behind the chess and checkers miniatures",
    "card": "",
    "examples": [],
-   "n": 565
+   "n": 566
   },
   {
    "kind": "mini",
@@ -10112,7 +10128,7 @@
    ],
    "owner": "tictactoe",
    "ownerPage": 78,
-   "n": 566
+   "n": 567
   },
   {
    "kind": "mini",
@@ -10127,7 +10143,7 @@
    ],
    "owner": "timer",
    "ownerPage": 160,
-   "n": 567
+   "n": 568
   },
   {
    "kind": "mini",
@@ -10142,7 +10158,7 @@
    ],
    "owner": "tip",
    "ownerPage": 190,
-   "n": 568
+   "n": 569
   },
   {
    "kind": "mini",
@@ -10156,8 +10172,8 @@
     "verse versus"
    ],
    "owner": "tower",
-   "ownerPage": 398,
-   "n": 569
+   "ownerPage": 399,
+   "n": 570
   },
   {
    "kind": "mini",
@@ -10167,7 +10183,7 @@
    "line": "Verse's own body, shown only where Verse shows itself (its self page)",
    "card": "",
    "examples": [],
-   "n": 570
+   "n": 571
   },
   {
    "kind": "mini",
@@ -10182,7 +10198,7 @@
    ],
    "owner": "weather",
    "ownerPage": 143,
-   "n": 571
+   "n": 572
   },
   {
    "kind": "mini",
@@ -10197,7 +10213,7 @@
    ],
    "owner": "wheel",
    "ownerPage": 72,
-   "n": 572
+   "n": 573
   },
   {
    "kind": "opener",
@@ -10631,9 +10647,10 @@
     "client-work-drop",
     "fortune",
     "pig-latin",
-    "source-to-site"
+    "source-to-site",
+    "subscription-scanner"
    ],
-   "n": 573
+   "n": 574
   },
   {
    "kind": "rules",
@@ -10681,7 +10698,7 @@
      "catches": "make a generator of pirate ship names: Black Pearl, Sea Wolf, Revenge"
     }
    ],
-   "n": 574
+   "n": 575
   },
   {
    "kind": "rules",
@@ -10729,7 +10746,7 @@
      "catches": "open a notepad"
     }
    ],
-   "n": 575
+   "n": 576
   },
   {
    "kind": "rules",
@@ -10777,7 +10794,7 @@
      "catches": "flip a coin"
     }
    ],
-   "n": 576
+   "n": 577
   },
   {
    "kind": "rules",
@@ -10825,7 +10842,7 @@
      "catches": "spectral review"
     }
    ],
-   "n": 577
+   "n": 578
   },
   {
    "kind": "rules",
@@ -10873,7 +10890,7 @@
      "catches": "food and rides"
     }
    ],
-   "n": 578
+   "n": 579
   },
   {
    "kind": "rules",
@@ -10921,7 +10938,7 @@
      "catches": "what are they doing"
     }
    ],
-   "n": 579
+   "n": 580
   },
   {
    "kind": "rules",
@@ -10969,7 +10986,7 @@
      "catches": "void breaker"
     }
    ],
-   "n": 580
+   "n": 581
   },
   {
    "kind": "rules",
@@ -11017,7 +11034,7 @@
      "catches": "debris field"
     }
    ],
-   "n": 581
+   "n": 582
   },
   {
    "kind": "rules",
@@ -11065,7 +11082,7 @@
      "catches": "give me five minutes with this"
     }
    ],
-   "n": 582
+   "n": 583
   },
   {
    "kind": "rules",
@@ -11113,7 +11130,7 @@
      "catches": "build it in my world"
     }
    ],
-   "n": 583
+   "n": 584
   },
   {
    "kind": "rules",
@@ -11161,7 +11178,7 @@
      "catches": "set my ambition temperature for the podcast"
     }
    ],
-   "n": 584
+   "n": 585
   },
   {
    "kind": "rules",
@@ -11209,7 +11226,7 @@
      "catches": "news today"
     }
    ],
-   "n": 585
+   "n": 586
   },
   {
    "kind": "rules",
@@ -11257,7 +11274,7 @@
      "catches": "tag the clock as work"
     }
    ],
-   "n": 586
+   "n": 587
   },
   {
    "kind": "rules",
@@ -11305,7 +11322,7 @@
      "catches": "gas cost for 320 miles at 28 mpg $3.59 a gallon"
     }
    ],
-   "n": 587
+   "n": 588
   },
   {
    "kind": "rules",
@@ -11353,7 +11370,7 @@
      "catches": "due date if my last period was march 1"
     }
    ],
-   "n": 588
+   "n": 589
   },
   {
    "kind": "rules",
@@ -11401,7 +11418,7 @@
      "catches": "export this note as markdown"
     }
    ],
-   "n": 589
+   "n": 590
   },
   {
    "kind": "rules",
@@ -11449,7 +11466,7 @@
      "catches": "memory preview"
     }
    ],
-   "n": 590
+   "n": 591
   },
   {
    "kind": "rules",
@@ -11497,7 +11514,7 @@
      "catches": "who wrote pride and prejudice"
     }
    ],
-   "n": 591
+   "n": 592
   },
   {
    "kind": "rules",
@@ -11545,7 +11562,7 @@
      "catches": "coral restoration florida keys"
     }
    ],
-   "n": 592
+   "n": 593
   },
   {
    "kind": "rules",
@@ -11593,7 +11610,7 @@
      "catches": "flip this card"
     }
    ],
-   "n": 593
+   "n": 594
   },
   {
    "kind": "rules",
@@ -11641,7 +11658,7 @@
      "catches": "add soft rain"
     }
    ],
-   "n": 594
+   "n": 595
   },
   {
    "kind": "rules",
@@ -11689,7 +11706,7 @@
      "catches": "dark"
     }
    ],
-   "n": 595
+   "n": 596
   },
   {
    "kind": "rules",
@@ -11737,7 +11754,7 @@
      "catches": "show the countdown"
     }
    ],
-   "n": 596
+   "n": 597
   },
   {
    "kind": "rules",
@@ -11785,7 +11802,7 @@
      "catches": "my actions"
     }
    ],
-   "n": 597
+   "n": 598
   },
   {
    "kind": "rules",
@@ -11833,7 +11850,7 @@
      "catches": "what makes you different"
     }
    ],
-   "n": 598
+   "n": 599
   },
   {
    "kind": "rules",
@@ -11881,7 +11898,7 @@
      "catches": "leave a trail on onboarding"
     }
    ],
-   "n": 599
+   "n": 600
   },
   {
    "kind": "rules",
@@ -11929,7 +11946,7 @@
      "catches": "systems monitor"
     }
    ],
-   "n": 600
+   "n": 601
   },
   {
    "kind": "rules",
@@ -11977,7 +11994,7 @@
      "catches": "duel"
     }
    ],
-   "n": 601
+   "n": 602
   },
   {
    "kind": "rules",
@@ -12025,7 +12042,7 @@
      "catches": "what do you keep on this device"
     }
    ],
-   "n": 602
+   "n": 603
   },
   {
    "kind": "rules",
@@ -12073,7 +12090,7 @@
      "catches": "write me a rap about pizza"
     }
    ],
-   "n": 603
+   "n": 604
   },
   {
    "kind": "rules",
@@ -12121,7 +12138,7 @@
      "catches": "file this in the codex"
     }
    ],
-   "n": 604
+   "n": 605
   },
   {
    "kind": "rules",
@@ -12169,7 +12186,7 @@
      "catches": "start the riot"
     }
    ],
-   "n": 605
+   "n": 606
   },
   {
    "kind": "rules",
@@ -12217,7 +12234,7 @@
      "catches": "echo this"
     }
    ],
-   "n": 606
+   "n": 607
   },
   {
    "kind": "rules",
@@ -12265,7 +12282,7 @@
      "catches": "keep this idea: a stage that remembers | why: it makes coming back feel like hom"
     }
    ],
-   "n": 607
+   "n": 608
   },
   {
    "kind": "rules",
@@ -12313,7 +12330,7 @@
      "catches": "is my plan stable"
     }
    ],
-   "n": 608
+   "n": 609
   },
   {
    "kind": "rules",
@@ -12361,7 +12378,7 @@
      "catches": "map the scars of my decisions"
     }
    ],
-   "n": 609
+   "n": 610
   },
   {
    "kind": "rules",
@@ -12409,7 +12426,7 @@
      "catches": "set priority deep"
     }
    ],
-   "n": 610
+   "n": 611
   },
   {
    "kind": "rules",
@@ -12457,7 +12474,7 @@
      "catches": "play chess"
     }
    ],
-   "n": 611
+   "n": 612
   },
   {
    "kind": "rules",
@@ -12505,7 +12522,7 @@
      "catches": "automate: restart server"
     }
    ],
-   "n": 612
+   "n": 613
   },
   {
    "kind": "rules",
@@ -12553,7 +12570,7 @@
      "catches": "ff hex to binary"
     }
    ],
-   "n": 613
+   "n": 614
   },
   {
    "kind": "rules",
@@ -12601,7 +12618,7 @@
      "catches": "what tools do you have"
     }
    ],
-   "n": 614
+   "n": 615
   },
   {
    "kind": "rules",
@@ -12649,7 +12666,7 @@
      "catches": "kanban board"
     }
    ],
-   "n": 615
+   "n": 616
   },
   {
    "kind": "rules",
@@ -12697,7 +12714,7 @@
      "catches": "fan fiction"
     }
    ],
-   "n": 616
+   "n": 617
   },
   {
    "kind": "rules",
@@ -12745,7 +12762,7 @@
      "catches": "random password"
     }
    ],
-   "n": 617
+   "n": 618
   },
   {
    "kind": "rules",
@@ -12793,7 +12810,7 @@
      "catches": "word ladder from cat to dog"
     }
    ],
-   "n": 618
+   "n": 619
   },
   {
    "kind": "rules",
@@ -12841,7 +12858,7 @@
      "catches": "should i rent or buy"
     }
    ],
-   "n": 619
+   "n": 620
   },
   {
    "kind": "rules",
@@ -12889,7 +12906,7 @@
      "catches": "monitor pack for client onboarding"
     }
    ],
-   "n": 620
+   "n": 621
   },
   {
    "kind": "rules",
@@ -12937,7 +12954,7 @@
      "catches": "client offer for the email automation"
     }
    ],
-   "n": 621
+   "n": 622
   },
   {
    "kind": "rules",
@@ -12985,7 +13002,7 @@
      "catches": "next system slice for the client onboarding"
     }
    ],
-   "n": 622
+   "n": 623
   },
   {
    "kind": "rules",
@@ -13033,7 +13050,7 @@
      "catches": "incident pack for the onboarding flow"
     }
    ],
-   "n": 623
+   "n": 624
   },
   {
    "kind": "rules",
@@ -13081,7 +13098,7 @@
      "catches": "package this idea: automate client onboarding"
     }
    ],
-   "n": 624
+   "n": 625
   },
   {
    "kind": "rules",
@@ -13129,7 +13146,7 @@
      "catches": "what automations does Verse run"
     }
    ],
-   "n": 625
+   "n": 626
   },
   {
    "kind": "rules",
@@ -13177,12 +13194,12 @@
      "catches": "what work drops for client onboarding"
     }
    ],
-   "n": 626
+   "n": 627
   },
   {
    "kind": "rules",
    "chapter": "rules",
-   "title": "Rules CDXXV–CDXXVII",
+   "title": "Rules CDXXV–CDXXVIII",
    "rules": [
     {
      "rank": 425,
@@ -13198,9 +13215,14 @@
      "rank": 427,
      "name": "source-to-site",
      "catches": "source to site for client status notes"
+    },
+    {
+     "rank": 428,
+     "name": "subscription-scanner",
+     "catches": "scan my subscriptions"
     }
    ],
-   "n": 627
+   "n": 628
   },
   {
    "kind": "index",
@@ -13209,19 +13231,19 @@
    "entries": [
     {
      "name": "About skill",
-     "page": 454
+     "page": 455
     },
     {
      "name": "Accessibility modes",
-     "page": 383
+     "page": 384
     },
     {
      "name": "Acronym",
-     "page": 277
+     "page": 278
     },
     {
      "name": "Actions",
-     "page": 418
+     "page": 419
     },
     {
      "name": "Adventure",
@@ -13229,7 +13251,7 @@
     },
     {
      "name": "Advice",
-     "page": 515
+     "page": 516
     },
     {
      "name": "Agent fluid memory orbs",
@@ -13241,7 +13263,7 @@
     },
     {
      "name": "Aggravation (3D)",
-     "page": 523
+     "page": 524
     },
     {
      "name": "Air",
@@ -13249,23 +13271,23 @@
     },
     {
      "name": "Anagram",
-     "page": 278
+     "page": 279
     },
     {
      "name": "Anneal ambition",
-     "page": 353
+     "page": 354
     },
     {
      "name": "App",
-     "page": 442
+     "page": 443
     },
     {
      "name": "Appraise",
-     "page": 203
+     "page": 204
     },
     {
      "name": "Approve card",
-     "page": 456
+     "page": 457
     },
     {
      "name": "Arcade",
@@ -13273,27 +13295,27 @@
     },
     {
      "name": "Arcade (3D)",
-     "page": 524
+     "page": 525
     },
     {
      "name": "Archive of one",
-     "page": 341
+     "page": 342
     },
     {
      "name": "Ascii",
-     "page": 273
+     "page": 274
     },
     {
      "name": "Ask clipboard",
-     "page": 335
+     "page": 336
     },
     {
      "name": "Ask diff",
-     "page": 369
+     "page": 370
     },
     {
      "name": "Ask immune",
-     "page": 450
+     "page": 451
     },
     {
      "name": "Attention field mind",
@@ -13305,27 +13327,27 @@
     },
     {
      "name": "Automation handoff",
-     "page": 499
+     "page": 500
     },
     {
      "name": "Automation pack",
-     "page": 473
-    },
-    {
-     "name": "Automation proposal",
-     "page": 493
-    },
-    {
-     "name": "Automation status",
      "page": 474
     },
     {
+     "name": "Automation proposal",
+     "page": 494
+    },
+    {
+     "name": "Automation status",
+     "page": 475
+    },
+    {
      "name": "Automation status pack",
-     "page": 502
+     "page": 503
     },
     {
      "name": "Automations",
-     "page": 419
+     "page": 420
     },
     {
      "name": "Back to Start",
@@ -13333,11 +13355,11 @@
     },
     {
      "name": "Backdrop",
-     "page": 391
+     "page": 392
     },
     {
      "name": "Backlog digest",
-     "page": 401
+     "page": 402
     },
     {
      "name": "Baggage",
@@ -13352,7 +13374,7 @@
      "page": 85
     }
    ],
-   "n": 628
+   "n": 629
   },
   {
    "kind": "index",
@@ -13361,43 +13383,43 @@
    "entries": [
     {
      "name": "Battleship (3D)",
-     "page": 525
-    },
-    {
-     "name": "Before after pack",
-     "page": 501
-    },
-    {
-     "name": "Bench",
-     "page": 304
-    },
-    {
-     "name": "Boards",
-     "page": 284
-    },
-    {
-     "name": "Book",
-     "page": 256
-    },
-    {
-     "name": "Book (3D)",
      "page": 526
     },
     {
+     "name": "Before after pack",
+     "page": 502
+    },
+    {
+     "name": "Bench",
+     "page": 305
+    },
+    {
+     "name": "Boards",
+     "page": 285
+    },
+    {
+     "name": "Book",
+     "page": 257
+    },
+    {
+     "name": "Book (3D)",
+     "page": 527
+    },
+    {
      "name": "Bookmarks",
-     "page": 386
+     "page": 387
     },
     {
      "name": "Breath",
-     "page": 222
+     "page": 223
     },
     {
      "name": "Bridge",
-     "page": 290
+     "page": 291
     },
     {
      "name": "Bubbles (3D)",
-     "page": 527
+     "page": 528
     },
     {
      "name": "Budget planner",
@@ -13409,7 +13431,7 @@
     },
     {
      "name": "Business clarify",
-     "page": 426
+     "page": 427
     },
     {
      "name": "Busy blocks",
@@ -13421,11 +13443,11 @@
     },
     {
      "name": "Calc more",
-     "page": 204
+     "page": 205
     },
     {
      "name": "Calculator (3D)",
-     "page": 528
+     "page": 529
     },
     {
      "name": "Calendar",
@@ -13437,15 +13459,15 @@
     },
     {
      "name": "Calendar fill",
-     "page": 296
+     "page": 297
     },
     {
      "name": "Camp (3D)",
-     "page": 529
+     "page": 530
     },
     {
      "name": "Card play",
-     "page": 520
+     "page": 521
     },
     {
      "name": "Cartoon",
@@ -13453,11 +13475,11 @@
     },
     {
      "name": "Causal scars",
-     "page": 359
+     "page": 360
     },
     {
      "name": "Certainty budget",
-     "page": 357
+     "page": 358
     },
     {
      "name": "Challenge",
@@ -13465,7 +13487,7 @@
     },
     {
      "name": "Chart",
-     "page": 211
+     "page": 212
     },
     {
      "name": "Checkers",
@@ -13473,7 +13495,7 @@
     },
     {
      "name": "Checkers (3D)",
-     "page": 530
+     "page": 531
     },
     {
      "name": "Chess",
@@ -13481,30 +13503,30 @@
     },
     {
      "name": "Chess (3D)",
-     "page": 531
+     "page": 532
     },
     {
      "name": "Clear search history",
-     "page": 521
+     "page": 522
     },
     {
      "name": "Client brief",
-     "page": 471
+     "page": 472
     },
     {
      "name": "Client handoff",
-     "page": 428
+     "page": 429
     },
     {
      "name": "Client intake",
-     "page": 463
+     "page": 464
     },
     {
      "name": "Client offer",
-     "page": 472
+     "page": 473
     }
    ],
-   "n": 629
+   "n": 630
   },
   {
    "kind": "index",
@@ -13513,19 +13535,19 @@
    "entries": [
     {
      "name": "Client stage tracker",
-     "page": 507
+     "page": 508
     },
     {
      "name": "Client status pack",
-     "page": 464
+     "page": 465
     },
     {
      "name": "Client weekly",
-     "page": 488
+     "page": 489
     },
     {
      "name": "Client work drop",
-     "page": 508
+     "page": 509
     },
     {
      "name": "Clock",
@@ -13533,11 +13555,11 @@
     },
     {
      "name": "Clock (3D)",
-     "page": 532
+     "page": 533
     },
     {
      "name": "Codex",
-     "page": 342
+     "page": 343
     },
     {
      "name": "Coin",
@@ -13545,11 +13567,11 @@
     },
     {
      "name": "Collectible",
-     "page": 319
+     "page": 320
     },
     {
      "name": "Collide",
-     "page": 303
+     "page": 304
     },
     {
      "name": "Color",
@@ -13557,15 +13579,15 @@
     },
     {
      "name": "Compliment",
-     "page": 248
+     "page": 249
     },
     {
      "name": "Connect flows",
-     "page": 498
+     "page": 499
     },
     {
      "name": "Connect pack",
-     "page": 462
+     "page": 463
     },
     {
      "name": "Connect4",
@@ -13573,7 +13595,7 @@
     },
     {
      "name": "Connect4 (3D)",
-     "page": 533
+     "page": 534
     },
     {
      "name": "Constellation",
@@ -13581,11 +13603,11 @@
     },
     {
      "name": "Constellation weaver",
-     "page": 338
+     "page": 339
     },
     {
      "name": "Contradiction lamp",
-     "page": 368
+     "page": 369
     },
     {
      "name": "Convert",
@@ -13597,11 +13619,11 @@
     },
     {
      "name": "Copy stack",
-     "page": 388
+     "page": 389
     },
     {
      "name": "Coral",
-     "page": 265
+     "page": 266
     },
     {
      "name": "Countdown",
@@ -13609,19 +13631,19 @@
     },
     {
      "name": "Countdown (3D)",
-     "page": 534
-    },
-    {
-     "name": "Counter",
-     "page": 198
-    },
-    {
-     "name": "Counter (3D)",
      "page": 535
     },
     {
+     "name": "Counter",
+     "page": 199
+    },
+    {
+     "name": "Counter (3D)",
+     "page": 536
+    },
+    {
      "name": "Counterfactual draft",
-     "page": 360
+     "page": 361
     },
     {
      "name": "Country",
@@ -13629,7 +13651,7 @@
     },
     {
      "name": "Crew",
-     "page": 505
+     "page": 506
     },
     {
      "name": "Cross bus",
@@ -13637,15 +13659,15 @@
     },
     {
      "name": "Crowd",
-     "page": 328
+     "page": 329
     },
     {
      "name": "Crypto",
-     "page": 192
+     "page": 193
     },
     {
      "name": "Csv table",
-     "page": 376
+     "page": 377
     },
     {
      "name": "Daily challenge",
@@ -13653,10 +13675,10 @@
     },
     {
      "name": "Dark look",
-     "page": 315
+     "page": 316
     }
    ],
-   "n": 630
+   "n": 631
   },
   {
    "kind": "index",
@@ -13673,7 +13695,7 @@
     },
     {
      "name": "Dating",
-     "page": 286
+     "page": 287
     },
     {
      "name": "Deadlines",
@@ -13685,63 +13707,63 @@
     },
     {
      "name": "Decide cards",
-     "page": 511
-    },
-    {
-     "name": "Decision matrix",
      "page": 512
     },
     {
+     "name": "Decision matrix",
+     "page": 513
+    },
+    {
      "name": "Deep work",
-     "page": 371
+     "page": 372
     },
     {
      "name": "Define",
-     "page": 236
+     "page": 237
     },
     {
      "name": "Delivery board",
-     "page": 465
+     "page": 466
     },
     {
      "name": "Delivery dashboard",
-     "page": 486
+     "page": 487
     },
     {
      "name": "Delivery pack",
-     "page": 422
+     "page": 423
     },
     {
      "name": "Delivery ready",
-     "page": 489
+     "page": 490
     },
     {
      "name": "Delivery status pack",
-     "page": 504
+     "page": 505
     },
     {
      "name": "Dependency health",
-     "page": 400
+     "page": 401
     },
     {
      "name": "Deps",
-     "page": 446
+     "page": 447
     },
     {
      "name": "Dev tools",
-     "page": 206
+     "page": 207
     },
     {
      "name": "Dice (3D)",
-     "page": 536
+     "page": 537
     },
     {
      "name": "Different",
-     "page": 409
+     "page": 410
     },
     {
      "name": "Digest",
-     "page": 230
+     "page": 231
     },
     {
      "name": "Dim void",
@@ -13749,11 +13771,11 @@
     },
     {
      "name": "Dismiss",
-     "page": 312
+     "page": 313
     },
     {
      "name": "Dismissed pile",
-     "page": 385
+     "page": 386
     },
     {
      "name": "Distance",
@@ -13761,7 +13783,7 @@
     },
     {
      "name": "Docs pack",
-     "page": 480
+     "page": 481
     },
     {
      "name": "Doodle Mind",
@@ -13769,7 +13791,7 @@
     },
     {
      "name": "Draft triad",
-     "page": 355
+     "page": 356
     },
     {
      "name": "Draw",
@@ -13785,15 +13807,15 @@
     },
     {
      "name": "Eat",
-     "page": 219
+     "page": 220
     },
     {
      "name": "Echo chamber",
-     "page": 343
+     "page": 344
     },
     {
      "name": "Echo disagrees",
-     "page": 332
+     "page": 333
     },
     {
      "name": "Echo Field",
@@ -13805,10 +13827,10 @@
     },
     {
      "name": "Eigenwork",
-     "page": 350
+     "page": 351
     }
    ],
-   "n": 631
+   "n": 632
   },
   {
    "kind": "index",
@@ -13821,11 +13843,11 @@
     },
     {
      "name": "Eightball (3D)",
-     "page": 537
+     "page": 538
     },
     {
      "name": "Electrical panel id",
-     "page": 202
+     "page": 203
     },
     {
      "name": "Emoji",
@@ -13837,7 +13859,7 @@
     },
     {
      "name": "Error garden",
-     "page": 364
+     "page": 365
     },
     {
      "name": "Event countdown",
@@ -13845,15 +13867,15 @@
     },
     {
      "name": "Extinction",
-     "page": 325
+     "page": 326
     },
     {
      "name": "Fact",
-     "page": 250
+     "page": 251
     },
     {
      "name": "Faddeev popov",
-     "page": 238
+     "page": 239
     },
     {
      "name": "Fakeuser",
@@ -13861,35 +13883,35 @@
     },
     {
      "name": "Family gravity",
-     "page": 370
+     "page": 371
     },
     {
      "name": "Family health",
-     "page": 443
+     "page": 444
     },
     {
      "name": "Fanfic",
-     "page": 285
+     "page": 286
     },
     {
      "name": "Fantasy",
-     "page": 261
+     "page": 262
     },
     {
      "name": "Faucet",
-     "page": 467
+     "page": 468
     },
     {
      "name": "Feedback loop",
-     "page": 481
+     "page": 482
     },
     {
      "name": "Feelings",
-     "page": 223
+     "page": 224
     },
     {
      "name": "Feud",
-     "page": 326
+     "page": 327
     },
     {
      "name": "Figure",
@@ -13905,15 +13927,15 @@
     },
     {
      "name": "File sorter",
-     "page": 291
+     "page": 292
     },
     {
      "name": "Film metadata",
-     "page": 254
+     "page": 255
     },
     {
      "name": "Films",
-     "page": 441
+     "page": 442
     },
     {
      "name": "Fireworks",
@@ -13921,11 +13943,11 @@
     },
     {
      "name": "Fireworks (3D)",
-     "page": 538
+     "page": 539
     },
     {
      "name": "Fix audit",
-     "page": 445
+     "page": 446
     },
     {
      "name": "Flights",
@@ -13941,11 +13963,11 @@
     },
     {
      "name": "Fly",
-     "page": 320
+     "page": 321
     },
     {
      "name": "Food",
-     "page": 218
+     "page": 219
     },
     {
      "name": "Forge",
@@ -13953,14 +13975,14 @@
     },
     {
      "name": "Forge (3D)",
-     "page": 539
+     "page": 540
     },
     {
      "name": "Forge table",
-     "page": 339
+     "page": 340
     }
    ],
-   "n": 632
+   "n": 633
   },
   {
    "kind": "index",
@@ -13969,7 +13991,7 @@
    "entries": [
     {
      "name": "Formulas",
-     "page": 205
+     "page": 206
     },
     {
      "name": "Fortune",
@@ -13977,7 +13999,7 @@
     },
     {
      "name": "Four channels",
-     "page": 451
+     "page": 452
     },
     {
      "name": "Four in a Row",
@@ -13985,11 +14007,11 @@
     },
     {
      "name": "Friction",
-     "page": 302
+     "page": 303
     },
     {
      "name": "Fringe to skill",
-     "page": 447
+     "page": 448
     },
     {
      "name": "Fuel",
@@ -13997,11 +14019,11 @@
     },
     {
      "name": "Full handoff",
-     "page": 431
+     "page": 432
     },
     {
      "name": "Full lift plan",
-     "page": 477
+     "page": 478
     },
     {
      "name": "Gamebox",
@@ -14017,7 +14039,7 @@
     },
     {
      "name": "Gauge feedback",
-     "page": 349
+     "page": 350
     },
     {
      "name": "Gaze Chase",
@@ -14029,15 +14051,15 @@
     },
     {
      "name": "Gears (3D)",
-     "page": 540
+     "page": 541
     },
     {
      "name": "Generators fill",
-     "page": 298
+     "page": 299
     },
     {
      "name": "Gh file",
-     "page": 229
+     "page": 230
     },
     {
      "name": "Glyph verse",
@@ -14049,11 +14071,11 @@
     },
     {
      "name": "Go (3D)",
-     "page": 541
+     "page": 542
     },
     {
      "name": "Goal",
-     "page": 407
+     "page": 408
     },
     {
      "name": "GPU Swarm",
@@ -14061,7 +14083,7 @@
     },
     {
      "name": "Grades",
-     "page": 195
+     "page": 196
     },
     {
      "name": "Gradient",
@@ -14069,7 +14091,7 @@
     },
     {
      "name": "Group",
-     "page": 309
+     "page": 310
     },
     {
      "name": "Groups",
@@ -14077,19 +14099,19 @@
     },
     {
      "name": "Growth",
-     "page": 404
+     "page": 405
     },
     {
      "name": "Growthtree (3D)",
-     "page": 542
+     "page": 543
     },
     {
      "name": "Guide",
-     "page": 403
+     "page": 404
     },
     {
      "name": "Habit ring",
-     "page": 336
+     "page": 337
     },
     {
      "name": "Hand Arena",
@@ -14097,22 +14119,22 @@
     },
     {
      "name": "Handoff checklist",
-     "page": 468
+     "page": 469
     },
     {
      "name": "Handoff confidence",
-     "page": 429
+     "page": 430
     },
     {
      "name": "Handoff ready",
-     "page": 496
+     "page": 497
     },
     {
      "name": "Hangman",
      "page": 123
     }
    ],
-   "n": 633
+   "n": 634
   },
   {
    "kind": "index",
@@ -14121,23 +14143,23 @@
    "entries": [
     {
      "name": "Health habits",
-     "page": 224
+     "page": 225
     },
     {
      "name": "Hear",
-     "page": 235
+     "page": 236
     },
     {
      "name": "Heart",
-     "page": 221
+     "page": 222
     },
     {
      "name": "Heart (3D)",
-     "page": 543
+     "page": 544
     },
     {
      "name": "Heavy lift map",
-     "page": 433
+     "page": 434
     },
     {
      "name": "Holidays",
@@ -14145,19 +14167,19 @@
     },
     {
      "name": "Home",
-     "page": 201
+     "page": 202
     },
     {
      "name": "Homotopy edit",
-     "page": 351
+     "page": 352
     },
     {
      "name": "Hunting question",
-     "page": 367
+     "page": 368
     },
     {
      "name": "Idea certificate",
-     "page": 365
+     "page": 366
     },
     {
      "name": "Image",
@@ -14173,15 +14195,15 @@
     },
     {
      "name": "Incident",
-     "page": 417
+     "page": 418
     },
     {
      "name": "Incident autopsy",
-     "page": 444
+     "page": 445
     },
     {
      "name": "Incident pack",
-     "page": 491
+     "page": 492
     },
     {
      "name": "Inflation",
@@ -14189,11 +14211,11 @@
     },
     {
      "name": "Intent",
-     "page": 408
+     "page": 409
     },
     {
      "name": "Interrupt priority",
-     "page": 358
+     "page": 359
     },
     {
      "name": "Inventory",
@@ -14201,7 +14223,7 @@
     },
     {
      "name": "Invite",
-     "page": 438
+     "page": 439
     },
     {
      "name": "Is it",
@@ -14209,7 +14231,7 @@
     },
     {
      "name": "Joke",
-     "page": 246
+     "page": 247
     },
     {
      "name": "Jump stack",
@@ -14217,54 +14239,54 @@
     },
     {
      "name": "Kanban board",
-     "page": 264
+     "page": 265
     },
     {
      "name": "Kept",
-     "page": 306
+     "page": 307
     },
     {
      "name": "Kickoff pack",
-     "page": 485
+     "page": 486
     },
     {
      "name": "Know",
-     "page": 410
+     "page": 411
     },
     {
      "name": "Lab",
-     "page": 396
+     "page": 397
     },
     {
      "name": "Label",
-     "page": 311
+     "page": 312
     },
     {
      "name": "Layer",
-     "page": 310
+     "page": 311
     },
     {
      "name": "Leet",
-     "page": 274
+     "page": 275
     },
     {
      "name": "Lift summary",
-     "page": 475
+     "page": 476
     },
     {
      "name": "Light look",
-     "page": 314
+     "page": 315
     },
     {
      "name": "Link",
-     "page": 305
+     "page": 306
     },
     {
      "name": "List",
-     "page": 307
+     "page": 308
     }
    ],
-   "n": 634
+   "n": 635
   },
   {
    "kind": "index",
@@ -14273,15 +14295,15 @@
    "entries": [
     {
      "name": "List (3D)",
-     "page": 544
+     "page": 545
     },
     {
      "name": "List templates",
-     "page": 379
+     "page": 380
     },
     {
      "name": "List tools",
-     "page": 378
+     "page": 379
     },
     {
      "name": "Living cards mind",
@@ -14293,23 +14315,23 @@
     },
     {
      "name": "Local inference",
-     "page": 439
+     "page": 440
     },
     {
      "name": "Local stations",
-     "page": 245
+     "page": 246
     },
     {
      "name": "Lock",
-     "page": 313
+     "page": 314
     },
     {
      "name": "Lock (3D)",
-     "page": 545
+     "page": 546
     },
     {
      "name": "Lorem",
-     "page": 275
+     "page": 276
     },
     {
      "name": "Magic 8 Ball",
@@ -14317,7 +14339,7 @@
     },
     {
      "name": "Magic8",
-     "page": 252
+     "page": 253
     },
     {
      "name": "Magnetize",
@@ -14333,7 +14355,7 @@
     },
     {
      "name": "Mancala (3D)",
-     "page": 546
+     "page": 547
     },
     {
      "name": "Map",
@@ -14341,7 +14363,7 @@
     },
     {
      "name": "Markets",
-     "page": 194
+     "page": 195
     },
     {
      "name": "Math quiz",
@@ -14349,23 +14371,23 @@
     },
     {
      "name": "Media object",
-     "page": 390
+     "page": 391
     },
     {
      "name": "Media pick",
-     "page": 255
+     "page": 256
     },
     {
      "name": "Memory",
-     "page": 412
+     "page": 413
     },
     {
      "name": "Memory graph",
-     "page": 457
+     "page": 458
     },
     {
      "name": "Memory preview",
-     "page": 458
+     "page": 459
     },
     {
      "name": "Merge",
@@ -14377,7 +14399,7 @@
     },
     {
      "name": "Merges",
-     "page": 406
+     "page": 407
     },
     {
      "name": "Meteors",
@@ -14389,19 +14411,19 @@
     },
     {
      "name": "Minimap",
-     "page": 334
+     "page": 335
     },
     {
      "name": "Miss jobs",
-     "page": 449
+     "page": 450
     },
     {
      "name": "Monitor pack",
-     "page": 424
+     "page": 425
     },
     {
      "name": "Monitor receipt",
-     "page": 478
+     "page": 479
     },
     {
      "name": "Monopoly",
@@ -14409,14 +14431,14 @@
     },
     {
      "name": "Monopoly (3D)",
-     "page": 547
+     "page": 548
     },
     {
      "name": "Moon",
      "page": 150
     }
    ],
-   "n": 635
+   "n": 636
   },
   {
    "kind": "index",
@@ -14425,7 +14447,7 @@
    "entries": [
     {
      "name": "Moon (3D)",
-     "page": 548
+     "page": 549
     },
     {
      "name": "Moontonight",
@@ -14433,7 +14455,7 @@
     },
     {
      "name": "Morse",
-     "page": 272
+     "page": 273
     },
     {
      "name": "Motorbody",
@@ -14441,7 +14463,7 @@
     },
     {
      "name": "Movie",
-     "page": 231
+     "page": 232
     },
     {
      "name": "Music",
@@ -14453,15 +14475,15 @@
     },
     {
      "name": "Mutate",
-     "page": 322
+     "page": 323
     },
     {
      "name": "My device",
-     "page": 197
+     "page": 198
     },
     {
      "name": "N8n bridge",
-     "page": 506
+     "page": 507
     },
     {
      "name": "Nca mind",
@@ -14469,19 +14491,19 @@
     },
     {
      "name": "Near choir",
-     "page": 333
+     "page": 334
     },
     {
      "name": "Negative summons",
-     "page": 331
+     "page": 332
     },
     {
      "name": "News",
-     "page": 243
+     "page": 244
     },
     {
      "name": "Night ritual",
-     "page": 340
+     "page": 341
     },
     {
      "name": "Night sky",
@@ -14493,31 +14515,31 @@
     },
     {
      "name": "Noise",
-     "page": 226
+     "page": 227
     },
     {
      "name": "Note tools",
-     "page": 374
+     "page": 375
     },
     {
      "name": "Notebook",
-     "page": 294
-    },
-    {
-     "name": "Notepad",
-     "page": 300
-    },
-    {
-     "name": "Notepad (3D)",
-     "page": 549
-    },
-    {
-     "name": "Notes fill",
      "page": 295
     },
     {
+     "name": "Notepad",
+     "page": 301
+    },
+    {
+     "name": "Notepad (3D)",
+     "page": 550
+    },
+    {
+     "name": "Notes fill",
+     "page": 296
+    },
+    {
      "name": "Noun heat",
-     "page": 366
+     "page": 367
     },
     {
      "name": "Null sweep",
@@ -14529,7 +14551,7 @@
     },
     {
      "name": "Nutrition",
-     "page": 217
+     "page": 218
     },
     {
      "name": "Open tool",
@@ -14537,7 +14559,7 @@
     },
     {
      "name": "Oracle",
-     "page": 327
+     "page": 328
     },
     {
      "name": "Othello",
@@ -14545,30 +14567,30 @@
     },
     {
      "name": "Othello (3D)",
-     "page": 550
+     "page": 551
     },
     {
      "name": "Outline note",
-     "page": 375
+     "page": 376
     },
     {
      "name": "Overload",
-     "page": 324
+     "page": 325
     },
     {
      "name": "Ovulation",
-     "page": 214
+     "page": 215
     },
     {
      "name": "Own parts",
-     "page": 453
+     "page": 454
     },
     {
      "name": "Ownership map",
-     "page": 434
+     "page": 435
     }
    ],
-   "n": 636
+   "n": 637
   },
   {
    "kind": "index",
@@ -14577,7 +14599,7 @@
    "entries": [
     {
      "name": "Ownership pack",
-     "page": 470
+     "page": 471
     },
     {
      "name": "Packet maze",
@@ -14585,11 +14607,11 @@
     },
     {
      "name": "Padlock (3D)",
-     "page": 551
+     "page": 552
     },
     {
      "name": "Page (3D)",
-     "page": 552
+     "page": 553
     },
     {
      "name": "Palette",
@@ -14597,11 +14619,11 @@
     },
     {
      "name": "Palindrome",
-     "page": 242
+     "page": 243
     },
     {
      "name": "Paper (3D)",
-     "page": 553
+     "page": 554
     },
     {
      "name": "Part",
@@ -14609,35 +14631,35 @@
     },
     {
      "name": "Partial answer",
-     "page": 354
+     "page": 355
     },
     {
      "name": "Password",
-     "page": 210
+     "page": 211
     },
     {
      "name": "Pdf card",
-     "page": 262
-    },
-    {
-     "name": "Pdf tools",
      "page": 263
     },
     {
+     "name": "Pdf tools",
+     "page": 264
+    },
+    {
      "name": "Pentamote (3D)",
-     "page": 554
+     "page": 555
     },
     {
      "name": "Period",
-     "page": 215
+     "page": 216
     },
     {
      "name": "Phase",
-     "page": 394
+     "page": 395
     },
     {
      "name": "Photo scrub",
-     "page": 518
+     "page": 519
     },
     {
      "name": "Photo tools",
@@ -14645,35 +14667,35 @@
     },
     {
      "name": "Photos",
-     "page": 293
+     "page": 294
     },
     {
      "name": "Pick for me",
-     "page": 232
+     "page": 233
     },
     {
      "name": "Pig latin",
-     "page": 279
+     "page": 280
     },
     {
      "name": "Piggybank (3D)",
-     "page": 555
+     "page": 556
     },
     {
      "name": "Plan stability",
-     "page": 352
+     "page": 353
     },
     {
      "name": "Podcast",
-     "page": 461
+     "page": 462
     },
     {
      "name": "Podcast search",
-     "page": 244
+     "page": 245
     },
     {
      "name": "Pointing arrow",
-     "page": 225
+     "page": 226
     },
     {
      "name": "Poker",
@@ -14681,7 +14703,7 @@
     },
     {
      "name": "Poker (3D)",
-     "page": 556
+     "page": 557
     },
     {
      "name": "Pollen",
@@ -14697,11 +14719,11 @@
     },
     {
      "name": "Pot (3D)",
-     "page": 557
+     "page": 558
     },
     {
      "name": "Pregnancy",
-     "page": 216
+     "page": 217
     },
     {
      "name": "Print download",
@@ -14717,10 +14739,10 @@
     },
     {
      "name": "Process lift pack",
-     "page": 476
+     "page": 477
     }
    ],
-   "n": 637
+   "n": 638
   },
   {
    "kind": "index",
@@ -14729,27 +14751,27 @@
    "entries": [
     {
      "name": "Process map",
-     "page": 494
+     "page": 495
     },
     {
      "name": "Progress report",
-     "page": 482
+     "page": 483
     },
     {
      "name": "Proposal",
-     "page": 420
+     "page": 421
     },
     {
      "name": "Proposal pack",
-     "page": 432
+     "page": 433
     },
     {
      "name": "Proverb",
-     "page": 251
+     "page": 252
     },
     {
      "name": "Pulse",
-     "page": 301
+     "page": 302
     },
     {
      "name": "Push packets",
@@ -14757,11 +14779,11 @@
     },
     {
      "name": "Pwcheck",
-     "page": 516
+     "page": 517
     },
     {
      "name": "Qr scan",
-     "page": 377
+     "page": 378
     },
     {
      "name": "Quake",
@@ -14773,7 +14795,7 @@
     },
     {
      "name": "Quote",
-     "page": 249
+     "page": 250
     },
     {
      "name": "Rack",
@@ -14781,7 +14803,7 @@
     },
     {
      "name": "Rack (3D)",
-     "page": 558
+     "page": 559
     },
     {
      "name": "Rally",
@@ -14797,35 +14819,35 @@
     },
     {
      "name": "Rebuild map",
-     "page": 440
+     "page": 441
     },
     {
      "name": "Recent",
-     "page": 316
+     "page": 317
     },
     {
      "name": "Recipe",
-     "page": 220
+     "page": 221
     },
     {
      "name": "Recipe stack",
-     "page": 337
+     "page": 338
     },
     {
      "name": "Recipes fill",
-     "page": 297
+     "page": 298
     },
     {
      "name": "Releasenotes",
-     "page": 268
+     "page": 269
     },
     {
      "name": "Reliability pack",
-     "page": 484
+     "page": 485
     },
     {
      "name": "Remediation velocity",
-     "page": 402
+     "page": 403
     },
     {
      "name": "Remind",
@@ -14837,7 +14859,7 @@
     },
     {
      "name": "Repo",
-     "page": 228
+     "page": 229
     },
     {
      "name": "Resonance mind",
@@ -14849,11 +14871,11 @@
     },
     {
      "name": "Resume",
-     "page": 269
+     "page": 270
     },
     {
      "name": "Reuse pack",
-     "page": 469
+     "page": 470
     },
     {
      "name": "Reversi",
@@ -14861,18 +14883,18 @@
     },
     {
      "name": "Riddle",
-     "page": 247
+     "page": 248
     },
     {
      "name": "Rides",
-     "page": 281
+     "page": 282
     },
     {
      "name": "Ringer",
      "page": 91
     }
    ],
-   "n": 638
+   "n": 639
   },
   {
    "kind": "index",
@@ -14881,11 +14903,11 @@
    "entries": [
     {
      "name": "Ringer (3D)",
-     "page": 559
+     "page": 560
     },
     {
      "name": "Riot",
-     "page": 321
+     "page": 322
     },
     {
      "name": "Ritual template",
@@ -14893,11 +14915,11 @@
     },
     {
      "name": "Roi pack",
-     "page": 487
+     "page": 488
     },
     {
      "name": "Room",
-     "page": 199
+     "page": 200
     },
     {
      "name": "Routine",
@@ -14913,11 +14935,11 @@
     },
     {
      "name": "Safety kit",
-     "page": 517
+     "page": 518
     },
     {
      "name": "Sales pack",
-     "page": 423
+     "page": 424
     },
     {
      "name": "Savings",
@@ -14925,15 +14947,15 @@
     },
     {
      "name": "Savings (3D)",
-     "page": 560
+     "page": 561
     },
     {
      "name": "Scope pack",
-     "page": 492
+     "page": 493
     },
     {
      "name": "Scores",
-     "page": 259
+     "page": 260
     },
     {
      "name": "Sea Battle",
@@ -14941,15 +14963,15 @@
     },
     {
      "name": "Senolytic",
-     "page": 266
+     "page": 267
     },
     {
      "name": "Service health",
-     "page": 287
+     "page": 288
     },
     {
      "name": "Services",
-     "page": 421
+     "page": 422
     },
     {
      "name": "Shape",
@@ -14957,11 +14979,11 @@
     },
     {
      "name": "Share",
-     "page": 436
+     "page": 437
     },
     {
      "name": "Sheaf check",
-     "page": 346
+     "page": 347
     },
     {
      "name": "Shortcut",
@@ -14969,7 +14991,7 @@
     },
     {
      "name": "Show",
-     "page": 257
+     "page": 258
     },
     {
      "name": "Show countdown",
@@ -14977,7 +14999,7 @@
     },
     {
      "name": "Showcase",
-     "page": 317
+     "page": 318
     },
     {
      "name": "Shuffle",
@@ -14985,11 +15007,11 @@
     },
     {
      "name": "Similar",
-     "page": 455
+     "page": 456
     },
     {
      "name": "Skill eclipse",
-     "page": 448
+     "page": 449
     },
     {
      "name": "Sky",
@@ -15001,11 +15023,11 @@
     },
     {
      "name": "Sleep",
-     "page": 213
+     "page": 214
     },
     {
      "name": "Snail (3D)",
-     "page": 561
+     "page": 562
     },
     {
      "name": "Snake",
@@ -15013,18 +15035,18 @@
     },
     {
      "name": "Snippet",
-     "page": 207
+     "page": 208
     },
     {
      "name": "Social",
-     "page": 283
+     "page": 284
     },
     {
      "name": "Sorry",
      "page": 76
     }
    ],
-   "n": 639
+   "n": 640
   },
   {
    "kind": "index",
@@ -15033,23 +15055,23 @@
    "entries": [
     {
      "name": "Soundscape",
-     "page": 372
+     "page": 373
     },
     {
      "name": "Source to site",
-     "page": 509
+     "page": 510
     },
     {
      "name": "Spanish",
-     "page": 240
+     "page": 241
     },
     {
      "name": "Spectators",
-     "page": 330
+     "page": 331
     },
     {
      "name": "Spectral review",
-     "page": 347
+     "page": 348
     },
     {
      "name": "Speed tests",
@@ -15061,11 +15083,11 @@
     },
     {
      "name": "Sport",
-     "page": 258
+     "page": 259
     },
     {
      "name": "Sports browse",
-     "page": 260
+     "page": 261
     },
     {
      "name": "Sprite sheet",
@@ -15073,7 +15095,7 @@
     },
     {
      "name": "Sql query",
-     "page": 392
+     "page": 393
     },
     {
      "name": "Stackwell",
@@ -15081,47 +15103,47 @@
     },
     {
      "name": "Stage arrange",
-     "page": 380
-    },
-    {
-     "name": "Stage export",
-     "page": 387
-    },
-    {
-     "name": "Stage find",
-     "page": 384
-    },
-    {
-     "name": "Stage fx",
-     "page": 519
-    },
-    {
-     "name": "Stage image",
-     "page": 389
-    },
-    {
-     "name": "Stage organize",
-     "page": 382
-    },
-    {
-     "name": "Stage pdf",
-     "page": 393
-    },
-    {
-     "name": "Stage print",
-     "page": 373
-    },
-    {
-     "name": "Stage style",
      "page": 381
     },
     {
+     "name": "Stage export",
+     "page": 388
+    },
+    {
+     "name": "Stage find",
+     "page": 385
+    },
+    {
+     "name": "Stage fx",
+     "page": 520
+    },
+    {
+     "name": "Stage image",
+     "page": 390
+    },
+    {
+     "name": "Stage organize",
+     "page": 383
+    },
+    {
+     "name": "Stage pdf",
+     "page": 394
+    },
+    {
+     "name": "Stage print",
+     "page": 374
+    },
+    {
+     "name": "Stage style",
+     "page": 382
+    },
+    {
      "name": "Stakes phase",
-     "page": 452
+     "page": 453
     },
     {
      "name": "Stale work",
-     "page": 356
+     "page": 357
     },
     {
      "name": "Star Marbles",
@@ -15129,19 +15151,19 @@
     },
     {
      "name": "State",
-     "page": 411
+     "page": 412
     },
     {
      "name": "Status",
-     "page": 414
+     "page": 415
     },
     {
      "name": "Status digest",
-     "page": 466
+     "page": 467
     },
     {
      "name": "Sticky",
-     "page": 292
+     "page": 293
     },
     {
      "name": "Stigmergy board",
@@ -15153,7 +15175,7 @@
     },
     {
      "name": "Stocks",
-     "page": 193
+     "page": 194
     },
     {
      "name": "Stopwatch",
@@ -15161,22 +15183,22 @@
     },
     {
      "name": "Stopwatch (3D)",
-     "page": 562
+     "page": 563
     },
     {
      "name": "Store",
-     "page": 435
+     "page": 436
     },
     {
      "name": "Studios",
-     "page": 399
+     "page": 400
     },
     {
      "name": "Study cards",
-     "page": 276
+     "page": 277
     }
    ],
-   "n": 640
+   "n": 641
   },
   {
    "kind": "index",
@@ -15184,8 +15206,12 @@
    "title": "Index S–T",
    "entries": [
     {
+     "name": "Subscription scanner",
+     "page": 192
+    },
+    {
      "name": "Sudden death",
-     "page": 323
+     "page": 324
     },
     {
      "name": "Sudoku",
@@ -15193,11 +15219,11 @@
     },
     {
      "name": "Summon pack",
-     "page": 497
+     "page": 498
     },
     {
      "name": "Sums",
-     "page": 208
+     "page": 209
     },
     {
      "name": "Suntimes",
@@ -15205,7 +15231,7 @@
     },
     {
      "name": "Swaps",
-     "page": 253
+     "page": 254
     },
     {
      "name": "Swarm",
@@ -15213,7 +15239,7 @@
     },
     {
      "name": "Swarm (3D)",
-     "page": 563
+     "page": 564
     },
     {
      "name": "Swarm mind",
@@ -15221,71 +15247,71 @@
     },
     {
      "name": "Swatch (3D)",
-     "page": 564
-    },
-    {
-     "name": "System blueprint",
-     "page": 427
-    },
-    {
-     "name": "System design",
-     "page": 495
-    },
-    {
-     "name": "System handoff",
-     "page": 430
-    },
-    {
-     "name": "System slice",
-     "page": 483
-    },
-    {
-     "name": "System status",
-     "page": 415
-    },
-    {
-     "name": "Systems connect pack",
-     "page": 500
-    },
-    {
-     "name": "Systems monitor",
-     "page": 416
-    },
-    {
-     "name": "Systems owned",
-     "page": 490
-    },
-    {
-     "name": "Tab",
-     "page": 308
-    },
-    {
-     "name": "Tabletop (3D)",
      "page": 565
     },
     {
+     "name": "System blueprint",
+     "page": 428
+    },
+    {
+     "name": "System design",
+     "page": 496
+    },
+    {
+     "name": "System handoff",
+     "page": 431
+    },
+    {
+     "name": "System slice",
+     "page": 484
+    },
+    {
+     "name": "System status",
+     "page": 416
+    },
+    {
+     "name": "Systems connect pack",
+     "page": 501
+    },
+    {
+     "name": "Systems monitor",
+     "page": 417
+    },
+    {
+     "name": "Systems owned",
+     "page": 491
+    },
+    {
+     "name": "Tab",
+     "page": 309
+    },
+    {
+     "name": "Tabletop (3D)",
+     "page": 566
+    },
+    {
      "name": "Task board",
-     "page": 362
+     "page": 363
     },
     {
      "name": "Task diagram",
-     "page": 348
+     "page": 349
     },
     {
      "name": "Team chat",
-     "page": 397
+     "page": 398
     },
     {
      "name": "Technical context",
-     "page": 237
+     "page": 238
     },
     {
      "name": "Telemetry route",
-     "page": 289
+     "page": 290
     },
     {
      "name": "Template list",
-     "page": 363
+     "page": 364
     },
     {
      "name": "Term orbits",
@@ -15293,11 +15319,11 @@
     },
     {
      "name": "Terminal",
-     "page": 299
+     "page": 300
     },
     {
      "name": "Text tools",
-     "page": 271
+     "page": 272
     },
     {
      "name": "Textgen",
@@ -15322,19 +15348,19 @@
     {
      "name": "Tictactoe",
      "page": 78
-    },
-    {
-     "name": "Tictactoe (3D)",
-     "page": 566
     }
    ],
-   "n": 641
+   "n": 642
   },
   {
    "kind": "index",
    "chapter": "index",
    "title": "Index T–V",
    "entries": [
+    {
+     "name": "Tictactoe (3D)",
+     "page": 567
+    },
     {
      "name": "Tilt Arena",
      "page": 60
@@ -15345,7 +15371,7 @@
     },
     {
      "name": "Time capsule",
-     "page": 344
+     "page": 345
     },
     {
      "name": "Time math",
@@ -15353,7 +15379,7 @@
     },
     {
      "name": "Time saved",
-     "page": 479
+     "page": 480
     },
     {
      "name": "Timer",
@@ -15361,7 +15387,7 @@
     },
     {
      "name": "Timer (3D)",
-     "page": 567
+     "page": 568
     },
     {
      "name": "Tip",
@@ -15369,7 +15395,7 @@
     },
     {
      "name": "Tip (3D)",
-     "page": 568
+     "page": 569
     },
     {
      "name": "Today",
@@ -15389,23 +15415,23 @@
     },
     {
      "name": "Tower",
-     "page": 398
+     "page": 399
     },
     {
      "name": "Tower (3D)",
-     "page": 569
+     "page": 570
     },
     {
      "name": "Translate",
-     "page": 241
+     "page": 242
     },
     {
      "name": "Trialwatch",
-     "page": 267
+     "page": 268
     },
     {
      "name": "Triangulate",
-     "page": 513
+     "page": 514
     },
     {
      "name": "Trivia",
@@ -15413,19 +15439,19 @@
     },
     {
      "name": "Type filter",
-     "page": 318
+     "page": 319
     },
     {
      "name": "Unkeepable",
-     "page": 329
+     "page": 330
     },
     {
      "name": "Util",
-     "page": 196
+     "page": 197
     },
     {
      "name": "Uuid",
-     "page": 209
+     "page": 210
     },
     {
      "name": "Uv",
@@ -15441,7 +15467,7 @@
     },
     {
      "name": "Verify pack",
-     "page": 425
+     "page": 426
     },
     {
      "name": "Verse brain",
@@ -15449,7 +15475,7 @@
     },
     {
      "name": "Verse fixes",
-     "page": 405
+     "page": 406
     },
     {
      "name": "Verse runs",
@@ -15461,7 +15487,7 @@
     },
     {
      "name": "Video",
-     "page": 233
+     "page": 234
     },
     {
      "name": "Video gen",
@@ -15469,24 +15495,24 @@
     },
     {
      "name": "Video play",
-     "page": 234
+     "page": 235
     },
     {
      "name": "Void (3D)",
-     "page": 570
-    },
-    {
-     "name": "Void breaker",
-     "page": 101
+     "page": 571
     }
    ],
-   "n": 642
+   "n": 643
   },
   {
    "kind": "index",
    "chapter": "index",
    "title": "Index V–Z",
    "entries": [
+    {
+     "name": "Void breaker",
+     "page": 101
+    },
     {
      "name": "VoidQuest",
      "page": 133
@@ -15497,19 +15523,19 @@
     },
     {
      "name": "Walls",
-     "page": 200
+     "page": 201
     },
     {
      "name": "Wants",
-     "page": 459
+     "page": 460
     },
     {
      "name": "Watch",
-     "page": 413
+     "page": 414
     },
     {
      "name": "We own it pack",
-     "page": 503
+     "page": 504
     },
     {
      "name": "Weather",
@@ -15517,11 +15543,11 @@
     },
     {
      "name": "Weather (3D)",
-     "page": 571
+     "page": 572
     },
     {
      "name": "Web4",
-     "page": 437
+     "page": 438
     },
     {
      "name": "Wheel",
@@ -15529,15 +15555,15 @@
     },
     {
      "name": "Wheel (3D)",
-     "page": 572
+     "page": 573
     },
     {
      "name": "Whisper network",
-     "page": 345
+     "page": 346
     },
     {
      "name": "Witness claims",
-     "page": 361
+     "page": 362
     },
     {
      "name": "Wordladder",
@@ -15545,15 +15571,15 @@
     },
     {
      "name": "Words",
-     "page": 239
+     "page": 240
     },
     {
      "name": "Work",
-     "page": 282
+     "page": 283
     },
     {
      "name": "Working on",
-     "page": 460
+     "page": 461
     },
     {
      "name": "Worldtime",
@@ -15561,7 +15587,7 @@
     },
     {
      "name": "Writing aids",
-     "page": 270
+     "page": 271
     },
     {
      "name": "Yesno",
@@ -15576,25 +15602,25 @@
      "page": 118
     }
    ],
-   "n": 643
+   "n": 644
   }
  ],
  "index": [
   {
    "name": "About skill",
-   "page": 454
+   "page": 455
   },
   {
    "name": "Accessibility modes",
-   "page": 383
+   "page": 384
   },
   {
    "name": "Acronym",
-   "page": 277
+   "page": 278
   },
   {
    "name": "Actions",
-   "page": 418
+   "page": 419
   },
   {
    "name": "Adventure",
@@ -15602,7 +15628,7 @@
   },
   {
    "name": "Advice",
-   "page": 515
+   "page": 516
   },
   {
    "name": "Agent fluid memory orbs",
@@ -15614,7 +15640,7 @@
   },
   {
    "name": "Aggravation (3D)",
-   "page": 523
+   "page": 524
   },
   {
    "name": "Air",
@@ -15622,23 +15648,23 @@
   },
   {
    "name": "Anagram",
-   "page": 278
+   "page": 279
   },
   {
    "name": "Anneal ambition",
-   "page": 353
+   "page": 354
   },
   {
    "name": "App",
-   "page": 442
+   "page": 443
   },
   {
    "name": "Appraise",
-   "page": 203
+   "page": 204
   },
   {
    "name": "Approve card",
-   "page": 456
+   "page": 457
   },
   {
    "name": "Arcade",
@@ -15646,27 +15672,27 @@
   },
   {
    "name": "Arcade (3D)",
-   "page": 524
+   "page": 525
   },
   {
    "name": "Archive of one",
-   "page": 341
+   "page": 342
   },
   {
    "name": "Ascii",
-   "page": 273
+   "page": 274
   },
   {
    "name": "Ask clipboard",
-   "page": 335
+   "page": 336
   },
   {
    "name": "Ask diff",
-   "page": 369
+   "page": 370
   },
   {
    "name": "Ask immune",
-   "page": 450
+   "page": 451
   },
   {
    "name": "Attention field mind",
@@ -15678,27 +15704,27 @@
   },
   {
    "name": "Automation handoff",
-   "page": 499
+   "page": 500
   },
   {
    "name": "Automation pack",
-   "page": 473
-  },
-  {
-   "name": "Automation proposal",
-   "page": 493
-  },
-  {
-   "name": "Automation status",
    "page": 474
   },
   {
+   "name": "Automation proposal",
+   "page": 494
+  },
+  {
+   "name": "Automation status",
+   "page": 475
+  },
+  {
    "name": "Automation status pack",
-   "page": 502
+   "page": 503
   },
   {
    "name": "Automations",
-   "page": 419
+   "page": 420
   },
   {
    "name": "Back to Start",
@@ -15706,11 +15732,11 @@
   },
   {
    "name": "Backdrop",
-   "page": 391
+   "page": 392
   },
   {
    "name": "Backlog digest",
-   "page": 401
+   "page": 402
   },
   {
    "name": "Baggage",
@@ -15726,43 +15752,43 @@
   },
   {
    "name": "Battleship (3D)",
-   "page": 525
-  },
-  {
-   "name": "Before after pack",
-   "page": 501
-  },
-  {
-   "name": "Bench",
-   "page": 304
-  },
-  {
-   "name": "Boards",
-   "page": 284
-  },
-  {
-   "name": "Book",
-   "page": 256
-  },
-  {
-   "name": "Book (3D)",
    "page": 526
   },
   {
+   "name": "Before after pack",
+   "page": 502
+  },
+  {
+   "name": "Bench",
+   "page": 305
+  },
+  {
+   "name": "Boards",
+   "page": 285
+  },
+  {
+   "name": "Book",
+   "page": 257
+  },
+  {
+   "name": "Book (3D)",
+   "page": 527
+  },
+  {
    "name": "Bookmarks",
-   "page": 386
+   "page": 387
   },
   {
    "name": "Breath",
-   "page": 222
+   "page": 223
   },
   {
    "name": "Bridge",
-   "page": 290
+   "page": 291
   },
   {
    "name": "Bubbles (3D)",
-   "page": 527
+   "page": 528
   },
   {
    "name": "Budget planner",
@@ -15774,7 +15800,7 @@
   },
   {
    "name": "Business clarify",
-   "page": 426
+   "page": 427
   },
   {
    "name": "Busy blocks",
@@ -15786,11 +15812,11 @@
   },
   {
    "name": "Calc more",
-   "page": 204
+   "page": 205
   },
   {
    "name": "Calculator (3D)",
-   "page": 528
+   "page": 529
   },
   {
    "name": "Calendar",
@@ -15802,15 +15828,15 @@
   },
   {
    "name": "Calendar fill",
-   "page": 296
+   "page": 297
   },
   {
    "name": "Camp (3D)",
-   "page": 529
+   "page": 530
   },
   {
    "name": "Card play",
-   "page": 520
+   "page": 521
   },
   {
    "name": "Cartoon",
@@ -15818,11 +15844,11 @@
   },
   {
    "name": "Causal scars",
-   "page": 359
+   "page": 360
   },
   {
    "name": "Certainty budget",
-   "page": 357
+   "page": 358
   },
   {
    "name": "Challenge",
@@ -15830,7 +15856,7 @@
   },
   {
    "name": "Chart",
-   "page": 211
+   "page": 212
   },
   {
    "name": "Checkers",
@@ -15838,7 +15864,7 @@
   },
   {
    "name": "Checkers (3D)",
-   "page": 530
+   "page": 531
   },
   {
    "name": "Chess",
@@ -15846,43 +15872,43 @@
   },
   {
    "name": "Chess (3D)",
-   "page": 531
+   "page": 532
   },
   {
    "name": "Clear search history",
-   "page": 521
+   "page": 522
   },
   {
    "name": "Client brief",
-   "page": 471
-  },
-  {
-   "name": "Client handoff",
-   "page": 428
-  },
-  {
-   "name": "Client intake",
-   "page": 463
-  },
-  {
-   "name": "Client offer",
    "page": 472
   },
   {
-   "name": "Client stage tracker",
-   "page": 507
+   "name": "Client handoff",
+   "page": 429
   },
   {
-   "name": "Client status pack",
+   "name": "Client intake",
    "page": 464
   },
   {
+   "name": "Client offer",
+   "page": 473
+  },
+  {
+   "name": "Client stage tracker",
+   "page": 508
+  },
+  {
+   "name": "Client status pack",
+   "page": 465
+  },
+  {
    "name": "Client weekly",
-   "page": 488
+   "page": 489
   },
   {
    "name": "Client work drop",
-   "page": 508
+   "page": 509
   },
   {
    "name": "Clock",
@@ -15890,11 +15916,11 @@
   },
   {
    "name": "Clock (3D)",
-   "page": 532
+   "page": 533
   },
   {
    "name": "Codex",
-   "page": 342
+   "page": 343
   },
   {
    "name": "Coin",
@@ -15902,11 +15928,11 @@
   },
   {
    "name": "Collectible",
-   "page": 319
+   "page": 320
   },
   {
    "name": "Collide",
-   "page": 303
+   "page": 304
   },
   {
    "name": "Color",
@@ -15914,15 +15940,15 @@
   },
   {
    "name": "Compliment",
-   "page": 248
+   "page": 249
   },
   {
    "name": "Connect flows",
-   "page": 498
+   "page": 499
   },
   {
    "name": "Connect pack",
-   "page": 462
+   "page": 463
   },
   {
    "name": "Connect4",
@@ -15930,7 +15956,7 @@
   },
   {
    "name": "Connect4 (3D)",
-   "page": 533
+   "page": 534
   },
   {
    "name": "Constellation",
@@ -15938,11 +15964,11 @@
   },
   {
    "name": "Constellation weaver",
-   "page": 338
+   "page": 339
   },
   {
    "name": "Contradiction lamp",
-   "page": 368
+   "page": 369
   },
   {
    "name": "Convert",
@@ -15954,11 +15980,11 @@
   },
   {
    "name": "Copy stack",
-   "page": 388
+   "page": 389
   },
   {
    "name": "Coral",
-   "page": 265
+   "page": 266
   },
   {
    "name": "Countdown",
@@ -15966,19 +15992,19 @@
   },
   {
    "name": "Countdown (3D)",
-   "page": 534
-  },
-  {
-   "name": "Counter",
-   "page": 198
-  },
-  {
-   "name": "Counter (3D)",
    "page": 535
   },
   {
+   "name": "Counter",
+   "page": 199
+  },
+  {
+   "name": "Counter (3D)",
+   "page": 536
+  },
+  {
    "name": "Counterfactual draft",
-   "page": 360
+   "page": 361
   },
   {
    "name": "Country",
@@ -15986,7 +16012,7 @@
   },
   {
    "name": "Crew",
-   "page": 505
+   "page": 506
   },
   {
    "name": "Cross bus",
@@ -15994,15 +16020,15 @@
   },
   {
    "name": "Crowd",
-   "page": 328
+   "page": 329
   },
   {
    "name": "Crypto",
-   "page": 192
+   "page": 193
   },
   {
    "name": "Csv table",
-   "page": 376
+   "page": 377
   },
   {
    "name": "Daily challenge",
@@ -16010,7 +16036,7 @@
   },
   {
    "name": "Dark look",
-   "page": 315
+   "page": 316
   },
   {
    "name": "Date calc",
@@ -16022,7 +16048,7 @@
   },
   {
    "name": "Dating",
-   "page": 286
+   "page": 287
   },
   {
    "name": "Deadlines",
@@ -16034,63 +16060,63 @@
   },
   {
    "name": "Decide cards",
-   "page": 511
-  },
-  {
-   "name": "Decision matrix",
    "page": 512
   },
   {
+   "name": "Decision matrix",
+   "page": 513
+  },
+  {
    "name": "Deep work",
-   "page": 371
+   "page": 372
   },
   {
    "name": "Define",
-   "page": 236
+   "page": 237
   },
   {
    "name": "Delivery board",
-   "page": 465
+   "page": 466
   },
   {
    "name": "Delivery dashboard",
-   "page": 486
+   "page": 487
   },
   {
    "name": "Delivery pack",
-   "page": 422
+   "page": 423
   },
   {
    "name": "Delivery ready",
-   "page": 489
+   "page": 490
   },
   {
    "name": "Delivery status pack",
-   "page": 504
+   "page": 505
   },
   {
    "name": "Dependency health",
-   "page": 400
+   "page": 401
   },
   {
    "name": "Deps",
-   "page": 446
+   "page": 447
   },
   {
    "name": "Dev tools",
-   "page": 206
+   "page": 207
   },
   {
    "name": "Dice (3D)",
-   "page": 536
+   "page": 537
   },
   {
    "name": "Different",
-   "page": 409
+   "page": 410
   },
   {
    "name": "Digest",
-   "page": 230
+   "page": 231
   },
   {
    "name": "Dim void",
@@ -16098,11 +16124,11 @@
   },
   {
    "name": "Dismiss",
-   "page": 312
+   "page": 313
   },
   {
    "name": "Dismissed pile",
-   "page": 385
+   "page": 386
   },
   {
    "name": "Distance",
@@ -16110,7 +16136,7 @@
   },
   {
    "name": "Docs pack",
-   "page": 480
+   "page": 481
   },
   {
    "name": "Doodle Mind",
@@ -16118,7 +16144,7 @@
   },
   {
    "name": "Draft triad",
-   "page": 355
+   "page": 356
   },
   {
    "name": "Draw",
@@ -16134,15 +16160,15 @@
   },
   {
    "name": "Eat",
-   "page": 219
+   "page": 220
   },
   {
    "name": "Echo chamber",
-   "page": 343
+   "page": 344
   },
   {
    "name": "Echo disagrees",
-   "page": 332
+   "page": 333
   },
   {
    "name": "Echo Field",
@@ -16154,7 +16180,7 @@
   },
   {
    "name": "Eigenwork",
-   "page": 350
+   "page": 351
   },
   {
    "name": "Eightball",
@@ -16162,11 +16188,11 @@
   },
   {
    "name": "Eightball (3D)",
-   "page": 537
+   "page": 538
   },
   {
    "name": "Electrical panel id",
-   "page": 202
+   "page": 203
   },
   {
    "name": "Emoji",
@@ -16178,7 +16204,7 @@
   },
   {
    "name": "Error garden",
-   "page": 364
+   "page": 365
   },
   {
    "name": "Event countdown",
@@ -16186,15 +16212,15 @@
   },
   {
    "name": "Extinction",
-   "page": 325
+   "page": 326
   },
   {
    "name": "Fact",
-   "page": 250
+   "page": 251
   },
   {
    "name": "Faddeev popov",
-   "page": 238
+   "page": 239
   },
   {
    "name": "Fakeuser",
@@ -16202,35 +16228,35 @@
   },
   {
    "name": "Family gravity",
-   "page": 370
+   "page": 371
   },
   {
    "name": "Family health",
-   "page": 443
+   "page": 444
   },
   {
    "name": "Fanfic",
-   "page": 285
+   "page": 286
   },
   {
    "name": "Fantasy",
-   "page": 261
+   "page": 262
   },
   {
    "name": "Faucet",
-   "page": 467
+   "page": 468
   },
   {
    "name": "Feedback loop",
-   "page": 481
+   "page": 482
   },
   {
    "name": "Feelings",
-   "page": 223
+   "page": 224
   },
   {
    "name": "Feud",
-   "page": 326
+   "page": 327
   },
   {
    "name": "Figure",
@@ -16246,15 +16272,15 @@
   },
   {
    "name": "File sorter",
-   "page": 291
+   "page": 292
   },
   {
    "name": "Film metadata",
-   "page": 254
+   "page": 255
   },
   {
    "name": "Films",
-   "page": 441
+   "page": 442
   },
   {
    "name": "Fireworks",
@@ -16262,11 +16288,11 @@
   },
   {
    "name": "Fireworks (3D)",
-   "page": 538
+   "page": 539
   },
   {
    "name": "Fix audit",
-   "page": 445
+   "page": 446
   },
   {
    "name": "Flights",
@@ -16282,11 +16308,11 @@
   },
   {
    "name": "Fly",
-   "page": 320
+   "page": 321
   },
   {
    "name": "Food",
-   "page": 218
+   "page": 219
   },
   {
    "name": "Forge",
@@ -16294,15 +16320,15 @@
   },
   {
    "name": "Forge (3D)",
-   "page": 539
+   "page": 540
   },
   {
    "name": "Forge table",
-   "page": 339
+   "page": 340
   },
   {
    "name": "Formulas",
-   "page": 205
+   "page": 206
   },
   {
    "name": "Fortune",
@@ -16310,7 +16336,7 @@
   },
   {
    "name": "Four channels",
-   "page": 451
+   "page": 452
   },
   {
    "name": "Four in a Row",
@@ -16318,11 +16344,11 @@
   },
   {
    "name": "Friction",
-   "page": 302
+   "page": 303
   },
   {
    "name": "Fringe to skill",
-   "page": 447
+   "page": 448
   },
   {
    "name": "Fuel",
@@ -16330,11 +16356,11 @@
   },
   {
    "name": "Full handoff",
-   "page": 431
+   "page": 432
   },
   {
    "name": "Full lift plan",
-   "page": 477
+   "page": 478
   },
   {
    "name": "Gamebox",
@@ -16350,7 +16376,7 @@
   },
   {
    "name": "Gauge feedback",
-   "page": 349
+   "page": 350
   },
   {
    "name": "Gaze Chase",
@@ -16362,15 +16388,15 @@
   },
   {
    "name": "Gears (3D)",
-   "page": 540
+   "page": 541
   },
   {
    "name": "Generators fill",
-   "page": 298
+   "page": 299
   },
   {
    "name": "Gh file",
-   "page": 229
+   "page": 230
   },
   {
    "name": "Glyph verse",
@@ -16382,11 +16408,11 @@
   },
   {
    "name": "Go (3D)",
-   "page": 541
+   "page": 542
   },
   {
    "name": "Goal",
-   "page": 407
+   "page": 408
   },
   {
    "name": "GPU Swarm",
@@ -16394,7 +16420,7 @@
   },
   {
    "name": "Grades",
-   "page": 195
+   "page": 196
   },
   {
    "name": "Gradient",
@@ -16402,7 +16428,7 @@
   },
   {
    "name": "Group",
-   "page": 309
+   "page": 310
   },
   {
    "name": "Groups",
@@ -16410,19 +16436,19 @@
   },
   {
    "name": "Growth",
-   "page": 404
+   "page": 405
   },
   {
    "name": "Growthtree (3D)",
-   "page": 542
+   "page": 543
   },
   {
    "name": "Guide",
-   "page": 403
+   "page": 404
   },
   {
    "name": "Habit ring",
-   "page": 336
+   "page": 337
   },
   {
    "name": "Hand Arena",
@@ -16430,15 +16456,15 @@
   },
   {
    "name": "Handoff checklist",
-   "page": 468
+   "page": 469
   },
   {
    "name": "Handoff confidence",
-   "page": 429
+   "page": 430
   },
   {
    "name": "Handoff ready",
-   "page": 496
+   "page": 497
   },
   {
    "name": "Hangman",
@@ -16446,23 +16472,23 @@
   },
   {
    "name": "Health habits",
-   "page": 224
+   "page": 225
   },
   {
    "name": "Hear",
-   "page": 235
+   "page": 236
   },
   {
    "name": "Heart",
-   "page": 221
+   "page": 222
   },
   {
    "name": "Heart (3D)",
-   "page": 543
+   "page": 544
   },
   {
    "name": "Heavy lift map",
-   "page": 433
+   "page": 434
   },
   {
    "name": "Holidays",
@@ -16470,19 +16496,19 @@
   },
   {
    "name": "Home",
-   "page": 201
+   "page": 202
   },
   {
    "name": "Homotopy edit",
-   "page": 351
+   "page": 352
   },
   {
    "name": "Hunting question",
-   "page": 367
+   "page": 368
   },
   {
    "name": "Idea certificate",
-   "page": 365
+   "page": 366
   },
   {
    "name": "Image",
@@ -16498,15 +16524,15 @@
   },
   {
    "name": "Incident",
-   "page": 417
+   "page": 418
   },
   {
    "name": "Incident autopsy",
-   "page": 444
+   "page": 445
   },
   {
    "name": "Incident pack",
-   "page": 491
+   "page": 492
   },
   {
    "name": "Inflation",
@@ -16514,11 +16540,11 @@
   },
   {
    "name": "Intent",
-   "page": 408
+   "page": 409
   },
   {
    "name": "Interrupt priority",
-   "page": 358
+   "page": 359
   },
   {
    "name": "Inventory",
@@ -16526,7 +16552,7 @@
   },
   {
    "name": "Invite",
-   "page": 438
+   "page": 439
   },
   {
    "name": "Is it",
@@ -16534,7 +16560,7 @@
   },
   {
    "name": "Joke",
-   "page": 246
+   "page": 247
   },
   {
    "name": "Jump stack",
@@ -16542,63 +16568,63 @@
   },
   {
    "name": "Kanban board",
-   "page": 264
+   "page": 265
   },
   {
    "name": "Kept",
-   "page": 306
-  },
-  {
-   "name": "Kickoff pack",
-   "page": 485
-  },
-  {
-   "name": "Know",
-   "page": 410
-  },
-  {
-   "name": "Lab",
-   "page": 396
-  },
-  {
-   "name": "Label",
-   "page": 311
-  },
-  {
-   "name": "Layer",
-   "page": 310
-  },
-  {
-   "name": "Leet",
-   "page": 274
-  },
-  {
-   "name": "Lift summary",
-   "page": 475
-  },
-  {
-   "name": "Light look",
-   "page": 314
-  },
-  {
-   "name": "Link",
-   "page": 305
-  },
-  {
-   "name": "List",
    "page": 307
   },
   {
+   "name": "Kickoff pack",
+   "page": 486
+  },
+  {
+   "name": "Know",
+   "page": 411
+  },
+  {
+   "name": "Lab",
+   "page": 397
+  },
+  {
+   "name": "Label",
+   "page": 312
+  },
+  {
+   "name": "Layer",
+   "page": 311
+  },
+  {
+   "name": "Leet",
+   "page": 275
+  },
+  {
+   "name": "Lift summary",
+   "page": 476
+  },
+  {
+   "name": "Light look",
+   "page": 315
+  },
+  {
+   "name": "Link",
+   "page": 306
+  },
+  {
+   "name": "List",
+   "page": 308
+  },
+  {
    "name": "List (3D)",
-   "page": 544
+   "page": 545
   },
   {
    "name": "List templates",
-   "page": 379
+   "page": 380
   },
   {
    "name": "List tools",
-   "page": 378
+   "page": 379
   },
   {
    "name": "Living cards mind",
@@ -16610,23 +16636,23 @@
   },
   {
    "name": "Local inference",
-   "page": 439
+   "page": 440
   },
   {
    "name": "Local stations",
-   "page": 245
+   "page": 246
   },
   {
    "name": "Lock",
-   "page": 313
+   "page": 314
   },
   {
    "name": "Lock (3D)",
-   "page": 545
+   "page": 546
   },
   {
    "name": "Lorem",
-   "page": 275
+   "page": 276
   },
   {
    "name": "Magic 8 Ball",
@@ -16634,7 +16660,7 @@
   },
   {
    "name": "Magic8",
-   "page": 252
+   "page": 253
   },
   {
    "name": "Magnetize",
@@ -16650,7 +16676,7 @@
   },
   {
    "name": "Mancala (3D)",
-   "page": 546
+   "page": 547
   },
   {
    "name": "Map",
@@ -16658,7 +16684,7 @@
   },
   {
    "name": "Markets",
-   "page": 194
+   "page": 195
   },
   {
    "name": "Math quiz",
@@ -16666,23 +16692,23 @@
   },
   {
    "name": "Media object",
-   "page": 390
+   "page": 391
   },
   {
    "name": "Media pick",
-   "page": 255
+   "page": 256
   },
   {
    "name": "Memory",
-   "page": 412
+   "page": 413
   },
   {
    "name": "Memory graph",
-   "page": 457
+   "page": 458
   },
   {
    "name": "Memory preview",
-   "page": 458
+   "page": 459
   },
   {
    "name": "Merge",
@@ -16694,7 +16720,7 @@
   },
   {
    "name": "Merges",
-   "page": 406
+   "page": 407
   },
   {
    "name": "Meteors",
@@ -16706,19 +16732,19 @@
   },
   {
    "name": "Minimap",
-   "page": 334
+   "page": 335
   },
   {
    "name": "Miss jobs",
-   "page": 449
+   "page": 450
   },
   {
    "name": "Monitor pack",
-   "page": 424
+   "page": 425
   },
   {
    "name": "Monitor receipt",
-   "page": 478
+   "page": 479
   },
   {
    "name": "Monopoly",
@@ -16726,7 +16752,7 @@
   },
   {
    "name": "Monopoly (3D)",
-   "page": 547
+   "page": 548
   },
   {
    "name": "Moon",
@@ -16734,7 +16760,7 @@
   },
   {
    "name": "Moon (3D)",
-   "page": 548
+   "page": 549
   },
   {
    "name": "Moontonight",
@@ -16742,7 +16768,7 @@
   },
   {
    "name": "Morse",
-   "page": 272
+   "page": 273
   },
   {
    "name": "Motorbody",
@@ -16750,7 +16776,7 @@
   },
   {
    "name": "Movie",
-   "page": 231
+   "page": 232
   },
   {
    "name": "Music",
@@ -16762,15 +16788,15 @@
   },
   {
    "name": "Mutate",
-   "page": 322
+   "page": 323
   },
   {
    "name": "My device",
-   "page": 197
+   "page": 198
   },
   {
    "name": "N8n bridge",
-   "page": 506
+   "page": 507
   },
   {
    "name": "Nca mind",
@@ -16778,19 +16804,19 @@
   },
   {
    "name": "Near choir",
-   "page": 333
+   "page": 334
   },
   {
    "name": "Negative summons",
-   "page": 331
+   "page": 332
   },
   {
    "name": "News",
-   "page": 243
+   "page": 244
   },
   {
    "name": "Night ritual",
-   "page": 340
+   "page": 341
   },
   {
    "name": "Night sky",
@@ -16802,31 +16828,31 @@
   },
   {
    "name": "Noise",
-   "page": 226
+   "page": 227
   },
   {
    "name": "Note tools",
-   "page": 374
+   "page": 375
   },
   {
    "name": "Notebook",
-   "page": 294
-  },
-  {
-   "name": "Notepad",
-   "page": 300
-  },
-  {
-   "name": "Notepad (3D)",
-   "page": 549
-  },
-  {
-   "name": "Notes fill",
    "page": 295
   },
   {
+   "name": "Notepad",
+   "page": 301
+  },
+  {
+   "name": "Notepad (3D)",
+   "page": 550
+  },
+  {
+   "name": "Notes fill",
+   "page": 296
+  },
+  {
    "name": "Noun heat",
-   "page": 366
+   "page": 367
   },
   {
    "name": "Null sweep",
@@ -16838,7 +16864,7 @@
   },
   {
    "name": "Nutrition",
-   "page": 217
+   "page": 218
   },
   {
    "name": "Open tool",
@@ -16846,7 +16872,7 @@
   },
   {
    "name": "Oracle",
-   "page": 327
+   "page": 328
   },
   {
    "name": "Othello",
@@ -16854,31 +16880,31 @@
   },
   {
    "name": "Othello (3D)",
-   "page": 550
+   "page": 551
   },
   {
    "name": "Outline note",
-   "page": 375
+   "page": 376
   },
   {
    "name": "Overload",
-   "page": 324
+   "page": 325
   },
   {
    "name": "Ovulation",
-   "page": 214
+   "page": 215
   },
   {
    "name": "Own parts",
-   "page": 453
+   "page": 454
   },
   {
    "name": "Ownership map",
-   "page": 434
+   "page": 435
   },
   {
    "name": "Ownership pack",
-   "page": 470
+   "page": 471
   },
   {
    "name": "Packet maze",
@@ -16886,11 +16912,11 @@
   },
   {
    "name": "Padlock (3D)",
-   "page": 551
+   "page": 552
   },
   {
    "name": "Page (3D)",
-   "page": 552
+   "page": 553
   },
   {
    "name": "Palette",
@@ -16898,11 +16924,11 @@
   },
   {
    "name": "Palindrome",
-   "page": 242
+   "page": 243
   },
   {
    "name": "Paper (3D)",
-   "page": 553
+   "page": 554
   },
   {
    "name": "Part",
@@ -16910,35 +16936,35 @@
   },
   {
    "name": "Partial answer",
-   "page": 354
+   "page": 355
   },
   {
    "name": "Password",
-   "page": 210
+   "page": 211
   },
   {
    "name": "Pdf card",
-   "page": 262
-  },
-  {
-   "name": "Pdf tools",
    "page": 263
   },
   {
+   "name": "Pdf tools",
+   "page": 264
+  },
+  {
    "name": "Pentamote (3D)",
-   "page": 554
+   "page": 555
   },
   {
    "name": "Period",
-   "page": 215
+   "page": 216
   },
   {
    "name": "Phase",
-   "page": 394
+   "page": 395
   },
   {
    "name": "Photo scrub",
-   "page": 518
+   "page": 519
   },
   {
    "name": "Photo tools",
@@ -16946,35 +16972,35 @@
   },
   {
    "name": "Photos",
-   "page": 293
+   "page": 294
   },
   {
    "name": "Pick for me",
-   "page": 232
+   "page": 233
   },
   {
    "name": "Pig latin",
-   "page": 279
+   "page": 280
   },
   {
    "name": "Piggybank (3D)",
-   "page": 555
+   "page": 556
   },
   {
    "name": "Plan stability",
-   "page": 352
+   "page": 353
   },
   {
    "name": "Podcast",
-   "page": 461
+   "page": 462
   },
   {
    "name": "Podcast search",
-   "page": 244
+   "page": 245
   },
   {
    "name": "Pointing arrow",
-   "page": 225
+   "page": 226
   },
   {
    "name": "Poker",
@@ -16982,7 +17008,7 @@
   },
   {
    "name": "Poker (3D)",
-   "page": 556
+   "page": 557
   },
   {
    "name": "Pollen",
@@ -16998,11 +17024,11 @@
   },
   {
    "name": "Pot (3D)",
-   "page": 557
+   "page": 558
   },
   {
    "name": "Pregnancy",
-   "page": 216
+   "page": 217
   },
   {
    "name": "Print download",
@@ -17018,31 +17044,31 @@
   },
   {
    "name": "Process lift pack",
-   "page": 476
+   "page": 477
   },
   {
    "name": "Process map",
-   "page": 494
+   "page": 495
   },
   {
    "name": "Progress report",
-   "page": 482
+   "page": 483
   },
   {
    "name": "Proposal",
-   "page": 420
+   "page": 421
   },
   {
    "name": "Proposal pack",
-   "page": 432
+   "page": 433
   },
   {
    "name": "Proverb",
-   "page": 251
+   "page": 252
   },
   {
    "name": "Pulse",
-   "page": 301
+   "page": 302
   },
   {
    "name": "Push packets",
@@ -17050,11 +17076,11 @@
   },
   {
    "name": "Pwcheck",
-   "page": 516
+   "page": 517
   },
   {
    "name": "Qr scan",
-   "page": 377
+   "page": 378
   },
   {
    "name": "Quake",
@@ -17066,7 +17092,7 @@
   },
   {
    "name": "Quote",
-   "page": 249
+   "page": 250
   },
   {
    "name": "Rack",
@@ -17074,7 +17100,7 @@
   },
   {
    "name": "Rack (3D)",
-   "page": 558
+   "page": 559
   },
   {
    "name": "Rally",
@@ -17090,35 +17116,35 @@
   },
   {
    "name": "Rebuild map",
-   "page": 440
+   "page": 441
   },
   {
    "name": "Recent",
-   "page": 316
+   "page": 317
   },
   {
    "name": "Recipe",
-   "page": 220
+   "page": 221
   },
   {
    "name": "Recipe stack",
-   "page": 337
+   "page": 338
   },
   {
    "name": "Recipes fill",
-   "page": 297
+   "page": 298
   },
   {
    "name": "Releasenotes",
-   "page": 268
+   "page": 269
   },
   {
    "name": "Reliability pack",
-   "page": 484
+   "page": 485
   },
   {
    "name": "Remediation velocity",
-   "page": 402
+   "page": 403
   },
   {
    "name": "Remind",
@@ -17130,7 +17156,7 @@
   },
   {
    "name": "Repo",
-   "page": 228
+   "page": 229
   },
   {
    "name": "Resonance mind",
@@ -17142,11 +17168,11 @@
   },
   {
    "name": "Resume",
-   "page": 269
+   "page": 270
   },
   {
    "name": "Reuse pack",
-   "page": 469
+   "page": 470
   },
   {
    "name": "Reversi",
@@ -17154,11 +17180,11 @@
   },
   {
    "name": "Riddle",
-   "page": 247
+   "page": 248
   },
   {
    "name": "Rides",
-   "page": 281
+   "page": 282
   },
   {
    "name": "Ringer",
@@ -17166,11 +17192,11 @@
   },
   {
    "name": "Ringer (3D)",
-   "page": 559
+   "page": 560
   },
   {
    "name": "Riot",
-   "page": 321
+   "page": 322
   },
   {
    "name": "Ritual template",
@@ -17178,11 +17204,11 @@
   },
   {
    "name": "Roi pack",
-   "page": 487
+   "page": 488
   },
   {
    "name": "Room",
-   "page": 199
+   "page": 200
   },
   {
    "name": "Routine",
@@ -17198,11 +17224,11 @@
   },
   {
    "name": "Safety kit",
-   "page": 517
+   "page": 518
   },
   {
    "name": "Sales pack",
-   "page": 423
+   "page": 424
   },
   {
    "name": "Savings",
@@ -17210,15 +17236,15 @@
   },
   {
    "name": "Savings (3D)",
-   "page": 560
+   "page": 561
   },
   {
    "name": "Scope pack",
-   "page": 492
+   "page": 493
   },
   {
    "name": "Scores",
-   "page": 259
+   "page": 260
   },
   {
    "name": "Sea Battle",
@@ -17226,15 +17252,15 @@
   },
   {
    "name": "Senolytic",
-   "page": 266
+   "page": 267
   },
   {
    "name": "Service health",
-   "page": 287
+   "page": 288
   },
   {
    "name": "Services",
-   "page": 421
+   "page": 422
   },
   {
    "name": "Shape",
@@ -17242,11 +17268,11 @@
   },
   {
    "name": "Share",
-   "page": 436
+   "page": 437
   },
   {
    "name": "Sheaf check",
-   "page": 346
+   "page": 347
   },
   {
    "name": "Shortcut",
@@ -17254,7 +17280,7 @@
   },
   {
    "name": "Show",
-   "page": 257
+   "page": 258
   },
   {
    "name": "Show countdown",
@@ -17262,7 +17288,7 @@
   },
   {
    "name": "Showcase",
-   "page": 317
+   "page": 318
   },
   {
    "name": "Shuffle",
@@ -17270,11 +17296,11 @@
   },
   {
    "name": "Similar",
-   "page": 455
+   "page": 456
   },
   {
    "name": "Skill eclipse",
-   "page": 448
+   "page": 449
   },
   {
    "name": "Sky",
@@ -17286,11 +17312,11 @@
   },
   {
    "name": "Sleep",
-   "page": 213
+   "page": 214
   },
   {
    "name": "Snail (3D)",
-   "page": 561
+   "page": 562
   },
   {
    "name": "Snake",
@@ -17298,11 +17324,11 @@
   },
   {
    "name": "Snippet",
-   "page": 207
+   "page": 208
   },
   {
    "name": "Social",
-   "page": 283
+   "page": 284
   },
   {
    "name": "Sorry",
@@ -17310,23 +17336,23 @@
   },
   {
    "name": "Soundscape",
-   "page": 372
+   "page": 373
   },
   {
    "name": "Source to site",
-   "page": 509
+   "page": 510
   },
   {
    "name": "Spanish",
-   "page": 240
+   "page": 241
   },
   {
    "name": "Spectators",
-   "page": 330
+   "page": 331
   },
   {
    "name": "Spectral review",
-   "page": 347
+   "page": 348
   },
   {
    "name": "Speed tests",
@@ -17338,11 +17364,11 @@
   },
   {
    "name": "Sport",
-   "page": 258
+   "page": 259
   },
   {
    "name": "Sports browse",
-   "page": 260
+   "page": 261
   },
   {
    "name": "Sprite sheet",
@@ -17350,7 +17376,7 @@
   },
   {
    "name": "Sql query",
-   "page": 392
+   "page": 393
   },
   {
    "name": "Stackwell",
@@ -17358,47 +17384,47 @@
   },
   {
    "name": "Stage arrange",
-   "page": 380
-  },
-  {
-   "name": "Stage export",
-   "page": 387
-  },
-  {
-   "name": "Stage find",
-   "page": 384
-  },
-  {
-   "name": "Stage fx",
-   "page": 519
-  },
-  {
-   "name": "Stage image",
-   "page": 389
-  },
-  {
-   "name": "Stage organize",
-   "page": 382
-  },
-  {
-   "name": "Stage pdf",
-   "page": 393
-  },
-  {
-   "name": "Stage print",
-   "page": 373
-  },
-  {
-   "name": "Stage style",
    "page": 381
   },
   {
+   "name": "Stage export",
+   "page": 388
+  },
+  {
+   "name": "Stage find",
+   "page": 385
+  },
+  {
+   "name": "Stage fx",
+   "page": 520
+  },
+  {
+   "name": "Stage image",
+   "page": 390
+  },
+  {
+   "name": "Stage organize",
+   "page": 383
+  },
+  {
+   "name": "Stage pdf",
+   "page": 394
+  },
+  {
+   "name": "Stage print",
+   "page": 374
+  },
+  {
+   "name": "Stage style",
+   "page": 382
+  },
+  {
    "name": "Stakes phase",
-   "page": 452
+   "page": 453
   },
   {
    "name": "Stale work",
-   "page": 356
+   "page": 357
   },
   {
    "name": "Star Marbles",
@@ -17406,19 +17432,19 @@
   },
   {
    "name": "State",
-   "page": 411
+   "page": 412
   },
   {
    "name": "Status",
-   "page": 414
+   "page": 415
   },
   {
    "name": "Status digest",
-   "page": 466
+   "page": 467
   },
   {
    "name": "Sticky",
-   "page": 292
+   "page": 293
   },
   {
    "name": "Stigmergy board",
@@ -17430,7 +17456,7 @@
   },
   {
    "name": "Stocks",
-   "page": 193
+   "page": 194
   },
   {
    "name": "Stopwatch",
@@ -17438,23 +17464,27 @@
   },
   {
    "name": "Stopwatch (3D)",
-   "page": 562
+   "page": 563
   },
   {
    "name": "Store",
-   "page": 435
+   "page": 436
   },
   {
    "name": "Studios",
-   "page": 399
+   "page": 400
   },
   {
    "name": "Study cards",
-   "page": 276
+   "page": 277
+  },
+  {
+   "name": "Subscription scanner",
+   "page": 192
   },
   {
    "name": "Sudden death",
-   "page": 323
+   "page": 324
   },
   {
    "name": "Sudoku",
@@ -17462,11 +17492,11 @@
   },
   {
    "name": "Summon pack",
-   "page": 497
+   "page": 498
   },
   {
    "name": "Sums",
-   "page": 208
+   "page": 209
   },
   {
    "name": "Suntimes",
@@ -17474,7 +17504,7 @@
   },
   {
    "name": "Swaps",
-   "page": 253
+   "page": 254
   },
   {
    "name": "Swarm",
@@ -17482,7 +17512,7 @@
   },
   {
    "name": "Swarm (3D)",
-   "page": 563
+   "page": 564
   },
   {
    "name": "Swarm mind",
@@ -17490,71 +17520,71 @@
   },
   {
    "name": "Swatch (3D)",
-   "page": 564
-  },
-  {
-   "name": "System blueprint",
-   "page": 427
-  },
-  {
-   "name": "System design",
-   "page": 495
-  },
-  {
-   "name": "System handoff",
-   "page": 430
-  },
-  {
-   "name": "System slice",
-   "page": 483
-  },
-  {
-   "name": "System status",
-   "page": 415
-  },
-  {
-   "name": "Systems connect pack",
-   "page": 500
-  },
-  {
-   "name": "Systems monitor",
-   "page": 416
-  },
-  {
-   "name": "Systems owned",
-   "page": 490
-  },
-  {
-   "name": "Tab",
-   "page": 308
-  },
-  {
-   "name": "Tabletop (3D)",
    "page": 565
   },
   {
+   "name": "System blueprint",
+   "page": 428
+  },
+  {
+   "name": "System design",
+   "page": 496
+  },
+  {
+   "name": "System handoff",
+   "page": 431
+  },
+  {
+   "name": "System slice",
+   "page": 484
+  },
+  {
+   "name": "System status",
+   "page": 416
+  },
+  {
+   "name": "Systems connect pack",
+   "page": 501
+  },
+  {
+   "name": "Systems monitor",
+   "page": 417
+  },
+  {
+   "name": "Systems owned",
+   "page": 491
+  },
+  {
+   "name": "Tab",
+   "page": 309
+  },
+  {
+   "name": "Tabletop (3D)",
+   "page": 566
+  },
+  {
    "name": "Task board",
-   "page": 362
+   "page": 363
   },
   {
    "name": "Task diagram",
-   "page": 348
+   "page": 349
   },
   {
    "name": "Team chat",
-   "page": 397
+   "page": 398
   },
   {
    "name": "Technical context",
-   "page": 237
+   "page": 238
   },
   {
    "name": "Telemetry route",
-   "page": 289
+   "page": 290
   },
   {
    "name": "Template list",
-   "page": 363
+   "page": 364
   },
   {
    "name": "Term orbits",
@@ -17562,11 +17592,11 @@
   },
   {
    "name": "Terminal",
-   "page": 299
+   "page": 300
   },
   {
    "name": "Text tools",
-   "page": 271
+   "page": 272
   },
   {
    "name": "Textgen",
@@ -17594,7 +17624,7 @@
   },
   {
    "name": "Tictactoe (3D)",
-   "page": 566
+   "page": 567
   },
   {
    "name": "Tilt Arena",
@@ -17606,7 +17636,7 @@
   },
   {
    "name": "Time capsule",
-   "page": 344
+   "page": 345
   },
   {
    "name": "Time math",
@@ -17614,7 +17644,7 @@
   },
   {
    "name": "Time saved",
-   "page": 479
+   "page": 480
   },
   {
    "name": "Timer",
@@ -17622,7 +17652,7 @@
   },
   {
    "name": "Timer (3D)",
-   "page": 567
+   "page": 568
   },
   {
    "name": "Tip",
@@ -17630,7 +17660,7 @@
   },
   {
    "name": "Tip (3D)",
-   "page": 568
+   "page": 569
   },
   {
    "name": "Today",
@@ -17650,23 +17680,23 @@
   },
   {
    "name": "Tower",
-   "page": 398
+   "page": 399
   },
   {
    "name": "Tower (3D)",
-   "page": 569
+   "page": 570
   },
   {
    "name": "Translate",
-   "page": 241
+   "page": 242
   },
   {
    "name": "Trialwatch",
-   "page": 267
+   "page": 268
   },
   {
    "name": "Triangulate",
-   "page": 513
+   "page": 514
   },
   {
    "name": "Trivia",
@@ -17674,19 +17704,19 @@
   },
   {
    "name": "Type filter",
-   "page": 318
+   "page": 319
   },
   {
    "name": "Unkeepable",
-   "page": 329
+   "page": 330
   },
   {
    "name": "Util",
-   "page": 196
+   "page": 197
   },
   {
    "name": "Uuid",
-   "page": 209
+   "page": 210
   },
   {
    "name": "Uv",
@@ -17702,7 +17732,7 @@
   },
   {
    "name": "Verify pack",
-   "page": 425
+   "page": 426
   },
   {
    "name": "Verse brain",
@@ -17710,7 +17740,7 @@
   },
   {
    "name": "Verse fixes",
-   "page": 405
+   "page": 406
   },
   {
    "name": "Verse runs",
@@ -17722,7 +17752,7 @@
   },
   {
    "name": "Video",
-   "page": 233
+   "page": 234
   },
   {
    "name": "Video gen",
@@ -17730,11 +17760,11 @@
   },
   {
    "name": "Video play",
-   "page": 234
+   "page": 235
   },
   {
    "name": "Void (3D)",
-   "page": 570
+   "page": 571
   },
   {
    "name": "Void breaker",
@@ -17750,19 +17780,19 @@
   },
   {
    "name": "Walls",
-   "page": 200
+   "page": 201
   },
   {
    "name": "Wants",
-   "page": 459
+   "page": 460
   },
   {
    "name": "Watch",
-   "page": 413
+   "page": 414
   },
   {
    "name": "We own it pack",
-   "page": 503
+   "page": 504
   },
   {
    "name": "Weather",
@@ -17770,11 +17800,11 @@
   },
   {
    "name": "Weather (3D)",
-   "page": 571
+   "page": 572
   },
   {
    "name": "Web4",
-   "page": 437
+   "page": 438
   },
   {
    "name": "Wheel",
@@ -17782,15 +17812,15 @@
   },
   {
    "name": "Wheel (3D)",
-   "page": 572
+   "page": 573
   },
   {
    "name": "Whisper network",
-   "page": 345
+   "page": 346
   },
   {
    "name": "Witness claims",
-   "page": 361
+   "page": 362
   },
   {
    "name": "Wordladder",
@@ -17798,15 +17828,15 @@
   },
   {
    "name": "Words",
-   "page": 239
+   "page": 240
   },
   {
    "name": "Work",
-   "page": 282
+   "page": 283
   },
   {
    "name": "Working on",
-   "page": 460
+   "page": 461
   },
   {
    "name": "Worldtime",
@@ -17814,7 +17844,7 @@
   },
   {
    "name": "Writing aids",
-   "page": 270
+   "page": 271
   },
   {
    "name": "Yesno",
@@ -17830,9 +17860,9 @@
   }
  ],
  "totals": {
-  "pages": 643,
+  "pages": 644,
   "chapters": 16,
-  "skills": 503,
+  "skills": 504,
   "games": 16,
   "minis": 50
  }
