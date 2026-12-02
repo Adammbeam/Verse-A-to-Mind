@@ -193,9 +193,7 @@ test('a crew card says when the member runs next, not a bare idle (owner, 2026-1
 
 test('a TV or radio idea is built once, by the blueprint lane: the want adopts the lane\'s tv: job, and an older want with its own job is folded into it', async () => {
   const idea = { h: 'abc123def456', topic: 'Art provenance tracker', note: 'Track who owned a painting.', show: 'Antiques Roadshow', value_cents: 900 };
-  const w = C.wantsOf({ ideas: [idea] }).find((x) => x.lane === 'idea');
-  assert.equal(w.target, 'tv:art-provenance-tracker'); assert.equal(C.jobOf(w).target, 'tv:art-provenance-tracker', 'filed in the blueprint lane, never as a feature: job beside it');
-  assert.match(w.why, /\/photos\/details\//, 'art provenance is a mode of the photo page');
+  assert.equal(C.wantsOf({ ideas: [idea] }).find((x) => x.lane === 'idea'), undefined, 'TV and radio product ideas are not auto-filed as jobs');
   const env = world(); await crewTick(env, T0);
   // an older want (filed before this) whose own feature: job waits beside the lane's tv: job for the same idea
   const ins = (id, target, state) => env.DB.raw.prepare('INSERT INTO void_queue (id, ask, target, state, note, at, updated) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, 'build it', target, state, '', '2026-11-04T00:00:00Z', '2026-11-04T00:00:00Z');

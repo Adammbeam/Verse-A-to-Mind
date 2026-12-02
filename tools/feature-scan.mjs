@@ -215,7 +215,7 @@ const writeFile = (slug, v) => { fs.mkdirSync(DIR, { recursive: true }); fs.writ
 /** a gap's queue job: a target of at most 40 characters that names it for ever (the floor, the site and the feature hashed), and the ask a builder reads. Pure. */
 export function jobOf(floorId, host, f, page) {
   const h = crypto.createHash('sha1').update(floorId + '|' + host + '|' + f.name.toLowerCase()).digest('hex').slice(0, 8);
-  return { target: 'feature:' + host.replace(/[^a-z0-9]+/gi, '-').slice(0, 20) + '-' + h, ask: clip('build "' + f.name + '" on ' + (page || 'Verse') + ' (' + host + ' has it' + (f.detail ? ': ' + f.detail : '') + ')', 200) };
+  return { target: 'feature:' + host.replace(/[^a-z0-9]+/gi, '-').slice(0, 20) + '-' + h, ask: clip('build "' + f.name + '" on ' + (page || 'Verse') + ' (a leading site in this category has it' + (f.detail ? ': ' + f.detail : '') + ')', 200) };
 }
 /** the next gaps to queue: missing features in the tower's queue order (the lowest unbeaten floor first, a lane's sites before its leader as the
  *  climb meets them), hand research before the scan's, none queued before, at most `max`. Pure. */

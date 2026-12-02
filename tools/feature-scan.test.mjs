@@ -112,7 +112,11 @@ test('gaps to the queue: the lowest unbeaten floor first, a lane site before its
   const order = ['random generators: rangen.co.uk', 'random generators'];
   const jobs = nextJobs({ order, floors: [FLOOR], files, max: 3 });
   assert.deepEqual(jobs.map((j) => [j.host, j.feature]), [['rangen.co.uk', 'Dice roller'], ['perchance.org', 'Dice roller']]);
-  for (const j of jobs) assert.ok(j.target.length <= 40 && /^feature:/.test(j.target), j.target);
+  for (const j of jobs) {
+    assert.ok(j.target.length <= 40 && /^feature:/.test(j.target), j.target);
+    assert.ok(!j.ask.includes(j.host), 'the ask names no other site');
+    assert.match(j.ask, /a leading site in this category has it/);
+  }
   assert.equal(jobOf('random generators', 'rangen.co.uk', { name: 'dice ROLLER' }).target, jobs[0].target, 'the same gap is the same target');
   files['random-generators'].auto.queued = [{ target: jobs[0].target }];
   assert.deepEqual(nextJobs({ order, floors: [FLOOR], files, max: 3 }).map((j) => j.host), ['perchance.org'], 'queued once ever');

@@ -14,7 +14,6 @@
  * Pure: no fetch, no storage. Tests: tools/team-crew.test.mjs.
  */
 
-import { slugOf, categoryOf, CATEGORIES } from './watch-build.js'; // a TV or radio idea's blueprint job is tv:<slug> (tools/watch-build.mjs queues it)
 import { WEEK_MS } from './team.js';
 export const RETIRED = Object.freeze([{ id: 'c7e0000000a1', channel: 'tower' }]); // TowerScout: it mapped sites and filed nothing a visitor can use
 export const CREW = Object.freeze([
@@ -169,20 +168,7 @@ export function wantsOf(ev = {}) {
       done: 'More verified sales in the 30 days after.', cite: [{ what: 'store', url: 'https://a-to-mind.com/store/' }],
       metric: { id: 'sales30', label: 'verified sales in 30 days', better: 'up', value: ev.sales30 } });
   }
-  // TV and radio: the most valuable idea Verse noted, built onto the site
-  const idea = (ev.ideas || []).filter((i) => i && i.h && i.topic).sort((a, b) => (b.value_cents || 0) - (a.value_cents || 0))[0];
-  if (idea) {
-    const key = 'idea-' + slug(idea.h, 10);
-    const home = categoryOf(idea, CATEGORIES.map((c) => ({ route: c.route, title: c.route })));
-    const onto = home ? home.route : 'the page that already covers it';
-    want({ key, lane: 'idea', title: 'Build "' + s(idea.topic, 60) + '" onto a-to-mind.com, linked to a paid product',
-      why: 'Verse noted on ' + s(idea.show || idea.station, 60) + ': ' + s(idea.note, 220) + '. Add it as a mode of ' + onto + '; a new page only when none fits.',
-      done: 'The change is live on a-to-mind.com and links one of: ' + PRODUCTS.map((p) => p.name).join(', ') + '.',
-      cite: [{ what: 'Verse\'s TV and radio notes', url: 'https://a-to-mind.com/api/watchalong?kind=idea' }], metric: { id: 'joblive:want-' + key, label: 'the build is live', better: 'up', value: 0 },
-      // one build, not two (the owner asked on 2026-11-06 for every blueprint to build by itself): the idea is built
-      // by the blueprint lane's own tv: job, so the want adopts that job when it exists and files one in that lane when it does not
-      target: ('tv:' + slugOf(idea.topic)).slice(0, 40) });
-  }
+  // TV and radio product ideas are not auto-filed as jobs (owner, 2026-12-02: only needed, current-priority work). Notes stay for BroadcastBuilder to read; already-open wants can still be folded.
   return out;
 }
 /** the ISO week of a time, "2026-w45" */

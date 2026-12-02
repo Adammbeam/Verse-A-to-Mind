@@ -74,6 +74,11 @@ export function retireWhy(job, branches) {
   if (/github\.com\/atomeam\/void-loop\/(?:actions|pull|commit)/i.test(ask + ' ' + String((job && job.note) || ''))) return 'retired: it is about the old repo (atomeam/void-loop), which is flagged';
   if (kind === 'versus') return 'retired: Versus is no longer a driver (owner, 2026-11-25)';
   if (JUNK_HOST.test(ask) || JUNK_HOST.test(target)) return 'retired: not a real site to learn from';
+  if (/^First-time visitor pass:/.test(ask) || /^auto:stranger-/.test(target)) return 'retired: self-reporting noise; a visitor pass files more jobs instead of shipping';
+  if (/\blinked to a paid product\b/.test(ask) && (/^tv:/.test(target) || /^want-idea-/.test(String(job && job.id || '')))) return 'retired: TV-and-radio product idea is not a current Verse priority';
+  if (/^build ".+" on .+\([^)]* has it/.test(ask)) return 'retired: a clone of another product is not the most important work right now';
+  if (/^fill a gap:\s*a stackexchange gap, id \d+/i.test(ask)) return 'retired: generic Stack Exchange gap with no visitor ask or acceptance gate';
+  if (/AutoSalvage GitHub find \(one-off/.test(ask)) return 'retired: one-off repo look, not the most important work right now';
   return '';
 }
 /** branch names from a git smart-HTTP ref list. Pure. */
@@ -83,7 +88,7 @@ export function branchesOf(refsText) {
 
 // Never idle (owner, 2026-11-26: "staying productive and standing by are opposites"). When the queue holds nothing a seat can take, Verse
 // makes a job, in this order: review a hand-in another seat is waiting on (a review goes to a free seat, not the owner); the next row of the
-// ranked build list in docs/capability-gaps.md that has no job yet; a first-time-visitor pass over the live site that files what breaks.
+// ranked build list in docs/capability-gaps.md that has no job yet. A first-time-visitor pass is not a job: it filed more jobs instead of shipping.
 export const GAPS_URL = 'https://raw.githubusercontent.com/Adammbeam/Verse-A-to-Mind/main/docs/capability-gaps.md';
 const slugOf = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 /** the ranked build list of docs/capability-gaps.md -> [{ rank, job, slug, ask }]. Pure. */
@@ -100,7 +105,7 @@ export function gapsOf(md) {
   return out;
 }
 /** the job a free seat is given when nothing is queued for it. `open` = the targets already on the queue (any state but retired),
- *  `review` = the oldest hand-in waiting on another seat ({ id, note }), `gaps` = gapsOf(...). -> { id, ask, target }, or null only when this seat had its visitor pass this hour. Pure. */
+ *  `review` = the oldest hand-in waiting on another seat ({ id, note }), `gaps` = gapsOf(...). -> { id, ask, target }, or null when there is no review or new gap. Pure. */
 export function makeWorkOf({ name, now, open = [], review = null, gaps = [] }) {
   const has = new Set(open), stamp = now.toString(36);
   if (review) {
@@ -108,9 +113,7 @@ export function makeWorkOf({ name, now, open = [], review = null, gaps = [] }) {
     if (pr && !has.has(target)) return { id: 'rev-' + stamp, target, ask: 'Review the hand-in ' + pr.url + ' (job ' + review.id + '): read the diff, run its tests and node tools/pre-pr.mjs, then post "merge" or what to fix in the pull request and hand this in with done and a note.' };
   }
   for (const g of gaps) if (!has.has('gap:' + g.slug)) return { id: 'gap-' + stamp, target: 'gap:' + g.slug, ask: g.ask };
-  const hour = new Date(now).toISOString().slice(0, 13), target = 'auto:stranger-' + slugOf(name) + '-' + hour;
-  if (has.has(target)) return null; // one visitor pass a seat an hour, so a seat that loops cannot fill the queue with them
-  return { id: 'str-' + stamp, target, ask: 'First-time visitor pass: open https://a-to-mind.com as a stranger, try five real asks a new visitor would type, and file each one that breaks or answers with an article instead of the thing as its own #work job ({"do":"file","body":"..."}). Hand in with done, ok and a note listing what you tried.' };
+  return null; // do not invent a visitor-pass job: those filled the board with self-reporting instead of shipping
 }
 /** a made job closes with a note, not a pull request (its work is a review verdict or filed jobs). Pure. */
 export const noteJob = (target) => /^(?:review:|auto:stranger-|auto:codestore$)/.test(String(target || ''));

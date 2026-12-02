@@ -940,7 +940,7 @@ test('self-join: a few a minute from one address, the team cap holds, a self sea
   assert.equal(seat(env, 'quiet').off, 1, 'an idle self seat leaves on its own'); assert.equal((await get(env, '?me', s.key, T0 + T.SELF_IDLE_MS + 6000)).me, null);
 });
 
-test('never idle: a seat that hands in gets its next job in the same reply, and while its PR is open Verse makes only non-creation work (a review or a visitor pass)', async () => {
+test('never idle: a seat that hands in gets its next job in the same reply, and while its PR is open Verse makes only a review, never a visitor-pass filler', async () => {
   const env = world([JOBS[0]]); delete env.MAKE_WORK;
   const real = globalThis.fetch;
   globalThis.fetch = async () => new Response('## Ranked build list\n\n| Rank | Job | Why | Page | Salvage | Notes |\n| ---: | --- | --- | --- | --- | --- |\n| 1 | Transcribe audio | People ask for it. | `/lab/dictation/` | none | x |\n');
@@ -950,14 +950,13 @@ test('never idle: a seat that hands in gets its next job in the same reply, and 
     assert.equal(h.job.job, 'j1', 'the queued job first');
     assert.match(h.say, /Do not stand by/);
     const d = await post(env, { do: 'done', ok: true, link: 'https://github.com/Adammbeam/Verse-A-to-Mind/pull/9' }, g, T0 + 1000);
-    assert.ok(d.next && d.next.job, 'the next job is in the same reply as done');
-    assert.match(d.next.target, /^auto:stranger-gee-/, 'its own hand-in is not its review, and a capability gap would be a new PR while one is open');
+    assert.equal(d.next, null, 'its own hand-in is not its review, a capability gap would be a new PR while one is open, and a visitor pass is not invented as filler');
     const e = (await admit(env, 'Eye')).key;
     const r = await post(env, { do: 'here' }, e, T0 + 2000);
     assert.equal(r.job.target, 'review:j1', 'a free seat reviews the hand-in another seat is waiting on');
     const v = await post(env, { do: 'done', ok: true, note: 'merge: read the diff, tests pass' }, e, T0 + 3000);
     assert.equal(v.ok, true, 'a review closes with a note, no pull request');
-    assert.equal(v.next, null, 'the PR is still open and this hour\'s visitor pass was used: no creation job is made');
+    assert.equal(v.next, null, 'the PR is still open: no creation job is made');
   } finally { globalThis.fetch = real; }
 });
 

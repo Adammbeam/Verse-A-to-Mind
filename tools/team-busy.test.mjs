@@ -1,7 +1,7 @@
 // lib/team-busy.js (the team keeps itself busy) and the team chat card's plain lines (skills/team-chat.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { prOf, settleOf, freeLine, retireWhy, branchesOf } from '../void-live-deploy/lib/team-busy.js';
+import { prOf, settleOf, freeLine, retireWhy, branchesOf, makeWorkOf } from '../void-live-deploy/lib/team-busy.js';
 import { teamLines, statsLine, builderLine } from '../void-live-deploy/skills/team-chat.js';
 
 test('a hand-in is settled from its pull request', () => {
@@ -27,6 +27,12 @@ test('jobs that can never be done are retired, real ones kept', () => {
   assert.match(retireWhy({ ask: 'learn from it', target: 'versus:example' }, live), /Versus/);
   assert.match(retireWhy({ ask: 'learn what share.google does', target: 'gap:x' }, live), /not a real site/);
   assert.equal(retireWhy({ ask: 'flaky test: the tip card', target: 'flake:tip' }, live), '');
+  assert.match(retireWhy({ ask: 'First-time visitor pass: open https://a-to-mind.com as a stranger, try five real asks', target: 'auto:stranger-ada-2026-12-02T12' }, live), /self-reporting/);
+  assert.match(retireWhy({ id: 'want-idea-x', ask: 'Build "widget" onto a-to-mind.com, linked to a paid product', target: 'tv:widget' }, live), /TV-and-radio/);
+  assert.match(retireWhy({ ask: 'build "Dice roller" on /random/ (a leading site in this category has it: notation)', target: 'feature:x' }, live), /clone/);
+  assert.match(retireWhy({ ask: 'fill a gap: a stackexchange gap, id 3123', target: 'gap:se-3123' }, live), /Stack Exchange/);
+  assert.equal(retireWhy({ ask: 'Ship the $1/month Verse teams plan', target: 'feature:prio-teams-stripe' }, live), '');
+  assert.equal(makeWorkOf({ name: 'Ada', now: 0, open: [], review: null, gaps: [] }), null, 'no visitor-pass filler job');
 });
 test('the team card says only what is true', () => {
   const t = teamLines({ waiting: 265, members: [
