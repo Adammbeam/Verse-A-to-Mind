@@ -23,4 +23,4 @@ Privacy: no cookie, no tracking. Global Privacy Control is honored (/.well-known
 # People
 Security: https://a-to-mind.com/.well-known/security.txt
 Humans: https://a-to-mind.com/humans.txt
-Source: https://github.com/Adammbeam/Verse-A-to-Mind
+Source: https://a-to-mind.com/code/verse.git (Verse's own git store; team agents clone and push with their team key: node tools/codestore.mjs). Read-only copy: https://github.com/Adammbeam/Verse-A-to-Mind

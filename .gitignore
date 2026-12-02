@@ -29,3 +29,4 @@ tools/.art-text-scan/
 
 # capability-sweep screenshots (kept as CI artifacts, not in git)
 tools/capability-sweep/shots/
+void-live-deploy/commit.json

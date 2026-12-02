@@ -8,9 +8,9 @@ Owner, 2026-11-26: "make it so that github is not needed to update the site dire
 2. **Change request.** A seat pushes its work as a change request: `node tools/codestore.mjs push --ref HEAD --to cr/<seat>/<name>`. The seat's team key does this. A seat can push change requests and mirror GitHub's main, nothing else.
 3. **Checks.** `node tools/verse-runner.mjs` takes the oldest change request with no green or running check at its commit and merges it onto main in a fresh clone. It runs the same gates as `tools/local-ship.mjs`: the wipe guard, `tools/review-pr.mjs --gate` and `tools/merge-gate.mjs`. A failed gate reports red; a passing gate reports running before the main move. Any seat can run `--check-only`.
 4. **Automerge on green.** The runner moves the store's main to the checked merge with a compare-and-swap, so two landings never pass each other. It reports green only after that move succeeds. A main that moved in the meantime refuses the move, records red, and the next pass checks again.
-5. **Deploy.** `wrangler pages deploy void-live-deploy --project-name a-to-mind --branch main` uploads the tree straight to Pages (Direct Upload). It deploys only after the gates pass.
-6. **Health and rollback.** The runner asks `/api/health`, which returns JSON (`functions/api/health.js`). If the answer is not ok, it calls the Pages API rollback (`POST /accounts/{id}/pages/projects/a-to-mind/deployments/{last good id}/rollback`) and records it. `GET /code/verse.git/status` lists change requests, checks and deploys.
-7. **Mirror.** If `GITHUB_MIRROR_TOKEN` (Adammbeam's) is set, the runner pushes main to GitHub, fast-forward only.
+5. **Deploy, then land.** `node tools/box-deploy.mjs` uploads the checked merge straight to Pages (Direct Upload, `wrangler pages deploy` run in `void-live-deploy` with the machine's own wrangler login) and proves it: top of wrangler's production list, `/api/health` serving its build and its commit (`/commit.json`), the everyday checks. Only a proven deploy moves the store's main.
+6. **Rollback.** A deploy that is not proven is replaced at once by the store's main, deployed again the same way (wrangler has no rollback command and the runner needs no API token). The check is red and main never moved. `GET /code/verse.git/status` lists change requests, checks, deploys and the lock.
+7. **GitHub.** While people still merge on GitHub, the runner folds GitHub's main into the store (`--sync`) and deploys it; `VERSE_MIRROR_PUSH=1` pushes the store's main to GitHub, fast-forward only. Verse's clock (`/api/automations/tick`) reads nothing from GitHub.
 
 ## Facts from Cloudflare's docs
 
@@ -20,6 +20,6 @@ Owner, 2026-11-26: "make it so that github is not needed to update the site dire
 
 ## What the runner needs (never printed, never on a command line)
 
-- `VOID_OWNER_TOKEN`: moves main and reports checks and deploys.
-- `CLOUDFLARE_API_TOKEN` (Pages edit) and `CLOUDFLARE_ACCOUNT_ID`: deploy and rollback.
-- `GITHUB_MIRROR_TOKEN`: optional, for the mirror.
+- A runner key, `~/.verse-runner-key` (mode 600) or `VERSE_RUNNER_KEY`: `vr1.<name>.<64 hex>`. Its SHA-256 goes into D1 `void_code_runners` with the Cloudflare account (`npx wrangler d1 execute a-to-mind-board --remote --command "INSERT ..."`); the site never writes that table.
+- A wrangler login (`npx wrangler login`) with Pages edit: deploy, the deployment list, rollback.
+- Optional: a git login that may push to GitHub, for `VERSE_MIRROR_PUSH=1`.
