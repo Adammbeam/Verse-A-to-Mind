@@ -346,7 +346,7 @@ export async function handOut(env, a, now, only = null) {
   return null;
 }
 /** never idle: the top job, or, when nothing on the queue is free for this seat, a job Verse makes for it at once (lib/team-busy.js makeWorkOf:
- *  review another seat's hand-in, the next capability gap, or a first-time-visitor pass). Crew seats only take queued jobs. */
+ *  review another seat's hand-in, or the next capability gap). Crew seats only take queued jobs. */
 export async function handOrMake(env, a, now, fetchFn = fetch) {
   const got = await handOut(env, a, now);
   if (got || a.crew || env.MAKE_WORK === 'off') return got;

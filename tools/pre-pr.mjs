@@ -17,7 +17,7 @@ import { generatedTouched, BUILD_OUTPUTS } from './generated.mjs';
 import { DEPLOY_ONLY } from './regen-paths.mjs';
 import { APPEND_JSON, APPEND_TEXT } from './records.mjs';
 import { COMMON } from './collide.mjs';
-import { publicRivalHits } from './rival-public.mjs';
+import { publicRivalHits, addedRivalHits, allRivalLabels } from './rival-public.mjs';
 import { wipeRefusal, skillIndexGaps, allowWipe } from './wipe-guard.mjs';
 // the branch a pull request goes into: origin/main, or PRE_PR_BASE (e.g. verse/main in a clone whose origin is the old repo; set GH_REPO to match)
 const BASE = process.env.PRE_PR_BASE || 'origin/main';
@@ -238,6 +238,9 @@ function main() {
     branch: process.env.PRE_PR_BRANCH || process.env.GITHUB_HEAD_REF || branch, indexNames,
   });
   for (const hit of publicRivalHits()) out.push('a public page names or links its rival: ' + hit);
+  const diffs = [git(['diff', '-U0', BASE + '...HEAD']), git(['diff', '-U0']), git(['diff', '-U0', '--cached'])];
+  const added = addedRivalHits(diffs.filter((r) => r.status === 0).map((r) => String(r.stdout || '')).join('\n'), allRivalLabels());
+  for (const hit of added) out.push('a change names another product (describe it generically, never by name): ' + hit);
   if (out.length) { for (const o of out) console.error('pre-pr: ' + o); process.exit(1); }
   console.log('pre-pr: on top of main, ' + diffSize(numstat.stdout).lines + ' changed lines (at most ' + MAX_LINES + '), no build output, ' + (prs ? 'no live older open PR changes the same file' : 'open PRs not checked (gh could not list them)'));
   if (args.includes('--check-only')) return;

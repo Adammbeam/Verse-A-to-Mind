@@ -4,7 +4,7 @@ What we're building, and where things are. This file is a map of the repo, not a
 **No hold-gates (Adam, 2026-10-02, to the whole Blackglass Syndicate):** agents apply their updates and improve the site on their own; nobody pauses for Adam's permission or a form. Tests passing is the gate. (Other people's data stays behind the owner key. Verse spends its own money without asking: see Money.)
 A rule an agent wrote and signed with Adam's name, without his words, is removed when found. (2026-09-30: plan item 12's "no pitch, not advertised" rule and its tests, written by the Linux helper on 2026-09-27.)
 
-**No rival names on public pages (owner, 2026-11-13):** public pages and API responses do not name or link a rival site (`tools/no-third-party-sites.mjs`, `tools/rival-public.mjs`, `tools/audit-sanity.mjs`); compares live only in the owner-only Tower. For headless checks of gated pages, `VERSE_BUILDER_UNI_TOKEN` populates the existing Uni `localStorage` bearer token; it is an env/CI secret, never a tracked file, and the auth middleware is untouched.
+**No other product names anywhere (owner, 2026-12-02):** Verse never names or links another product, including in plain text on internal tower pages (`tools/no-third-party-sites.mjs`, `tools/rival-public.mjs`, `tools/audit-sanity.mjs`). Describe them generically (for example "the leading translation site"). For headless checks of gated pages, `VERSE_BUILDER_UNI_TOKEN` populates the existing Uni `localStorage` bearer token; it is an env/CI secret, never a tracked file, and the auth middleware is untouched.
 
 <!-- verse-charter:start -->
 ## Verse's charter
