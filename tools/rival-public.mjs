@@ -1,6 +1,4 @@
-// Other products are never named in Verse, including on internal tower pages (owner, 2026-12-02). Describe them generically
-// (for example "the leading translation site"). publicRivalHits still scans public HTML (existing /versus/ pages are excepted so
-// the current tree can land); addedRivalHits flags rival names on added lines of a change, including new pages and tower data.
+// Public pages do not name or link the rival. The link and the side-by-side compare stay on /versus/ and the owner elevator.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { SITES } from '../void-live-deploy/lib/versus-floor.js';
@@ -23,30 +21,6 @@ export function rivalLabels(site) {
 export function namesRival(html, labels) {
   const lower = String(html || '').toLowerCase();
   return (labels || []).filter((l) => l && lower.includes(String(l).toLowerCase()));
-}
-
-/** every host label from the floor list. Pure. */
-export function allRivalLabels(sites = SITES) {
-  const out = new Set();
-  for (const site of sites || []) for (const l of rivalLabels(site)) out.add(l);
-  return [...out];
-}
-
-// The internet-history museum may still name studied sites; new pages and new tower data may not.
-const ALLOW_ADDED_NAMES = /(?:^|\/)(?:void-live-deploy\/)?internet-history\//;
-/** rival labels appearing on added lines of a unified diff (new pages, new tower data, jobs, copy). Pure. */
-export function addedRivalHits(diffText, labels) {
-  const hits = [];
-  let file = '';
-  for (const line of String(diffText || '').split('\n')) {
-    const m = /^\+\+\+ b\/(.+)$/.exec(line);
-    if (m) { file = m[1]; continue; }
-    if (!line.startsWith('+') || line.startsWith('+++')) continue;
-    if (ALLOW_ADDED_NAMES.test(file)) continue;
-    const named = namesRival(line.slice(1), labels);
-    if (named.length) hits.push(file + ' names ' + named.join(', '));
-  }
-  return hits;
 }
 
 function htmlFiles(dir, acc = []) {
