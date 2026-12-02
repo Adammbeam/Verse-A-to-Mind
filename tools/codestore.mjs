@@ -64,6 +64,18 @@ export async function push({ key, ref = 'main', to = 'main', cwd = process.cwd()
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 // git over the network runs without blocking, so a store served from this same process (the tests) can answer it
+/** a clone kept between runs: fetch what is new (dumb HTTP fetches only packs it lacks) and reset to the store's main; clone when absent. -> main's sha */
+export async function freshClone(key, dir) {
+  if (!existsSync(join(dir, '.git'))) return clone(key, dir);
+  const x = promisify(execFile), env = gitEnv(key);
+  try {
+    await x('git', ['fetch', '--quiet', '--prune', 'origin', '+refs/heads/*:refs/remotes/origin/*'], { cwd: dir, env });
+    for (const a of [['merge', '--abort'], ['worktree', 'prune']]) await x('git', a, { cwd: dir }).catch(() => null);
+    await x('git', ['checkout', '-q', '-f', '-B', 'main', 'origin/main'], { cwd: dir });
+    await x('git', ['clean', '-qfdx'], { cwd: dir });
+    return git(['rev-parse', 'HEAD'], { cwd: dir });
+  } catch (_) { rmSync(dir, { recursive: true, force: true }); return clone(key, dir); }
+}
 export async function clone(key, dir) { await promisify(execFile)('git', ['clone', '--quiet', URL_(), dir], { env: gitEnv(key) }); return git(['rev-parse', 'HEAD'], { cwd: dir }); }
 
 async function main(argv) {

@@ -18,9 +18,9 @@
 // Env: VERSE_RUNNER_DEPLOY=0 lands without deploying; VERSE_RUNNER_DRILL_BAD=1 treats the next deploy's proof as failed (the rollback drill);
 //   PAGES_PROJECT (a-to-mind), SITE_URL (https://a-to-mind.com), GITHUB_REPO_URL (https://github.com/Adammbeam/Verse-A-to-Mind.git).
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { mkdtempSync, rmSync, mkdirSync } from 'node:fs';
+import { tmpdir, homedir } from 'node:os';
+import { join, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as CS from './codestore.mjs';
 import { wipeRefusal, deletedNames, allowWipe } from './wipe-guard.mjs';
@@ -40,8 +40,13 @@ export function nextChange(status, only = null) {
     const key = c.ref + ' ' + c.sha, old = latest.get(key);
     if (!old || c.at >= old.at) latest.set(key, c);
   }
-  const done = new Set([...latest].filter(([, c]) => c.state === 'green' || c.state === 'running').map(([key]) => key));
-  return (status.changes || []).filter((r) => !only || r.name === 'refs/heads/' + only).filter((r) => !done.has(r.name + ' ' + r.sha)).sort((a, b) => (a.name < b.name ? -1 : 1))[0] || null;
+  // decided for this exact commit: green, running while a runner holds the lock (a runner that died leaves 'running'), or a red from the check itself (a conflict, a gate, the wipe guard), which waits for a
+  // new push. A red from a deploy or a main move may be passing trouble: it is taken again, but after every change not yet tried.
+  const finalRed = (c) => c.state === 'red' && /^(it does not merge onto main|secret-scan:|review:|merge-gate:|.*wipe)/i.test(String(c.summary || ''));
+  const done = new Set([...latest].filter(([, c]) => c.state === 'green' || (c.state === 'running' && !!status.lock) || finalRed(c)).map(([key]) => key));
+  const tried = (r) => (latest.has(r.name + ' ' + r.sha) ? 1 : 0);
+  return (status.changes || []).filter((r) => !only || r.name === 'refs/heads/' + only).filter((r) => !done.has(r.name + ' ' + r.sha))
+    .sort((a, b) => tried(a) - tried(b) || (a.name < b.name ? -1 : 1))[0] || null;
 }
 /** what to do after a deploy, from the health answer: 'keep' | 'rollback' | 'nothing to roll back to'. Pure. */
 export function afterDeploy(health, good) { if (health && health.ok) return 'keep'; return good ? 'rollback' : 'nothing to roll back to'; }
@@ -108,8 +113,10 @@ export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf()
   }
   const dir = mkdtempSync(join(tmpdir(), 'verse-runner-'));
   try {
-    await CS.clone(key, join(dir, 'r'));
-    const r = join(dir, 'r'), c = check(r, cr, { run });
+    // one clone kept between passes (VERSE_RUNNER_CLONE; the command line sets ~/.verse-runner/clone): a pass fetches only what is new
+    const r = !process.env.VERSE_RUNNER_CLONE || process.env.VERSE_RUNNER_CLONE === '0' ? join(dir, 'r') : process.env.VERSE_RUNNER_CLONE;
+    if (r === join(dir, 'r')) await CS.clone(key, r); else { mkdirSync(dirname(r), { recursive: true }); await CS.freshClone(key, r); }
+    const c = check(r, cr, { run });
     say((c.ok ? 'checked: ' : 'red: ') + cr.name + ' ' + cr.sha.slice(0, 9) + (c.ok ? '' : ' (' + c.why + ')'));
     if (checkOnly) return { ok: c.ok, check: c };
     if (!c.ok) { await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: c.why }, f); await crPatch(key, cr.name, { state: c.conflict ? 'needs_rebase' : 'red', verdict: c.why }, f); return { ok: false, check: c }; }
@@ -230,6 +237,7 @@ export function watch({ every = 5, syncEvery = 600, say = console.log, signal = 
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 && a[i + 1] && !a[i + 1].startsWith('--') ? a[i + 1] : d; };
+  if (process.env.VERSE_RUNNER_CLONE === undefined) process.env.VERSE_RUNNER_CLONE = join(homedir(), '.verse-runner', 'clone'); // kept between passes
   if (a.includes('--watch')) {
     const ac = new AbortController(); process.on('SIGINT', () => ac.abort()); process.on('SIGTERM', () => ac.abort());
     watch({ every: Number(val('--every', 5)), syncEvery: Number(val('--sync-every', 600)), maxRuns: val('--max-runs', null) ? Number(val('--max-runs')) : Infinity, signal: ac.signal }).then(() => process.exit(0), (e) => { console.error(e.message); process.exit(1); });

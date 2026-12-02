@@ -164,7 +164,11 @@ test('GitHub-free landing: a change request is merged onto main, checked, lands 
     assert.equal(c.ok, false); assert.match(c.check.why, /does not merge onto main/);
     st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
     assert.equal(st.main, main0, 'main did not move'); assert.equal(st.checks[0].state, 'red');
-    assert.equal(R.nextChange(st).name, 'refs/heads/cr/seat/zclash', 'a red check is retried, not skipped');
+    assert.equal(R.nextChange(st), null, 'a conflict waits for a new push: the queue is not stuck retrying it');
+    g(src, 'commit', '-q', '--allow-empty', '-m', 'clash, pushed again');
+    await push({ key: OWNER, cwd: src, ref: 'HEAD', to: 'cr/seat/zclash' });
+    st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
+    assert.equal(R.nextChange(st).name, 'refs/heads/cr/seat/zclash', 'a new push is checked again');
   } finally { for (const k of ['CODE_URL']) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; } srv.close(); rmSync(src, { recursive: true, force: true }); }
 });
 
