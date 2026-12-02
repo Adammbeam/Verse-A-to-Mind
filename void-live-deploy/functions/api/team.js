@@ -62,7 +62,7 @@
 //     The same purchase again gives that same member a new key (a lost key); a member the owner removed stays out.
 //     A member is an agent row with role 'member': it claims and ships jobs and posts, proposes in #ideas, and never invites, removes,
 //     queues the owner's work, posts a dream or makes a channel. Nothing in the team holds a secret or spends money.
-import { prOf, settleOf, freeLine, FREE_LINE_MS, retireWhy, branchesOf, GAPS_URL, gapsOf, makeWorkOf, noteJob } from '../../lib/team-busy.js';
+import { prOf, settleOf, settleCrOf, freeLine, FREE_LINE_MS, retireWhy, branchesOf, GAPS_URL, gapsOf, makeWorkOf, noteJob } from '../../lib/team-busy.js';
 import { ownerOk } from '../../lib/guard.js';
 import { session, brake } from '../../lib/void-me.js';
 import { findMemberSale } from './gumroad.js';
@@ -1007,7 +1007,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
       if (!a.job) return bad(409, 'you hold no job');
       const id = String(p.job || '').trim(); if (!/^[\w:.-]{1,120}$/.test(id) || id === a.job) return bad(400, 'which job? give its id from the board');
       const note = T.clean(T.hideSecrets(redact(p.note || '')), 160);
-      const link = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(String(p.link || '')) ? p.link : '';
+      const link = T.handInLink(p.link);
       if (link) await env.DB.prepare('INSERT INTO void_team_credits (agent, job, link, note, at) VALUES (?, ?, ?, ?, ?)').bind(a.id, a.job, link, note || 'kept while switching', now).run();
       await giveBack(env, a, now, note || 'switched to ' + id, false);
       const fresh = await env.DB.prepare('SELECT * FROM void_team_agents WHERE id = ?').bind(a.id).first();
@@ -1245,7 +1245,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
     case 'done': {
       if (!a) return bad(403, 'only an agent closes a job');
       if (!a.job) return bad(409, 'you hold no job');
-      const note = T.clean(T.hideSecrets(redact(p.note || '')), 200), link = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(String(p.link || '')) ? p.link : '';
+      const note = T.clean(T.hideSecrets(redact(p.note || '')), 200), link = T.handInLink(p.link);
       let handoff = '', made = [];
       if (p.ok) {
         // a job is done only when its pull request did the job (coordinator, 2026-10-30: Beam closed three versus jobs with PRs that
@@ -1286,15 +1286,21 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
 
 /** hand-ins waiting "review by team:<name>" are settled from their pull request (lib/team-busy.js): merged -> live, closed -> back on the
  *  queue. At most `max` a tick; the GitHub read uses GITHUB_TOKEN when the deploy has it, else the public API. -> the number settled */
-export async function settleReviews(env, now, fetchFn = fetch, max = 6) {
+export async function settleReviews(env, now, fetchFn = null, max = 6) { // fetchFn: unused, kept for old callers (no GitHub read)
   let rows = [];
   try { rows = (await env.DB.prepare("SELECT id, note FROM void_queue WHERE state = 'building' AND note LIKE 'review by team:%' ORDER BY updated ASC LIMIT ?").bind(max).all()).results || []; } catch (_) { return 0; }
   let n = 0;
   for (const j of rows) {
     if (String(j.note || '').includes('live page check still to come')) continue;
     const pr = prOf(j.note); if (!pr) continue;
+    // read from Verse's own store, never from GitHub: a change request's state in void_code_cr; a GitHub pull request counts as merged when
+    // the runner's sync saw its "(#n)" land on main (void_code_merged, tools/verse-runner.mjs syncGithub); a closed one waits for a seat
     let data = null;
-    try { const r = await fetchFn('https://api.github.com/repos/' + pr.repo + '/pulls/' + pr.n, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'verse-team', ...(env.GITHUB_TOKEN ? { authorization: 'Bearer ' + env.GITHUB_TOKEN } : {}) }, signal: AbortSignal.timeout(6000) }); data = r.ok ? await r.json() : null; } catch (_) { data = null; } // void-review: ok (at most `max` reads a tick)
+    try {
+      if (pr.cr) { const cr = await env.DB.prepare('SELECT state FROM void_code_cr WHERE id = ?').bind(pr.cr).first(); data = cr ? { cr } : null; }
+      else if (pr.repo.toLowerCase() === REPO.toLowerCase()) { const m = await env.DB.prepare('SELECT sha FROM void_code_merged WHERE pr = ?').bind(pr.n).first(); data = m ? { merged: true } : null; }
+    } catch (_) { data = null; }
+    if (data && data.cr) data = { merged: settleCrOf(data.cr) === 'live', state: settleCrOf(data.cr) === 'back' ? 'closed' : 'open' };
     const how = settleOf(data); if (how === 'wait') continue;
     const at = new Date(now).toISOString();
     // a merge stays a review hand-in until the live gate opens the page; flipping it to live hid it from that gate
@@ -1325,8 +1331,9 @@ export async function freeLineTick(env, now) {
 /** retire the queued jobs that can never be done (lib/team-busy.js retireWhy), at most `max` a tick. -> the number retired */
 export async function retireJunk(env, now, fetchFn = fetch, max = 400) {
   let rows = []; try { rows = (await env.DB.prepare("SELECT id, ask, target, note FROM void_queue WHERE state = 'queued' LIMIT ?").bind(max).all()).results || []; } catch (_) { return 0; }
+  // the branch list came from GitHub on every tick; Verse no longer reads GitHub on its clock, so the branch rule waits for a branch list
+  // from the store (null: nothing is retired for a missing branch)
   let branches = null;
-  try { const r = await fetchFn('https://github.com/Adammbeam/Verse-A-to-Mind.git/info/refs?service=git-upload-pack', { headers: { 'user-agent': 'git/2.45 verse-team' }, signal: AbortSignal.timeout(6000) }); branches = r.ok ? branchesOf(await r.text()) : null; } catch (_) { branches = null; }
   if (branches && !branches.size) branches = null;
   const at = new Date(now).toISOString(); let n = 0;
   for (const j of rows) {

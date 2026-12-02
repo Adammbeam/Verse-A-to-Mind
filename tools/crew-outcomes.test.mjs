@@ -38,7 +38,10 @@ test('a merged pull request is only could-not-tell; a later live check can upgra
   const DB = d1(), env = { DB, CREW_SITE: 'a-to-mind.com' };
   DB.raw.exec('CREATE TABLE void_queue (id TEXT PRIMARY KEY, note TEXT, state TEXT, updated TEXT)');
   DB.raw.prepare('INSERT INTO void_queue VALUES (?, ?, ?, ?)').run('j9', reviewNote('Scout', 'https://github.com/Adammbeam/Verse-A-to-Mind/pull/201'), 'building', new Date(1000).toISOString());
-  const fetchFn = async () => ({ ok: true, json: async () => ({ state: 'closed', merged_at: '2026-11-28T00:00:00Z', merge_commit_sha: 'abc' }) });
+  // the merge is read from the store: the runner's sync recorded #201 reaching main (no GitHub read)
+  DB.raw.exec('CREATE TABLE void_code_merged (pr INTEGER PRIMARY KEY, sha TEXT NOT NULL, at INTEGER NOT NULL)');
+  DB.raw.prepare('INSERT INTO void_code_merged VALUES (?, ?, ?)').run(201, 'a'.repeat(40), 1500);
+  const fetchFn = null;
   assert.equal(await API.settleReviews(env, 2000, fetchFn, 1), 1);
   const merged = DB.raw.prepare('SELECT verdict, note FROM void_crew_outcomes WHERE job = ?').get('j9');
   assert.equal(merged.verdict, 'unknown'); assert.match(merged.note, /live page check still to come/);

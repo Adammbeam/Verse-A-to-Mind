@@ -258,19 +258,16 @@ const duties = {
     return { say, line: 'exam: ' + (cases.length - bad.length) + '/' + cases.length + ' hold' + (ev.misses7 != null ? ', ' + ev.misses7 + ' asks missed this week' : ''), lane: '' };
   },
   'merge-train': (env) => async () => {
-    const h = { accept: 'application/vnd.github+json', ...(env.GITHUB_TOKEN ? { authorization: 'Bearer ' + env.GITHUB_TOKEN } : {}) };
-    const open = json((await get(env, 'https://api.github.com/repos/' + REPO + '/pulls?state=open&per_page=30', { headers: h })).text);
-    const closed = json((await get(env, 'https://api.github.com/repos/' + REPO + '/pulls?state=closed&sort=updated&direction=desc&per_page=30', { headers: h })).text);
-    if (!Array.isArray(open)) return { say: 'GitHub did not answer the pull request list.', line: 'GitHub did not answer', ok: false };
-    const rows = await Promise.all(open.slice(0, 8).map(async (p) => {
-      const cr = json((await get(env, 'https://api.github.com/repos/' + REPO + '/commits/' + p.head.sha + '/check-runs?per_page=100', { headers: h })).text);
-      const runs = (cr && cr.check_runs) || [], red = runs.filter((r) => ['failure', 'timed_out', 'cancelled', 'action_required'].includes(r.conclusion)), wait = runs.filter((r) => r.status !== 'completed');
-      return { n: p.number, title: String(p.title || '').slice(0, 70), red: red.map((r) => r.name).slice(0, 3), wait: wait.length, state: red.length ? 'red' : wait.length ? 'running' : 'green' };
-    }));
-    const day = Date.now() - 864e5, landed = (Array.isArray(closed) ? closed : []).filter((p) => p.merged_at && Date.parse(p.merged_at) > day);
-    const say = 'The train: ' + open.length + ' open pull request' + (open.length === 1 ? '' : 's') + ', ' + landed.length + ' landed in the last 24 hours' + (landed.length ? ' (latest #' + landed[0].number + ' ' + String(landed[0].title || '').slice(0, 60) + ')' : '') + '.\n'
-      + rows.map((r) => '#' + r.n + ' ' + r.state + (r.red.length ? ' on ' + r.red.join(', ') : r.wait ? ' (' + r.wait + ' checks running)' : ', lands on its own') + ': ' + r.title).join('\n');
-    return { say, line: open.length + ' PRs open (' + rows.filter((r) => r.state === 'green').length + ' green, ' + rows.filter((r) => r.state === 'red').length + ' red), ' + landed.length + ' landed in 24h', lane: say };
+    // the train is read from Verse's own store (void_code_cr), not GitHub's pull-request list: no GitHub read on the clock (2026-12-02)
+    let rows = [];
+    try { rows = (await env.DB.prepare('SELECT id, title, state, check_summary, updated_at FROM void_code_cr ORDER BY updated_at DESC LIMIT 60').all()).results || []; }
+    catch (_) { return { say: 'The code store has no change requests yet.', line: 'no change requests yet' }; }
+    const day = Date.now() - 864e5, open = rows.filter((r) => ['submitted', 'checking', 'green', 'red', 'needs_rebase', 'merging'].includes(r.state));
+    const landed = rows.filter((r) => ['deployed', 'verified'].includes(r.state) && Number(r.updated_at) > day);
+    const word = (r) => (r.state === 'red' || r.state === 'needs_rebase' ? 'red' : r.state === 'green' ? 'green' : 'running');
+    const say = 'The train: ' + open.length + ' open change request' + (open.length === 1 ? '' : 's') + ', ' + landed.length + ' landed in the last 24 hours' + (landed.length ? ' (latest ' + landed[0].id + ': ' + String(landed[0].title || '').slice(0, 70) + ')' : '') + '.\n'
+      + open.slice(0, 8).map((r) => r.id + ' ' + word(r) + (r.state === 'red' && r.check_summary ? ' (' + String(r.check_summary).slice(0, 80) + ')' : '') + ': ' + String(r.title || '').slice(0, 70)).join('\n');
+    return { say, line: open.length + ' CRs open (' + open.filter((r) => word(r) === 'green').length + ' green, ' + open.filter((r) => word(r) === 'red').length + ' red), ' + landed.length + ' landed in 24h', lane: open.some((r) => word(r) === 'red') ? say : '' };
   },
   'broadcast-builder': (env, ev) => async () => {
     const list = ev.ideas || [];
@@ -308,11 +305,11 @@ const TITLES = { 'status-watch': 'probe the key pages and the hourly guards', 's
 /** one run of the crew. -> { at, crew, filed, met, reopened, jobs, ms } */
 // main's state for the leverage score (lib/team-leverage.js): red when a check on main's newest commit failed. -> { red, checks, sha } or null
 export async function mainState(env) {
-  const h = { accept: 'application/vnd.github+json', ...(env.GITHUB_TOKEN ? { authorization: 'Bearer ' + env.GITHUB_TOKEN } : {}) };
-  const cr = json((await get(env, 'https://api.github.com/repos/' + REPO + '/commits/main/check-runs?per_page=100', { headers: h, ms: 8000 })).text);
-  if (!cr || !Array.isArray(cr.check_runs)) return null;
-  const red = cr.check_runs.filter((r) => ['failure', 'timed_out'].includes(r.conclusion)).map((r) => String(r.name || '').slice(0, 80));
-  return { red: red.length > 0, checks: red.slice(0, 8), sha: cr.check_runs[0] ? String(cr.check_runs[0].head_sha || '').slice(0, 12) : '' };
+  // from the store (no GitHub read on the clock): main is red when the runner's newest deploy failed or was rolled back
+  const d = await env.DB.prepare('SELECT sha, state, deployment FROM void_code_deploys ORDER BY id DESC LIMIT 1').first().catch(() => null);
+  if (!d) return null;
+  const red = d.state === 'failed' || d.state === 'rolled back';
+  return { red, checks: red ? ['deploy ' + String(d.deployment || '').slice(0, 40) + ' ' + d.state] : [], sha: String(d.sha || '').slice(0, 12) };
 }
 export async function crewTick(env, now = Date.now()) {
   if (!env || !env.DB) return { ok: false, say: 'no database bound' };

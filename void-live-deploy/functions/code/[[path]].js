@@ -24,8 +24,20 @@ const log = (env, by, what, bytes = 0, now = Date.now()) => env.DB.prepare('INSE
 export async function githubMain(fetchFn = fetch) {
   try { const r = await fetchFn(C.GITHUB_REFS, { headers: { 'user-agent': 'git/2.45 verse-codestore' }, signal: AbortSignal.timeout(6000) }); return r.ok ? C.mainOf(await r.text()) : null; } catch (_) { return null; }
 }
-async function who(request, env) { const me = await whoIs(request, env).catch(() => null); return me && (me.kind === 'owner' || me.kind === 'agent') ? me : null; }
-const byOf = (me) => (me.kind === 'owner' ? 'owner' : 'team:' + me.agent.name);
+// A runner key (tools/verse-runner.mjs on a machine with git and wrangler) acts with the owner's rights here and only here: it moves main to a
+// checked merge and reports checks and deploys. Only its SHA-256 is stored, in void_code_runners, and nothing on the site writes that table:
+// a runner is added with the Cloudflare account itself (wrangler d1 execute), so no owner token has to be copied to a machine.
+async function runnerOf(request, env) {
+  const m = C.RUNNER_KEY.exec((request.headers.get('authorization') || '').replace(/^Bearer /, ''));
+  if (!m) return null;
+  const row = await env.DB.prepare('SELECT name, hash FROM void_code_runners WHERE name = ?').bind(m[1]).first().catch(() => null);
+  return row && C.sameHex(await C.sha256Hex(m[0]), row.hash) ? { kind: 'owner', runner: row.name } : null;
+}
+async function who(request, env) {
+  if (env && env.DB) { await env.DB.prepare(C.RUNNERS_TABLE).run().catch(() => null); const r = await runnerOf(request, env); if (r) return r; }
+  const me = await whoIs(request, env).catch(() => null); return me && (me.kind === 'owner' || me.kind === 'agent') ? me : null;
+}
+const byOf = (me) => (me.kind === 'owner' ? (me.runner ? 'runner:' + me.runner : 'owner') : 'team:' + me.agent.name);
 const pathOf = (params) => (Array.isArray(params && params.path) ? params.path : [params && params.path].filter(Boolean)).join('/');
 
 export async function onRequest({ request, env, params, fetchFn = fetch, now = Date.now() }) {
@@ -42,7 +54,9 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
     if (rest === 'HEAD') return text(C.headFile());
     if (rest === 'objects/info/packs') return text(C.infoPacks(await packsOf(env)));
     if (rest === 'status') {
-      const refs = await refsOf(env), packs = await packsOf(env), main = (refs.find((r) => r.name === C.BRANCH) || {}).sha || null, gh = await githubMain(fetchFn);
+      const refs = await refsOf(env), packs = await packsOf(env), main = (refs.find((r) => r.name === C.BRANCH) || {}).sha || null;
+      // GitHub is read only when asked (?github=1): a runner polls this, and every read of GitHub is a request Verse does not need
+      const gh = new URL(request.url).searchParams.get('github') === '1' ? await githubMain(fetchFn) : null;
       const recent = (await env.DB.prepare('SELECT at, by, what, bytes FROM void_code_log ORDER BY id DESC LIMIT 30').all()).results || [];
       const checks = (await env.DB.prepare('SELECT at, ref, sha, state, summary, by FROM void_code_checks ORDER BY id DESC LIMIT 30').all()).results || [];
       const deploys = (await env.DB.prepare('SELECT at, sha, deployment, state, url, by FROM void_code_deploys ORDER BY id DESC LIMIT 20').all()).results || [];
@@ -141,6 +155,13 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
     await env.DB.prepare('UPDATE void_code_cr SET deploy_id = ?, state = ?, updated_at = ? WHERE merge_sha = ?').bind(d.deployment, depCrState, now, d.sha).run();
     await log(env, byOf(me), 'deploy ' + d.deployment + ' ' + d.state + ' at ' + d.sha.slice(0, 9), 0, now);
     return json({ ok: true }, 201);
+  }
+  if (m === 'POST' && rest === 'merged') { // the runner's sync: GitHub pull requests whose "(#n)" reached main, so a hand-in settles with no GitHub read
+    if (me.kind !== 'owner') return json({ ok: false, say: 'only the runner reports merged pull requests' }, 403);
+    let b = null; try { b = await request.json(); } catch (_) {}
+    const list = C.mergedOf(b); if (!list.ok) return json(list, 400);
+    for (const x of list.prs) await env.DB.prepare('INSERT OR IGNORE INTO void_code_merged (pr, sha, at) VALUES (?, ?, ?)').bind(x.pr, x.sha, now).run(); // void-review: ok (at most 200)
+    return json({ ok: true, stored: list.prs.length }, 201);
   }
   if (m === 'POST' && rest === 'crs') {
     let b = null; try { b = await request.json(); } catch (_) {}

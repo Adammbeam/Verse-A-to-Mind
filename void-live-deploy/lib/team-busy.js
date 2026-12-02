@@ -5,10 +5,21 @@
 //   - one short line in #work, at most once an hour: who is free and what is waiting, so members pick up each other's work.
 export const FREE_LINE_MS = 60 * 60e3;
 const PR_RE = /PR: (https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+))/;
-/** { url, repo, n } from a review note, or null. Pure. */
+// a change request in Verse's own code store (functions/code/[[path]].js crs/<id>): the hand-in link that needs no GitHub
+const CR_RE = /PR: (https:\/\/a-to-mind\.com\/code\/verse\.git\/crs\/([\w.-]{1,40}(?:\/[\w.-]{1,40})?))(?=$|[\s·])/;
+/** { url, repo, n } for a GitHub pull request, { url, cr } for a change request in Verse's store, from a review note, or null. Pure. */
 export function prOf(note) {
-  const m = PR_RE.exec(String(note || ''));
+  const s = String(note || ''), c = CR_RE.exec(s);
+  if (c) return { url: c[1], cr: c[2] };
+  const m = PR_RE.exec(s);
   return m ? { url: m[1], repo: m[2] + '/' + m[3], n: Number(m[4]) } : null;
+}
+/** what a change request's state in the store means for the job: 'live' | 'back' | 'wait'. Pure. */
+export function settleCrOf(cr) {
+  if (!cr) return 'wait';
+  if (cr.state === 'deployed' || cr.state === 'verified') return 'live';
+  if (cr.state === 'closed') return 'back';
+  return 'wait';
 }
 /** what a pull request's state means for the job: 'live' | 'back' | 'wait'. Pure. */
 export function settleOf(pr) {
