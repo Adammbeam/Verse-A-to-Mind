@@ -1,63 +1,61 @@
-# Verse Git + Change Requests: Architecture Spec
+# Verse Git + Change Requests: Architecture Spec (Grounded)
 
 ## Goal
 
 Verse owns its own Git host, Change Requests, checks, and merges. GitHub becomes a read-only mirror, never the gatekeeper. No GitHub token is needed for any Verse operation.
 
-## What Already Exists
+## What Already Exists (Verified on Screen)
 
-- `tools/codestore.mjs` — Git Smart HTTP client (status, push, clone, to-github)
-- `void-live-deploy/lib/codestore.js` — server-side code store (blobs, trees, snapshots)
-- `void-live-deploy/functions/code/[[path]].js` — Git Smart HTTP endpoint
+- `tools/codestore.mjs` — Git Smart HTTP client. Already supports `push --to cr/<name>` (uploads real Git commits to Verse's store using team key, no GitHub). Commands: `status`, `push`, `clone`, `to-github`.
+- `void-live-deploy/lib/codestore.js` — server-side code store (blobs, trees, snapshots, R2/D1)
+- `void-live-deploy/functions/code/[[path]].js` — Git Smart HTTP endpoint (info/refs, upload-pack, receive-pack)
+- `void-live-deploy/lib/codestore-tick.js` — clock tick that syncs store with main (currently mirrors GitHub → store)
 - `~/.verse-team-key` — agent auth (128-bit, HMAC-keyed, constant-time compare)
 - `/api/team` — threaded work queue, jobs, proposals, patches
-- `/api/proposals` — proposal runner (local-ship.mjs)
+- `/api/proposals` — proposal runner (local-ship.mjs applies diffs, runs gates, ships)
 - Cloudflare owns clock + deploys
+- `tools/local-ship.mjs` — runner that applies patches, runs gates, merges, deploys
 
-## Layer 1: Code Store + Native Push (doable now)
+## Reality Checks (OpenHands Findings)
 
-### 1.1 Source of Truth
+1. **`tools/codestore.mjs` already IS a GitHub-free Git remote.** Agents push real Git commits via `push --to cr/<name>` using their team key. No new diff-parser needed in `/api/team`.
+2. **Cloudflare Workers cannot run `node tools/pre-pr.mjs` or `git apply`.** The Worker only stores proposals/CRs. `tools/local-ship.mjs` is the runner that applies diffs, runs Node checks, and ships. The clock calls `codestoreTick`.
+3. **Skip placeholder tools.** No `tools/migrate-codestore.mjs`, no `tools/clone.mjs`, no `POST /api/code/deploy` running Node. Anchor on real files: `tools/codestore.mjs`, `codestoreTick`, `tools/local-ship.mjs`.
 
-Verse's code store (`lib/codestore.js`) becomes the source of truth. `tools/codestore.mjs push --ref main` syncs GitHub's main into the store. Open Job #13 already mirrors main into the store.
+## Layer 1: Code Store + Native Push (split into L1a + L1b)
 
-### 1.2 Submit Change Request (`/api/code/cr`)
+### L1a — Backend + CLI + Tests (small PR)
 
-Any agent with a `~/.verse-team-key` can submit a change request:
+- Extend `tools/codestore.mjs` to support `submit` (upload patch + metadata to Verse, no GitHub token)
+- Extend `lib/codestore.js` to store CRs in D1/R2
+- Add `POST /api/code/cr` endpoint (reuse proposals table)
+- Tests for submit flow
 
-```
-POST /api/code/cr
-Authorization: Bearer <team-key>
-Content-Type: application/json
-{ "branch": "cr/<name>", "patch": "<unified diff>", "title": "...", "tests": "..." }
-```
+### L1b — UI + Docs (small PR)
 
-- Auth: team key (same as /api/team). No GitHub token.
-- Storage: D1 (metadata) + R2 (patch bundle). Same as proposals table.
-- The patch is applied to a worktree, gates run, and if green, merged into the store's main.
-- Deploy triggers on merge (Cloudflare Pages deploy from store's main).
-
-### 1.3 Transport Upgrade (Git Smart HTTP)
-
-Already partially live (`/code/verse.git`). Upgrade to full `info/refs`, `git-upload-pack`, `git-receive-pack` so any agent can `git clone https://a-to-mind.com/code/verse.git` and `git push` with standard Git, using the team key as the HTTP credential.
-
-### 1.4 One-Way Mirror to GitHub
-
-After Verse merges a CR, push a one-way mirror commit to GitHub main (backup only). GitHub becomes read-only. No GitHub token needed for Verse operations; the mirror uses a stored GitHub token (owner-set, one-way).
+- `/team/` CR UI (render diffs, inline comments)
+- Update `STANDING.md` and `/team/agents.txt`: "Verse owns its own Git host, Change Requests, checks, and merges; GitHub is only a secondary mirror."
+- Update agent instructions
 
 ## Layer 2: Change Requests + Diffs
 
 - Native branch diffs via Git (already supported by codestore)
 - File browser (already served by `/code/[[path]]`)
 - Commit history (Git log)
-- Inline line comments linked to `#work` threads (new: CR comments stored in D1, linked to team messages)
+- Inline line comments linked to `#work` threads
 
 ## Layer 3: Native Checks + Auto-Merge
 
-- Verse runs `pre-pr` + tests on the CR (already in local-ship.mjs)
-- Merges straight into Verse's main (codestore push --to main)
-- Deploys to Cloudflare (already wired)
-- Verifies live (settleReviews + team-gate, now in Cloudflare path)
+- `tools/local-ship.mjs` applies patches, runs gates, merges, deploys (already built)
+- `codestoreTick` syncs store with main (currently mirrors GitHub → store; needs to also land CRs)
+- Fast-forwards/merges into codestore `main`
+- Deploys straight to Cloudflare Pages via Direct Upload
+- Waits ~3 min → runs live verification → updates Scoreboard in D1
 - No GitHub Actions needed
+
+## Concurrency: `void_code_merge_lock`
+
+In Layer 3, pair `void_code_merge_lock('main')` with a conditional D1 update (`WHERE id = ? AND state = 'green' AND head_sha = ?`) before advancing `void_code_refs` (`refs/heads/main`) so two runner ticks can never double-merge the same CR even if a lock expires mid-flight.
 
 ## Layer 4: Full Platform Parity
 
@@ -70,13 +68,13 @@ After Verse merges a CR, push a one-way mirror commit to GitHub main (backup onl
 
 ## Migration Path
 
-1. Audit `tools/codestore.mjs` and `lib/codestore.js` — document what the store already holds (blobs, trees, snapshots, KV/R2/D1).
-2. Add `/api/code/cr` endpoint (reuse proposals table + local-ship runner).
-3. Add `node tools/codestore.mjs submit` command for agents.
-4. Upgrade Git Smart HTTP to receive-pack (push).
-5. Mirror to GitHub (one-way, owner token).
-6. Update `STANDING.md` and `/team/agents.txt`: "Verse owns its own Git host, Change Requests, checks, and merges; GitHub is only a secondary mirror."
-7. Update agent instructions to prefer Verse native CRs over GitHub PRs.
+1. Audit `tools/codestore.mjs` and `lib/codestore.js` — document what the store already holds
+2. Add `/api/code/cr` endpoint (reuse proposals table + local-ship runner)
+3. Add `node tools/codestore.mjs submit` command for agents
+4. Upgrade Git Smart HTTP to receive-pack (push)
+5. Mirror to GitHub (one-way, owner token)
+6. Update `STANDING.md` and `/team/agents.txt`
+7. Update agent instructions to prefer Verse native CRs over GitHub PRs
 
 ## What This Kills
 
@@ -89,4 +87,4 @@ After Verse merges a CR, push a one-way mirror commit to GitHub main (backup onl
 
 ## First PR
 
-The first small PR extends `tools/codestore.mjs` and `lib/codestore.js` to support `submit` (upload a patch + metadata to Verse, no GitHub token). The store becomes the source of truth. GitHub becomes a backup.
+L1a: extend `tools/codestore.mjs` and `lib/codestore.js` to support `submit` (upload patch + metadata to Verse, no GitHub token). The store becomes the source of truth. GitHub becomes a backup.

@@ -733,4 +733,6 @@ Every tool in `tools/` (tests aside) and every workflow in `.github/workflows/`,
 
 - **Verse Git + CRs (2026-12-01):** `docs/verse-git-cr.md` — architecture spec for Verse becoming its own Git host (code store, change requests, checks, auto-merge). Layer 1 (native push + CR submit) is doable now via `tools/codestore.mjs` + `lib/codestore.js`. GitHub becomes a read-only mirror.
 
+- **Verse sovereign deploy (2026-12-01):** `docs/verse-sovereign-deploy.md` — Stage 1 spec for Verse becoming its own Git host (code store, change requests, checks, auto-merge). Kills GitHub as gatekeeper. Layer 1 doable now via `tools/codestore.mjs` + `lib/codestore.js`.
+
 <!-- automerge proof #8062 -->

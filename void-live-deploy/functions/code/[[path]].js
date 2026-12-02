@@ -46,7 +46,25 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
       const recent = (await env.DB.prepare('SELECT at, by, what, bytes FROM void_code_log ORDER BY id DESC LIMIT 30').all()).results || [];
       const checks = (await env.DB.prepare('SELECT at, ref, sha, state, summary, by FROM void_code_checks ORDER BY id DESC LIMIT 30').all()).results || [];
       const deploys = (await env.DB.prepare('SELECT at, sha, deployment, state, url, by FROM void_code_deploys ORDER BY id DESC LIMIT 20').all()).results || [];
-      return json({ ok: true, main, github: gh, sync: C.syncOf(main, gh), refs, changes: refs.filter((r) => C.isCr(r.name)), checks, deploys, packs: packs.length, bytes: packs.reduce((n, p) => n + p.bytes, 0), log: recent, clone: 'node tools/codestore.mjs clone <dir> (the key goes to git in its environment, never on a command line)' });
+      const crs = (await env.DB.prepare('SELECT id, ref, title, author, job_id, proposal_id, head_sha, base_sha, state, check_state, check_summary, merge_sha, deploy_id, verdict, created_at, updated_at FROM void_code_cr ORDER BY updated_at DESC LIMIT 30').all()).results || [];
+      const lk = await env.DB.prepare('SELECT branch, holder, acquired_at, expires_at FROM void_code_merge_lock WHERE branch = ? AND expires_at > ?').bind('main', now).first();
+      return json({ ok: true, main, github: gh, sync: C.syncOf(main, gh), refs, changes: refs.filter((r) => C.isCr(r.name)), crs, lock: lk || null, checks, deploys, packs: packs.length, bytes: packs.reduce((n, p) => n + p.bytes, 0), log: recent, clone: 'node tools/codestore.mjs clone <dir> (the key goes to git in its environment, never on a command line)' });
+    }
+    if (rest === 'crs') {
+      const u = new URL(request.url);
+      const st = u.searchParams.get('state') || '', au = u.searchParams.get('author') || '', jb = u.searchParams.get('job') || '', prp = u.searchParams.get('proposal') || '';
+      const rows = (await env.DB.prepare('SELECT * FROM void_code_cr ORDER BY updated_at DESC LIMIT 100').all()).results || [];
+      const crs = rows.filter((r) => (!st || r.state === st) && (!au || r.author === au) && (!jb || r.job_id === jb) && (!prp || r.proposal_id === prp));
+      return json({ ok: true, crs });
+    }
+    if (rest.startsWith('crs/')) {
+      const q = decodeURIComponent(rest.slice(4));
+      const fullRef = C.crRefFrom(q);
+      const cr = await env.DB.prepare('SELECT * FROM void_code_cr WHERE id = ? OR ref = ? OR proposal_id = ? OR job_id = ? LIMIT 1').bind(q, fullRef || q, q, q).first();
+      if (!cr) return json({ ok: false, say: 'change request not found' }, 404);
+      const checks = (await env.DB.prepare('SELECT at, ref, sha, state, summary, by FROM void_code_checks WHERE ref = ? ORDER BY id DESC LIMIT 20').bind(cr.ref).all()).results || [];
+      const deploys = cr.merge_sha ? ((await env.DB.prepare('SELECT at, sha, deployment, state, url, by FROM void_code_deploys WHERE sha = ? ORDER BY id DESC LIMIT 10').bind(cr.merge_sha).all()).results || []) : [];
+      return json({ ok: true, cr, checks, deploys });
     }
     const f = rest.startsWith('objects/pack/') ? C.packFile(rest.slice(13)) : null;
     if (!f) return missing();
@@ -81,13 +99,27 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
       if (!a || !i) return json({ ok: false, say: p + ' is not stored (both its .pack and .idx): upload them first' }, 409);
       sizes[p] = a.size; bytes += a.size;
     }
-    const cur = await env.DB.prepare('SELECT sha FROM void_code_refs WHERE name = ?').bind(u.ref).first();
+    const cur = await env.DB.prepare('SELECT sha, by FROM void_code_refs WHERE name = ?').bind(u.ref).first();
+    if (me.kind === 'agent' && C.isCr(u.ref) && cur && cur.by && cur.by !== byOf(me)) {
+      return json({ ok: false, say: u.ref + ' belongs to ' + cur.by + ': push under your own cr/<seat>/<slug> ref' }, 403);
+    }
     if ((cur ? cur.sha : C.ZERO) !== u.old) return json({ ok: false, say: u.ref + ' is at ' + (cur ? cur.sha : 'nothing') + ' now, not ' + u.old + ': fetch, then push again', now: cur ? cur.sha : null }, 409);
     const moved = cur
       ? await env.DB.prepare('UPDATE void_code_refs SET sha = ?, at = ?, by = ? WHERE name = ? AND sha = ?').bind(u.sha, now, byOf(me), u.ref, u.old).run()
       : await env.DB.prepare('INSERT OR IGNORE INTO void_code_refs (name, sha, at, by) VALUES (?, ?, ?, ?)').bind(u.ref, u.sha, now, byOf(me)).run();
     if (!(moved && moved.meta && moved.meta.changes)) return json({ ok: false, say: 'another push moved ' + u.ref + ' first: fetch, then push again' }, 409);
     for (const p of u.packs) await env.DB.prepare('INSERT OR IGNORE INTO void_code_packs (name, at, by, bytes, tip) VALUES (?, ?, ?, ?, ?)').bind(p, now, byOf(me), sizes[p], u.sha).run(); // void-review: ok (at most 20)
+    if (C.isCr(u.ref)) {
+      const crId = C.crIdOf(u.ref);
+      const mainRow = await env.DB.prepare('SELECT sha FROM void_code_refs WHERE name = ?').bind(C.BRANCH).first();
+      const baseSha = (mainRow && mainRow.sha) || '';
+      const existing = await env.DB.prepare('SELECT id FROM void_code_cr WHERE id = ?').bind(crId).first();
+      if (existing) {
+        await env.DB.prepare("UPDATE void_code_cr SET head_sha = ?, base_sha = ?, state = 'submitted', check_state = '', check_summary = '', updated_at = ? WHERE id = ?").bind(u.sha, baseSha, now, crId).run();
+      } else {
+        await env.DB.prepare("INSERT INTO void_code_cr (id, ref, title, author, head_sha, base_sha, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'submitted', ?, ?)").bind(crId, u.ref, crId, byOf(me), u.sha, baseSha, now, now).run();
+      }
+    }
     await log(env, byOf(me), u.ref + ' ' + u.old.slice(0, 9) + '..' + u.sha.slice(0, 9), bytes, now);
     return json({ ok: true, ref: u.ref, sha: u.sha });
   }
@@ -97,12 +129,77 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
     if (rest === 'checks') {
       const c = C.checkOf(b); if (!c.ok) return json(c, 400);
       await env.DB.prepare('INSERT INTO void_code_checks (at, ref, sha, state, summary, by) VALUES (?, ?, ?, ?, ?, ?)').bind(now, c.ref, c.sha, c.state, c.summary, byOf(me)).run();
+      if (C.isCr(c.ref)) {
+        const crState = c.state === 'running' ? 'checking' : c.state;
+        await env.DB.prepare('UPDATE void_code_cr SET check_state = ?, check_summary = ?, state = ?, updated_at = ? WHERE ref = ? AND (head_sha = ? OR head_sha = \'\')').bind(c.state, c.summary, crState, now, c.ref, c.sha).run();
+      }
       return json({ ok: true }, 201);
     }
     const d = C.deployOf(b); if (!d.ok) return json(d, 400);
     await env.DB.prepare('INSERT INTO void_code_deploys (at, sha, deployment, state, url, by) VALUES (?, ?, ?, ?, ?, ?)').bind(now, d.sha, d.deployment, d.state, d.url, byOf(me)).run();
+    const depCrState = d.state === 'live' ? 'deployed' : d.state === 'rolled back' ? 'rolled_back' : 'red';
+    await env.DB.prepare('UPDATE void_code_cr SET deploy_id = ?, state = ?, updated_at = ? WHERE merge_sha = ?').bind(d.deployment, depCrState, now, d.sha).run();
     await log(env, byOf(me), 'deploy ' + d.deployment + ' ' + d.state + ' at ' + d.sha.slice(0, 9), 0, now);
     return json({ ok: true }, 201);
+  }
+  if (m === 'POST' && rest === 'crs') {
+    let b = null; try { b = await request.json(); } catch (_) {}
+    const c = C.crOf(b); if (!c.ok) return json(c, 400);
+    const existing = await env.DB.prepare('SELECT id, author FROM void_code_cr WHERE id = ?').bind(c.id).first();
+    if (me.kind === 'agent' && existing && existing.author && existing.author !== byOf(me)) {
+      return json({ ok: false, say: 'change request ' + c.id + ' belongs to ' + existing.author }, 403);
+    }
+    const refRow = await env.DB.prepare('SELECT sha FROM void_code_refs WHERE name = ?').bind(c.ref).first();
+    const mainRow = await env.DB.prepare('SELECT sha FROM void_code_refs WHERE name = ?').bind(C.BRANCH).first();
+    if (existing) {
+      await env.DB.prepare('UPDATE void_code_cr SET title = COALESCE(NULLIF(?, \'\'), title), job_id = COALESCE(NULLIF(?, \'\'), job_id), proposal_id = COALESCE(NULLIF(?, \'\'), proposal_id), updated_at = ? WHERE id = ?').bind(c.title, c.job_id, c.proposal_id, now, c.id).run();
+    } else {
+      await env.DB.prepare("INSERT INTO void_code_cr (id, ref, title, author, job_id, proposal_id, head_sha, base_sha, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?, ?)").bind(c.id, c.ref, c.title || c.id, byOf(me), c.job_id, c.proposal_id, (refRow && refRow.sha) || '', (mainRow && mainRow.sha) || '', now, now).run();
+    }
+    const cr = await env.DB.prepare('SELECT * FROM void_code_cr WHERE id = ?').bind(c.id).first();
+    return json({ ok: true, cr }, existing ? 200 : 201);
+  }
+  if (m === 'PATCH' && rest.startsWith('crs/')) {
+    if (me.kind !== 'owner') return json({ ok: false, say: 'only the runner (the owner\'s key) updates change-request state' }, 403);
+    const id = decodeURIComponent(rest.slice(4));
+    let b = null; try { b = await request.json(); } catch (_) {}
+    const upd = C.crPatchOf(b); if (!upd.ok) return json(upd, 400);
+    const existing = await env.DB.prepare('SELECT id FROM void_code_cr WHERE id = ? OR ref = ? LIMIT 1').bind(id, C.crRefFrom(id) || id).first();
+    if (!existing) return json({ ok: false, say: 'change request not found' }, 404);
+    const cols = Object.keys(upd.patch);
+    const sql = 'UPDATE void_code_cr SET ' + cols.map((k) => k + ' = ?').join(', ') + ', updated_at = ? WHERE id = ?';
+    await env.DB.prepare(sql).bind(...cols.map((k) => upd.patch[k]), now, existing.id).run();
+    const cr = await env.DB.prepare('SELECT * FROM void_code_cr WHERE id = ?').bind(existing.id).first();
+    return json({ ok: true, cr });
+  }
+  if (m === 'POST' && rest === 'lock') {
+    if (me.kind !== 'owner') return json({ ok: false, say: 'only the runner (the owner\'s key) acquires merge locks' }, 403);
+    let b = null; try { b = await request.json(); } catch (_) {}
+    const l = C.lockReqOf(b); if (!l.ok) return json(l, 400);
+    if (l.action === 'acquire') {
+      const cur = await env.DB.prepare('SELECT branch, holder, token, acquired_at, expires_at FROM void_code_merge_lock WHERE branch = ?').bind(l.branch).first();
+      if (cur && cur.expires_at > now) {
+        return json({ ok: false, say: 'branch ' + l.branch + ' is locked by ' + cur.holder, holder: cur.holder, expires_at: cur.expires_at }, 409);
+      }
+      const token = 'lk-' + now.toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      const exp = now + l.ttlMs;
+      if (cur) {
+        const res = await env.DB.prepare('UPDATE void_code_merge_lock SET holder = ?, token = ?, acquired_at = ?, expires_at = ? WHERE branch = ? AND expires_at <= ?').bind(l.holder, token, now, exp, l.branch, now).run();
+        if (!(res && res.meta && res.meta.changes)) return json({ ok: false, say: 'lock contended, retry' }, 409);
+      } else {
+        const res = await env.DB.prepare('INSERT OR IGNORE INTO void_code_merge_lock (branch, holder, token, acquired_at, expires_at) VALUES (?, ?, ?, ?, ?)').bind(l.branch, l.holder, token, now, exp).run();
+        if (!(res && res.meta && res.meta.changes)) return json({ ok: false, say: 'lock contended, retry' }, 409);
+      }
+      return json({ ok: true, branch: l.branch, holder: l.holder, token, expires_at: exp }, 201);
+    }
+    if (l.action === 'renew') {
+      const exp = now + l.ttlMs;
+      const res = await env.DB.prepare('UPDATE void_code_merge_lock SET expires_at = ? WHERE branch = ? AND token = ? AND expires_at > ?').bind(exp, l.branch, l.token, now).run();
+      if (!(res && res.meta && res.meta.changes)) return json({ ok: false, say: 'lock not held or expired' }, 409);
+      return json({ ok: true, branch: l.branch, expires_at: exp });
+    }
+    const res = await env.DB.prepare('DELETE FROM void_code_merge_lock WHERE branch = ? AND token = ?').bind(l.branch, l.token).run();
+    return json({ ok: true, released: !!(res && res.meta && res.meta.changes) });
   }
   return missing();
 }
