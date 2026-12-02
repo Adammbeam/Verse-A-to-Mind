@@ -1108,7 +1108,7 @@ try {
     check('prizes: the lead line, and the faucet audit works out $0.0037 a spin, 63.2% for the top prize in 1,000 spins and 1,352 spins (56.3 days) to a $5 cashout; every item the probe reads is on the page',
       t.includes('Spin a weighted prize wheel, check the real odds and expected value of every slice, and see how long a reward drip takes to pay out.') && !miss.length, JSON.stringify({ miss }));
     await P.p.goto(base + 'prizes/?preset=loot&seed=42'); await P.p.waitForSelector('#odds tbody tr', { timeout: 15000 });
-    await P.p.click('#sim'); await P.p.waitForTimeout(150);
+    await P.p.click('#sim'); await P.p.waitForFunction(() => document.getElementById('simtable')?.dataset.counts && /Seeded with/.test(document.getElementById('simsay')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
     const counts = await P.p.$eval('#simtable', (e) => e.dataset.counts);
     const want42 = PZ.simulate(PZ.parseSlices(PZ.PRESETS.loot.slices), 1000, PZ.seeded('42'));
     const simsay = await P.p.$eval('#simsay', (e) => e.textContent);
