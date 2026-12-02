@@ -60,12 +60,51 @@ test('pure rules: pack names, headers, ref updates, the files git reads', () => 
   assert.equal(C.syncOf(null, 'x'), 'empty'); assert.equal(C.syncOf('x', 'x'), 'same'); assert.equal(C.syncOf('x', null), 'unknown');
 });
 
-test('a stranger gets 404 for every file and every write', async () => {
+test('a stranger gets 404 for status and every write', async () => {
   const e = env();
-  for (const [m, p] of [['GET', 'verse.git/info/refs'], ['GET', 'verse.git/status'], ['POST', 'verse.git/refs'], ['PUT', 'verse.git/objects/pack/pack-' + 'a'.repeat(40) + '.pack']]) {
+  for (const [m, p] of [['GET', 'verse.git/status'], ['GET', 'verse.git/crs'], ['POST', 'verse.git/refs'], ['PUT', 'verse.git/objects/pack/pack-' + 'a'.repeat(40) + '.pack']]) {
     const r = await onRequest({ request: new Request('http://x/code/' + p, { method: m, body: m === 'GET' ? undefined : 'x' }), env: e, params: { path: p.split('/') }, fetchFn: offline });
     assert.equal(r.status, 404, m + ' ' + p);
   }
+});
+
+test('a stranger can clone main with no key and sees main only; status, every write and every other ref still need a key', async () => {
+  const e = env(), { srv, url } = await serve(e), src = repo(), out = mkdtempSync(join(tmpdir(), 'cs-pub-'));
+  const prev = process.env.CODE_URL; process.env.CODE_URL = url;
+  try {
+    const first = await push({ key: OWNER, cwd: src });
+    writeFileSync(join(src, 'cr.txt'), 'a change request\n'); g(src, 'add', '.'); g(src, 'commit', '-qm', 'cr');
+    const cr = await push({ key: OWNER, cwd: src, to: 'cr/x/y' });
+    const anon = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
+    await promisify(execFile)('git', ['clone', '-q', url, join(out, 'anon')], { env: anon });
+    assert.equal(g(join(out, 'anon'), 'rev-parse', 'HEAD'), first.sha, 'an anonymous clone is main');
+    g(join(out, 'anon'), 'fsck', '--full');
+    const refs = await (await fetch(url + '/info/refs')).text();
+    assert.equal(refs, first.sha + '\trefs/heads/main\n', 'a stranger is told about main and no other ref');
+    const keyed = await (await fetch(url + '/info/refs', { headers: { authorization: 'Bearer ' + OWNER } })).text();
+    assert.match(keyed, new RegExp(cr.sha + '\\trefs/heads/cr/x/y'), 'a keyed caller still sees the change request');
+    const pack = 'pack-' + 'c'.repeat(40);
+    const anonCases = [
+      ['GET', '/info/refs', 200], ['GET', '/HEAD', 200], ['GET', '/objects/info/packs', 200],
+      ['GET', '/status', 404], ['GET', '/crs', 404], ['GET', '/objects/pack/' + pack + '.pack', 404 /* not stored, not a leak */],
+      ['GET', '/objects/pack/../status', 404], ['POST', '/refs', 404], ['POST', '/checks', 404], ['POST', '/deploys', 404],
+      ['PUT', '/objects/pack/' + pack + '.pack', 404], ['DELETE', '/info/refs', 404],
+    ];
+    for (const [m, p, want] of anonCases) {
+      const r = await fetch(url + p, { method: m, body: ['GET', 'HEAD'].includes(m) ? undefined : 'x' });
+      assert.equal(r.status, want, 'anonymous ' + m + ' ' + p);
+    }
+    assert.equal((await fetch(url.replace('verse.git', 'other.git') + '/info/refs')).status, 404, 'no other repository');
+    const stored = e.CODE.m.keys().next().value.split('/').pop();
+    const one = await fetch(url + '/objects/pack/' + stored);
+    assert.equal(one.status, 200); assert.match(one.headers.get('cache-control'), /immutable/, 'a pack is named by its hash: cached for good');
+    const authed = await fetch(url + '/objects/pack/' + stored, { headers: { authorization: 'Bearer ' + OWNER } });
+    assert.equal(authed.headers.get('cache-control'), 'no-store', 'a keyed read is not cached');
+    const wrong = await fetch(url + '/status', { headers: { authorization: 'Bearer not-a-key' } });
+    assert.equal(wrong.status, 404, 'a wrong key reads no more than a stranger');
+    assert.equal(C.publicRead('GET', 'verse.git/info/refs'), true); assert.equal(C.publicRead('POST', 'verse.git/info/refs'), false);
+    assert.equal(C.publicRead('GET', 'verse.git/status'), false); assert.equal(C.publicRead('GET', 'verse.git/objects/pack/../status'), false);
+  } finally { process.env.CODE_URL = prev; srv.close(); rmSync(src, { recursive: true, force: true }); rmSync(out, { recursive: true, force: true }); }
 });
 
 test('push, clone over git\'s own HTTP client, push only the new commits, fetch them; a stale or bad push is refused', async () => {

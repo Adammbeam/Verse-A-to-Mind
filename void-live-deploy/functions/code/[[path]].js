@@ -5,7 +5,9 @@
 //   POST refs  { ref, old, new, packs }           moves a branch from `old` to `new` (compare and swap); every named pack must be stored
 //   POST checks { ref, sha, state, summary }      the runner's check result on a change request (owner key only)
 //   POST deploys { sha, deployment, state, url }  the runner's Pages deploy, live / failed / rolled back (owner key only)
-// WHAT A STRANGER COULD MAKE THIS DO: nothing. Every method answers 404 unless the owner's key or session or a team agent's key is sent.
+// WHAT A STRANGER COULD MAKE THIS DO: read main, the way GitHub's public copy could be read: GET info/refs (main only), HEAD,
+// objects/info/packs and the packs. Nothing else: status, every PUT and every POST still answer 404 without the owner's or a team agent's key.
+// Packs are listed whole, so an open change request's objects can be fetched by a stranger too, as a team seat (open to any agent) already could.
 // A team agent pushes change requests (refs/heads/cr/<name>) and may only move main to the commit GitHub's main is at now (it mirrors);
 // the owner's key (tools/verse-runner.mjs) moves main to a checked merge, and reports checks and deploys.
 // Git checks every object's hash on clone, so a bad pack fails loudly on the reader's side and cannot pass for other code.
@@ -43,14 +45,15 @@ const pathOf = (params) => (Array.isArray(params && params.path) ? params.path :
 export async function onRequest({ request, env, params, fetchFn = fetch, now = Date.now() }) {
   const me = await who(request, env);
   const store = C.bucketOf(env);
-  if (!me || !store || !env.DB) return missing();
+  if (!store || !env.DB) return missing();
+  if (!me && !C.publicRead(request.method, pathOf(params))) return missing(); // a stranger reads main and nothing else
   const path = pathOf(params);
   if (!path.startsWith(C.REPO + '/') && path !== C.REPO) return missing();
   const rest = path.slice(C.REPO.length + 1);
   await ready(env);
   const m = request.method;
   if (m === 'GET' || m === 'HEAD') {
-    if (rest === 'info/refs') return text(C.infoRefs(await refsOf(env)));
+    if (rest === 'info/refs') { const refs = await refsOf(env); return text(C.infoRefs(me ? refs : refs.filter((r) => r.name === C.BRANCH))); } // a stranger sees main only
     if (rest === 'HEAD') return text(C.headFile());
     if (rest === 'objects/info/packs') return text(C.infoPacks(await packsOf(env)));
     if (rest === 'status') {
@@ -84,7 +87,8 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
     if (!f) return missing();
     const obj = await store.get(C.keyOf(rest.slice(13)));
     if (!obj) return missing();
-    return new Response(m === 'HEAD' ? null : obj.body, { headers: { ...H, 'content-type': 'application/octet-stream', 'content-length': String(obj.size) } });
+    // a pack is never overwritten (its name is its hash), so a stranger's copy may be cached for good
+    return new Response(m === 'HEAD' ? null : obj.body, { headers: { ...H, ...(me ? {} : { 'cache-control': 'public, max-age=31536000, immutable' }), 'content-type': 'application/octet-stream', 'content-length': String(obj.size) } });
   }
   if (m === 'PUT') {
     const f = rest.startsWith('objects/pack/') ? C.packFile(rest.slice(13)) : null;

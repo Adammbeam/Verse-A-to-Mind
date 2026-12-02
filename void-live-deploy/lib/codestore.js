@@ -67,6 +67,12 @@ export function headOk(kind, bytes) {
   if (kind === 'pack') return b[0] === 0x50 && b[1] === 0x41 && b[2] === 0x43 && b[3] === 0x4b && b[4] === 0 && b[5] === 0 && b[6] === 0 && (b[7] === 2 || b[7] === 3);
   return b[0] === 0xff && b[1] === 0x74 && b[2] === 0x4f && b[3] === 0x63 && b[4] === 0 && b[5] === 0 && b[6] === 0 && b[7] === 2;
 }
+/** what anyone may read without a key: git's dumb-protocol files for a clone or fetch of main (GET or HEAD), never status or a write. Pure. */
+const PUBLIC_FILES = /^(?:info\/refs|HEAD|objects\/info\/packs|objects\/pack\/pack-[0-9a-f]{40}\.(?:pack|idx))$/;
+export function publicRead(method, path) {
+  const p = String(path || ''), m = String(method || '').toUpperCase();
+  return (m === 'GET' || m === 'HEAD') && p.startsWith(REPO + '/') && PUBLIC_FILES.test(p.slice(REPO.length + 1));
+}
 /** the files git's dumb protocol reads. Pure. */
 export const infoRefs = (refs) => refs.filter((r) => validSha(r.sha)).sort((a, b) => (a.name < b.name ? -1 : 1)).map((r) => r.sha + '\t' + r.name + '\n').join('');
 export const infoPacks = (packs) => packs.map((p) => 'P ' + p.name + '.pack\n').join('') + '\n';
