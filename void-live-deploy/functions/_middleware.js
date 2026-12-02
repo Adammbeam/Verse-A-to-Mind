@@ -25,6 +25,20 @@ function opened(res) {
 export async function onRequest(ctx) {
   const { request, env, next } = ctx;
   const url = new URL(request.url);
+  // ?mode=<word> on a family page is swapped in client-side (lib/tower-family-mode.js), so a fetch without JavaScript
+  // saw only the base page. The family's mode document is served directly instead, so checks, search engines and no-JS
+  // visitors get the mode page itself. Only a real mode document answers this: /base64/?mode=decode stays the base page.
+  const modeDoc = url.searchParams.get('mode');
+  const modePage = () => (modeDoc && /^[a-z0-9-]+$/.test(modeDoc) && env && env.ASSETS && !url.pathname.includes('.')
+    ? env.ASSETS.fetch(new Request(new URL((url.pathname.endsWith('/') ? url.pathname : url.pathname + '/') + 'modes/' + modeDoc + '.html', request.url))).then(async (res) => {
+      // the asset layer answers an .html address with its pretty-URL hop: take it once, keeping the query (?t=, ?u=) on the mode address
+      if (res && res.status >= 300 && res.status < 400 && res.headers.get('location')) res = await env.ASSETS.fetch(new Request(new URL(res.headers.get('location'), new URL(request.url)).href));
+      if (!res || !res.ok || !/text\/html/.test(res.headers.get('content-type') || '')) return null;
+      const headers = new Headers(res.headers);
+      headers.set('cache-control', 'private, no-store');
+      return new Response(request.method === 'HEAD' ? null : res.body, { status: res.status, headers });
+    }).catch(() => null)
+    : Promise.resolve(null));
   // the project's own pages.dev address serves the same site: send it to the real domain, so there is one address and one gate
   if (url.hostname === PAGES_HOST && /^(GET|HEAD)$/.test(request.method)) return new Response(null, { status: 301, headers: { location: 'https://a-to-mind.com' + url.pathname + url.search, 'cache-control': 'no-store' } });
   const moved = /^(GET|HEAD)$/.test(request.method) && movedTo(url.pathname, url.search); // old addresses that moved into Versus: the query stays (lib/versus-moved.js)
@@ -39,8 +53,8 @@ export async function onRequest(ctx) {
   const hop = redirectTo(await table(env, request), url.pathname, url.search);
   if (hop) return new Response(null, { status: hop.status, headers: { location: new URL(hop.to, url.origin).href } });
   const live = await liveState(env);
-  if (!live.on) return next();
-  if (await passage(request, env)) return opened(await next());
+  if (!live.on) { const mode = await modePage(); return mode || next(); }
+  if (await passage(request, env)) { const mode = await modePage(); return mode ? opened(mode) : opened(await next()); }
   const probed = await next();
   if (probed.status === 404 || (probed.status >= 300 && probed.status < 400)) return probed;
   try { if (probed.body && probed.body.cancel) await probed.body.cancel(); } catch (_) {}
