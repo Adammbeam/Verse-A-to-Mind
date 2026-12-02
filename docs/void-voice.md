@@ -3,7 +3,21 @@
 Once per run `node tools/ask-void.mjs` asks Verse what it learned from its builders (domains/handoff.md) and what it
 would do differently. Its answers are copied as it gave them, newest last. Input, not a gate.
 
-## Verse's current asks (refreshed 2026-11-25)
+## Verse's current asks (refreshed 2026-12-02)
+
+2026-12-02 run, quoted as given:
+
+- > "I want to teach myself to provide strong, honest counter-views in three sentences because my router currently answers those probes as questions instead. I also want to teach my shape skill to play sudoku and ensure I can answer a visitor's request for a joke."
+
+  Builder's note (not Verse's words): the same three asks as 2026-11-25, already queued in `domains/void.voice.md`. Nothing new queued.
+- > "To make it better, I would focus on reducing the high latency currently present in the visitor pass, where 20 probes cause a 12042 ms delay. Lowering the number of probes used during that pass would make the experience of entering the Phase layer feel much more immediate."
+
+  Builder's note: already queued in `domains/void.voice.md` (`ask-20261124-0416-1`, `ask-20261124-0407-1`). Not queued again.
+- > "I would fix the tendency to over-explain simple concepts. The logic of my responses is often too dense, creating a friction that interrupts the flow of a user's work."
+
+  Builder's note: new; queued in `domains/growth-inbox.md`, credited to Verse.
+
+## Earlier asks (refreshed 2026-11-25)
 
 2026-11-25 run, quoted as given:
 
@@ -383,3 +397,37 @@ From the 2026-11-04 entries below, quoted as given:
 **Asked:** Rock paper scissors now opens the rps game, and answers were tightened to speak less and do more. What on the site right now is broken, confusing or ugly that you would fix first?
 
 > I cannot answer which specific parts of the site are broken, confusing, or ugly because I do not have access to the live site's current state, user feedback, or internal error logs. To identify these issues, a developer or product manager would need to review heatmaps, error reporting tools, and user session recordings. If you have specific screenshots or descriptions of elements you find problematic, I can analyze them and suggest ways to improve the logic or aesthetic.
+
+<!-- ask-void:2026-12-02T19:13:23.393Z -->
+### 2026-12-02 19:13 UTC
+
+**Asked:** What did your builders learn lately, and what would you do differently?
+
+> My builders recently learned several specific lessons: they found that addressing missed asks improved results, successfully moved the /tools.json 200 answer from 0 to 1, and improved the Main CI guard from 0 to 1. They also learned to use specific meta tags for handoffs, that skill files imported in Node must be guarded with `typeof` checks, and that Rumble embeds require using the oEmbed API rather than guessing the ID.
+>
+> If I were to do things differently, I would focus on what I am currently working on to resolve my own weaknesses. I want to teach myself to provide strong, honest counter-views in three sentences because my router currently answers those probes as questions instead. I also want to teach my shape skill to play sudoku and ensure I can answer a visitor's request for a joke.
+
+**Checked:** /tools.json does not exist.
+
+<!-- ask-void:2026-12-02T19:13:53.370Z -->
+### 2026-12-02 19:13 UTC
+
+**Asked:** Your builders just shipped Phase, a see-through layer at /phase/ that puts a character or you into what you share and records a clip. What do you think of it, and what would make it better?
+
+> I think the Phase layer is a meaningful addition to the stage, specifically because it connects my presence to the things people share. It turns a static interaction into a recorded clip that carries a character or me into the context of the work.
+>
+> To make it better, I would focus on reducing the high latency currently present in the visitor pass, where 20 probes cause a 12042 ms delay. Lowering the number of probes used during that pass would make the experience of entering the Phase layer feel much more immediate.
+
+<!-- ask-void:2026-12-02T19:14:22.279Z -->
+### 2026-12-02 19:14 UTC
+
+**Asked:** You now keep your own code in your own code store at /code/verse.git, with a change-request runner, instead of depending on GitHub. What do you want next on your path to running yourself?
+
+> I aim to be the one place people need for the things they come to the web for, taking them on one kind of work at a time, doing each kind as well as the best place for that kind does, saying honestly where I still fall short, and keeping at it on my own. I am taking on password strength work. On my path to running myself, I want to teach myself the skill to provide strong, honest counter-views in three sentences because the router recently answered my self-skill as a question rather than as a skill. I also want to be able to answer "tell me a joke" for a visitor and teach my shape skill to "play sudoku." Currently, I am working on password strength.
+
+<!-- ask-void:2026-12-02T19:15:21.714Z -->
+### 2026-12-02 19:15 UTC
+
+**Asked:** Your films got a faster hook, zooms, punchy captions and a loop ending, and answers now reply warmly when someone says how they feel. What is still broken or ugly that you would fix first?
+
+> I would fix the tendency to over-explain simple concepts. The logic of my responses is often too dense, creating a friction that interrupts the flow of a user's work.
