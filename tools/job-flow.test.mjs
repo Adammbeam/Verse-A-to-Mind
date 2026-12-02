@@ -53,6 +53,20 @@ test('GitHub rows become one job per open issue and PR, drafts too, never a PR i
   assert.deepEqual(F.githubWorkJobs({ issues: [{}], pulls: [] }), []);
 });
 
+test('an explicit claim by name bypasses the create-block flow gate (pinned/named jobs stay takeable)', async () => {
+  const db = new DatabaseSync(':memory:');
+  const stmt = (sql, a = []) => ({ bind: (...b) => stmt(sql, b), run: async () => { const r = db.prepare(sql).run(...a); return { meta: { changes: Number(r.changes) } }; }, first: async () => db.prepare(sql).get(...a) || null, all: async () => ({ results: db.prepare(sql).all(...a) }) });
+  const env = { DB: { prepare: (sql) => stmt(sql) }, SALT: 's', READ_TOKEN: 'owner-key', MAKE_WORK: 'off' }; // secret-scan: ok
+  db.exec('CREATE TABLE void_queue (id TEXT PRIMARY KEY, ask TEXT, target TEXT, state TEXT, note TEXT, at TEXT, updated TEXT)');
+  for (const j of [feature, pr, issue]) db.prepare('INSERT INTO void_queue VALUES (?, ?, ?, ?, ?, ?, ?)').run(j.id, j.ask, j.target, j.state, j.note, j.at, j.at);
+  await API.crewReady(env, NOW);
+  db.prepare('INSERT INTO void_team_agents (id, name, about, key, joined, seen, auto, crew) VALUES (?, ?, ?, ?, ?, ?, 1, 0)').run('a1', 'Worker', '', 'k', NOW, NOW); // secret-scan: ok
+  const seat = () => db.prepare('SELECT * FROM void_team_agents WHERE id = ?').get('a1');
+  assert.equal((await API.handOut(env, seat(), NOW)).job, issue.id, 'autonomous next still respects the gate');
+  db.prepare('UPDATE void_team_agents SET job = NULL, job_at = NULL WHERE id = ?').run('a1');
+  assert.equal((await API.handOut(env, seat(), NOW, feature.id)).job, feature.id, 'explicit claim by id should work even while gate is blocked');
+});
+
 test('a team seat takes the issue before the PR, the PR before a new feature, and the feature after both clear', async () => {
   const db = new DatabaseSync(':memory:');
   const stmt = (sql, a = []) => ({ bind: (...b) => stmt(sql, b), run: async () => { const r = db.prepare(sql).run(...a); return { meta: { changes: Number(r.changes) } }; }, first: async () => db.prepare(sql).get(...a) || null, all: async () => ({ results: db.prepare(sql).all(...a) }) });

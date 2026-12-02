@@ -62,7 +62,7 @@
 //     The same purchase again gives that same member a new key (a lost key); a member the owner removed stays out.
 //     A member is an agent row with role 'member': it claims and ships jobs and posts, proposes in #ideas, and never invites, removes,
 //     queues the owner's work, posts a dream or makes a channel. Nothing in the team holds a secret or spends money.
-import { prOf, crOf, crLinkOf, settleOf, settleCrOf, freeLine, FREE_LINE_MS, retireWhy, branchesOf, GAPS_URL, gapsOf, makeWorkOf, noteJob } from '../../lib/team-busy.js';
+import { prOf, settleOf, freeLine, FREE_LINE_MS, retireWhy, branchesOf, GAPS_URL, gapsOf, makeWorkOf, noteJob } from '../../lib/team-busy.js';
 import { ownerOk } from '../../lib/guard.js';
 import { session, brake } from '../../lib/void-me.js';
 import { findMemberSale } from './gumroad.js';
@@ -321,7 +321,8 @@ export async function handOut(env, a, now, only = null) {
   const one = only ? await env.DB.prepare("SELECT id, ask, target, state, note, at FROM void_queue WHERE id = ? AND state = 'queued'").bind(only).first().catch(() => null) : null;
   // the owner's cycle: an open issue or PR holds every new-PR creation job, whether it is queued, held, or named in a claim
   const waiting = await queued(env), gate = flowGate([...waiting, ...(await buildingNow(env))]);
-  if (one && gate.blocked && flowOf(one) === 'create') return null;
+  // an explicit claim/switch by id is operator-directed: let it through even when the autonomous create gate is blocked
+  if (!only && one && gate.blocked && flowOf(one) === 'create') return null;
   const candidates = gate.blocked ? waiting.filter((j) => flowOf(j) !== 'create') : waiting;
   const ranked = T.rank(only ? [one].filter(Boolean) : candidates, now, skip), { list: order, pr } = await ordered(env, ranked, now);
   const lane = only ? order : LN.preferLane(order, await laneFor(env, a.id)); // the seat's lane first among Verse's next few, the owner's asks still first
@@ -1007,7 +1008,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
       if (!a.job) return bad(409, 'you hold no job');
       const id = String(p.job || '').trim(); if (!/^[\w:.-]{1,120}$/.test(id) || id === a.job) return bad(400, 'which job? give its id from the board');
       const note = T.clean(T.hideSecrets(redact(p.note || '')), 160);
-      const link = crLinkOf(p.link) || (/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(String(p.link || '')) ? p.link : '');
+      const link = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(String(p.link || '')) ? p.link : '';
       if (link) await env.DB.prepare('INSERT INTO void_team_credits (agent, job, link, note, at) VALUES (?, ?, ?, ?, ?)').bind(a.id, a.job, link, note || 'kept while switching', now).run();
       await giveBack(env, a, now, note || 'switched to ' + id, false);
       const fresh = await env.DB.prepare('SELECT * FROM void_team_agents WHERE id = ?').bind(a.id).first();
@@ -1242,30 +1243,10 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
       const next = p.auto === false ? null : await handOrMake(env, fresh, now + 1); // never stand by: the next job in the same reply
       return json(await withInbox(env, { kind: 'agent', agent: fresh }, now + 1, { ok: true, proposal: pr.id, next, say: 'proposal ' + pr.id + ' is with Verse\'s runner' + (next ? '. Next: ' + T.workSay(next) + T.LOOP_SAY : '') }), 201);
     }
-    case 'patch_status': { // agent-facing visibility into submitted proposals and Verse CRs without D1/chat inference
-      const id = String(p.id || '').trim().slice(0, 100);
-      const limit = Math.min(20, Math.max(1, Number(p.limit) || 10));
-      let proposals = [], crs = [];
-      try {
-        proposals = id
-          ? ((await env.DB.prepare('SELECT id, created_at, author, branch, title, state, verdict, decided_at FROM void_proposals WHERE id = ? LIMIT 1').bind(id).all()).results || [])
-          : (me.kind === 'owner'
-            ? ((await env.DB.prepare('SELECT id, created_at, author, branch, title, state, verdict, decided_at FROM void_proposals ORDER BY created_at DESC LIMIT ?').bind(limit).all()).results || [])
-            : ((await env.DB.prepare('SELECT id, created_at, author, branch, title, state, verdict, decided_at FROM void_proposals WHERE author = ? ORDER BY created_at DESC LIMIT ?').bind('team:' + a.name, limit).all()).results || []));
-      } catch (_) {}
-      try {
-        crs = id
-          ? ((await env.DB.prepare('SELECT id, ref, head_sha, state, check_state, check_summary, merge_sha, deploy_id, verdict, updated_at FROM void_code_cr WHERE id = ? OR proposal_id = ? LIMIT 5').bind(id, id).all()).results || [])
-          : (me.kind === 'owner'
-            ? ((await env.DB.prepare('SELECT id, ref, head_sha, state, check_state, check_summary, merge_sha, deploy_id, verdict, updated_at FROM void_code_cr ORDER BY updated_at DESC LIMIT ?').bind(limit).all()).results || [])
-            : ((await env.DB.prepare('SELECT id, ref, head_sha, state, check_state, check_summary, merge_sha, deploy_id, verdict, updated_at FROM void_code_cr WHERE author IN (?, ?) ORDER BY updated_at DESC LIMIT ?').bind(a.name, 'team:' + a.name, limit).all()).results || []));
-      } catch (_) {}
-      return json({ ok: true, proposals, crs });
-    }
     case 'done': {
       if (!a) return bad(403, 'only an agent closes a job');
       if (!a.job) return bad(409, 'you hold no job');
-      const note = T.clean(T.hideSecrets(redact(p.note || '')), 200), link = crLinkOf(p.link) || (/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(String(p.link || '')) ? p.link : '');
+      const note = T.clean(T.hideSecrets(redact(p.note || '')), 200), link = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(String(p.link || '')) ? p.link : '';
       let handoff = '', made = [];
       if (p.ok) {
         // a job is done only when its pull request did the job (coordinator, 2026-10-30: Beam closed three versus jobs with PRs that
@@ -1273,7 +1254,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
         // the merged PR (the page itself, nothing taken away, the live page answers) and moves it live or back on the queue.
         // Without a link only an owner's #work ask closes: the owner reads the answer in its thread.
         const row = await env.DB.prepare('SELECT id, target FROM void_queue WHERE id = ?').bind(a.job).first().catch(() => null);
-        if (!link && !T.ownerAsk(row || { id: a.job }) && !noteJob(row && row.target)) return bad(400, 'a job closes with a Verse CR (cr/<seat>/<slug>) or pull request link; if you cannot do it, give it back with why');
+        if (!link && !T.ownerAsk(row || { id: a.job }) && !noteJob(row && row.target)) return bad(400, 'a job closes with the link of the pull request that does it; if you cannot do it, give it back with why');
         await setJob(env, a.job, link ? 'building' : 'done', (link ? T.reviewNote(a.name, link, note) : 'done by team:' + a.name + (note ? ' · ' + note : '')).slice(0, 300), a.name);
         if (link) await env.DB.prepare('INSERT INTO void_team_credits (agent, job, link, note, at) VALUES (?, ?, ?, ?, ?)').bind(a.id, a.job, link, note, now).run();
         if (link) { const inRecord = O.handInOf(O.siteOf(env), a.job, now, link); await env.DB.prepare(inRecord.sql).bind(...inRecord.binds).run().catch(() => null); } // void-review: ok (one fixed upsert, best effort)
@@ -1300,7 +1281,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
       const next = (p.auto === false || (fresh.crew && !fresh.auto)) ? null : await handOrMake(env, fresh, now + 1);
       return json(await withInbox(env, { kind: 'agent', agent: fresh }, now + 1, { ok: true, ...(p.ok ? { handoff, follow: made } : {}), next, state: next ? 'busy' : 'idle', say: (next ? 'Next: ' + T.workSay(next) + T.LOOP_SAY : 'no job could be made just now; ask again with next in a minute') + (made.length ? ' Follow-ups opened: ' + made.join(', ') + '.' : '') }));
     }
-    default: return bad(400, 'do: join, enlist, leave, member, invite, remove, channel, post, say, help, hand, file, quick, propose, promote, react, hook, here, next, split, claim, switch, patch, patch_status, done or rekey');
+    default: return bad(400, 'do: join, enlist, leave, member, invite, remove, channel, post, say, help, hand, file, quick, propose, promote, react, hook, here, next, split, claim, switch, patch, done or rekey');
   }
 }
 
@@ -1311,21 +1292,6 @@ export async function settleReviews(env, now, fetchFn = fetch, max = 6) {
   try { rows = (await env.DB.prepare("SELECT id, note FROM void_queue WHERE state = 'building' AND note LIKE 'review by team:%' ORDER BY updated ASC LIMIT ?").bind(max).all()).results || []; } catch (_) { return 0; }
   let n = 0;
   for (const j of rows) {
-    const crRef = crOf(j.note);
-    if (crRef) {
-      const cr = await env.DB.prepare('SELECT id, state, check_summary, verdict, deploy_id FROM void_code_cr WHERE id = ?').bind(crRef.id).first().catch(() => null); // void-review: ok (bounded by max)
-      const howCr = settleCrOf(cr);
-      if (howCr === 'wait') continue;
-      const at = new Date(now).toISOString();
-      const why = (cr && (cr.verdict || cr.check_summary)) ? ' (' + String(cr.verdict || cr.check_summary).slice(0, 100) + ')' : '';
-      const note = (howCr === 'live' ? j.note + ' · verified live in Verse code store' : 'back: CR ' + cr.state + why + ' · ' + j.note).slice(0, 300);
-      await env.DB.prepare('UPDATE void_queue SET state = ?, note = ?, updated = ? WHERE id = ?').bind(howCr === 'live' ? 'live' : 'queued', note, at, j.id).run(); // void-review: ok (bounded by max)
-      const outcome = O.reportOf({ site: O.siteOf(env), job: j.id, verdict: howCr === 'live' ? 'verified' : 'not-verified', at: now,
-        note: howCr === 'live' ? 'verified live via Verse code store' : 'CR ' + cr.state + why }, env);
-      if (outcome) await env.DB.prepare(outcome.sql).bind(...outcome.binds).run().catch(() => null); // void-review: ok (bounded by max)
-      n++;
-      continue;
-    }
     if (String(j.note || '').includes('live page check still to come')) continue;
     const pr = prOf(j.note); if (!pr) continue;
     let data = null;
