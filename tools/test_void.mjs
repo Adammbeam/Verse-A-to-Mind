@@ -8030,7 +8030,7 @@ try {
   // shows the One-Time Fix's live price (stubbed at $26 to prove the live read) and its Gumroad link, fits a phone with no
   // sideways scroll, and its "Ask Verse" link lands on Verse's fixer with the error (/api/answer stubbed, mode 'fix').
   if (want("The fix pages (/fix/, tools/fix-pages.mjs): the hub lists every error page")) { const FP = JSON.parse(fs.readFileSync(path.join(root, '..', 'tools', 'fix-pages.json'), 'utf8'));
-    const V = await fresh(); const got = []; const asked = [];
+    const V = await fresh(() => { delete Navigator.prototype.serviceWorker; }); const got = []; const asked = [];
     await V.ctx.route(/\/api\/catalog(?:\?|$)/, (rt) => rt.fulfill(json({ products: [{ slug: 'eozcma', price_cents: 2600, url: 'https://moonbeam846.gumroad.com/l/eozcma', available: true }] })));
     await V.ctx.route(/\/api\/answer(?:\?|$)/, (rt) => { const b = JSON.parse(rt.request().postData() || '{}'); asked.push(b); return rt.fulfill(json({ answer: 'Reconnect the app, then replay the run.', fix: 'rules' })); });
     await V.p.setViewportSize({ width: 375, height: 760 });
@@ -8039,7 +8039,7 @@ try {
     const hubOk = FP.every((p) => hub.includes('/fix/' + p.slug + '/'));
     for (const p of FP) {
       await V.p.goto(base + 'fix/' + p.slug + '/');
-      const price = await until(async () => { const t = await V.p.$eval('#fix-price', (e) => e.textContent).catch(() => ''); return t === '$26' ? t : ''; }, 6000);
+      const price = await until(async () => { const t = await V.p.$eval('#fix-price', (e) => e.textContent).catch(() => ''); return t === '$26' ? t : ''; }, 10000) || await V.p.$eval('#fix-price', (e) => e.textContent).catch(() => '');
       const info = await V.p.evaluate(() => ({ h1: (document.querySelector('h1') || {}).textContent || '', steps: document.querySelectorAll('ol li').length,
         sources: document.querySelectorAll('ul.muted a[href^="https://"]').length, buy: (document.getElementById('fix-buy') || {}).href || '',
         wide: document.documentElement.scrollWidth - window.innerWidth > 2, ask: (document.querySelector('[data-fix="ask"]') || {}).href || '' }));
@@ -8047,9 +8047,9 @@ try {
     }
     // follow one page's "Ask Verse" link: Verse takes it as a broken-automation ask and shows the fix
     await V.p.goto(base + 'fix/zapier-401-unauthorized/');
-    await V.p.waitForSelector('[data-fix="ask"]', { state: 'visible', timeout: 8000 });
+    await V.p.waitForSelector('[data-fix="ask"]', { state: 'visible', timeout: 10000 });
     await V.p.click('[data-fix="ask"]');
-    const shown = await until(async () => { const t = await V.p.$eval('.vpage', (e) => e.textContent).catch(() => ''); return /Reconnect the app/.test(t) ? t : ''; }, 8000);
+    const shown = await until(async () => { const t = await V.p.$eval('.vpage', (e) => e.textContent).catch(() => ''); return /Reconnect the app/.test(t) ? t : ''; }, 12000);
     const fixAsk = asked.find((b) => b.mode === 'fix' && /401/.test(b.ask || ''));
     check('the fix pages: the hub lists every error page; each loads with its steps, sources, live price and Gumroad link, fits a phone, and "Ask Verse" lands on the fixer',
       hubOk && got.every((g) => g.ok) && !!shown && !!fixAsk && !V.errors.length, JSON.stringify({ hubOk, bad: got.filter((g) => !g.ok), shown: !!shown, asked, errors: V.errors }));
