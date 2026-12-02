@@ -10,6 +10,7 @@ import { codestoreTick } from '../../../lib/codestore-tick.js';
 import { dueReport } from '../../../lib/verse-runs.js';
 import { watchKeys } from '../../../lib/key-watch.js';
 import { rallyTick } from '../../../lib/team-rally.js';
+import { lapseSweep } from '../../../lib/team-subs.js';
 import { landingTick } from '../../../lib/landing-post.js';
 
 export async function onRequestPost({ request, env, waitUntil }) {
@@ -19,6 +20,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   // queue sat at 265 waiting with seats idle while the clock ran. Hand out here too. It is D1-only and bounded, so it is counted and returned.
   const reaped = await sweep(env, now).catch(() => 0); // a dead seat's job comes back before anything is handed out
   const promoted = await promoteIdeas(env, now).catch(() => []); // #ideas proposals that pass Verse's guards become jobs, no button
+  const lapsed = await lapseSweep(env, now).catch(() => 0); // a seat whose Stripe subscription ended goes quiet (lib/team-subs.js)
   const retired = await retireJunk(env, now).catch(() => 0); // jobs that can never be done leave the queue first, so real ones come up (lib/team-busy.js)
   const handed = await handIdle(env, now).catch(() => 0);
   // a secret that was set and went blank is said in #general on the tick that sees it (lib/key-watch.js), state words only
@@ -29,6 +31,6 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (typeof waitUntil === 'function') waitUntil(later());
   try {
     const body = await tick(env);
-    return Response.json({ ...body, reaped, retired, promoted: promoted.length, handed, keysLost: keys ? keys.lost : null, verseRuns: dueReport(new Date()) });
+    return Response.json({ ...body, reaped, lapsed, retired, promoted: promoted.length, handed, keysLost: keys ? keys.lost : null, verseRuns: dueReport(new Date()) });
   } catch (_) { return new Response('tick error', { status: 500 }); }
 }

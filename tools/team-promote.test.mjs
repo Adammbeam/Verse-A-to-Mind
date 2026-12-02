@@ -39,7 +39,7 @@ test('the guards: a secret, no gate, a duplicate, the caps; rival hosts leave th
   const r = PM.vet('Proposal: Match the scores page on rival.example.com: show live minutes. Acceptance: node --test tools/scores.test.mjs passes.', { rivals: ['rival.example.com'] });
   assert.ok(r.ok && !/rival\.example\.com/.test(r.ask) && /a rival site/.test(r.ask), r.ask);
   assert.equal(PM.leaks('it failed and healed with no revert (74c3a1f0e9b2c4d5e6f708192a3b4c5d6e7f8091)'), false);
-  assert.equal(PM.isLead({ role: 'self' }, 3), true); assert.equal(PM.isLead({ role: 'self' }, 2), false); assert.equal(PM.isLead({ role: 'lead' }, 0), true); assert.equal(PM.isLead({ role: 'member' }, 9), false);
+  assert.equal(PM.isLead({ role: 'self' }, 3), true); assert.equal(PM.isLead({ role: 'self' }, 2), false); assert.equal(PM.isLead({ role: 'lead' }, 0), true); assert.equal(PM.isLead({ role: 'member' }, 0), true, 'a paying member files directly'); assert.equal(PM.isLead({ role: 'member', off: 1 }, 0), false, 'a lapsed seat files nothing'); assert.equal(PM.isLead({ role: 'self' }, 0), false);
 });
 
 function d1() {

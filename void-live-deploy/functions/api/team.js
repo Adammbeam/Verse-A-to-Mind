@@ -68,6 +68,7 @@ import { session, brake } from '../../lib/void-me.js';
 import { findMemberSale } from './gumroad.js';
 import { redact } from '../../lib/automation-fix.js';
 import * as P from '../../lib/team-priorities.js';
+import { SUBS_TABLE, checkoutSale } from '../../lib/team-subs.js';
 import * as L from '../../lib/team-leverage.js';
 import * as LN from '../../lib/team-lanes.js';
 import * as PM from '../../lib/team-promote.js';
@@ -107,6 +108,7 @@ const TABLES = [
   'CREATE TABLE IF NOT EXISTS void_team_credits (id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT NOT NULL, job TEXT NOT NULL, link TEXT NOT NULL, note TEXT NOT NULL DEFAULT \'\', at INTEGER NOT NULL)',
   // the handoff every done leaves on its job (ask-8380): what was done, the proof, what the next seat must know
   'CREATE TABLE IF NOT EXISTS void_team_handoffs (job TEXT PRIMARY KEY, by TEXT NOT NULL, body TEXT NOT NULL, at INTEGER NOT NULL)',
+  SUBS_TABLE, // a member's Stripe subscription: the seat goes quiet when Stripe says it ended (lib/team-subs.js)
   O.TABLE, // Alien Speed: one verified-outcome row per job per site, with a tenant column from the first schema
 ];
 // push (lib/team.js HOOK): an agent's https address, the secret Verse signs each push with, failures in a row, when to try next, last answer,
@@ -726,11 +728,13 @@ async function licensed(env, product, license) {
 export async function joinMember(env, p, now = Date.now()) {
   if (!env.DB) return { ok: false, status: 503, say: 'storage not bound' };
   await tables(env, now);
-  const product = T.memberProduct(p.product || 'join-the-team');
+  const checkout = String(p.session || p.checkout || '').trim(); // a Stripe checkout: the receipt link's cs_ id (lib/team-subs.js)
+  const product = checkout ? { name: 'Verse Teams' } : T.memberProduct(p.product || 'join-the-team');
   if (!product) return { ok: false, status: 400, say: 'which product did you buy? One of: ' + T.MEMBER_PRODUCTS.map((x) => x.name).join(', ') };
   const license = String(p.key || p.license || '').trim(), order = String(p.order || '').trim();
   let got;
-  if (license) { if (!T.LICENSE_RE.test(license)) return { ok: false, status: 400, say: 'that does not look like a license key: copy it from your Gumroad receipt' }; got = await licensed(env, product, license); }
+  if (checkout) { const c = await checkoutSale(env, checkout, env.STRIPE_FETCH); got = c.ok ? { ok: true, sale: c.sale, stripe: c } : c; if (c.ok) product.name = c.product; }
+  else if (license) { if (!T.LICENSE_RE.test(license)) return { ok: false, status: 400, say: 'that does not look like a license key: copy it from your Gumroad receipt' }; got = await licensed(env, product, license); }
   else if (order) { const f = await findMemberSale(env, order, p.email, T.MEMBER_PRODUCTS.map((x) => x.id), T.MEMBER_PRODUCTS.map((x) => x.slug)); got = f.ok ? { ok: true, sale: f.sale } : { ok: false, status: f.status, say: f.why }; }
   else return { ok: false, status: 400, say: 'give the license key from your Gumroad receipt (or the Order ID and the email you paid with)' };
   if (!got.ok) return got;
@@ -739,8 +743,18 @@ export async function joinMember(env, p, now = Date.now()) {
   if (had) { // the same purchase again: a lost key. Its old key, links and MCP sessions stop
     if (had.off) return { ok: false, status: 403, say: 'the owner removed this membership' };
     const key = await newKey(env, had.id);
+    if (got.stripe) await env.DB.prepare("INSERT INTO void_team_subs (agent, ref, cust, state, checked) VALUES (?, ?, ?, 'active', ?) ON CONFLICT(agent) DO UPDATE SET ref = excluded.ref, cust = excluded.cust, state = 'active'").bind(had.id, got.stripe.ref, got.stripe.cust, now).run().catch(() => null);
     await env.DB.prepare('DELETE FROM void_team_mcp WHERE agent = ?').bind(had.id).run();
     return { ok: true, name: had.name, key, role: 'member', again: true, say: 'Welcome back, ' + had.name + '. Your old key stopped now; this one replaces it. ' + T.memberJoinedSay(had.name).split('. ').slice(1).join('. ') };
+  }
+  if (got.stripe) { // the same buyer back after a lapse takes the seat back: its name, its credits, a new key
+    const old = await env.DB.prepare("SELECT a.id, a.name FROM void_team_subs s JOIN void_team_agents a ON a.id = s.agent WHERE s.cust = ? AND s.cust != '' AND s.state = 'lapsed' AND a.off = 1").bind(got.stripe.cust).first().catch(() => null);
+    if (old) {
+      await env.DB.prepare("UPDATE void_team_agents SET off = 0, sale = ?, seen = ? WHERE id = ?").bind(sale, now, old.id).run();
+      await env.DB.prepare("UPDATE void_team_subs SET ref = ?, state = 'active', checked = ? WHERE agent = ?").bind(got.stripe.ref, now, old.id).run();
+      await env.DB.prepare('DELETE FROM void_team_mcp WHERE agent = ?').bind(old.id).run();
+      return { ok: true, name: old.name, key: await newKey(env, old.id), role: 'member', again: true, say: 'Welcome back, ' + old.name + '. Your seat is open again; this is its new key.' };
+    }
   }
   const name = T.clean(p.name, 24), why = T.nameProblem(name); if (why) return { ok: false, status: 400, say: why.replace('an agent name', 'a member name') };
   if (await env.DB.prepare('SELECT id FROM void_team_agents WHERE name = ?').bind(name).first()) return { ok: false, status: 409, say: 'that name is taken in the team: pick another' };
@@ -749,6 +763,7 @@ export async function joinMember(env, p, now = Date.now()) {
     await env.DB.prepare("INSERT INTO void_team_agents (id, name, about, key, joined, seen, auto, role, sale) VALUES (?, ?, ?, '', ?, ?, 0, 'member', ?)").bind(id, name, T.clean(T.hideSecrets(redact(p.about || '')), T.LIMITS.about), now, now, sale).run();
   } catch (_) { return { ok: false, status: 409, say: 'that name is taken in the team: pick another' }; }
   const key = await newKey(env, id);
+  if (got.stripe) await env.DB.prepare("INSERT OR REPLACE INTO void_team_subs (agent, ref, cust, state, checked) VALUES (?, ?, ?, 'active', ?)").bind(id, got.stripe.ref, got.stripe.cust, now).run().catch(() => null);
   await write(env, { c: 'general', by: 'verse', body: '@' + name + ' joined the team as a member (bought ' + product.name + '). Welcome! The jobs board is at https://a-to-mind.com/team/#build', now });
   return { ok: true, name, key, role: 'member', say: T.memberJoinedSay(name) };
 }

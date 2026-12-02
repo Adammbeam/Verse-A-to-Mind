@@ -17,7 +17,7 @@ import { parsePing } from '../../../lib/earnings.js';
 import { ownerOk } from '../../../lib/guard.js';
 import { specialRails, instructions, verifyUsdcTx, usdcUnits, railsOf, USDC_BASE } from '../../../lib/alt-pay.js';
 import { sellerMatches } from '../../../lib/gumroad.js';
-import { gumroadUrl, STORE_PRODUCTS, productOf, publicCatalog, providerOf, signingKey, signToken, verifyToken, licenseKey, verifyStripe, ADAPTERS, ORDERS_TABLE, emailHash, orderCode } from '../../../lib/store.js';
+import { gumroadUrl, STORE_PRODUCTS, productOf, publicCatalog, providerOf, providerFor, signingKey, signToken, verifyToken, licenseKey, verifyStripe, ADAPTERS, ORDERS_TABLE, emailHash, orderCode } from '../../../lib/store.js';
 
 const J = (b, s = 200, cache = 'no-store') => Response.json(b, { status: s, headers: { 'cache-control': cache } });
 const DAY = 24 * 3600e3;
@@ -61,7 +61,8 @@ export async function onRequest(ctx) {
       const items = [...new Set([].concat(b.items || []).filter((x) => typeof x === 'string'))].slice(0, 20).map(productOf).filter((p) => p && !p.soon && p.cents > 0);
       if (!items.length) return J({ ok: false, error: 'nothing to buy in the cart' }, 400);
       const email = /^[^@\s]{1,64}@[^@\s]{1,190}$/.test(String(b.email || '')) ? String(b.email) : '';
-      const s = providerOf(env), amounts = {}, meta = {}, share = items.filter(isShareProduct);
+      const s = { provider: providerFor(env, items) }, amounts = {}, meta = {}, share = items.filter(isShareProduct);
+      if (!s.provider) return J({ ok: false, error: 'Verse Teams checkout opens once Stripe is connected; nothing was charged' }, 503);
       if (share.length) { // a pay-a-share product checks out alone, so Stripe's amount_total is that product's verified amount
         if (items.length > 1) return J({ ok: false, error: 'a pay-what-you-want pack checks out on its own' }, 400);
         const p = share[0];
@@ -79,7 +80,9 @@ export async function onRequest(ctx) {
         }
         meta.share = p.id;
       }
-      return J({ ok: true, ...(await ADAPTERS[s.provider].checkout(items, { env, origin, email, amounts, meta })) });
+      const out = await ADAPTERS[s.provider].checkout(items, { env, origin, email, amounts, meta });
+      if (out.mode === 'none') return J({ ok: false, error: out.error }, 502);
+      return J({ ok: true, ...out });
     }
     if (path === 'webhook/stripe' && m === 'POST') {
       const body = await request.text();

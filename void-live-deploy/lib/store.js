@@ -31,6 +31,13 @@ export function providerOf(env = {}) {
   const stripeReady = !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET);
   return { provider: want === 'stripe' && stripeReady ? 'stripe' : 'gumroad', stripeReady, wanted: want, signing: !!signingKey(env) };
 }
+// A product with stripe_only (Verse Teams, $1 a month) is sold by Stripe alone: it is a real subscription, so it never falls back to a one-time
+// Gumroad link. Stripe is used for any cart that holds one whenever its keys are set, whatever STORE_PROVIDER says; null = not open yet.
+export function providerFor(env = {}, items = []) {
+  const s = providerOf(env);
+  if (!items.some((p) => p && p.stripe_only)) return s.provider;
+  return s.stripeReady ? 'stripe' : null;
+}
 export const signingKey = (env = {}) => env.STORE_SIGNING_KEY || env.SALT || '';
 
 const enc = new TextEncoder();
@@ -80,7 +87,7 @@ export const ADAPTERS = {
       });
       const r = await fetchImpl('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body: f.toString() });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.url) return { mode: 'gumroad', urls: items.filter((p) => p.gumroad).map((p) => gumroadUrl(p, 'checkout')), note: 'Stripe did not answer; Gumroad instead' };
+      if (!r.ok || !j.url) { const urls = items.filter((p) => p.gumroad && !p.stripe_only).map((p) => gumroadUrl(p, 'checkout')); return urls.length ? { mode: 'gumroad', urls, note: 'Stripe did not answer; Gumroad instead' } : { mode: 'none', urls: [], error: 'Stripe did not answer; try again in a minute' }; }
       return { mode: 'stripe', url: j.url };
     },
   },
@@ -92,9 +99,9 @@ export const orderCode = (id) => String(id).slice(-8).toUpperCase();
 
 // "what can I buy": Verse's answer, from the catalog
 export function buyAnswer() {
-  const live = STORE_PRODUCTS.filter((p) => p.gumroad && !p.soon);
+  const live = STORE_PRODUCTS.filter((p) => (p.gumroad || p.stripe_only) && !p.soon);
   const made = STORE_PRODUCTS.filter((p) => !p.gumroad && !p.soon && p.files).map((p) => ({ id: p.id, name: p.name, price: price(p), blurb: p.blurb, url: '/store/#' + p.id }));
-  return { lead: 'What Verse sells · support Verse', rows: live.map((p) => ({ id: p.id, name: p.tip ? p.name + ' (tip jar)' : p.name, price: price(p), blurb: p.blurb, url: gumroadUrl(p, 'void-card') })), made, more: 'Everything is at a-to-mind.com/store.' };
+  return { lead: 'What Verse sells · support Verse', rows: live.map((p) => ({ id: p.id, name: p.tip ? p.name + ' (tip jar)' : p.name, price: price(p), blurb: p.blurb, url: p.gumroad ? gumroadUrl(p, 'void-card') : '/store/?cart=' + p.id + '&utm_source=a-to-mind&utm_medium=void-card&utm_campaign=v01d-store' })), made, more: 'Everything is at a-to-mind.com/store.' };
 }
 
 // ---- the store as the shopping floor (owner, 2026-10-26: "need a /store page that beats amazons"): a cart a person can

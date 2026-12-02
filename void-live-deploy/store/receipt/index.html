@@ -76,7 +76,6 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}
 import { plainWhat } from '/lib/store-log.js'; // the changelog in plain words (lib/store-log.js)
 import { cartLines, cartTotals, usdCents, cartUrl, catalogCsv, searchProducts, kindsOf, sortProducts, DELIVERY_STEPS, deliveryDone } from '/lib/store.js';
 const $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const TIP = 'https://moonbeam846.gumroad.com/l/join-the-team?utm_source=a-to-mind&utm_medium=store-pwyw&utm_campaign=v01d-store';
 // the picture on a card with no 3D preview: drawn line icons, one per kind (never an emoji or another product's picture: tools/card-art.test.mjs)
 const ICON = {
   membership: '<svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6z"/></svg>',
@@ -132,7 +131,7 @@ function renderGrid() {
   $('#grid').innerHTML = list.map((p) => `<article class="card" id="${p.id}" data-id="${p.id}"><div class="view" ${p.preview ? `data-glb="${p.preview}"` : ''}><span class="tag">${esc(p.status === 'needs-gumroad' ? 'coming soon · ' + (p.wouldBe || '') : p.soon ? 'coming soon' : p.pack ? 'made by Verse' : p.kind)}</span>${p.preview ? '' : ICON[p.kind] || ICON.membership}</div>
     <div class="body"><h3>${esc(p.name)}</h3><p>${esc(p.blurb)}</p><div class="row"><span class="price">${esc(p.price)}</span><span class="avail">${p.soon ? 'Coming soon' : 'Available now'}</span>
     ${p.soon ? '<button disabled>Soon</button>' : p.share ? `<button data-share="${p.id}">Pay ${esc(usd(p.cents))}</button>` : p.cents === 0 ? `<button data-free="${p.id}">Download</button>` : `<button data-add="${p.id}">Add to cart</button>`}</div>
-    ${p.buy && !p.soon ? `<a class="note" href="${p.buy}" target="_blank" rel="noopener">or buy on Gumroad</a>` : ''}${p.share ? shareBox(p) : ''}${p.id === 'join-the-team' ? `<a class="note" href="${TIP}" target="_blank" rel="noopener">Tip more</a>` : ''}${p.license ? `<span class="note">${esc(p.license)}</span>` : ''}</div></article>`).join('');
+    ${p.buy && !p.soon ? `<a class="note" href="${p.buy}" target="_blank" rel="noopener">or buy on Gumroad</a>` : ''}${p.share ? shareBox(p) : ''}${p.license ? `<span class="note">${esc(p.license)}</span>` : ''}</div></article>`).join('');
 }
 document.addEventListener('input', (e) => {
   const id = e.target.dataset && e.target.dataset.slide; if (!id) return; const p = products.find((x) => x.id === id), pay = +e.target.value;
@@ -159,6 +158,7 @@ $('#pay').onclick = async () => {
   $('#paynote').textContent = 'Opening the checkout…';
   const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: cart.map((c) => c.id), email: $('#email').value }) }).then((r) => r.json()).catch(() => null);
   if (r && r.mode === 'stripe') { location.href = r.url; return; }
+  if (r && r.ok === false) { $('#paynote').textContent = r.error || 'Checkout is not open just now; nothing was charged.'; return; }
   const urls = (r && r.urls) || cart.map((id) => (products.find((p) => p.id === id) || {}).buy).filter(Boolean);
   urls.forEach((u) => window.open(u, '_blank', 'noopener'));
   $('#paynote').innerHTML = 'Checkout opened on Gumroad: it sends your files and license keys by email. ' + urls.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">link ${i + 1}</a>`).join(' · '); // void-review: ok (every url is escaped)
@@ -170,6 +170,7 @@ function showReceipt(r) {
   el.innerHTML = `<b class="ok">✓ ${r.status === 'free' ? 'Yours, free' : 'Paid, thank you'}</b> <span class="note">order code <code>${esc(r.code)}</code> · links good until ${esc(new Date(r.expires).toLocaleString())}</span><ol class="note" style="padding-left:18px">` +
     DELIVERY_STEPS.map((st) => `<li class="step">${marks[st] ? '<b>✓</b> ' : '<b>·</b> '}${esc(st)}</li>`).join('') + `</ol>` +
     r.items.map((i) => `<div style="margin-top:10px"><b>${esc(i.name)}</b>${i.share ? `<br><span class="note">You paid ${esc(usd(i.share.paid))} of ${esc(usd(i.share.price))}: ${i.share.got} of ${i.share.of} unlocked.${i.share.upgrade ? ' ' + esc(i.share.upgrade.line) + ` (order code <code>${esc(i.share.upgrade.code)}</code>). <button class="ghost" data-upgrade="${esc(i.id)}" data-code="${esc(i.share.upgrade.code)}">Unlock the rest</button>` : ''}</span>` : ''}<br><span class="note">License key</span> <code>${esc(i.license)}</code>${i.downloads.map((d) => `<br><a class="btn" style="display:inline-block;margin-top:6px" href="${d.url}">Download ${esc(d.name)}</a>`).join('')}</div>`).join('') +
+    (r.status === 'paid' && r.provider === 'stripe' && new URLSearchParams(location.search).get('session') ? `<p class="note"><a class="btn" href="/team/?session=${encodeURIComponent(new URLSearchParams(location.search).get('session'))}#build">Open your seat on the Verse team</a> Members add jobs to Verse's queue, no approval.</p>` : '') +
     `<p class="row" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="ghost" id="rcopy">Copy order code and keys</button> <a class="note" id="rsave" download="verse-receipt-${esc(r.code)}.txt" href="#">Save as a text file</a></p>`;
   const txt = receiptText(r); $('#rsave').href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(txt);
   $('#rcopy').onclick = () => navigator.clipboard.writeText(txt).then(() => { $('#rcopy').textContent = 'Copied'; }, () => { $('#rcopy').textContent = 'Copy blocked: use Save'; });

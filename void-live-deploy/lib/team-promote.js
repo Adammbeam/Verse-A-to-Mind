@@ -12,7 +12,9 @@ import { redact } from './automation-fix.js';
 export const PROMOTE = Object.freeze({ perTick: 20, perAuthorDay: 60, open: 120, minLen: 40, tries: 3 }); // a guard failure is tried again on the next ticks, then dropped with the reason
 // a lead seat files directly: role 'lead', or a seat that has handed in at least this many jobs with a pull request (earned, not granted)
 export const LEAD_SHIPPED = 3;
-export const isLead = (a, shipped = 0) => !!a && !a.off && (a.role === 'lead' || ((a.role === 'self' || a.role === 'agent') && shipped >= LEAD_SHIPPED));
+// a paying member (role 'member': it bought a Verse product, any tier, owner 2026-12-02) files directly too, with no approval; the per-seat day and
+// open caps (lib/team.js RATES), the key and secret scrub and the duplicate check still apply to every filing
+export const isLead = (a, shipped = 0) => !!a && !a.off && (a.role === 'lead' || a.role === 'member' || ((a.role === 'self' || a.role === 'agent') && shipped >= LEAD_SHIPPED));
 
 const GATE = /\b(?:acceptance(?: gate)?\s*[:-]|accept(?:ed)? when|done when|done means|verified (?:live|on the live site)|passes\b|returns? (?:route|status|200)|node --test\s+\S+|node tools\/\S+)/i;
 /** the acceptance gate a proposal names, or '' : the text after "Acceptance:" when there is one, else the sentence that names the check */
