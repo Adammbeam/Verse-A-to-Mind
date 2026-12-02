@@ -774,21 +774,7 @@ async function prTitles(env, nums, now) {
     const { results } = await env.DB.prepare('SELECT k, v FROM void_team_crew WHERE k IN (' + keys.map(() => '?').join(',') + ')').bind(...keys).all(); // void-review: ok (placeholders only, at most 24)
     for (const r of results || []) out[String(r.k).slice(9)] = r.v;
   } catch (_) { /* no cache yet: the titles are fetched below */ }
-  const missing = nums.filter((n) => !out[n]);
-  const headers = { 'user-agent': 'Verse-team', accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' };
-  const token = env.GITHUB_TOKEN || env.GH_TOKEN;
-  if (token) headers.authorization = 'Bearer ' + token; // Cloudflare's shared addresses get 403 from GitHub without it
-  const got = await Promise.all(missing.map(async (n) => {
-    try {
-      const r = await fetch('https://api.github.com/repos/' + REPO + '/pulls/' + n, { headers, signal: AbortSignal.timeout(5000) });
-      if (!r.ok) return [n, ''];
-      const j = await r.json();
-      return [n, String(j && j.title || '').slice(0, 300)];
-    } catch (_) { return [n, '']; }
-  }));
-  const save = got.filter((pair) => pair[1]);
-  if (save.length) await Promise.all(save.map(([n, title]) => env.DB.prepare('INSERT INTO void_team_crew (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at').bind('pr-title:' + n, title, now).run().catch(() => null)));
-  for (const [n, title] of got) if (title) out[n] = title;
+  // no GitHub read (a site request must not call GitHub): a title is known once something stored it; otherwise the feed says it without one
   return out;
 }
 /** up to 8 finished-work sentences. A Tower-era credit is left out. The words come from the pull-request title. */
@@ -1306,7 +1292,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
 
 /** hand-ins waiting "review by team:<name>" are settled from their pull request (lib/team-busy.js): merged -> live, closed -> back on the
  *  queue. At most `max` a tick; the GitHub read uses GITHUB_TOKEN when the deploy has it, else the public API. -> the number settled */
-export async function settleReviews(env, now, fetchFn = fetch, max = 6) {
+export async function settleReviews(env, now, fetchFn = null, max = 6) { // fetchFn: unused, kept for old callers (no GitHub read)
   let rows = [];
   try { rows = (await env.DB.prepare("SELECT id, note FROM void_queue WHERE state = 'building' AND note LIKE 'review by team:%' ORDER BY updated ASC LIMIT ?").bind(max).all()).results || []; } catch (_) { return 0; }
   let n = 0;
@@ -1328,8 +1314,14 @@ export async function settleReviews(env, now, fetchFn = fetch, max = 6) {
     }
     if (String(j.note || '').includes('live page check still to come')) continue;
     const pr = prOf(j.note); if (!pr) continue;
+    // read from Verse's own store, never from GitHub: a change request's state in void_code_cr; a GitHub pull request counts as merged when
+    // the runner's sync saw its "(#n)" land on main (void_code_merged, tools/verse-runner.mjs syncGithub); a closed one waits for a seat
     let data = null;
-    try { const r = await fetchFn('https://api.github.com/repos/' + pr.repo + '/pulls/' + pr.n, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'verse-team', ...(env.GITHUB_TOKEN ? { authorization: 'Bearer ' + env.GITHUB_TOKEN } : {}) }, signal: AbortSignal.timeout(6000) }); data = r.ok ? await r.json() : null; } catch (_) { data = null; } // void-review: ok (at most `max` reads a tick)
+    try {
+      if (pr.cr) { const cr = await env.DB.prepare('SELECT state FROM void_code_cr WHERE id = ?').bind(pr.cr).first(); data = cr ? { cr } : null; }
+      else if (pr.repo.toLowerCase() === REPO.toLowerCase()) { const m = await env.DB.prepare('SELECT sha FROM void_code_merged WHERE pr = ?').bind(pr.n).first(); data = m ? { merged: true } : null; }
+    } catch (_) { data = null; }
+    if (data && data.cr) data = { merged: settleCrOf(data.cr) === 'live', state: settleCrOf(data.cr) === 'back' ? 'closed' : 'open' };
     const how = settleOf(data); if (how === 'wait') continue;
     const at = new Date(now).toISOString();
     // a merge stays a review hand-in until the live gate opens the page; flipping it to live hid it from that gate
@@ -1360,8 +1352,9 @@ export async function freeLineTick(env, now) {
 /** retire the queued jobs that can never be done (lib/team-busy.js retireWhy), at most `max` a tick. -> the number retired */
 export async function retireJunk(env, now, fetchFn = fetch, max = 400) {
   let rows = []; try { rows = (await env.DB.prepare("SELECT id, ask, target, note FROM void_queue WHERE state = 'queued' LIMIT ?").bind(max).all()).results || []; } catch (_) { return 0; }
+  // the branch list came from GitHub on every tick; Verse no longer reads GitHub on its clock, so the branch rule waits for a branch list
+  // from the store (null: nothing is retired for a missing branch)
   let branches = null;
-  try { const r = await fetchFn('https://github.com/Adammbeam/Verse-A-to-Mind.git/info/refs?service=git-upload-pack', { headers: { 'user-agent': 'git/2.45 verse-team' }, signal: AbortSignal.timeout(6000) }); branches = r.ok ? branchesOf(await r.text()) : null; } catch (_) { branches = null; }
   if (branches && !branches.size) branches = null;
   const at = new Date(now).toISOString(); let n = 0;
   for (const j of rows) {

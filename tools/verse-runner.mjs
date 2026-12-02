@@ -1,27 +1,35 @@
-// Verse's runner without GitHub (owner, 2026-11-26: "make it so that github is not needed to update the site directly").
+// Verse's runner without GitHub (2026-11-26: GitHub is not needed to update the site; 2026-12-02: the runner deploys and rolls back with the
+// machine's own wrangler login, no Cloudflare API token, and keeps GitHub's main and the store's main as one).
 // One pass, oldest change request first:
-//   1. clone Verse's code store (a-to-mind.com/code/verse.git, tools/codestore.mjs) and merge the change request (refs/heads/cr/<name>) onto main
-//   2. run the gates on the merge (the same as tools/local-ship.mjs: the wipe guard, tools/review-pr.mjs --gate, tools/merge-gate.mjs)
-//   3. report the check to the store (POST /code/verse.git/checks); red stops here and the seat rebases or fixes
-//   4. green: move the store's main to the merge (compare and swap: two landings never pass each other), then deploy that tree straight to
-//      Cloudflare Pages (wrangler pages deploy, Direct Upload: it works for a Git-connected project too, docs: pages/get-started/direct-upload)
-//   5. ask the live site's /api/health; not ok -> roll back to the last good deploy (Pages API .../deployments/<id>/rollback) and say so
-//   6. mirror the store's main to GitHub when a mirror token is set (GitHub is a copy only)
-// Usage: node tools/verse-runner.mjs [--check-only] [--cr cr/<name>] [--watch] [--every <sec>] [--max-runs <n>]
-//   --check-only  steps 1-3 only (any seat with a team key can run it; no main move, no deploy)
-// Env (never printed): VOID_OWNER_TOKEN (moves main, reports), CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID (deploy, rollback),
-//   GITHUB_MIRROR_TOKEN (Adammbeam's, optional), PAGES_PROJECT (default a-to-mind), HEALTH_URL (default https://a-to-mind.com/api/health).
+//   1. take the store's merge lock on main (POST /code/verse.git/lock; a second runner gets 409 and waits for the next pass)
+//   2. clone Verse's code store (a-to-mind.com/code/verse.git, tools/codestore.mjs) and merge the change request (refs/heads/cr/<name>) onto main
+//   3. run the gates on the merge (the same as tools/local-ship.mjs: the wipe guard, tools/review-pr.mjs --gate, tools/merge-gate.mjs)
+//   4. red: report it (POST /code/verse.git/checks); the seat rebases or fixes
+//   5. green: deploy the merge to Cloudflare Pages production (tools/box-deploy.mjs: wrangler pages deploy, then the live proof: the
+//      deployment list, a-to-mind.com/api/health serving its build, and the everyday checks)
+//   6. the proof fails: roll back by deploying the store's main again (the last tree that was live), report red, main never moved
+//   7. the proof holds: move the store's main to the merge (compare and swap), report green, mark the change request deployed
+//   8. GitHub's main is a copy: with VERSE_MIRROR_PUSH=1 the runner pushes main there, fast-forward only, once per landing
+// Usage: node tools/verse-runner.mjs [--check-only] [--cr cr/<name>] [--sync] [--watch [--every <s>] [--sync-every <s>] [--max-runs <n>]]
+//   --check-only  steps 2-3 only (any seat with a team key can run it; no main move, no deploy)
+//   --sync        bring the store's main and GitHub's main together first (one `git ls-remote` when nothing moved)
+//   --watch       run forever: a pass every --every seconds (5), a GitHub sync every --sync-every seconds (600); tools/verse-runner.sh supervises it
+// Key (never printed): VERSE_RUNNER_KEY or ~/.verse-runner-key (a runner's key, its hash in void_code_runners), else VOID_OWNER_TOKEN.
+// Env: VERSE_RUNNER_DEPLOY=0 lands without deploying; VERSE_RUNNER_DRILL_BAD=1 treats the next deploy's proof as failed (the rollback drill);
+//   PAGES_PROJECT (a-to-mind), SITE_URL (https://a-to-mind.com), GITHUB_REPO_URL (https://github.com/Adammbeam/Verse-A-to-Mind.git).
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { mkdtempSync, rmSync, mkdirSync } from 'node:fs';
+import { tmpdir, homedir } from 'node:os';
+import { join, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as CS from './codestore.mjs';
 import { wipeRefusal, deletedNames, allowWipe } from './wipe-guard.mjs';
+import * as BD from './box-deploy.mjs';
+import * as CSL from '../void-live-deploy/lib/codestore.js';
 
 export const PROJECT = () => process.env.PAGES_PROJECT || 'a-to-mind';
 export const HEALTH = () => process.env.HEALTH_URL || 'https://a-to-mind.com/api/health';
-export const GATES = [['review', 'node', ['tools/review-pr.mjs', '--gate']], ['merge-gate', 'node', ['tools/merge-gate.mjs']]];
+export const GATES = [['secret-scan', 'node', ['tools/secret-scan.mjs', '--base', 'origin/main']], ['review', 'node', ['tools/review-pr.mjs', '--gate']], ['merge-gate', 'node', ['tools/merge-gate.mjs']]];
 const sh = (cmd, args, opts = {}) => { const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 26, ...opts }); return { ok: r.status === 0, out: String(r.stdout || '') + String(r.stderr || '') }; };
 const tail = (s, n = 3) => String(s || '').trim().split('\n').slice(-n).join(' ').slice(0, 400);
 
@@ -32,8 +40,13 @@ export function nextChange(status, only = null) {
     const key = c.ref + ' ' + c.sha, old = latest.get(key);
     if (!old || c.at >= old.at) latest.set(key, c);
   }
-  const done = new Set([...latest].filter(([, c]) => c.state === 'green' || c.state === 'running').map(([key]) => key));
-  return (status.changes || []).filter((r) => !only || r.name === 'refs/heads/' + only).filter((r) => !done.has(r.name + ' ' + r.sha)).sort((a, b) => (a.name < b.name ? -1 : 1))[0] || null;
+  // decided for this exact commit: green, running while a runner holds the lock (a runner that died leaves 'running'), or a red from the check itself (a conflict, a gate, the wipe guard), which waits for a
+  // new push. A red from a deploy or a main move may be passing trouble: it is taken again, but after every change not yet tried.
+  const finalRed = (c) => c.state === 'red' && /^(it does not merge onto main|secret-scan:|review:|merge-gate:|.*wipe)/i.test(String(c.summary || ''));
+  const done = new Set([...latest].filter(([, c]) => c.state === 'green' || (c.state === 'running' && !!status.lock) || finalRed(c)).map(([key]) => key));
+  const tried = (r) => (latest.has(r.name + ' ' + r.sha) ? 1 : 0);
+  return (status.changes || []).filter((r) => !only || r.name === 'refs/heads/' + only).filter((r) => !done.has(r.name + ' ' + r.sha))
+    .sort((a, b) => tried(a) - tried(b) || (a.name < b.name ? -1 : 1))[0] || null;
 }
 /** what to do after a deploy, from the health answer: 'keep' | 'rollback' | 'nothing to roll back to'. Pure. */
 export function afterDeploy(health, good) { if (health && health.ok) return 'keep'; return good ? 'rollback' : 'nothing to roll back to'; }
@@ -54,138 +67,179 @@ export function check(dir, cr, { run = sh } = {}) {
   const sha = g(['rev-parse', 'HEAD']); return { ok: true, why: 'green', sha: sha.out.trim(), gates };
 }
 
-const cf = async (path, { method = 'GET', f = fetch } = {}) => {
-  const r = await f('https://api.cloudflare.com/client/v4/accounts/' + process.env.CLOUDFLARE_ACCOUNT_ID + '/pages/projects/' + PROJECT() + path, { method, headers: { authorization: 'Bearer ' + process.env.CLOUDFLARE_API_TOKEN } });
-  const j = await r.json().catch(() => ({})); if (!r.ok || j.success === false) throw new Error('Cloudflare ' + method + ' ' + path + ': ' + r.status + ' ' + ((j.errors && j.errors[0] && j.errors[0].message) || '')); return j.result;
+export const GITHUB_URL = () => process.env.GITHUB_REPO_URL || 'https://github.com/Adammbeam/Verse-A-to-Mind.git';
+/** kept for callers that print the command: the upload tools/box-deploy.mjs runs. Pure. */
+export function deployCommand(sha, platform = process.platform) { return BD.deployCommand(sha, { platform }); }
+const jsonReq = async (f, key, path, method, body) => {
+  const r = await f(CS.URL_() + '/' + path, { method, headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  return { status: r.status, ok: r.ok, json: await r.json().catch(() => ({})) };
 };
-/** the wrangler command for this machine: Windows needs cmd.exe to run the npx.cmd shim. Pure. */
-export function deployCommand(sha, platform = process.platform) {
-  const args = ['--yes', 'wrangler', 'pages', 'deploy', 'void-live-deploy', '--project-name', PROJECT(), '--branch', 'main', '--commit-hash', sha, '--commit-message', 'verse-runner ' + sha.slice(0, 9)];
-  return platform === 'win32' ? { cmd: 'cmd.exe', args: ['/c', 'npx', ...args] } : { cmd: 'npx', args };
+const report = async (key, what, body, f = fetch) => { const r = await jsonReq(f, key, what, 'POST', body); if (!r.ok) throw new Error('reporting ' + what + ': ' + r.status); };
+/** the store's merge lock on main. -> { ok, token } | { ok: false, holder } (409: another runner holds it) */
+// a short lease kept alive while the runner works: a runner that dies (killed, machine gone) frees main within LOCK_TTL_MS, never 25 minutes
+export const LOCK_TTL_MS = 3 * 60e3, LOCK_BEAT_MS = 45e3;
+export async function lock(key, f = fetch, holder = 'verse-runner', ttlMs = LOCK_TTL_MS) {
+  const r = await jsonReq(f, key, 'lock', 'POST', { action: 'acquire', branch: 'main', holder, ttlMs });
+  return r.ok ? { ok: true, token: r.json.token, expires_at: r.json.expires_at } : { ok: false, status: r.status, contended: r.status === 409, holder: r.json.holder || '', expires_at: r.json.expires_at, say: r.json.say || '' };
 }
-/** deploy `dir`/void-live-deploy to Pages production, then the newest deployment's id and url */
-export async function deploy(dir, sha, { run = sh, f = fetch } = {}) {
-  const { cmd, args } = deployCommand(sha);
-  const d = run(cmd, args, { cwd: dir, env: process.env });
-  if (!d.ok) return { ok: false, why: 'wrangler pages deploy failed: ' + tail(d.out) };
-  const list = await cf('/deployments?env=production&per_page=1', { f }), top = (list || [])[0];
-  return top ? { ok: true, deployment: top.id, url: top.url } : { ok: false, why: 'deployed, but the deployment list was empty' };
-}
-export const rollback = (id, f = fetch) => cf('/deployments/' + id + '/rollback', { method: 'POST', f });
-export async function healthOf(f = fetch, url = HEALTH(), waitMs = 5000) {
-  for (let i = 0; i < 3; i++) { // a fresh deploy can take a few seconds to reach every edge
-    try { const r = await f(url + '?runner=' + Date.now(), { signal: AbortSignal.timeout(10000) }); const j = await r.json(); if (r.ok && j.ok) return j; } catch (_) {}
-    if (i < 2) await new Promise((res) => setTimeout(res, waitMs * (i + 1)));
-  }
-  return { ok: false };
-}
-const report = async (key, what, body, f = fetch) => { const r = await f(CS.URL_() + '/' + what, { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error('reporting ' + what + ': ' + r.status); };
-const crIdFromRef = (ref) => String(ref || '').replace(/^refs\/heads\/cr\//, '');
-async function patchCr(key, ref, body, f = fetch) {
-  const id = crIdFromRef(ref);
-  if (!id || id === ref) return;
-  try { await f(CS.URL_() + '/crs/' + encodeURIComponent(id), { method: 'PATCH', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify(body) }); } catch (_) {}
-}
-export async function acquireLock(key, { branch = 'main', holder = 'verse-runner', ttlMs = 600000, f = fetch } = {}) {
-  const r = await f(CS.URL_() + '/lock', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'acquire', branch, holder, ttlMs }) });
-  if (r.status === 404) return { ok: true, unsupported: true, token: '' };
-  const j = await r.json().catch(() => ({}));
-  if (r.status === 409) return { ok: false, contended: true, say: j.say || 'locked' };
-  if (!r.ok) return { ok: false, say: j.say || ('lock ' + r.status) };
-  return { ok: true, token: j.token || '' };
-}
-export async function releaseLock(key, token, { branch = 'main', f = fetch } = {}) {
-  if (!token) return;
-  try { await f(CS.URL_() + '/lock', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'release', branch, token }) }); } catch (_) {}
+export const unlock = (key, token, f = fetch) => (token ? jsonReq(f, key, 'lock', 'POST', { action: 'release', branch: 'main', token }).catch(() => null) : null);
+// the names #326 gave them
+export const acquireLock = (key, { holder = 'verse-runner', ttlMs = 600000, f = fetch } = {}) => lock(key, f, holder, ttlMs);
+export const releaseLock = (key, token, { f = fetch } = {}) => unlock(key, token, f);
+const crPatch = (key, ref, body, f) => jsonReq(f, key, 'crs/' + encodeURIComponent(ref.replace('refs/heads/cr/', '')), 'PATCH', body).catch(() => null);
+const defaultDeploy = () => (process.env.VERSE_RUNNER_DEPLOY === '0' ? null : BD.deploy);
+
+/** deploy commit `sha` from the clone `r` (a detached worktree of it). -> what tools/box-deploy.mjs answers */
+async function deployAt(r, sha, deployFn, run) {
+  const wt = mkdtempSync(join(tmpdir(), 'verse-runner-wt-')), dir = join(wt, 't');
+  try {
+    const w = run('git', ['worktree', 'add', '--detach', '-q', dir, sha], { cwd: r });
+    if (!w.ok) return { ok: false, deployed: false, why: 'no checkout of ' + sha.slice(0, 9) + ': ' + tail(w.out, 1) };
+    return await deployFn({ dir, branch: 'main' });
+  } finally { run('git', ['worktree', 'remove', '--force', dir], { cwd: r }); rmSync(wt, { recursive: true, force: true }); }
 }
 
-export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf(), f = fetch, run = sh, say = console.log, waitMs = 5000 } = {}) {
+export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf(), f = fetch, run = sh, say = console.log, deployFn = defaultDeploy(), drill = process.env.VERSE_RUNNER_DRILL_BAD === '1' } = {}) {
   const st = await CS.status(key, f), cr = nextChange(st, only);
   if (!cr) { say('No change request waits for a check.'); return { ok: true, idle: true }; }
+  let held = null, beat = null, onSig = null;
+  if (!checkOnly) {
+    held = await lock(key, f);
+    if (!held.ok) { say('main is locked by ' + (held.holder || 'another runner') + ' (' + held.status + '): next pass'); return { ok: true, locked: true, contended: held.contended, holder: held.holder }; }    beat = setInterval(() => { jsonReq(f, key, 'lock', 'POST', { action: 'renew', branch: 'main', token: held.token, ttlMs: LOCK_TTL_MS }).catch(() => null); }, LOCK_BEAT_MS);
+    if (beat.unref) beat.unref();
+    // killed mid-run: give main back before exiting, so the next runner (any machine) takes it at once
+    onSig = () => { Promise.resolve(unlock(key, held.token, f)).finally(() => process.exit(130)); };
+    process.once('SIGTERM', onSig); process.once('SIGINT', onSig);
+  }
   const dir = mkdtempSync(join(tmpdir(), 'verse-runner-'));
   try {
-    await CS.clone(key, join(dir, 'r'));
-    const r = join(dir, 'r'), c = check(r, cr, { run });
+    // one clone kept between passes (VERSE_RUNNER_CLONE; the command line sets ~/.verse-runner/clone): a pass fetches only what is new
+    const r = !process.env.VERSE_RUNNER_CLONE || process.env.VERSE_RUNNER_CLONE === '0' ? join(dir, 'r') : process.env.VERSE_RUNNER_CLONE;
+    if (r === join(dir, 'r')) await CS.clone(key, r); else { mkdirSync(dirname(r), { recursive: true }); await CS.freshClone(key, r); }
+    const c = check(r, cr, { run });
     say((c.ok ? 'checked: ' : 'red: ') + cr.name + ' ' + cr.sha.slice(0, 9) + (c.ok ? '' : ' (' + c.why + ')'));
     if (checkOnly) return { ok: c.ok, check: c };
-    if (!c.ok) {
-      await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: c.why }, f);
-      if (c.conflict) await patchCr(key, cr.name, { state: 'needs_rebase', verdict: c.why }, f);
-      return { ok: false, check: c };
-    }
-    const lk = await acquireLock(key, { branch: 'main', holder: 'verse-runner', f });
-    if (!lk.ok) {
-      say('deferred (merge lock busy): ' + lk.say);
-      return { ok: true, contended: true, why: lk.say };
-    }
-    try {
-      await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'running', summary: c.why }, f);
-      await patchCr(key, cr.name, { state: 'merging', merge_sha: c.sha }, f);
-      let moved;
-      try { moved = await CS.push({ key, ref: c.sha, to: 'main', cwd: r, f }); } // compare and swap: a main that moved meanwhile refuses, the next pass re-checks
-      catch (e) {
-        const why = 'main move failed: ' + String(e && e.message || e);
-        await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: why }, f);
-        await patchCr(key, cr.name, { state: 'red', verdict: why }, f);
-        say('red: ' + why);
-        return { ok: false, check: c, why };
-      }
-      await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'green', summary: c.why }, f);
-      say('green: ' + cr.name + ' ' + cr.sha.slice(0, 9));
-      say('main is ' + moved.sha.slice(0, 9));
-      if (!process.env.CLOUDFLARE_API_TOKEN || !process.env.CLOUDFLARE_ACCOUNT_ID) { say('Not deployed: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set on this runner.'); return { ok: true, landed: c.sha, deployed: false }; }
-      const good = (await CS.status(key, f)).deploys || [], last = good.find((d) => d.state === 'live') || null; // newest first
-      const d = await deploy(r, c.sha, { run, f });
+    if (!c.ok) { await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: c.why }, f); await crPatch(key, cr.name, { state: c.conflict ? 'needs_rebase' : 'red', verdict: c.why }, f); return { ok: false, check: c }; }
+    await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'running', summary: c.why }, f);
+    await crPatch(key, cr.name, { state: 'merging', merge_sha: c.sha }, f);
+    let d = null;
+    if (deployFn) {
+      d = await deployAt(r, c.sha, deployFn, run);
+      if (d.ok && drill) d = { ...d, ok: false, why: 'rollback drill (VERSE_RUNNER_DRILL_BAD=1): the proof is treated as failed' };
       if (!d.ok) {
-        await patchCr(key, cr.name, { state: 'red', verdict: d.why }, f);
-        say(d.why);
-        return { ok: false, landed: c.sha, deployed: false, why: d.why };
+        let back = null;
+        if (d.deployed && st.main) back = await deployAt(r, st.main, deployFn, run); // the store's main is the tree that was live
+        const why = (d.deployed ? 'deployed, not proven: ' : 'not deployed: ') + (d.why || '') + (back ? (back.ok ? ' · rolled back to main ' + st.main.slice(0, 9) + ' (' + back.deployment + ')' : ' · ROLLBACK NOT PROVEN: ' + back.why) : '');
+        if (d.deployed) await report(key, 'deploys', { sha: c.sha, deployment: String(d.deployment || 'unknown-0').slice(0, 64), state: back ? 'rolled back' : 'failed', url: d.url || '' }, f).catch(() => null);
+        if (back && back.ok) await report(key, 'deploys', { sha: st.main, deployment: back.deployment, state: 'live', url: back.url || '' }, f).catch(() => null);
+        await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: why.slice(0, 480) }, f);
+        await crPatch(key, cr.name, { state: back ? 'rolled_back' : 'red', verdict: why.slice(0, 480) }, f);
+        say('red: ' + why);
+        return { ok: false, check: c, deployed: !!d.deployed, rolledBack: back && back.ok ? back.deployment : null, why };
       }
-      const health = await healthOf(f, HEALTH(), waitMs), next = afterDeploy(health, last);
-      if (next === 'rollback') {
-        await rollback(last.deployment, f);
-        await report(key, 'deploys', { sha: c.sha, deployment: d.deployment, state: 'rolled back', url: d.url }, f);
-        await patchCr(key, cr.name, { state: 'rolled_back', deploy_id: d.deployment, verdict: 'health failed, rolled back to ' + last.deployment }, f);
-        say('Health failed: rolled back to ' + last.deployment);
-        return { ok: false, landed: c.sha, rolledBack: last.deployment };
-      }
-      await report(key, 'deploys', { sha: c.sha, deployment: d.deployment, state: next === 'keep' ? 'live' : 'failed', url: d.url }, f);
-      if (next === 'keep') await patchCr(key, cr.name, { state: 'verified', deploy_id: d.deployment, verdict: 'live and health ok: ' + d.url }, f);
-      else await patchCr(key, cr.name, { state: 'red', deploy_id: d.deployment, verdict: 'health failed and no earlier deploy to roll back to' }, f);
-      say(next === 'keep' ? 'live: ' + d.url : 'Health failed and there is no earlier good deploy to go back to');
-      if (process.env.GITHUB_MIRROR_TOKEN) { const p = run('git', ['push', '-q', 'https://github.com/Adammbeam/Verse-A-to-Mind.git', c.sha + ':refs/heads/main'], { cwd: r, env: { ...process.env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'http.extraHeader', GIT_CONFIG_VALUE_0: 'Authorization: Basic ' + Buffer.from('x-access-token:' + process.env.GITHUB_MIRROR_TOKEN).toString('base64'), GIT_TERMINAL_PROMPT: '0' } }); say(p.ok ? 'GitHub main mirrored' : 'GitHub mirror refused (fast-forward only): ' + tail(p.out, 1)); }
-      return { ok: next === 'keep', landed: c.sha, deployment: d.deployment };
-    } finally {
-      await releaseLock(key, lk.token, { branch: 'main', f });
     }
+    let moved;
+    try { moved = await CS.push({ key, ref: c.sha, to: 'main', cwd: r, f }); } // compare and swap: a main that moved meanwhile refuses
+    catch (e) {
+      const why = 'main move failed: ' + String(e && e.message || e);
+      if (d && d.deployed && st.main) await deployAt(r, st.main, deployFn, run).catch(() => null); // the live site goes back to what main holds
+      await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: why }, f);
+      say('red: ' + why);
+      return { ok: false, check: c, why };
+    }
+    await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'green', summary: c.why }, f);
+    if (d) { await report(key, 'deploys', { sha: c.sha, deployment: d.deployment, state: 'live', url: d.url || '' }, f); say('live: ' + d.url + ' build ' + String(d.build || '').slice(0, 12)); }
+    else say('Not deployed (VERSE_RUNNER_DEPLOY=0).');
+    // after the deploy report (which marks it deployed): verified when the deploy was proven live, green when deploys are off
+    await crPatch(key, cr.name, d ? { state: 'verified', merge_sha: c.sha, deploy_id: String(d.deployment || '').slice(0, 80), verdict: 'live and proven: ' + (d.url || '') } : { state: 'green', merge_sha: c.sha }, f);
+    say('green: ' + cr.name + ' ' + cr.sha.slice(0, 9) + ' · main is ' + moved.sha.slice(0, 9));
+
+    if (process.env.VERSE_MIRROR_PUSH === '1') { const p = run('git', ['push', '-q', GITHUB_URL(), c.sha + ':refs/heads/main'], { cwd: r }); say(p.ok ? 'GitHub main mirrored' : 'GitHub mirror refused (fast-forward only): ' + tail(p.out, 1)); }
+    return { ok: true, landed: c.sha, deployed: !!d, deployment: d && d.deployment };
+  } finally {
+    if (beat) clearInterval(beat);
+    if (onSig) { process.removeListener('SIGTERM', onSig); process.removeListener('SIGINT', onSig); }
+    rmSync(dir, { recursive: true, force: true });
+    if (held && held.ok) await unlock(key, held.token, f);
+  }
+}
+
+/** what to do with the store's main and GitHub's main. Pure. -> 'same' | 'store behind' | 'github behind' | 'diverged' */
+export function syncPlan(storeMain, ghMain, isAncestor) {
+  if (!ghMain || storeMain === ghMain) return 'same';
+  if (!storeMain || isAncestor(storeMain, ghMain)) return 'store behind';
+  if (isAncestor(ghMain, storeMain)) return 'github behind';
+  return 'diverged';
+}
+/** bring the two mains together: one ls-remote when nothing moved; a fetch, a store push and a deploy when GitHub's main is ahead. */
+export async function syncGithub({ key = CS.keyOf(), f = fetch, run = sh, say = console.log, deployFn = defaultDeploy() } = {}) {
+  const ls = run('git', ['ls-remote', GITHUB_URL(), 'refs/heads/main']), gh = (/^([0-9a-f]{40})\s/.exec(ls.out) || [])[1] || null;
+  if (!gh) { say('GitHub main unreadable: ' + tail(ls.out, 1)); return { ok: false, plan: 'unknown' }; }
+  const st = await CS.status(key, f);
+  if (st.main === gh) return { ok: true, plan: 'same', main: gh };
+  const dir = mkdtempSync(join(tmpdir(), 'verse-sync-'));
+  try {
+    const r = join(dir, 'r');
+    if (st.main) await CS.clone(key, r); else run('git', ['init', '-q', r]);
+    const fe = run('git', ['fetch', '-q', GITHUB_URL(), 'refs/heads/main:refs/remotes/github/main'], { cwd: r });
+    if (!fe.ok) return { ok: false, plan: 'unknown', why: 'fetch from GitHub failed: ' + tail(fe.out, 1) };
+    const anc = (a, b) => run('git', ['merge-base', '--is-ancestor', a, b], { cwd: r }).ok;
+    const plan = syncPlan(st.main, gh, anc);
+    let tip = gh;
+    if (plan === 'diverged') {
+      run('git', ['checkout', '-q', '-B', 'sync', 'origin/main'], { cwd: r });
+      const m = run('git', ['-c', 'user.email=runner@verse', '-c', 'user.name=verse-runner', 'merge', '--no-edit', '-q', '-m', 'sync GitHub main ' + gh.slice(0, 9) + ' into the store', gh], { cwd: r });
+      if (!m.ok) { say('the store and GitHub diverged and do not merge: a seat resolves it'); return { ok: false, plan }; }
+      tip = run('git', ['rev-parse', 'HEAD'], { cwd: r }).out.trim();
+    }
+    if (plan === 'github behind') tip = st.main;
+    else { const p = await CS.push({ key, ref: tip, to: 'main', cwd: r, f }); say('store main ' + String(st.main || 'empty').slice(0, 9) + ' -> ' + p.sha.slice(0, 9) + ' (' + plan + ')'); }
+    if (plan !== 'github behind') { // the pull requests that reached main, so their hand-ins settle without a GitHub read (POST /code/verse.git/merged)
+      const lg = run('git', ['log', '--format=%H %s', ...(st.main ? [st.main + '..' + gh] : ['-200', gh])], { cwd: r });
+      const prs = CSL.mergedFromLog(lg.out).slice(0, 200);
+      if (prs.length) await jsonReq(f, key, 'merged', 'POST', { prs }).catch(() => null);
+    }
+    if (plan !== 'store behind' && process.env.VERSE_MIRROR_PUSH === '1') { const p = run('git', ['push', '-q', GITHUB_URL(), tip + ':refs/heads/main'], { cwd: r }); say(p.ok ? 'GitHub main mirrored to ' + tip.slice(0, 9) : 'GitHub mirror refused: ' + tail(p.out, 1)); }
+    let d = null;
+    if (plan !== 'github behind' && deployFn) {
+      d = await deployAt(r, tip, deployFn, run);
+      if (d.deployed) await report(key, 'deploys', { sha: tip, deployment: String(d.deployment || 'unknown-0').slice(0, 64), state: d.ok ? 'live' : 'failed', url: d.url || '' }, f).catch(() => null);
+      say(d.ok ? 'live: main ' + tip.slice(0, 9) + ' ' + d.url : 'deploy of main not proven: ' + d.why);
+    }
+    return { ok: !d || d.ok, plan, main: tip, deployed: !!(d && d.deployed) };
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-/** Always-on runner loop: polls for pending change requests on a fixed interval without crashing on transient errors. */
-export async function runLoop({ everyMs = 60000, maxRuns = Infinity, once = runOnce, say = console.log, opts = {}, signal = null } = {}) {
+/** the always-on loop (#326): a pass, a short wait, again; a pass that throws is counted and the loop goes on. */
+export async function runLoop({ everyMs = 5000, maxRuns = Infinity, once = runOnce, say = console.log, opts = {}, signal = null } = {}) {
   let runs = 0, errors = 0;
   while (runs < maxRuns && !(signal && signal.aborted)) {
     runs++;
-    try { await once(opts); }
-    catch (e) { errors++; say('runner tick error: ' + String(e && e.message || e)); }
+    try { await once(opts); } catch (e) { errors++; say('runner tick error: ' + String(e && e.message || e)); }
     if (runs >= maxRuns || (signal && signal.aborted)) break;
     await new Promise((res) => setTimeout(res, everyMs));
   }
   return { ok: true, runs, errors };
 }
+/** run forever: a pass every `every` seconds (a change request is picked up within that), a GitHub sync every `syncEvery` seconds. */
+export function watch({ every = 5, syncEvery = 600, say = console.log, signal = null, maxRuns = Infinity } = {}) {
+  let lastSync = 0;
+  const stamp = (m) => say(new Date().toISOString() + ' ' + m);
+  const once = async () => {
+    if (syncEvery > 0 && Date.now() - lastSync >= syncEvery * 1000) {
+      lastSync = Date.now();
+      try { const s = await syncGithub({ say: stamp }); if (s.plan !== 'same') stamp('sync: ' + s.plan); } catch (e) { stamp('sync error: ' + (e && e.message || e)); }
+    }
+    return runOnce({ say: (m) => { if (!/^No change request/.test(m)) stamp(m); } });
+  };
+  return runLoop({ everyMs: Math.max(1000, every * 1000), maxRuns, once, say: stamp, signal });
+}
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const a = process.argv.slice(2);
-  const val = (flag) => { const idx = a.indexOf(flag); return idx >= 0 && a[idx + 1] && !a[idx + 1].startsWith('--') ? a[idx + 1] : null; };
-  const opts = { checkOnly: a.includes('--check-only'), only: val('--cr') };
+  const a = process.argv.slice(2), val = (k, d) => { const i = a.indexOf(k); return i >= 0 && a[i + 1] && !a[i + 1].startsWith('--') ? a[i + 1] : d; };
+  if (process.env.VERSE_RUNNER_CLONE === undefined) process.env.VERSE_RUNNER_CLONE = join(homedir(), '.verse-runner', 'clone'); // kept between passes
   if (a.includes('--watch')) {
-    const sec = Number(val('--every')) || 60;
-    const max = val('--max-runs') ? Number(val('--max-runs')) : Infinity;
-    const ac = new AbortController();
-    process.on('SIGINT', () => ac.abort());
-    process.on('SIGTERM', () => ac.abort());
-    runLoop({ everyMs: Math.max(1000, sec * 1000), maxRuns: max, opts, signal: ac.signal }).then(() => process.exit(0), (e) => { console.error(e.message); process.exit(1); });
-  } else {
-    runOnce(opts).then((r) => process.exit(r.ok ? 0 : 1), (e) => { console.error(e.message); process.exit(1); });
-  }
+    const ac = new AbortController(); process.on('SIGINT', () => ac.abort()); process.on('SIGTERM', () => ac.abort());
+    watch({ every: Number(val('--every', 5)), syncEvery: Number(val('--sync-every', 600)), maxRuns: val('--max-runs', null) ? Number(val('--max-runs')) : Infinity, signal: ac.signal }).then(() => process.exit(0), (e) => { console.error(e.message); process.exit(1); });
+  } else (async () => { if (a.includes('--sync')) await syncGithub(); return runOnce({ checkOnly: a.includes('--check-only'), only: val('--cr', null) }); })().then((r) => process.exit(r.ok ? 0 : 1), (e) => { console.error(e.message); process.exit(1); });
 }

@@ -1,5 +1,11 @@
 # Verse Git + Change Requests: Architecture Spec (Grounded)
 
+> Corrections, 2026-12-02 (checked against the code): the store speaks git's dumb HTTP protocol, not smart HTTP, and there is no
+> receive-pack: `tools/codestore.mjs push` uploads packs and moves refs by compare and swap. `submit`, `POST /api/code/cr`,
+> `tools/migrate-codestore.mjs`, `tools/clone.mjs` and `POST /api/code/deploy` do not exist. The change-request model, status,
+> ownership guard and merge lock are `GET/POST /code/verse.git/crs`, `PATCH crs/<id>` and `POST lock` (#321). Checks, deploys and
+> rollback are `tools/verse-runner.mjs` with `tools/box-deploy.mjs`. What runs today: `docs/verse-sovereign-deploy.md`.
+
 ## Goal
 
 Verse owns its own Git host, Change Requests, checks, and merges. GitHub becomes a read-only mirror, never the gatekeeper. No GitHub token is needed for any Verse operation.

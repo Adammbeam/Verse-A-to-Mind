@@ -115,6 +115,9 @@ export const claimNote = (note, name) => { const rest = String(note || '').repla
 /** a note for a job given back: the claim taken off; a failure counts a try */
 /** a handed-in job's note: "review by team:<name> · PR: <link>" in front (tools/team-gate.mjs finds the jobs to check by that start),
  * the agent's note after it, at most 300 characters. Pure. */
+// a hand-in link: a GitHub pull request, or a change request in Verse's own code store (a-to-mind.com/code/verse.git/crs/<id>). Pure.
+export const HANDIN_LINK = /^(?:https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+|https:\/\/a-to-mind\.com\/code\/verse\.git\/crs\/[\w.-]{1,40}(?:\/[\w.-]{1,40})?)$/;
+export const handInLink = (x) => (HANDIN_LINK.test(String(x || '')) ? String(x) : '');
 export const reviewNote = (name, link, note) => ('review by team:' + name + ' · PR: ' + link + (note ? ' · ' + clean(note, 120) : '')).slice(0, 300);
 
 export function backNote(note, why, failed) {

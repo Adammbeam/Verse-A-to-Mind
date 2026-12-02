@@ -94,15 +94,11 @@ test('push, clone over git\'s own HTTP client, push only the new commits, fetch 
   } finally { process.env.CODE_URL = prev; srv.close(); rmSync(src, { recursive: true, force: true }); rmSync(out, { recursive: true, force: true }); }
 });
 
-test('the clock files one mirror job when the store is behind GitHub main, and nothing when GitHub is unreadable or there is no store', async () => {
+test('the clock reads no GitHub: it reports the store\'s state from D1 only (the runner syncs main)', async () => {
   const { codestoreTick } = await import('../void-live-deploy/lib/codestore-tick.js');
-  const e = env(), gh = 'a'.repeat(40);
-  e.DB.prepare('CREATE TABLE void_queue (id TEXT PRIMARY KEY, ask TEXT, target TEXT, state TEXT, note TEXT, at TEXT, updated TEXT)').run();
-  const refs = async () => new Response('003f' + gh + ' refs/heads/main\n');
-  assert.equal(await codestoreTick(e, 1, refs), 'job filed');
-  assert.equal(await codestoreTick(e, 2, refs), 'job open', 'one mirror job at a time');
-  assert.equal(await codestoreTick(e, 3, offline), 'unknown', 'GitHub unreadable: nothing filed');
-  assert.equal(await codestoreTick({ DB: e.DB }, 4, refs), 'no store');
+  const e = env();
+  assert.equal(await codestoreTick(e, 1), 'empty');
+  assert.equal(await codestoreTick({ DB: e.DB }, 4), 'no store');
 });
 
 test('with no CODE bucket bound, the packs live in FILMS under verse-code/ (no new bucket needed to start)', async () => {
@@ -128,42 +124,52 @@ test('GitHub-free landing: a change request is merged onto main, checked, lands 
     let st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
     assert.deepEqual(st.changes.map((c) => c.name), ['refs/heads/cr/seat/three']);
     assert.equal(R.nextChange(st).name, 'refs/heads/cr/seat/three');
-    // no Cloudflare token: it lands and says it did not deploy
-    delete process.env.CLOUDFLARE_API_TOKEN; delete process.env.CLOUDFLARE_ACCOUNT_ID;
-    const a = await R.runOnce({ key: OWNER, run, f: recordF, say: () => {} });
+    // deploys off: it lands and says it did not deploy
+    const a = await R.runOnce({ key: OWNER, run, f: recordF, say: () => {}, deployFn: null });
     assert.equal(a.ok, true); assert.equal(a.deployed, false);
     assert.deepEqual(reports.map((r) => r.state), ['running', 'green'], 'green is reported only after main moves');
     st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
     assert.equal(st.main, a.landed, 'main is the checked merge'); assert.equal(st.checks[0].state, 'green');
+    assert.equal(st.lock, null, 'the merge lock is released after the pass');
     assert.ok(calls.some((c) => c.startsWith('node tools/review-pr.mjs')) && calls.some((c) => c.startsWith('node tools/merge-gate.mjs')), 'the gates ran');
     assert.equal(R.nextChange(st), null, 'a checked commit is not run twice');
-    // a second change: it deploys; health fails; the last good deploy comes back
-    await fetch(url + '/deploys', { method: 'POST', headers: { authorization: 'Bearer ' + OWNER, 'content-type': 'application/json' }, body: JSON.stringify({ sha: a.landed, deployment: 'good-deploy-1', state: 'live', url: 'https://good.a-to-mind.pages.dev' }) });
+    // a second change: it deploys before main moves; the live proof fails; the store's main (the tree that was live) is deployed again
     g(src, 'checkout', '-q', 'main'); g(src, 'checkout', '-qb', 'feat2'); writeFileSync(join(src, 'd.txt'), 'four\n'); g(src, 'add', '.'); g(src, 'commit', '-qm', 'four');
     await push({ key: OWNER, cwd: src, ref: 'HEAD', to: 'cr/seat/four' });
-    process.env.CLOUDFLARE_API_TOKEN = 'cf-test'; process.env.CLOUDFLARE_ACCOUNT_ID = 'acct'; // secret-scan: ok
-    const cfCalls = [];
-    const f = async (u, o = {}) => {
-      const s = String(u);
-      if (s.startsWith('https://api.cloudflare.com/')) { cfCalls.push((o.method || 'GET') + ' ' + s.replace(/^.*\/projects\/[^/]+/, '')); return Response.json({ success: true, result: s.includes('/deployments?') ? [{ id: 'new-deploy-2', url: 'https://new.a-to-mind.pages.dev' }] : {} }); }
-      if (s.startsWith('https://a-to-mind.com/api/health')) return Response.json({ ok: false }, { status: 503 });
-      return fetch(u, o);
-    };
-    const b = await R.runOnce({ key: OWNER, run, f, say: () => {}, waitMs: 1 }); // no real waits between health tries
-    assert.equal(b.rolledBack, 'good-deploy-1');
-    assert.ok(calls.some((c) => c === (process.platform === 'win32' ? 'cmd.exe /c npx --yes' : 'npx --yes wrangler pages')), 'deployed with wrangler pages deploy (Direct Upload)');
-    assert.deepEqual(cfCalls, ['GET /deployments?env=production&per_page=1', 'POST /deployments/good-deploy-1/rollback']);
+    const deployed = [];
+    const failing = async ({ dir }) => { const sha = g(dir, 'rev-parse', 'HEAD'); deployed.push(sha); return deployed.length === 1 ? { ok: false, deployed: true, deployment: 'new-deploy-2', url: 'https://new.a-to-mind.pages.dev', why: 'a-to-mind.com does not serve its build' } : { ok: true, deployed: true, deployment: 'good-deploy-3', url: 'https://good3.a-to-mind.pages.dev' }; };
+    const main1 = st.main, b = await R.runOnce({ key: OWNER, run, f: recordF, say: () => {}, deployFn: failing });
+    assert.equal(b.ok, false); assert.equal(b.rolledBack, 'good-deploy-3');
+    assert.equal(deployed.length, 2); assert.notEqual(deployed[0], main1, 'the merge went up first'); assert.equal(deployed[1], main1, 'the rollback is the store main that was live');
     st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
-    assert.equal(st.deploys[0].state, 'rolled back'); assert.equal(st.deploys[0].deployment, 'new-deploy-2');
+    assert.equal(st.main, main1, 'a deploy that is not proven never moves main');
+    assert.equal(st.deploys[0].state, 'live'); assert.equal(st.deploys[0].deployment, 'good-deploy-3');
+    assert.equal(st.deploys[1].state, 'rolled back'); assert.equal(st.deploys[1].deployment, 'new-deploy-2');
+    assert.equal(st.checks[0].state, 'red'); assert.match(st.checks[0].summary, /rolled back to main/);
+    assert.equal(st.crs.find((c) => c.id === 'seat/four').state, 'rolled_back');
+    // the drill: a proven deploy treated as failed rolls back the same way
+    const ok = async ({ dir }) => ({ ok: true, deployed: true, deployment: 'd-' + g(dir, 'rev-parse', 'HEAD').slice(0, 8), url: 'https://x.a-to-mind.pages.dev' });
+    const dr = await R.runOnce({ key: OWNER, run, f: recordF, say: () => {}, deployFn: ok, drill: true });
+    assert.equal(dr.ok, false); assert.equal(dr.rolledBack, 'd-' + main1.slice(0, 8));
+    // the same change, proven: it deploys, then main moves, and the change request is deployed
+    const c5 = await R.runOnce({ key: OWNER, run, f: recordF, say: () => {}, deployFn: ok });
+    assert.equal(c5.ok, true); assert.equal(c5.deployed, true);
+    st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
+    assert.equal(st.main, c5.landed); assert.equal(st.deploys[0].state, 'live'); assert.equal(st.deploys[0].sha, c5.landed);
+    const cr4 = st.crs.find((c) => c.id === 'seat/four'); assert.equal(cr4.state, 'verified', 'proven live'); assert.equal(cr4.merge_sha, c5.landed);
     // a change request that no longer merges is red and never lands
     g(src, 'checkout', '-q', 'main'); g(src, 'checkout', '-qb', 'clash'); writeFileSync(join(src, 'd.txt'), 'other\n'); g(src, 'add', '.'); g(src, 'commit', '-qm', 'clash');
     await push({ key: OWNER, cwd: src, ref: 'HEAD', to: 'cr/seat/zclash' });
-    const main0 = st.main, c = await R.runOnce({ key: OWNER, run, f, say: () => {}, waitMs: 1 });
+    const main0 = st.main, c = await R.runOnce({ key: OWNER, run, f: recordF, say: () => {}, deployFn: ok });
     assert.equal(c.ok, false); assert.match(c.check.why, /does not merge onto main/);
     st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
     assert.equal(st.main, main0, 'main did not move'); assert.equal(st.checks[0].state, 'red');
-    assert.equal(R.nextChange(st).name, 'refs/heads/cr/seat/zclash', 'a red check is retried, not skipped');
-  } finally { for (const k of ['CODE_URL', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; } srv.close(); rmSync(src, { recursive: true, force: true }); }
+    assert.equal(R.nextChange(st), null, 'a conflict waits for a new push: the queue is not stuck retrying it');
+    g(src, 'commit', '-q', '--allow-empty', '-m', 'clash, pushed again');
+    await push({ key: OWNER, cwd: src, ref: 'HEAD', to: 'cr/seat/zclash' });
+    st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
+    assert.equal(R.nextChange(st).name, 'refs/heads/cr/seat/zclash', 'a new push is checked again');
+  } finally { for (const k of ['CODE_URL']) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; } srv.close(); rmSync(src, { recursive: true, force: true }); }
 });
 
 test('a failed main move records running then red and leaves the change request retryable', async () => {
@@ -184,7 +190,7 @@ test('a failed main move records running then red and leaves the change request 
     await push({ key: OWNER, cwd: src, ref: 'HEAD', to: 'cr/seat/stale' });
     const before = (await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER, connection: 'close' } })).json()).main;
     refuse = true;
-    const out = await R.runOnce({ key: OWNER, run, f, say: () => {} });
+    const out = await R.runOnce({ key: OWNER, run, f, say: () => {}, deployFn: null });
     assert.equal(out.ok, false); assert.match(out.why, /main move failed/);
     assert.deepEqual(reports.map((r) => r.state), ['running', 'red'], 'a refused main move never reports green');
     const st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER, connection: 'close' } })).json();
@@ -212,5 +218,39 @@ test('runner review fixes: one 220 KB proposals limit, health documented, and Wi
   const R = await import('./verse-runner.mjs'), sha = 'a'.repeat(40);
   const win = R.deployCommand(sha, 'win32'), unix = R.deployCommand(sha, 'linux');
   assert.equal(win.cmd, 'cmd.exe'); assert.deepEqual(win.args.slice(0, 3), ['/c', 'npx', '--yes']);
-  assert.equal(unix.cmd, 'npx'); assert.deepEqual(unix.args.slice(0, 3), ['--yes', 'wrangler', 'pages']);
+  assert.equal(unix.cmd, 'npx'); assert.deepEqual(unix.args.slice(0, 3), ['--yes', 'wrangler@4', 'pages']);
+});
+
+test('a runner key acts as the owner on the code store only; a second lock claimant gets 409 and the runner waits', async () => {
+  const R = await import('./verse-runner.mjs');
+  const e = env(), { srv, url } = await serve(e), src = repo(), prev = process.env.CODE_URL;
+  process.env.CODE_URL = url;
+  const key = 'vr1.box.' + 'ab'.repeat(32), wrong = 'vr1.box.' + 'cd'.repeat(32); // secret-scan: ok (test keys)
+  try {
+    assert.equal((await fetch(url + '/status', { headers: { authorization: 'Bearer ' + key } })).status, 404, 'an unknown runner is a stranger');
+    await e.DB.prepare(C.RUNNERS_TABLE).run();
+    await e.DB.prepare('INSERT INTO void_code_runners (name, hash, at) VALUES (?, ?, ?)').bind('box', await C.sha256Hex(key), 1).run();
+    assert.equal((await fetch(url + '/status', { headers: { authorization: 'Bearer ' + wrong } })).status, 404, 'the same name with another key is refused');
+    const p = await push({ key, cwd: src });
+    assert.equal(p.ok, true, 'a runner moves main');
+    const st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + key } })).json();
+    assert.equal(st.github, null, 'status does not read GitHub unless asked'); assert.equal(st.log[0].by, 'runner:box');
+    const first = await R.lock(key, fetch, 'other-runner');
+    assert.equal(first.ok, true);
+    const second = await R.lock(key, fetch, 'runner');
+    assert.equal(second.ok, false); assert.equal(second.status, 409); assert.equal(second.holder, 'other-runner');
+    g(src, 'checkout', '-qb', 'x'); writeFileSync(join(src, 'x.txt'), 'x\n'); g(src, 'add', '.'); g(src, 'commit', '-qm', 'x');
+    await push({ key, cwd: src, ref: 'HEAD', to: 'cr/box/x' });
+    const out = await R.runOnce({ key, say: () => {}, deployFn: null });
+    assert.equal(out.locked, true, 'a held lock means the pass waits'); assert.equal(out.contended, true); assert.equal(out.holder, 'other-runner');
+    await R.unlock(key, first.token);
+    assert.equal((await R.lock(key, fetch, 'runner')).ok, true, 'released, the lock is free again');
+  } finally { process.env.CODE_URL = prev; srv.close(); rmSync(src, { recursive: true, force: true }); }
+});
+
+test('syncPlan: the store follows GitHub, GitHub follows the store, and a split is called diverged', async () => {
+  const R = await import('./verse-runner.mjs');
+  const chain = { a: [], b: ['a'], c: ['a', 'b'], x: ['a'] }, anc = (p, q) => chain[q].includes(p);
+  assert.equal(R.syncPlan('b', 'b', anc), 'same'); assert.equal(R.syncPlan('a', 'c', anc), 'store behind'); assert.equal(R.syncPlan(null, 'c', anc), 'store behind');
+  assert.equal(R.syncPlan('c', 'b', anc), 'github behind'); assert.equal(R.syncPlan('c', 'x', anc), 'diverged'); assert.equal(R.syncPlan('c', null, anc), 'same');
 });

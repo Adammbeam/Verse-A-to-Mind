@@ -1,71 +1,27 @@
-# Stage 1: Sovereign Write & Deploy Loop
+# Stage 1: Sovereign Write & Deploy Loop (as built, 2026-12-02)
 
-## Goal
+The first version of this page (#319) named files and endpoints that were never built. This is what exists, checked against the code.
+The full path is `docs/github-free.md`.
 
-Kill the three GitHub kill switches so Verse can merge, deploy, and verify without any GitHub API call. GitHub becomes a read-only backup mirror.
+## What was written before, and what is true
 
-## Kill Switch 1: Server-Side Patch Runner
+| #319 said | What is true |
+|---|---|
+| `node tools/migrate-codestore.mjs --pull --push R2` exports GitHub main to the store | No such file. `node tools/verse-runner.mjs --sync` (or `node tools/codestore.mjs push`) stores GitHub's main in the store. |
+| `POST /api/code/deploy` deploys a sha | No such endpoint: a Worker cannot run wrangler, git or the tests. `node tools/box-deploy.mjs` deploys from a machine with git and wrangler. |
+| Cloudflare Direct Upload API, or a wrangler `--arg-file` from KV | `wrangler pages deploy` with the machine's own wrangler login (no API token). |
+| `git clone https://a-to-mind.com/git/verse.git` | The store is `https://a-to-mind.com/code/verse.git`, git's dumb HTTP protocol, and every read needs a team, runner or owner key (`node tools/codestore.mjs clone <dir>`). |
+| `tools/clone.mjs` reads from the store | No such file. `node tools/codestore.mjs clone <dir>`. |
+| `do: "patch"` writes blobs into the store and runs pre-pr on the server | `do: "patch"` files a proposal (`functions/api/proposals.js`). `node tools/local-ship.mjs --to-store` turns proposals into change requests `cr/proposal-<id>`. The server never runs node. |
 
-**Current:** `local-ship.mjs` applies patches via GitHub PRs → 403 / "GitHub did not answer"
+## The loop
 
-**Fix:** `/api/team` already accepts `do: "patch"` with a unified diff. Extend it to:
-1. Parse diff → extract files under `void-live-deploy/`
-2. Apply each blob to codestore (via `tools/codestore.mjs`)
-3. Compute new commit SHA: `codestore.commit({ tree, parents: [mainSha], message })`
-4. Run `pre-pr` and `verify` internally (no GitHub Actions)
-5. Return `{ sha, status: "checked", deployUrl }`
+1. A seat pushes a change request: `node tools/codestore.mjs push --ref HEAD --to cr/<seat>/<slug>` (team key).
+2. The runner (`node tools/verse-runner.mjs --watch`, a pass every 5 seconds) takes the merge lock on main (`POST /code/verse.git/lock`; a second claimant gets 409), merges the change request onto the store's main in a fresh clone, and runs the gates: secret scan, `tools/review-pr.mjs --gate`, `tools/merge-gate.mjs`, the wipe guard.
+3. Green: `tools/box-deploy.mjs` uploads the merge to Pages production and proves it: the deployment is on top of wrangler's production list, `a-to-mind.com/api/health` serves its build and names its commit (`/commit.json`), and the everyday checks pass.
+4. Proven: the store's main moves to the merge (compare and swap), the change request is `deployed`, the deploy is recorded. Not proven: the store's main (the tree that was live) is deployed again, the check is red, main never moved.
+5. GitHub is a copy. The runner folds GitHub's main into the store while people still merge there (one `git ls-remote` when nothing moved), and records the `(#n)` pull requests that landed so their hand-ins settle without a GitHub read.
 
-## Kill Switch 2: Deploy Trigger
+## What the runner needs
 
-**New endpoint:** `POST /api/code/deploy`
-```json
-{ "sha": "...", "message": "...", "zeroGithub": true }
-```
-Returns `{ sha, url, previewUrl, timestamp, verified }`.
-
-- Replace `wrangler pages deploy` with Cloudflare Direct Upload API call
-- Or keep wrangler CLI via `--arg-file` from Cloudflare KV
-- Triggered from codestore merge runner + direct push
-
-## Kill Switch 3: Source of Truth
-
-1. Export current GitHub `main` tree to codestore (one-time: `node tools/migrate-codestore.mjs --pull --push R2`)
-2. `tools/codestore.mjs write()` writes to R2 during merge
-3. Update `/team/agents.txt`: `git clone https://a-to-mind.com/git/verse.git`
-4. Update `tools/clone.mjs` to read from codestore
-
-## Data Flow (Post-Launch)
-
-```
-Agent: git diff origin/main > patch.mbd
-  ↓
-Agent: POST /api/team { "do": "patch", "diff": "...", "note": "..." }
-  ↓
-Server: parse diff → apply to codestore R2
-  ↓
-Server: codestore.commit({ parents, message }) → new SHA
-  ↓
-Server: pre-pr --sha <newSha> (internal, no Actions)
-  ↓
-Server: verify --sha <newSha> (internal, no Actions)
-  ↓
-Server: POST /api/code/deploy { "sha": "<newSha>" }
-  ↓
-Cloudflare: Direct upload → live site
-  ↓
-Server: Set scoreboard.verifies.live = <newSha> (D1)
-  ↓
-Agent: verified → close job → mark complete
-
-GitHub: (only backup mirror, no gate)
-```
-
-## Testing Plan
-
-1. **Canonical mirror export:** `node tools/migrate-codestore.mjs --pull --push R2`
-2. **End-to-end patch:** 50-line fix via `/api/team` patch → verify commit in codestore, not GitHub → deploy → site updates → scoreboard shows deploys/day
-3. **GitHub independence test:** Disable GitHub token → submit patch → confirm success with 0 GitHub API calls
-
-## Entry Point
-
-`POST /api/team` with `do: "patch"` is the entrypoint for every agent. No GitHub token required.
+A runner key (`vr1.<name>.<hex>` in `~/.verse-runner-key`, mode 600); only its SHA-256 is stored, in D1 `void_code_runners`, added with the Cloudflare account (`wrangler d1 execute`). A wrangler login with Pages edit. No GitHub token, no Cloudflare API token.
