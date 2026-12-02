@@ -14,13 +14,6 @@ export function prOf(note) {
   const m = PR_RE.exec(s);
   return m ? { url: m[1], repo: m[2] + '/' + m[3], n: Number(m[4]) } : null;
 }
-/** what a change request's state in the store means for the job: 'live' | 'back' | 'wait'. Pure. */
-export function settleCrOf(cr) {
-  if (!cr) return 'wait';
-  if (cr.state === 'deployed' || cr.state === 'verified') return 'live';
-  if (cr.state === 'closed') return 'back';
-  return 'wait';
-}
 /** what a pull request's state means for the job: 'live' | 'back' | 'wait'. Pure. */
 export function settleOf(pr) {
   if (!pr) return 'wait';
@@ -28,6 +21,36 @@ export function settleOf(pr) {
   if (pr.state === 'closed') return 'back';
   return 'wait';
 }
+const CR_URL_RE = /(?:PR:\s*|CR:\s*)?(https:\/\/a-to-mind\.com\/code\/verse\.git\/crs\/([A-Za-z0-9._/-]{1,80}))/;
+const CR_SHORT_RE = /^(?:refs\/heads\/)?cr\/([A-Za-z0-9._/-]{1,80})$/;
+const CR_NOTE_SHORT_RE = /(?:PR:\s*|CR:\s*)cr\/([A-Za-z0-9._/-]{1,80})/;
+/** Normalize a Verse CR link (cr/<id> or https://a-to-mind.com/code/verse.git/crs/<id>) -> canonical URL, or ''. Pure. */
+export function crLinkOf(raw) {
+  const s = String(raw || '').trim();
+  const u = /^https:\/\/a-to-mind\.com\/code\/verse\.git\/crs\/([A-Za-z0-9._/-]{1,80})$/.exec(s);
+  if (u && !u[1].includes('..')) return s;
+  const m = CR_SHORT_RE.exec(s);
+  if (m && !m[1].includes('..')) return 'https://a-to-mind.com/code/verse.git/crs/' + m[1];
+  return '';
+}
+/** { id, url } from a review note pointing at a Verse CR, or null. Pure. */
+export function crOf(note) {
+  const s = String(note || '');
+  const u = CR_URL_RE.exec(s);
+  if (u && !u[2].includes('..')) return { id: u[2], url: u[1] };
+  const m = CR_NOTE_SHORT_RE.exec(s);
+  if (m && !m[1].includes('..')) return { id: m[1], url: 'https://a-to-mind.com/code/verse.git/crs/' + m[1] };
+  return null;
+}
+/** What a void_code_cr row's state means for a job: 'live' | 'back' | 'wait'. Pure. */
+export function settleCrOf(cr) {
+  if (!cr) return 'wait';
+  const st = String(cr.state || '').toLowerCase();
+  if (st === 'verified') return 'live';
+  if (['rolled_back', 'red', 'needs_rebase', 'rejected', 'closed'].includes(st)) return 'back';
+  return 'wait';
+}
+
 /** the free line: "Free now: A, B. Waiting: 12 jobs; next up: <ask>." in plain words, or '' when there is nothing to say. Pure. */
 export function freeLine(freeNames, waiting, topAsk) {
   const free = (freeNames || []).filter(Boolean);

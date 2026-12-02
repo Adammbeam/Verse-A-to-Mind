@@ -46,7 +46,7 @@ test('a change-request link is a hand-in; it settles from the store when deploye
   assert.equal(handInLink('https://evil.example/code/verse.git/crs/x'), ''); assert.equal(handInLink(cr + '/../../x'), '');
   assert.deepEqual(prOf(reviewNote('Seat', cr, 'did it')), { url: cr, cr: 'box/fix-1' });
   assert.equal(prOf(reviewNote('Seat', 'https://github.com/Adammbeam/Verse-A-to-Mind/pull/54')).n, 54);
-  assert.equal(settleCrOf({ state: 'deployed' }), 'live'); assert.equal(settleCrOf({ state: 'red' }), 'wait'); assert.equal(settleCrOf({ state: 'closed' }), 'back');
+  assert.equal(settleCrOf({ state: 'verified' }), 'live'); assert.equal(settleCrOf({ state: 'deployed' }), 'wait'); assert.equal(settleCrOf({ state: 'closed' }), 'back');
   const DB = d1(), env = { DB, CREW_SITE: 'a-to-mind.com' };
   for (const t of C.TABLES) await DB.prepare(t).run();
   DB.raw.exec('CREATE TABLE void_queue (id TEXT PRIMARY KEY, note TEXT, state TEXT, updated TEXT)');
@@ -55,10 +55,11 @@ test('a change-request link is a hand-in; it settles from the store when deploye
   DB.raw.prepare("INSERT INTO void_code_cr (id, ref, title, author, state, created_at, updated_at) VALUES ('box/fix-1', 'refs/heads/cr/box/fix-1', 't', 'team:Seat', 'checking', 1, 1)").run();
   const noFetch = () => { throw new Error('no fetch'); };
   assert.equal(await API.settleReviews(env, 1000, noFetch, 6), 0, 'nothing settles while the CR is checking and #77 has not been seen');
-  DB.raw.exec("UPDATE void_code_cr SET state = 'deployed'");
+  DB.raw.exec("UPDATE void_code_cr SET state = 'verified'");
   DB.raw.prepare('INSERT INTO void_code_merged (pr, sha, at) VALUES (?, ?, ?)').run(77, 'a'.repeat(40), 1);
   assert.equal(await API.settleReviews(env, 2000, noFetch, 6), 2);
-  for (const id of ['jc', 'jp']) assert.match(DB.raw.prepare('SELECT note FROM void_queue WHERE id = ?').get(id).note, /merged; live page check still to come/);
+  assert.match(DB.raw.prepare('SELECT note FROM void_queue WHERE id = ?').get('jc').note, /verified live in Verse code store/);
+  assert.match(DB.raw.prepare('SELECT note FROM void_queue WHERE id = ?').get('jp').note, /merged; live page check still to come/);
 });
 
 test('the landing line, main\'s state and the code store tick read the store, not GitHub', async () => {
@@ -69,7 +70,7 @@ test('the landing line, main\'s state and the code store tick read the store, no
   assert.equal((await landingTick(env, 1, { fetcher, say: () => {} })).reason, 'no landing');
   assert.equal(await mainState(env), null);
   DB.raw.prepare("INSERT INTO void_code_deploys (at, sha, deployment, state, url, by) VALUES (1, ?, 'dep-1', 'live', 'https://dep1.a-to-mind.pages.dev', 'runner:box')").run('b'.repeat(40));
-  DB.raw.prepare("INSERT INTO void_code_cr (id, ref, title, author, state, merge_sha, created_at, updated_at) VALUES ('box/a', 'refs/heads/cr/box/a', 'Add a thing', 'team:Seat', 'deployed', ?, 1, 1)").run('b'.repeat(40));
+  DB.raw.prepare("INSERT INTO void_code_cr (id, ref, title, author, state, merge_sha, created_at, updated_at) VALUES ('box/a', 'refs/heads/cr/box/a', 'Add a thing', 'team:Seat', 'verified', ?, 1, 1)").run('b'.repeat(40));
   const said = []; const r = await landingTick(env, 2, { fetcher, say: (l) => said.push(l) });
   assert.equal(r.posted, true); assert.match(said[0], /team:Seat landed Add a thing/);
   assert.equal((await landingTick(env, 3, { fetcher, say: (l) => said.push(l) })).posted, false, 'the same landing is posted once');

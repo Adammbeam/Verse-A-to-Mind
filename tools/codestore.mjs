@@ -10,7 +10,7 @@ import { execFileSync, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFileSync, readdirSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const URL_ = () => process.env.CODE_URL || 'https://a-to-mind.com/code/verse.git';
@@ -45,7 +45,9 @@ export async function push({ key, ref = 'main', to = 'main', cwd = process.cwd()
   if (to === 'main' && have) { try { git(['merge-base', '--is-ancestor', have, sha], { cwd }); } catch (_) { throw new Error('the store\'s main ' + have + ' is not in ' + ref + ': fetch it first (clone from the store)'); } }
   const known = (x) => { try { git(['cat-file', '-e', x + '^{commit}'], { cwd }); return true; } catch (_) { return false; } };
   const bases = [...new Set([main, cur].filter((x) => x && known(x)))];
-  const dir = mkdtempSync(join(tmpdir(), 'codestore-'));
+  // the pack is written beside the repository's own objects: git renames its temporary pack into place, and a rename cannot cross disks (EXDEV)
+  const gitDir = resolve(cwd, git(['rev-parse', '--git-common-dir'], { cwd }));
+  const dir = mkdtempSync(join(gitDir, 'codestore-'));
   try {
     // a whole pack (no thin deltas), so every pack the store lists stands on its own for a dumb-HTTP clone
     git(['pack-objects', '--revs', '--max-pack-size=90m', join(dir, 'pack')], { cwd, input: sha + '\n' + bases.map((b) => '^' + b + '\n').join('') });
