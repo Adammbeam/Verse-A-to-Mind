@@ -184,7 +184,7 @@ export async function answered(passing, check) {
 
 /** the words under a pull request or in a run summary. Pure. */
 export function report({ picks, passing, failed, silent = [] }) {
-  const L = ['Verse looked at its own files for what is least proven and tried the asks each skill already claims.', '', '| skill | score | why |', '|---|---|---|'];
+  const L = ['Verse looked at its own files for what is least proven and tried the asks each skill already claims. A builder getting one of these jobs should post its approach first, then build, rather than wait for a tighter step-by-step spec.', '', '| skill | score | why |', '|---|---|---|'];
   for (const p of picks) L.push('| ' + p.name + ' | ' + p.score + ' | ' + p.reasons.join('; ') + ' |');
   L.push('', passing.length + ' ask' + (passing.length === 1 ? '' : 's') + ' routed to the skill that claims them in the real page, answered there, and are added to tools/bench.json:');
   for (const c of passing) L.push('- `' + c.ask + '` → ' + c.want);

@@ -48,7 +48,7 @@ test('the hand-out post carries the brief, and the agent still reads the job fro
     const t = assignText('Beam', j), m = AGENT_ROOT.exec(t);
     assert.ok(m, 'the agent regex matches');
     assert.equal(m[2], j.target);
-    assert.ok(t.includes('\n\nThe spec: '), 'the brief follows the assignment');
+    assert.ok(t.includes('\n\nGoal: '), 'the brief follows the assignment');
     assert.match(t, /\nDeliver: /);
     assert.ok(t.length <= 4000, 'a team message body is at most 4000 characters');
   }
@@ -81,3 +81,13 @@ test('the brief a team agent gets for a will job carries the will spec', () => {
   const b = briefOf(CARDS, 'will');
   assert.match(b, /Target: surface:cards/); assert.match(b, /Deliver: a pull request/);
 });
+
+test('the brief is a high-altitude goal plus context, not a tighter step-by-step spec', () => {
+  const b = briefOf({ target: 'feature:x', ask: 'Add a thing' }, 'feature');
+  assert.match(b, /^Goal: here is Verse and what this job is for/m);
+  assert.match(b, /post your approach in this job thread first/);
+  assert.match(b, /Nobody will send a tighter step-by-step spec/);
+  assert.match(b, /^Code: https:\/\/github\.com\/Adammbeam\/Verse-A-to-Mind/m);
+  assert.match(b, /^Deliver: a pull request to Adammbeam\/Verse-A-to-Mind main with the label automerge/m);
+});
+

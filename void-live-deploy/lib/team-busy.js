@@ -100,7 +100,7 @@ export function gapsOf(md) {
     const c = line.split('|').map((x) => x.trim());
     if (c.length < 6 || !/^\d+$/.test(c[1])) continue;
     const [rank, job, why, page] = [Number(c[1]), c[2], c[3], c[4].replace(/`/g, '')];
-    out.push({ rank, job, slug: slugOf(job), ask: ('Capability gap #' + rank + ': ' + job + '. ' + why + ' Build it into ' + page + ' (docs/capability-gaps.md row ' + rank + '; search and salvage first, one small pull request).').slice(0, 400) });
+    out.push({ rank, job, slug: slugOf(job), ask: ('Capability gap #' + rank + ': ' + job + '. ' + why + ' Here is what Verse lacks on ' + page + ' (docs/capability-gaps.md row ' + rank + '). Post your approach first, search and salvage, then build the smallest useful version in one pull request.').slice(0, 400) });
   }
   return out;
 }

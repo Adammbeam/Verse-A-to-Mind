@@ -382,17 +382,42 @@ export async function prioritizeRun(env, ev, now, { force = false } = {}) {
   const override = await getState(env, 'override'), last = await getState(env, 'priorities');
   let done = [];
   try { done = (await env.DB.prepare("SELECT id, ask, target, state, updated FROM void_queue WHERE state IN ('done', 'live') AND updated >= ? ORDER BY updated DESC LIMIT 400").bind(new Date(now - 14 * 864e5).toISOString()).all()).results || []; } catch (_) { done = []; }
-  const p = P.prioritize(jobs, wants, { ...ev, done }, override, now);
+  let p = P.prioritize(jobs, wants, { ...ev, done }, override, now);
   await setAside(env, p.gaveUp, now);
   const week = 'the week of ' + C.weekOf(new Date(now).toISOString()), monday = new Date(now).getUTCDay() === 1;
   const why = !last ? 'first ranking' : force ? 'the owner overrode' : monday && last.week !== week ? 'Monday: the new week\'s bets' : last.day !== dayKey(now) ? 'the daily ranking' : last.sig !== p.sig ? 'the evidence moved' : '';
-  if (!why) return { changed: false, bets: last.bets.map((b) => b.id) };
+  const et = P.dayKeyET(now);
+  const needPriority = !last || last.priorityDay !== et;
+  if (!why && !needPriority) return { changed: false, bets: last.bets.map((b) => b.id) };
   const betsMoved = !last || last.bets.map((b) => b.id).join(' ') !== p.bets.map((b) => b.id).join(' ');
   let brief = last ? last.brief : null;
-  if (betsMoved || (monday && last && last.week !== week) || force) brief = await crewWrite(env, { c: 'work', by: 'verse', body: P.briefText(p, week, why), now }); // the pinned brief: posted again only when the bets change
+  if (why && (betsMoved || (monday && last && last.week !== week) || force)) brief = await crewWrite(env, { c: 'work', by: 'verse', body: P.briefText(p, week, why), now }); // the pinned brief: posted again only when the bets change
   const lanes = Object.fromEntries(p.ranked.map((r) => [r.id, r.lane]));
-  await setState(env, 'priorities', { at: now, day: dayKey(now), week, why, sig: p.sig, order: p.order.slice(0, 300), lanes, bets: p.bets, ranked: p.ranked.slice(0, 15), scores: P.scoresOf(p.ranked), busywork: p.busywork, brief, wip: P.WIP }, now);
-  return { changed: true, why, bets: p.bets.map((b) => b.id), brief };
+  const filed = needPriority ? await fileDayPriority(env, p, now, et) : (last && last.priorityJob) || null;
+  if (filed && !filed.existing && filed.id && filed.target) {
+    const atIso = new Date(now).toISOString();
+    jobs = jobs.concat([{ id: filed.id, ask: filed.ask || '', target: filed.target, state: 'queued', note: filed.note || '', at: atIso }]);
+    p = P.prioritize(jobs, wants, { ...ev, done }, override, now);
+  }
+  if (why) {
+    await setState(env, 'priorities', { at: now, day: dayKey(now), week, why, sig: p.sig, order: p.order.slice(0, 300), lanes, bets: p.bets, ranked: p.ranked.slice(0, 15), scores: P.scoresOf(p.ranked), busywork: p.busywork, brief, wip: P.WIP, priorityDay: needPriority ? et : (last && last.priorityDay) || null, priorityJob: filed && filed.id || (last && last.priorityJob) || null }, now);
+    return { changed: true, why, bets: p.bets.map((b) => b.id), brief, priority: filed };
+  }
+  await setState(env, 'priorities', { ...last, priorityDay: et, priorityJob: filed && filed.id || last.priorityJob || null }, now);
+  return { changed: false, bets: last.bets.map((b) => b.id), priority: filed };
+}
+
+/** once each America/New_York day, file the single top priority plus Verse's own view as a will job, if it is not already on the queue. */
+async function fileDayPriority(env, p, now, et) {
+  const job = P.dayPriorityJob(p, now);
+  const at = new Date(now).toISOString();
+  try {
+    const open = await env.DB.prepare("SELECT id FROM void_queue WHERE (id = ? OR target = ?) AND state IN ('queued', 'building')").bind(job.id, job.target).first();
+    if (open) return { id: open.id, existing: true };
+    const r = await env.DB.prepare("INSERT OR IGNORE INTO void_queue (id, ask, target, state, note, at, updated) VALUES (?, ?, ?, 'queued', ?, ?, ?)").bind(job.id, job.ask, job.target, job.note, at, at).run();
+    if (r && r.meta && r.meta.changes === 1) return { id: job.id, ask: job.ask, target: job.target };
+  } catch (_) { /* the next tick tries again */ }
+  return null;
 }
 
 /** the public read (GET /api/crew): the crew, what each last did, and Verse's wants */

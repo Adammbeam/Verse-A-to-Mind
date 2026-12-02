@@ -60,7 +60,8 @@ export function jobPrompt(job) {
   const j = job || {};
   return [
     'You are working one job for Verse\'s team, with nobody watching. Nobody will answer a question, so do not ask one, and do not stop to ask'
-      + ' whether to go on: work the job to the end, then exit.',
+      + ' whether to go on: work the job to the end, then exit. First post your approach in the job thread (how you will do it), then build;'
+      + ' look up any missing context in the repository rather than waiting for a tighter spec.',
     '',
     'Job ' + (j.job || '?') + ' (' + (j.kind || 'job') + (j.target ? ', ' + j.target : '') + (j.thread ? ', thread ' + j.thread : '') + '):',
     String(j.ask || '').trim(),
