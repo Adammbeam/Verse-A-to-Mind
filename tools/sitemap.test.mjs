@@ -71,9 +71,21 @@ test('the committed sitemap.xml lists no page the generator dropped (a new page 
   // from this generator, so a page the generator added may be absent from the committed file until that deploy.
   // A page the generator no longer lists must not remain, or a refresh that failed to rewrite would publish a dead URL.
   const have = locsOf(readFileSync(resolve(root, OUT), 'utf8')), want = locsOf(xml(entries));
+  const redirects = readFileSync(resolve(root, 'void-live-deploy/_redirects'), 'utf8').split(/\r?\n/)
+    .map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  const redir = new Set(redirects.map((l) => l.split(/\s+/)).filter((p) => /30[12]/.test(p[2]) && p[0].startsWith('/')).map((p) => p[0].endsWith('/') ? p[0] : p[0] + '/'));
   // a deleted page may still be named here until the deploy rewrites the file; a page that still exists must not be dropped
-  const stillThere = (u) => { const p = u.slice(SITE.length); const rel = p === '/llms.txt' ? '/llms.txt' : (p.endsWith('/') ? p + 'index.html' : p); return existsSync(resolve(root, 'void-live-deploy' + rel)); };
+  // unless it is a redirect source (redirecting URLs must leave the sitemap)
+  const stillThere = (u) => { const p = u.slice(SITE.length); if (redir.has(p.endsWith('/') ? p : p + '/')) return false; const rel = p === '/llms.txt' ? '/llms.txt' : (p.endsWith('/') ? p + 'index.html' : p); return existsSync(resolve(root, 'void-live-deploy' + rel)); };
   assert.deepEqual(have.filter((u) => !want.includes(u) && stillThere(u)), [], 'pages the generator no longer lists');
+});
+
+test('the generated sitemap lists no redirecting URLs', () => {
+  const redirects = readFileSync(resolve(root, 'void-live-deploy/_redirects'), 'utf8').split(/\r?\n/)
+    .map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  const sources = new Set(redirects.map((l) => l.split(/\s+/)).filter((p) => /30[12]/.test(p[2]) && p[0].startsWith('/')).map((p) => p[0].endsWith('/') ? p[0] : p[0] + '/'));
+  const redirecting = locs.filter((l) => sources.has(l.endsWith('/') ? l : l + '/'));
+  assert.deepEqual(redirecting, [], 'sitemap locs that 301/302 redirect: ' + redirecting.join(', '));
 });
 
 test('lastmod is a day from git, and today for a file git does not know', () => {
