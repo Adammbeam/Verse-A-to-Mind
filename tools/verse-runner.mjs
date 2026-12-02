@@ -71,7 +71,9 @@ const jsonReq = async (f, key, path, method, body) => {
 };
 const report = async (key, what, body, f = fetch) => { const r = await jsonReq(f, key, what, 'POST', body); if (!r.ok) throw new Error('reporting ' + what + ': ' + r.status); };
 /** the store's merge lock on main. -> { ok, token } | { ok: false, holder } (409: another runner holds it) */
-export async function lock(key, f = fetch, holder = 'verse-runner', ttlMs = 25 * 60e3) {
+// a short lease kept alive while the runner works: a runner that dies (killed, machine gone) frees main within LOCK_TTL_MS, never 25 minutes
+export const LOCK_TTL_MS = 3 * 60e3, LOCK_BEAT_MS = 45e3;
+export async function lock(key, f = fetch, holder = 'verse-runner', ttlMs = LOCK_TTL_MS) {
   const r = await jsonReq(f, key, 'lock', 'POST', { action: 'acquire', branch: 'main', holder, ttlMs });
   return r.ok ? { ok: true, token: r.json.token, expires_at: r.json.expires_at } : { ok: false, status: r.status, contended: r.status === 409, holder: r.json.holder || '', expires_at: r.json.expires_at, say: r.json.say || '' };
 }
@@ -95,10 +97,14 @@ async function deployAt(r, sha, deployFn, run) {
 export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf(), f = fetch, run = sh, say = console.log, deployFn = defaultDeploy(), drill = process.env.VERSE_RUNNER_DRILL_BAD === '1' } = {}) {
   const st = await CS.status(key, f), cr = nextChange(st, only);
   if (!cr) { say('No change request waits for a check.'); return { ok: true, idle: true }; }
-  let held = null;
+  let held = null, beat = null, onSig = null;
   if (!checkOnly) {
     held = await lock(key, f);
-    if (!held.ok) { say('main is locked by ' + (held.holder || 'another runner') + ' (' + held.status + '): next pass'); return { ok: true, locked: true, contended: held.contended, holder: held.holder }; }
+    if (!held.ok) { say('main is locked by ' + (held.holder || 'another runner') + ' (' + held.status + '): next pass'); return { ok: true, locked: true, contended: held.contended, holder: held.holder }; }    beat = setInterval(() => { jsonReq(f, key, 'lock', 'POST', { action: 'renew', branch: 'main', token: held.token, ttlMs: LOCK_TTL_MS }).catch(() => null); }, LOCK_BEAT_MS);
+    if (beat.unref) beat.unref();
+    // killed mid-run: give main back before exiting, so the next runner (any machine) takes it at once
+    onSig = () => { Promise.resolve(unlock(key, held.token, f)).finally(() => process.exit(130)); };
+    process.once('SIGTERM', onSig); process.once('SIGINT', onSig);
   }
   const dir = mkdtempSync(join(tmpdir(), 'verse-runner-'));
   try {
@@ -144,6 +150,8 @@ export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf()
     if (process.env.VERSE_MIRROR_PUSH === '1') { const p = run('git', ['push', '-q', GITHUB_URL(), c.sha + ':refs/heads/main'], { cwd: r }); say(p.ok ? 'GitHub main mirrored' : 'GitHub mirror refused (fast-forward only): ' + tail(p.out, 1)); }
     return { ok: true, landed: c.sha, deployed: !!d, deployment: d && d.deployment };
   } finally {
+    if (beat) clearInterval(beat);
+    if (onSig) { process.removeListener('SIGTERM', onSig); process.removeListener('SIGINT', onSig); }
     rmSync(dir, { recursive: true, force: true });
     if (held && held.ok) await unlock(key, held.token, f);
   }
