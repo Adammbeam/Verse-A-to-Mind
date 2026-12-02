@@ -27,7 +27,7 @@ const EMOJI = { cat: '🐱', kitten: '🐱', dog: '🐶', puppy: '🐶', dragon:
 
 const SHAPE = /^(?:[a-z]+\s+){0,2}(?:circle|line|square|triangle|rectangle|rect|star|heart|oval|dot|hexagon|pentagon|diamond|shape)s?$/;
 const NOT_A_SUBJECT = /^(?:cards?|line chart|chart|graph|map|diagram|breath|blank|conclusion|straws?|number|canvas|brush|layer|arrow|me|something|anything|with|on|in|into|using|from|for)\b|^(?:cartoons?|toons?)$/;
-const LEAD = /^(?:please\s+)?(?:can you\s+)?(?:cartoon version of |cartoon of |(?:draw|make|give|show|create|render|generate)\s+(?:me\s+)?(?:a |an )?(?:cartoon|toon|2d toon|low poly|\w+ style)\s+(?:version\s+)?(?:of\s+)?|style like (?:a |an )?|draw (?:me )?(?:a |an )?(?:toon )?(?:picture of |drawing of )?|(?:a )?(?:\w+\s+)?cartoon (?!network|series|show|character)(?:version of )?)(.+)$/;
+const LEAD = /^(?:(?:yo|hey|hi)\s+)?(?:please\s+)?(?:can you\s+)?(?:cartoon version of |cartoon of |(?:draw|make|give|show|create|render|generate)\s+(?:me\s+)?(?:a |an )?(?:cartoon|toon|2d toon|low poly|\w+ style)\s+(?:version\s+)?(?:of\s+)?|style like (?:a |an )?|draw (?:me )?(?:a |an )?(?:toon )?(?:picture of |drawing of )?|(?:a )?(?:(?:\w+\s+)?cartoon|2d\s+toon|toon) (?!network|series|show|character)(?:version of )?)(.+)$/;
 
 // an identity probe asks for Verse's own picture, never a cartoon of the word "yourself" (Verse's ask, 2026-11-01, asked 6 times: "identity-based
 // probes trigger self-portraits instead of being treated as questions"; live 2026-11-05 "draw yourself" drew "Cartoon Yourself" and "what do you
@@ -42,17 +42,18 @@ export function cartoonOf(text) {
   if (selfPortraitAsk(text)) return { subject: SELF_SUBJECT, self: true };
   const m = CLEAN(text).match(LEAD);
   if (!m) return null;
-  const subject = m[1].replace(/^(?:a|an|the|my|your|some)\s+/, '').replace(/^hard subject$/, 'shipwreck').replace(/\s+(?:please|pls|plz|for me)$/, '').trim();
+  const subject = m[1].replace(/^(?:a|an|the|my|your|some)\s+/, '').replace(/^hard subject$/, 'shipwreck').replace(/(?:\s+(?:please|pls|plz|for me))+$/, '').trim();
   if (!subject || SHAPE.test(subject) || NOT_A_SUBJECT.test(subject) || subject.length > 60) return null;
   return { subject };
 }
 
-/** what the card says about a subject: its name, its slapstick line (hard subjects only) and the emoji drawn at once. Pure. */
+/** what the card says about a subject: its name, its caption line and the emoji drawn at once. Pure. */
 export function cartoonTake(subject) {
   const key = String(subject || '').toLowerCase().trim();
   const last = key.split(' ').pop();
   if (key === SELF_SUBJECT) return { tone: 'cartoon', subject: key, name: "Verse's self-portrait", line: 'This is me as I picture myself: a violet light on a dark stage.', emoji: '🌌', published: false, ok: true };
-  return { tone: 'cartoon', subject: key, name: 'Cartoon ' + key, line: TAKES[key] || '', emoji: EMOJI[key] || EMOJI[last] || EMOJI[last.replace(/s$/, '')] || '', published: false, ok: !!key };
+  const line = TAKES[key] || (key ? 'Flat 2D cartoon ' + key + ' with bold ink outlines and flat colours — tap Let it walk to pace the stage.' : '');
+  return { tone: 'cartoon', subject: key, name: 'Cartoon ' + key, line, emoji: EMOJI[key] || EMOJI[last] || EMOJI[last.replace(/s$/, '')] || '', published: false, ok: !!key };
 }
 
 /** the line the card shows when the forge gives no painting. Pure. */
@@ -105,7 +106,7 @@ function mount(th, stageApi) {
   pic.setAttribute('aria-label', 'a quick drawing of ' + (th.subject || 'it'));
   const line = document.createElement('div');
   line.style.cssText = 'margin-top:8px';
-  line.textContent = th.line || '';
+  line.textContent = th.line || (th.subject ? cartoonTake(th.subject).line : '');
   const status = document.createElement('div');
   status.className = 'cartoon-status';
   status.style.cssText = 'margin-top:6px;font-size:12px;color:#5b5446';
