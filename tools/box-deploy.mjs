@@ -13,7 +13,7 @@
 //   3. production only: the everyday checks (home with the ask bar, tools.json, robots, sitemap, llms.txt, www to the apex)
 // Exit: 0 deployed and proven, 1 deployed but a proof failed (the caller rolls back), 2 not deployed.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, existsSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, writeFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -29,7 +29,8 @@ const tail = (s, n = 4) => String(s || '').trim().split('\n').slice(-n).join(' '
 
 /** the npx command that uploads `void-live-deploy` (run from inside it). Windows needs cmd.exe for the npx shim. Pure. */
 export function deployCommand(sha, { branch = 'main', platform = process.platform, message = '' } = {}) {
-  const args = ['--yes', WRANGLER, 'pages', 'deploy', '.', '--project-name', PROJECT(), '--branch', branch, '--commit-hash', sha,
+  const args = ['--yes', WRANGLER, 'pages', 'deploy', '.', '--project-name', PROJECT(), '--branch', branch,
+    // no --commit-hash: Pages fails a Git-connected project's upload when the hash is not one GitHub knows (a store-only merge), so the commit rides in the message and /commit.json
     '--commit-message', (message || 'box-deploy ' + sha.slice(0, 9)).slice(0, 200), '--commit-dirty=true'];
   return platform === 'win32' ? { cmd: 'cmd.exe', args: ['/c', 'npx', ...args] } : { cmd: 'npx', args };
 }
@@ -95,7 +96,9 @@ export async function deploy({ ref = 'origin/main', dir = null, branch = 'main',
     if (!dry) writeFileSync(join(tree, 'void-live-deploy', 'commit.json'), JSON.stringify({ sha, by: 'box-deploy' }) + '\n');
     if (dry) { say('box-deploy (dry run): in ' + join(tree, 'void-live-deploy') + ' would run ' + cmd + ' ' + args.join(' ')); return { ok: true, deployed: false, sha, dry: true }; }
     say('box-deploy: uploading ' + sha.slice(0, 9) + ' to ' + PROJECT() + ' (' + branch + ')');
-    const d = run(cmd, args, { cwd: join(tree, 'void-live-deploy'), env: process.env });
+    // upload a copy outside git, so wrangler does not read the commit from git either
+    const site = mkdtempSync(join(tmpdir(), 'box-deploy-site-')); cpSync(join(tree, 'void-live-deploy'), site, { recursive: true, filter: (src) => !/[\\/]node_modules([\\/]|$)/.test(src) });
+    let d; try { d = run(cmd, args, { cwd: site, env: process.env }); } finally { rmSync(site, { recursive: true, force: true }); }
     const url = deploymentUrlOf(d.out);
     if (!d.ok || !url) return { ok: false, deployed: false, sha, why: 'wrangler pages deploy failed: ' + tail(d.out) };
     const id8 = url.slice(8, 16);
