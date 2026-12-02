@@ -5348,12 +5348,12 @@ try {
     const dsReset = await M.p.$$eval('.days-since', (e) => e.map((x) => x.dataset.days));
     check('days since: "days since I quit coffee" starts a card at 0 days, "days since I started running on <12 days ago>" is a second card that still counts 12 after a reload, Reset puts it back to 0',
       ds0 === '0|days since quit coffee' && dsAll.join() === '0|days since quit coffee,12|days since started running' && dsReset.join() === '0,0' && !M.errors.length, JSON.stringify({ ds0, dsAll, dsReset, errors: M.errors }));
-    await M.ask('busy blocks: standup 9-9:30, lunch 12-1, review 2:30-4', 700);
+    await M.ask('busy blocks: standup 9-9:30, lunch 12-1, review 2:30-4', 700); await M.p.waitForFunction(() => document.querySelectorAll('.busy-blocks .bb-block').length === 3, null, { timeout: 8000 }).catch(() => {});
     const blocks = await M.p.$$eval('.busy-blocks .bb-block', (b) => b.length), free = await M.p.$eval('.busy-blocks .bb-free', (e) => e.textContent).catch(() => '');
     await M.p.fill('.busy-blocks .bb-add', 'gym 5-6pm'); await M.p.press('.busy-blocks .bb-add', 'Enter');
-    await new Promise((r) => setTimeout(r, 500));
+    await M.p.waitForFunction(() => document.querySelectorAll('.busy-blocks .bb-block').length === 4, null, { timeout: 5000 }).catch(() => {});
     const after = await M.p.$$eval('.busy-blocks .bb-block', (b) => b.length), sum2 = await M.p.$eval('.busy-blocks .bb-sum', (e) => e.textContent).catch(() => '');
-    await M.ask('clear busy blocks', 500);
+    await M.ask('clear busy blocks', 500); await M.p.waitForFunction(() => document.querySelectorAll('.busy-blocks').length === 0, null, { timeout: 5000 }).catch(() => {});
     const gone = (await M.p.$$eval('.busy-blocks', (b) => b.length)) === 0;
     check('busy blocks: three blocks make a bar with the free gaps named, typing "gym 5-6pm" adds a fourth, "clear busy blocks" takes the card off',
       blocks === 3 && /Free: 8:00 am to 9:00 am/.test(free) && after === 4 && /busy/.test(sum2) && gone && !M.errors.length, JSON.stringify({ blocks, free, after, sum2, gone, errors: M.errors }));
