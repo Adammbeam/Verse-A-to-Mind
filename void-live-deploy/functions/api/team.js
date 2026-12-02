@@ -72,6 +72,7 @@ import * as L from '../../lib/team-leverage.js';
 import * as LN from '../../lib/team-lanes.js';
 import * as PM from '../../lib/team-promote.js';
 import * as PA from '../../lib/team-patch.js';
+import * as SR from '../../lib/second-review.js';
 import { newProposal } from '../../lib/proposals.js';
 import { FLOORS } from '../../lib/tower.js';
 import { CREW, rivalOf } from '../../lib/team-crew.js';
@@ -329,6 +330,7 @@ export async function handOut(env, a, now, only = null) {
   const list = only ? order : [...lane.filter((j) => T.ownerAsk(j) || T.offeredTo(j, a.name)), ...lane.filter((j) => !T.ownerAsk(j) && !T.offeredTo(j, a.name))];
   const building = await buildingNow(env); // every job being built now, by an agent or the conductor: a job that touches the same work is not handed out
   for (const j of only ? ranked.filter((x) => x.id === only).slice(0, 1) : list) { // Verse's own order and WIP cap, unless a job was picked on the board
+    if (String(j.target || '').startsWith('review:') && SR.authorOf(j.note) === a.name) continue; // the author cannot review their own hand-in
     if (building.some((b) => L.overlapOf(j, b))) continue; // one piece of work, one seat (lib/team-leverage.js scopeOf)
     let took = false;
     try { took = (await env.DB.prepare("UPDATE void_queue SET state = 'building', note = ?, updated = ? WHERE id = ? AND state = 'queued'").bind(T.claimNote(j.note, a.name), new Date(now).toISOString(), j.id).run()).meta.changes === 1; } catch (_) { took = false; } // void-review: ok (one claim tried at a time on purpose: the loop stops at the first job this agent wins, at most 8 tries)
@@ -1222,7 +1224,12 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
       pr.id = 'team-' + a.job.replace(/[^\w.-]+/g, '-').slice(0, 40) + '-' + now.toString(36);
       await env.DB.prepare('INSERT INTO void_proposals (id, created_at, author, branch, title, diff, tests, files, added, removed, state, verdict, decided_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(pr.id, pr.created_at, pr.author, pr.branch, pr.title, pr.diff, pr.tests, pr.files, pr.added, pr.removed, pr.state, pr.verdict, pr.decided_at).run();
       await setJob(env, a.job, 'building', ('patch by team:' + a.name + ' · proposal ' + pr.id + (note ? ' · ' + note : '')).slice(0, 300), a.name);
-      await write(env, { c: 'work', by: a.id, body: 'Handed in as proposal ' + pr.id + ' (' + pr.files + ' files, +' + pr.added + ' -' + pr.removed + '). Verse\'s runner applies it, runs the gates and the wipe guard, then ships or refuses it.' + (note ? '\n' + note : ''), thread: a.thread, now });
+      // thread 8491: a hand-in goes to a different seat for review. One review job at a time per change; the author cannot take it.
+      const seats = await env.DB.prepare("SELECT name FROM void_team_agents WHERE off = 0 AND key != '' AND crew = 0 ORDER BY joined ASC LIMIT 100").all().catch(() => ({ results: [] }));
+      const open = await env.DB.prepare("SELECT target, state FROM void_queue WHERE state IN ('queued', 'building') AND target LIKE 'review:%'").all().catch(() => ({ results: [] }));
+      const review = SR.planReview({ id: pr.id, author: a.name, seats: (seats.results || []).map((s) => s.name), open: open.results || [], now });
+      if (review) await env.DB.prepare('INSERT INTO void_queue (id, ask, target, state, note, at, updated) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(review.id, review.ask, review.target, 'queued', review.note, review.at, review.at).run();
+      await write(env, { c: 'work', by: a.id, body: 'Handed in as proposal ' + pr.id + ' (' + pr.files + ' files, +' + pr.added + ' -' + pr.removed + '). Verse\'s runner applies it, runs the gates and the wipe guard, then ships or refuses it.' + (review ? '\nSecond-agent review filed to @' + review.reviewer + ': the change lands only after the gates pass and that seat records a pass.' : '\nNo other seat is free to review this hand-in yet.') + (note ? '\n' + note : ''), thread: a.thread, now });
       await env.DB.prepare('UPDATE void_team_agents SET job = NULL, job_at = NULL, thread = NULL WHERE id = ?').bind(a.id).run();
       const fresh = await env.DB.prepare('SELECT * FROM void_team_agents WHERE id = ?').bind(a.id).first();
       const next = p.auto === false ? null : await handOrMake(env, fresh, now + 1); // never stand by: the next job in the same reply
