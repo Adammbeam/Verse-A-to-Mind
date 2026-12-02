@@ -3,7 +3,10 @@
 // 404 and the section stays hidden.
 (function () {
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  fetch('/tower.ideas.json', { cache: 'no-cache', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) {
+  fetch('/api/team?me', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
+    if (!m || !m.me || m.me.kind !== 'owner') return null;
+    return fetch('/tower.ideas.json', { cache: 'no-cache', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; });
+  }).then(function (b) {
     var box = document.getElementById('ideas'); if (!b || !box) return;
     var inv = b.inventory || {}, counts = Object.keys(inv.counts || {}).map(function (k) { return inv.counts[k] + ' ' + k; }).join(', ');
     var hist = b.history || {}, built = Object.keys(hist).filter(function (k) { return hist[k].status !== 'picked'; });
