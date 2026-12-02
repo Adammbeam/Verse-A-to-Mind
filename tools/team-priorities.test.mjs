@@ -148,3 +148,30 @@ test('attention: a want stuck at 0 is halved at a week and set aside at two', ()
   assert.deepEqual(p.gaveUp.map((g) => [g.id, g.want]), [['j3', 'c']]);
   assert.ok(!p.bets.some((b) => b.id === 'j3'));
 });
+
+test('daily top priority: a second look names a blind spot when bets are all breakage, and the job is high-altitude', () => {
+  const p = {
+    bets: [
+      { id: 'r1', title: 'Repair helper/a', kind: 'heal', repair: 'helper/a', score: 4, ask: 'Repair helper/a until it lands' },
+      { id: 'k1', title: 'Steady a flaky check: wheel', kind: 'flake', score: 2.5, ask: 'make "wheel" robust' },
+    ],
+    ranked: [
+      { id: 'r1', title: 'Repair helper/a', kind: 'heal', repair: 'helper/a', score: 4, ask: 'Repair helper/a until it lands' },
+      { id: 'k1', title: 'Steady a flaky check: wheel', kind: 'flake', score: 2.5, ask: 'make "wheel" robust' },
+      { id: 'rev', title: 'A bundle price on the store', kind: 'feature', score: 3, ask: 'a bundle price on the store checkout', drivers: ['revenue: it touches what Verse sells'] },
+    ],
+  };
+  const spot = P.blindSpotOf(p);
+  assert.match(spot, /may be the real gap|bundle price/i);
+  const now = Date.UTC(2026, 11, 2, 18, 30); // 1:30 PM ET on 2026-12-02
+  assert.equal(P.dayKeyET(now), '2026-12-02');
+  const job = P.dayPriorityJob(p, now);
+  assert.equal(job.id, 'prio-2026-12-02');
+  assert.equal(job.target, 'will:day-priority-2026-12-02');
+  assert.match(job.ask, /Today's top priority:/);
+  assert.match(job.ask, /Here is Verse; what should it do next/);
+  assert.match(job.ask, /Post your approach first/);
+  assert.match(job.note, /daily top-priority pass/);
+  const empty = P.blindSpotOf({ bets: [], ranked: [] });
+  assert.match(empty, /nothing is on the queue/);
+});

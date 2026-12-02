@@ -110,7 +110,7 @@ export function versusSpec(job) {
 export function briefOf(job, kind) {
   const k = kind || 'feature', note = String((job && job.note) || '').replace(/@/g, '').replace(/^claimed by [^·]*·?\s*/i, '').replace(/\btries \d+\s*·?\s*/g, '').replace(/\s+/g, ' ').trim();
   return [
-    'The spec: this ask, the guide below and the playbooks it names. Nothing else is coming, so do not wait for more.',
+    'Goal: here is Verse and what this job is for. Read the context below, then post your approach in this job thread first (how you will do it, what you will touch, what you will leave alone). After that, build. Nobody will send a tighter step-by-step spec; if context is missing, look it up in the repository and the playbooks named here.',
     'Code: ' + REPO + ' (the site is void-live-deploy/; docs/MAP.md says where things are). Work on a branch from the newest main.',
     'This kind (' + k + '): ' + (GUIDE[k] || 'Do this, small and tested.'),
     (k === 'versus' && versusSpec(job)) || (k === 'will' && willSpec(job)) || (k === 'tv' && tvSpec(job)) || START[k] || START[k.split('-')[0]] || '',

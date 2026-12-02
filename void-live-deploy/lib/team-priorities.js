@@ -160,6 +160,37 @@ export function briefText(p, week, why) {
   const next = p.ranked.filter((r) => !p.bets.includes(r)).slice(0, 5);
   if (next.length) lines.push('Then: ' + next.filter((r) => !r.busywork).map((r) => r.id + ' (' + r.score + ')').join(', ') + '.');
   if (p.busywork && p.busywork.length) lines.push('Last, as busywork (no agent gets these while better work waits): ' + p.busywork.slice(0, 6).join(', ') + '.');
+  const spot = blindSpotOf(p);
+  if (spot) lines.push('Verse\'s own view (a possible blind spot): ' + spot);
   lines.push('Override with one message here: "priority: <job>" puts it first, "drop: <job>" sends it last, "priority: reset" clears.');
   return lines.join('\n');
+}
+
+/** America/New_York calendar day as YYYY-MM-DD. Pure. */
+export function dayKeyET(now = Date.now()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
+}
+
+/** a second look at the ranking, to surface what the bets may be missing. '' when nothing stands out. Pure. */
+export function blindSpotOf(p) {
+  const bets = (p && p.bets) || [], ranked = (p && p.ranked) || [];
+  if (!ranked.length && !bets.length) return 'nothing is on the queue; Verse should find what it lacks and file that.';
+  const betIds = new Set(bets.map((b) => b.id));
+  const allRepair = bets.length && bets.every((b) => b.repair || b.kind === 'flake' || b.kind === 'heal');
+  const hidden = ranked.find((r) => !betIds.has(r.id) && !r.busywork && !r.gaveUp && r.kind !== 'flake' && !r.repair
+    && (r.kind === 'will' || r.kind === 'voice' || r.kind === 'gap' || r.kind === 'feature' || (r.drivers || []).some((d) => /revenue|exam-score|user-facing/.test(d))));
+  if (allRepair && hidden) return 'the bets are all repairs or breakage; ' + (hidden.title || hidden.id) + ' may be the real gap.';
+  if (hidden && hidden.score >= ((bets[0] && bets[0].score) || 0) * 0.6) return (hidden.title || hidden.id) + ' is close in score and not a bet; it may be a blind spot.';
+  return '';
+}
+
+/** the once-a-day top-priority job: the single top bet plus Verse's own view. Pure. */
+export function dayPriorityJob(p, now = Date.now()) {
+  const day = dayKeyET(now);
+  const top = (p && p.bets && p.bets[0]) || (p && p.ranked && p.ranked[0]) || null;
+  const spot = blindSpotOf(p);
+  const focus = top ? (top.title || top.id) + (top.ask ? '. The ask: ' + String(top.ask).replace(/\s+/g, ' ').slice(0, 180) : '') : 'nothing is on the queue yet';
+  const ask = ("Today's top priority: " + focus + '. ' + (spot ? "Verse's own view (a possible blind spot): " + spot + ' ' : '')
+    + 'Here is Verse; what should it do next? Post your approach first, then do the work.').replace(/\s+/g, ' ').trim().slice(0, 900);
+  return { id: 'prio-' + day, target: 'will:day-priority-' + day, ask, note: 'filed by Verse\'s daily top-priority pass · ' + day };
 }
