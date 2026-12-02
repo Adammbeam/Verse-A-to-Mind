@@ -7507,25 +7507,36 @@ say('nothing selected to remove');
       return (JSON.stringify(things) !== before ? 'Done. On the stage now: ' + (now.join(', ') || 'nothing') + '.' : (whisper.textContent || 'Done.')) + cannot;
     }
     (async () => {
+      // WebMCP: a short, typed tool list (idea: agent side). Registering all of /tools.json (500+ tools, each one string) flooded an
+      // agent's context and told it nothing about inputs. These cover what agents ask most; void_ask takes anything else in plain words.
       const mc = document.modelContext || navigator.modelContext;
       if (!mc || typeof mc.registerTool !== 'function') return;
-      let list = null;
-      try { const r = await fetch('/tools.json'); if (r.ok) list = await r.json(); } catch (_) {}
-      let tools = list && Array.isArray(list.tools) ? list.tools : null;
-      if (!tools) { await skillsReady; tools = learnedSkills.filter((k) => k.name !== 'rebuild-map' && k.examples && k.examples.length).map((k) => ({ name: k.name === 'place' ? 'map' : k.name, description: k.name, examples: k.examples })); }
-      const READ_ONLY = /^(page|calculate|weather|worldtime|map|translate|place)$/;
-      const all = [{ name: 'ask', description: 'Ask Verse anything in plain words; it answers or puts it on the stage.', examples: ['what is a black hole', 'make a 5 minute timer', 'map of Lisbon'] }].concat(tools);
-      for (const t of all) {
-        const ex = (t.examples || []).slice(0, 3);
-        try {
-          await mc.registerTool({
-            name: 'void_' + String(t.name).toLowerCase().replace(/[^a-z0-9_]/g, '_'),
-            description: t.description + (ex.length ? ' Examples: ' + ex.map((e) => '"' + e + '"').join(', ') + '.' : ''),
-            inputSchema: { type: 'object', properties: { ask: { type: 'string', description: 'The ask in plain words' + (ex[0] ? ', e.g. "' + ex[0] + '"' : '') } }, required: ['ask'] },
-            annotations: { readOnlyHint: READ_ONLY.test(t.name), untrustedContentHint: /^(page|ask|translate)$/.test(t.name) },
-            execute: async (input) => agentAsk(input && input.ask),
-          });
-        } catch (_) {}
+      const S = (props, req) => ({ type: 'object', properties: props, required: req || Object.keys(props) });
+      const str = (d) => ({ type: 'string', description: d }), num = (d) => ({ type: 'number', description: d });
+      const RO = { readOnlyHint: true }, STAGE = { readOnlyHint: false, destructiveHint: false };
+      const TOOLS = [
+        ['ask', 'Ask Verse anything in plain words. It answers, or puts the thing on the page. Use when no other void_ tool fits.', S({ ask: str('The ask, e.g. "what is a black hole" or "make a 5 minute timer"') }), (i) => i.ask, { readOnlyHint: false, untrustedContentHint: true }],
+        ['calculate', 'Work out a sum, percentage, unit or currency conversion. Returns the result with its working.', S({ expression: str('e.g. "15% of 80", "5 miles in km", "3/4 cup in tablespoons"') }), (i) => 'calculate ' + i.expression, RO],
+        ['define', 'Define a word: part of speech and meanings.', S({ word: str('The word, e.g. "serendipity"') }), (i) => 'define ' + i.word, RO],
+        ['words', 'Synonyms, opposites or rhymes for a word.', S({ word: str('The word'), relation: { type: 'string', enum: ['synonym', 'opposite', 'rhyme'] } }), (i) => ({ synonym: 'synonym for ', opposite: 'opposite of ', rhyme: 'what rhymes with ' }[i.relation] || 'synonym for ') + i.word, RO],
+        ['translate', 'Translate a short text into another language.', S({ text: str('What to translate'), to: str('Target language, e.g. "Spanish"') }), (i) => 'translate ' + i.text + ' to ' + i.to, { ...RO, untrustedContentHint: true }],
+        ['weather', 'Current weather and forecast for a place.', S({ place: str('City or place, e.g. "Tokyo"') }), (i) => 'weather in ' + i.place, RO],
+        ['time_in', 'The current local time in a city, or a time converted between two cities.', S({ place: str('City, e.g. "Tokyo"'), convert: str('Optional, e.g. "3pm London to Tokyo"') }, ['place']), (i) => i.convert || 'time in ' + i.place, RO],
+        ['date_math', 'Date arithmetic: days between dates, a date plus days, business days.', S({ question: str('e.g. "30 days after 2026-03-01", "days until christmas"') }), (i) => i.question, RO],
+        ['distance', 'Straight-line distance between two places.', S({ from: str('Start place'), to: str('End place') }), (i) => 'distance from ' + i.from + ' to ' + i.to, RO],
+        ['country', 'A fact about a country (capital, population, currency, languages), or two countries compared.', S({ question: str('e.g. "capital of Australia", "population of Japan", "france vs spain"') }), (i) => i.question, RO],
+        ['stock_price', 'The latest price of a stock or crypto asset.', S({ symbol: str('Ticker or name, e.g. "AAPL", "bitcoin"') }), (i) => i.symbol + ' stock price', RO],
+        ['scores', 'Live and final scores and schedules for a league or team.', S({ league_or_team: str('e.g. "nba", "premier league", "Celtics"') }), (i) => i.league_or_team + ' scores', RO],
+        ['news', "Today's headlines, optionally on a topic.", S({ topic: str('Optional topic') }, []), (i) => (i.topic ? 'news about ' + i.topic : 'news today'), { ...RO, untrustedContentHint: true }],
+        ['recipe', 'A recipe for a dish, with ingredients and steps.', S({ dish: str('e.g. "pancakes"') }), (i) => 'recipe for ' + i.dish, RO],
+        ['map', 'Show a map of a place on the page.', S({ place: str('e.g. "Lisbon"') }), (i) => 'map of ' + i.place, STAGE],
+        ['timer', 'Start a countdown timer on the page.', S({ minutes: num('Length in minutes (decimals allowed)') }), (i) => 'set a timer for ' + i.minutes + ' minutes', STAGE],
+        ['note', 'Put a sticky note with text on the page.', S({ text: str('What the note says') }), (i) => 'add a sticky that says ' + i.text, STAGE],
+        ['list', 'Make a list on the page, optionally with items.', S({ title: str('Optional list name'), items: { type: 'array', items: { type: 'string' } } }, []), (i) => 'make a list' + (i.title ? ' called ' + i.title : '') + (i.items && i.items.length ? ': ' + i.items.join(', ') : ''), STAGE],
+        ['random', 'Roll dice, flip a coin or pick a random number.', S({ what: str('e.g. "d20", "2d6", "flip a coin", "random number 1 to 100"') }), (i) => i.what, RO],
+      ];
+      for (const [name, description, inputSchema, toAsk, annotations] of TOOLS) {
+        try { await mc.registerTool({ name: 'void_' + name, description, inputSchema, annotations, execute: async (input) => agentAsk(toAsk(input || {})) }); } catch (_) {}
       }
     })();
 
