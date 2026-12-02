@@ -40,3 +40,15 @@ test('each fix page has title, steps, sources, price hook, Gumroad buy link, and
     assert.match(html, /data-fix="ask"[^>]*href="\/\?q=/, p.slug + ': missing Ask Verse link');
   }
 });
+
+test('fix pages browser check disables service worker and uses generous waits', () => {
+  const src = fs.readFileSync(path.join(root, 'tools', 'test_void.mjs'), 'utf8');
+  const start = src.indexOf('if (want("The fix pages (/fix/, tools/fix-pages.mjs): the hub lists every error page"))');
+  assert.ok(start >= 0, 'fix pages browser check not found in tools/test_void.mjs');
+  const end = src.indexOf("check('the fix pages: the hub lists every error page; each loads with its steps, sources, live price and Gumroad link, fits a phone, and \"Ask Verse\" lands on the fixer'", start);
+  assert.ok(end > start, 'fix pages browser check end not found');
+  const block = src.slice(start, end);
+  assert.match(block, /fresh\(\(\) => \{ delete Navigator\.prototype\.serviceWorker; \}\)/, 'fix pages browser check must disable service worker to avoid route-stub flakes');
+  assert.match(block, /}, 10000\)/, 'fix pages browser check must allow at least 10s for live price render');
+  assert.match(block, /waitForSelector\('\[data-fix="ask"\]', \{ state: 'visible', timeout: 10000 \}\)/, 'fix pages browser check must wait generously for Ask Verse link');
+});
