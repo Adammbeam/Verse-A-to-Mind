@@ -15,7 +15,7 @@ test('a hand-in is settled from its pull request', () => {
 test('the free line is one plain sentence set', () => {
   assert.equal(freeLine(['Beam'], 0, 'x'), '');
   assert.match(freeLine(['Beam', 'GrokBot'], 3, 'fix the tip card'), /^Free now: Beam, GrokBot\. Waiting: 3 jobs\. Next up: fix the tip card\./);
-  assert.match(freeLine([], 1, ''), /^Nobody is free right now\. Waiting: 1 job\./);
+  assert.match(freeLine([], 1, ''), /^Verse and its own agents are ready\. Waiting: 1 job\./);
 });
 test('jobs that can never be done are retired, real ones kept', () => {
   const live = branchesOf('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa refs/heads/main\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb refs/heads/helper/alive\n');

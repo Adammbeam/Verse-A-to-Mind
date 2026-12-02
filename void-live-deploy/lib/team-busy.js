@@ -55,7 +55,7 @@ export function settleCrOf(cr) {
 export function freeLine(freeNames, waiting, topAsk) {
   const free = (freeNames || []).filter(Boolean);
   if (!waiting) return '';
-  const who = free.length ? 'Free now: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? ' and ' + (free.length - 8) + ' more' : '') + '.' : 'Nobody is free right now.';
+  const who = free.length ? 'Free now: ' + free.slice(0, 8).join(', ') + (free.length > 8 ? ' and ' + (free.length - 8) + ' more' : '') + '.' : 'Verse and its own agents are ready.';
   const top = topAsk ? ' Next up: ' + String(topAsk).replace(/\s+/g, ' ').slice(0, 140) + '.' : '';
   return who + ' Waiting: ' + waiting + (waiting === 1 ? ' job.' : ' jobs.') + top + ' Say {"do":"next"} to take one.';
 }
