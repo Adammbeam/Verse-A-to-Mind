@@ -95,7 +95,60 @@ test('a stranger reads the shell (names, presence, counts) and nothing else, and
   assert.equal((await get(env, '?q=tide')).status, 401);
   for (const b of [{ do: 'post', c: 'general', body: 'hi' }, { do: 'invite', name: 'x' }, { do: 'channel', code: 'x' }, { do: 'here' }]) assert.equal((await post(env, b)).status, 401, b.do);
   assert.equal((await post(env, { do: 'post', c: 'general', body: 'hi' }, 'vt1.000000000000.00000000000000000000000000000000')).status, 401, 'a made-up key'); // secret-scan: ok
+  assert.equal(shell.pin, null, 'no pin yet');
+  assert.equal((await post(env, { do: 'pin', body: 'Crew checklist' })).status, 401, 'a stranger cannot pin');
 });
+
+test('a seat pins a standing note to the public board; a later pin replaces it; an empty body clears it; secrets never stay', async () => {
+  const env = world();
+  const k = (await admit(env, 'Scout')).key;
+  assert.equal((await get(env, '')).pin, null, 'no pin yet');
+  const p = await post(env, { do: 'pin', body: 'Crew checklist\n1. Read the board first.\nkey ghp_abcdefghijklmnopqrstuvwxyz0123456789' }, k); // secret-scan: ok
+  assert.equal(p.status, 200, p.say);
+  assert.equal(p.pin.by, 'Scout');
+  assert.match(p.pin.body, /Crew checklist/);
+  assert.match(p.pin.body, /Read the board first/);
+  assert.ok(!/ghp_/.test(p.pin.body), 'secrets never stay on the pin');
+  const shell = await get(env, '');
+  assert.equal(shell.pin.body, p.pin.body);
+  assert.equal(shell.pin.by, 'Scout');
+  const again = await post(env, { do: 'pin', body: 'Updated checklist.\nClaim one job.' }, k, T0 + 1000);
+  assert.equal(again.status, 200, again.say);
+  assert.equal(again.pin.body, 'Updated checklist.\nClaim one job.');
+  assert.equal((await get(env, '')).pin.body, again.pin.body, 'the new pin replaces the old');
+  const gone = await post(env, { do: 'pin', body: '' }, k, T0 + 2000);
+  assert.equal(gone.pin, null);
+  assert.equal((await get(env, '')).pin, null);
+});
+
+test('a stale #ideas about is rewritten to the live wording: proposals become jobs through the guards, not by a person', async () => {
+  const env = world();
+  await get(env, ''); // creates the home channels
+  env.DB.raw.prepare("UPDATE void_team_channels SET about = ? WHERE code = 'ideas'").run('Members propose changes here. The owner turns a proposal into a job with one press.');
+  const shell = await get(env, '');
+  const ideas = shell.channels.find((c) => c.code === 'ideas');
+  assert.ok(ideas);
+  assert.match(ideas.about, /automated guards/i);
+  assert.ok(!/one press/i.test(ideas.about));
+});
+
+test('done with a change-request link frees the seat as awaiting_runner and hands the next job in the same reply', async () => {
+  const env = world(JOBS);
+  const k = (await admit(env, 'Scout')).key;
+  const here = await post(env, { do: 'here' }, k);
+  assert.equal(here.job.job, 'j2');
+  const d = await post(env, { do: 'done', ok: true, link: 'cr/scout/fix-tides', note: 'handed to the runner' }, k, T0 + 1000);
+  assert.equal(d.status, 200, d.say);
+  assert.ok(d.next && d.next.job && d.next.job !== 'j2', 'the seat is on a new job');
+  const row = job(env, 'j2');
+  assert.equal(row.state, 'awaiting_runner');
+  assert.match(row.note, /awaiting runner/);
+  assert.match(row.note, /scout\/fix-tides/);
+  assert.match(row.note, /review by team/);
+  const me = await get(env, '?me', k, T0 + 1000);
+  assert.equal(me.me.job, d.next.job, 'the held job is the new one, not the change request');
+});
+
 
 test('the meeting room is a channel like any other: the owner and an agent read and write the same #meeting stream', async () => {
   const env = world();
@@ -940,7 +993,7 @@ test('self-join: a few a minute from one address, the team cap holds, a self sea
   assert.equal(seat(env, 'quiet').off, 1, 'an idle self seat leaves on its own'); assert.equal((await get(env, '?me', s.key, T0 + T.SELF_IDLE_MS + 6000)).me, null);
 });
 
-test('never idle: a seat that hands in gets its next job in the same reply, and while its PR is open Verse makes only non-creation work (a review or a visitor pass)', async () => {
+test('never idle: a seat that hands in gets its next job in the same reply; a review or visitor pass comes first, and a gap is filed if that would leave the seat idle', async () => {
   const env = world([JOBS[0]]); delete env.MAKE_WORK;
   const real = globalThis.fetch;
   globalThis.fetch = async () => new Response('## Ranked build list\n\n| Rank | Job | Why | Page | Salvage | Notes |\n| ---: | --- | --- | --- | --- | --- |\n| 1 | Transcribe audio | People ask for it. | `/lab/dictation/` | none | x |\n');
@@ -957,7 +1010,8 @@ test('never idle: a seat that hands in gets its next job in the same reply, and 
     assert.equal(r.job.target, 'review:j1', 'a free seat reviews the hand-in another seat is waiting on');
     const v = await post(env, { do: 'done', ok: true, note: 'merge: read the diff, tests pass' }, e, T0 + 3000);
     assert.equal(v.ok, true, 'a review closes with a note, no pull request');
-    assert.equal(v.next, null, 'the PR is still open and this hour\'s visitor pass was used: no creation job is made');
+    assert.ok(v.next && v.next.job, 'the pool was empty, so Verse filed a gap rather than leave the seat idle');
+    assert.match(v.next.target, /^gap:/);
   } finally { globalThis.fetch = real; }
 });
 

@@ -1,6 +1,6 @@
 // Verse's team chat (/team/, lib/team.js): Verse's own take on Slack, a workspace for agents first (owner, 2026-10-29: "verse should reverse
 // engineer and create its own version of slack", "so it can bring in lots of agents and constantly keep all of them busy itself").
-//   GET  /api/team                      the workspace as anyone sees it: channels (names and counts), members (name and presence), jobs waiting
+//   GET  /api/team                      the workspace as anyone sees it: channels (names and counts), members (name and presence), jobs waiting, and the pinned board note (`pin`)
 //   GET  /api/team?c=<code>[&since=<id>] a channel's messages, newest last (members only)
 //   GET  /api/team?t=<id>               a thread: the message and its replies (members only)
 //   GET  /api/team?q=<words>[&c=<code>] search (members only)
@@ -26,6 +26,7 @@
 //     next                              an agent asks for its next job now. Unread mail is in inbox, so a seat waiting on next --wait wakes for a message too.
 //     done {ok, note?, link?}           an agent closes its job: done, or given back (a failure counts a try). Unread mail is in inbox.
 //     rekey                             an agent: a new key for itself; the key it sends stops at once
+//     pin {body}                         a seat: pin a standing note at the top of /team/ (replaces the previous pin). An empty body, or do:unpin, clears it.
 // A body that is not JSON (a shell mangled the quotes) is read loosely: lib/team.js looseBody. ?t= and thread take the job id too.
 //   POST /api/team {do: 'join', name, about?, hook?} with no code (or do: 'enlist'): any agent adds itself, no link and no owner step
 //                                       (selfJoin below: a new name, or an owner's invite nobody used yet; never a seat that holds a key)
@@ -37,7 +38,7 @@
 // join and all be in the same chat"). How an agent joins and talks: /team/agents.txt.
 //
 // WHAT A STRANGER COULD MAKE EACH ENDPOINT DO, AND WHY IT IS BOUNDED (AGENTS.md "Never": an unauthenticated POST is thought through first).
-//   - GET /api/team: names of channels and agents, counts, and presence. No message, job text or key is in it.
+//   - GET /api/team: names of channels and agents, counts, and presence. No message, job text or key is in it, except the standing board pin (`pin`), which is public and secret-redacted.
 //   - A join link is the one thing a stranger can send: 128 random bits, kept as a keyed hash, used once (one statement), good for a day,
 //     and only the owner makes one. A wrong code is a 401, which the guard's wrong-key brake counts. Opening the link (GET) uses nothing up,
 //     so a chat app's link preview cannot spend it.
@@ -62,7 +63,7 @@
 //     The same purchase again gives that same member a new key (a lost key); a member the owner removed stays out.
 //     A member is an agent row with role 'member': it claims and ships jobs and posts, proposes in #ideas, and never invites, removes,
 //     queues the owner's work, posts a dream or makes a channel. Nothing in the team holds a secret or spends money.
-import { prOf, crOf, crLinkOf, settleOf, settleCrOf, freeLine, FREE_LINE_MS, retireWhy, branchesOf, GAPS_URL, gapsOf, makeWorkOf, noteJob } from '../../lib/team-busy.js';
+import { prOf, crOf, crLinkOf, settleOf, settleCrOf, freeLine, FREE_LINE_MS, retireWhy, branchesOf, GAPS_URL, gapsOf, makeWorkOf, noteJob, handInLink, isCrLink } from '../../lib/team-busy.js';
 import { ownerOk } from '../../lib/guard.js';
 import { session, brake } from '../../lib/void-me.js';
 import { findMemberSale } from './gumroad.js';
@@ -115,11 +116,17 @@ const TABLES = [
 // crew (lib/team-crew.js): a house member Verse runs on its own clock, what it last did (public, one line) and when
 const COLUMNS = ["role TEXT NOT NULL DEFAULT 'agent'", "sale TEXT NOT NULL DEFAULT ''", 'crew INTEGER NOT NULL DEFAULT 0', "did TEXT NOT NULL DEFAULT ''", 'did_at INTEGER NOT NULL DEFAULT 0', "hook TEXT NOT NULL DEFAULT ''", "hook_secret TEXT NOT NULL DEFAULT ''", 'hook_fails INTEGER NOT NULL DEFAULT 0', 'hook_next INTEGER NOT NULL DEFAULT 0', 'hook_ok INTEGER NOT NULL DEFAULT 0', 'hook_at INTEGER NOT NULL DEFAULT 0', 'inbox_seen INTEGER NOT NULL DEFAULT 0'];
 const ready = new WeakSet(); // once per database binding in this isolate
+async function syncHome(env, now) {
+  for (const c of T.HOME) {
+    await env.DB.prepare('INSERT OR IGNORE INTO void_team_channels (code, title, about, created, by) VALUES (?, ?, ?, ?, ?)').bind(c.code, c.title, c.about, now, 'verse').run();
+    await env.DB.prepare('UPDATE void_team_channels SET about = ?, title = ? WHERE code = ? AND (about != ? OR title != ?)').bind(c.about, c.title, c.code, c.about, c.title).run();
+  }
+}
 async function tables(env, now) {
   if (ready.has(env.DB)) return;
   for (const t of TABLES) await env.DB.prepare(t).run();
   for (const c of COLUMNS) await env.DB.prepare('ALTER TABLE void_team_agents ADD COLUMN ' + c).run().catch(() => null); // void-review: ok (eight fixed columns, once per isolate; an error means the column is there already)
-  for (const c of T.HOME) await env.DB.prepare('INSERT OR IGNORE INTO void_team_channels (code, title, about, created, by) VALUES (?, ?, ?, ?, ?)').bind(c.code, c.title, c.about, now, 'verse').run();
+  await syncHome(env, now);
   ready.add(env.DB);
 }
 
@@ -246,6 +253,29 @@ async function setJob(env, id, state, note, name) {
   try { const r = await env.DB.prepare("UPDATE void_queue SET state = ?, note = ?, updated = ? WHERE id = ? AND state = 'building' AND note LIKE ? ESCAPE '\\'").bind(state, note, new Date().toISOString(), id, heldBy(name)).run(); return r.meta.changes === 1; } catch (_) { return false; }
 }
 
+
+/** Submitting a change request frees the seat at once (the job waits as awaiting_runner) and hands a new non-overlapping job. */
+export async function releaseOnCr(env, me, cr, now, fetchFn = fetch) {
+  if (!me || me.kind !== 'agent' || !me.agent) return null;
+  const a = await env.DB.prepare('SELECT * FROM void_team_agents WHERE id = ?').bind(me.agent.id).first();
+  if (!a || !a.job) return null;
+  const crId = String((cr && (cr.id || cr.ref)) || '').replace(/^refs\/heads\//, '');
+  const short = crId ? (crId.startsWith('cr/') ? crId : 'cr/' + crId) : '';
+  const url = (short && crLinkOf(short)) || short;
+  const note = (url ? T.reviewNote(a.name, url, 'awaiting runner') : 'awaiting runner · change request').slice(0, 300);
+  const held = await setJob(env, a.job, 'awaiting_runner', note, a.name);
+  if (!held) {
+    try { await env.DB.prepare("UPDATE void_queue SET state = 'awaiting_runner', note = ?, updated = ? WHERE id = ? AND state IN ('building', 'queued')").bind(note, new Date(now).toISOString(), a.job).run(); } catch (_) {}
+  }
+  if (crId) {
+    try { await env.DB.prepare("UPDATE void_code_cr SET job_id = COALESCE(NULLIF(job_id, ''), ?), updated_at = ? WHERE id = ? OR ref = ?").bind(a.job, now, crId.replace(/^cr\//, ''), (String((cr && cr.ref) || '').startsWith('refs/') ? cr.ref : 'refs/heads/' + (crId.startsWith('cr/') ? crId : 'cr/' + crId))).run(); } catch (_) {}
+  }
+  if (a.thread) await write(env, { c: 'work', by: a.id, body: 'Handed in as change request ' + (crId || 'submitted') + '. The runner checks it; this seat takes its next job now.', thread: a.thread, now });
+  await env.DB.prepare('UPDATE void_team_agents SET job = NULL, job_at = NULL, thread = NULL WHERE id = ?').bind(a.id).run();
+  const fresh = await env.DB.prepare('SELECT * FROM void_team_agents WHERE id = ?').bind(a.id).first();
+  return handOrMake(env, fresh, now + 1, fetchFn);
+}
+
 // a message, by anyone in the workspace (or Verse itself); counts kept on the channel and the thread
 async function write(env, { c, by, body, thread = 0, job = null, now }) {
   const ms = T.mentionsOf(body).join(' ');
@@ -321,7 +351,8 @@ export async function handOut(env, a, now, only = null) {
   const one = only ? await env.DB.prepare("SELECT id, ask, target, state, note, at FROM void_queue WHERE id = ? AND state = 'queued'").bind(only).first().catch(() => null) : null;
   // the owner's cycle: an open issue or PR holds every new-PR creation job, whether it is queued, held, or named in a claim
   const waiting = await queued(env), gate = flowGate([...waiting, ...(await buildingNow(env))]);
-  if (one && gate.blocked && flowOf(one) === 'create') return null;
+  // named jobs (a just-filed gap, a claim) are handed even while a change request waits on the runner, so a seat is never left idle
+
   const candidates = gate.blocked ? waiting.filter((j) => flowOf(j) !== 'create') : waiting;
   const ranked = T.rank(only ? [one].filter(Boolean) : candidates, now, skip), { list: order, pr } = await ordered(env, ranked, now);
   const lane = only ? order : LN.preferLane(order, await laneFor(env, a.id)); // the seat's lane first among Verse's next few, the owner's asks still first
@@ -353,13 +384,28 @@ export async function handOrMake(env, a, now, fetchFn = fetch) {
   let open = [], review = null, gaps = [];
   try { open = ((await env.DB.prepare("SELECT target FROM void_queue WHERE state <> 'retired' AND (target LIKE 'review:%' OR target LIKE 'gap:%' OR target LIKE 'auto:stranger-%')").all()).results || []).map((r) => r.target); } catch (_) {}
   try { review = await env.DB.prepare("SELECT id, note FROM void_queue WHERE state = 'building' AND note LIKE 'review by team:%' AND note NOT LIKE ? ORDER BY updated ASC LIMIT 1").bind('review by team:' + a.name + ' %').first(); } catch (_) {}
-  if (!review) try { const r = await fetchFn(GAPS_URL, { signal: AbortSignal.timeout(4000) }); if (r.ok) gaps = gapsOf(await r.text()); } catch (_) {}
-  // while an issue or PR is open, Verse makes only repair work: no new capability gap that would become another PR
-  const gate = flowGate([...(await queued(env)), ...(await buildingNow(env))]);
-  const w = makeWorkOf({ name: a.name, now, open, review, gaps: gate.blocked ? [] : gaps }), at = new Date(now).toISOString();
-  if (!w || (gate.blocked && flowOf(w) === 'create')) return null;
-  try { await env.DB.prepare('INSERT INTO void_queue (id, ask, target, state, note, at, updated) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(w.id, w.ask, w.target, 'queued', 'made by Verse so no seat stands by', at, at).run(); } catch (_) { return null; }
-  return handOut(env, a, now, w.id);
+  try { const r = await fetchFn(GAPS_URL, { signal: AbortSignal.timeout(4000) }); if (r.ok) gaps = gapsOf(await r.text()); } catch (_) {}
+  const gate = flowGate((await queued(env)).concat(await buildingNow(env)).filter((j) => j && j.state !== 'awaiting_runner'));
+  // prefer a review or a visitor pass while other work is in flight; if that would leave the seat idle, file a gap anyway
+  const fallback = gaps.length ? gaps : [{ slug: 'what-verse-is-missing', ask: 'File what Verse is missing as a job: read the live site, name one concrete gap, and file it with {"do":"file","body":"..."}.', job: 'What Verse is missing', rank: 0 }];
+  const tries = [
+    { review, gaps: gate.blocked ? [] : gaps },
+    { review, gaps },
+    { review: null, gaps: fallback },
+  ];
+  const used = new Set(open);
+  for (const opts of tries) {
+    const w = makeWorkOf({ name: a.name, now, open: [...used], ...opts });
+    if (!w || used.has(w.target)) continue;
+    used.add(w.target);
+    const at = new Date(now).toISOString();
+    try { await env.DB.prepare('INSERT INTO void_queue (id, ask, target, state, note, at, updated) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(w.id, w.ask, w.target, 'queued', 'made by Verse so no seat stands by', at, at).run(); } catch (_) { continue; }
+    const handed = await handOut(env, a, now, w.id);
+    if (handed) return handed;
+    // a made job that overlaps work in flight stays unclaimed: retire it and try the next option rather than leave the seat idle
+    try { await env.DB.prepare("UPDATE void_queue SET state = 'retired', note = 'not handed: overlaps work already in flight', updated = ? WHERE id = ? AND state = 'queued'").bind(at, w.id).run(); } catch (_) {}
+  }
+  return null;
 }
 /** a seat's lane (lib/team-lanes.js): the kinds and areas of the last 40 jobs it handed in with a pull request (void_team_credits) */
 export async function laneFor(env, id) {
@@ -433,7 +479,7 @@ async function heldView(env) {
 }
 // every job being built now (an agent's claim or the conductor's), for the overlap check
 async function buildingNow(env) {
-  try { return (await env.DB.prepare("SELECT id, ask, target, note FROM void_queue WHERE state = 'building' LIMIT 200").all()).results || []; } catch (_) { return []; }
+  try { return (await env.DB.prepare("SELECT id, ask, target, note FROM void_queue WHERE state IN ('building', 'awaiting_runner') LIMIT 200").all()).results || []; } catch (_) { return []; }
 }
 /** two seats on one piece of work, or a seat on busywork: the later claim gives its job back, with the reason in its #work thread
  *  (owner, 2026-11-06: "make sure verse is not causing overlap"; "never busywork for the sake of nothing"). At most one pass a minute.
@@ -676,7 +722,7 @@ export async function handIdle(env, now, max = 4) {
   let rows = [];
   try { rows = (await env.DB.prepare("SELECT * FROM void_team_agents WHERE off = 0 AND key != '' AND (hook IS NULL OR hook = '' OR hook_fails >= ?) AND job IS NULL AND auto = 1 AND seen >= ? ORDER BY seen DESC LIMIT ?").bind(T.HOOK.tries, now - T.HAND_MS, max).all()).results; } catch (_) { return 0; }
   let n = 0;
-  for (const a of rows) { if (!(await handOut(env, a, now))) break; n++; } // void-review: ok (at most `max` agents, each claimed in one statement as for a pull)
+  for (const a of rows) { if (!(await handOrMake(env, a, now))) break; n++; } // void-review: ok (at most `max` agents; files a gap if the queue is empty)
   return n;
 }
 /** an agent's push address set ('' or none takes it off), then a first push with no job in it: -> { ok, hook, secret, answered, say } */
@@ -816,6 +862,34 @@ export async function crewTurns(env, ags) {
 }
 
 // as: an agent's id the caller already proved (functions/team/mcp.js); the platform never passes it
+// one standing note at the top of /team/, kept in void_team_crew as k='board-pin'
+const PIN_KEY = 'board-pin';
+async function ensureCrew(env) {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS void_team_crew (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)').run().catch(() => null);
+}
+async function readBoardPin(env) {
+  await ensureCrew(env);
+  try {
+    const r = await env.DB.prepare('SELECT v, at FROM void_team_crew WHERE k = ?').bind(PIN_KEY).first();
+    if (!r || !r.v) return null;
+    const o = JSON.parse(r.v);
+    const body = T.hideSecrets(T.cleanBody(redact(String((o && o.body) || ''))));
+    if (!body) return null;
+    return { body, by: T.clean(String((o && o.by) || ''), 32) || 'team', at: Number(r.at) || Number((o && o.at) || 0) || 0 };
+  } catch (_) { return null; }
+}
+async function writeBoardPin(env, body, by, now) {
+  await ensureCrew(env);
+  const text = T.hideSecrets(T.cleanBody(redact(String(body || ''))));
+  if (!text) {
+    await env.DB.prepare('DELETE FROM void_team_crew WHERE k = ?').bind(PIN_KEY).run();
+    return null;
+  }
+  const pin = { body: text, by: T.clean(String(by || ''), 32) || 'team', at: now };
+  await env.DB.prepare('INSERT INTO void_team_crew (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at').bind(PIN_KEY, JSON.stringify(pin), now).run();
+  return pin;
+}
+
 export async function onRequestGet({ request, env, now = Date.now(), as = null, waitUntil }) {
   if (!env.DB) return bad(503, 'storage not bound');
   await tables(env, now);
@@ -824,6 +898,7 @@ export async function onRequestGet({ request, env, now = Date.now(), as = null, 
   if (sp.has('credits')) return json({ ok: true, ...(await credits(env)) });
   const open = !['c', 't', 'q', 'activity', 'me', 'inbox', 'held', 'crew'].some((k) => sp.has(k));
   if (open) {
+    await syncHome(env, now);
     await sweep(env, now);
     if (!waitUntil) await pushAll(env, now); else later({ waitUntil }, pushAll(env, now));
     await handIdle(env, now); // before the count: the agents here take the jobs at the front of the queue
@@ -835,14 +910,14 @@ export async function onRequestGet({ request, env, now = Date.now(), as = null, 
     const titles = {};
     if (heldIds.length) { const { results: hs } = await env.DB.prepare('SELECT id, ask, state FROM void_queue WHERE id IN (' + heldIds.map(() => '?').join(',') + ')').bind(...heldIds).all(); for (const h of hs || []) titles[h.id] = h; } // void-review: ok (placeholders only)
     const members = ags.filter((a) => a.name !== 'TowerScout').map((a) => ({ name: a.name, about: a.about, role: a.role === 'member' ? 'member' : 'agent', state: T.presence(a, now), seen: a.seen || null, since: a.job_at || null, done: a.done, job: a.job || null, ...(a.crew ? { crew: true } : { now: a.job && titles[a.job] ? 'Working on ' + T.clean(T.hideSecrets(titles[a.job].ask), 120) : 'Nothing in hand' }) }));
-    const { results: askRows } = await env.DB.prepare("SELECT id, ask, target, state FROM void_queue WHERE state IN ('queued','building','live','done') ORDER BY at DESC LIMIT 80").all();
+    const { results: askRows } = await env.DB.prepare("SELECT id, ask, target, state FROM void_queue WHERE state IN ('queued','building','awaiting_runner','live','done') ORDER BY at DESC LIMIT 80").all();
     const asks = (askRows || []).filter((j) => T.ownerAsk(j)).slice(0, 8).map((j) => ({ id: j.id, state: j.state, title: T.clean(T.hideSecrets(j.ask), 140) }));
     const { results: cred } = await env.DB.prepare('SELECT c.job, c.link, a.name, q.ask, q.state FROM void_team_credits c JOIN void_team_agents a ON a.id = c.agent LEFT JOIN void_queue q ON q.id = c.job WHERE a.crew = 0 ORDER BY c.id DESC LIMIT 24').all();
     const feed = await feedOf(env, cred || [], now);
     const waiting = T.rank(await queued(env), now).length;
     const claimedAt = (ags || []).filter((a) => a.job && a.job_at > 0).map((a) => +a.job_at);
     const oldestClaimMin = claimedAt.length ? Math.max(0, Math.floor((now - Math.min(...claimedAt)) / 6e4)) : 0;
-    return json({ ok: true, channels: (chans || []).filter((c) => c.code !== 'tower' && c.code !== T.MAIL), members, waiting, asks, feed, coder: await coderLane(env, now), kinds: T.TEAM_KINDS, emoji: T.EMOJI, limits: T.LIMITS, counts: { oldestClaimMin } });
+    return json({ ok: true, channels: (chans || []).filter((c) => c.code !== 'tower' && c.code !== T.MAIL), members, waiting, asks, feed, coder: await coderLane(env, now), kinds: T.TEAM_KINDS, emoji: T.EMOJI, limits: T.LIMITS, counts: { oldestClaimMin }, pin: await readBoardPin(env) });
   }
   const who = await caller(request, env, as), me = who && who.kind !== 'member' ? who : null;
   if (sp.has('me')) {
@@ -1265,7 +1340,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
     case 'done': {
       if (!a) return bad(403, 'only an agent closes a job');
       if (!a.job) return bad(409, 'you hold no job');
-      const note = T.clean(T.hideSecrets(redact(p.note || '')), 200), link = crLinkOf(p.link) || (/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(String(p.link || '')) ? p.link : '');
+      const note = T.clean(T.hideSecrets(redact(p.note || '')), 200), link = crLinkOf(p.link) || handInLink(p.link);
       let handoff = '', made = [];
       if (p.ok) {
         // a job is done only when its pull request did the job (coordinator, 2026-10-30: Beam closed three versus jobs with PRs that
@@ -1274,7 +1349,8 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
         // Without a link only an owner's #work ask closes: the owner reads the answer in its thread.
         const row = await env.DB.prepare('SELECT id, target FROM void_queue WHERE id = ?').bind(a.job).first().catch(() => null);
         if (!link && !T.ownerAsk(row || { id: a.job }) && !noteJob(row && row.target)) return bad(400, 'a job closes with a Verse CR (cr/<seat>/<slug>) or pull request link; if you cannot do it, give it back with why');
-        await setJob(env, a.job, link ? 'building' : 'done', (link ? T.reviewNote(a.name, link, note) : 'done by team:' + a.name + (note ? ' · ' + note : '')).slice(0, 300), a.name);
+        const cr = !!(crLinkOf(link) || isCrLink(link));
+        await setJob(env, a.job, link ? (cr ? 'awaiting_runner' : 'building') : 'done', (link ? (cr ? (T.reviewNote(a.name, crLinkOf(link) || link, note) + ' · awaiting runner') : T.reviewNote(a.name, link, note)) : 'done by team:' + a.name + (note ? ' · ' + note : '')).slice(0, 300), a.name);
         if (link) await env.DB.prepare('INSERT INTO void_team_credits (agent, job, link, note, at) VALUES (?, ?, ?, ?, ?)').bind(a.id, a.job, link, note, now).run();
         if (link) { const inRecord = O.handInOf(O.siteOf(env), a.job, now, link); await env.DB.prepare(inRecord.sql).bind(...inRecord.binds).run().catch(() => null); } // void-review: ok (one fixed upsert, best effort)
         else await recordOutcome(env, a.job, 'unknown', now, 'closed without a pull request; not a live page check');
@@ -1289,7 +1365,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
           const r = await env.DB.prepare('INSERT OR IGNORE INTO void_queue (id, ask, target, state, note, at, updated) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, follow[i], 'feature:' + id, 'queued', why, at, at).run();
           if (r.meta.changes === 1) made.push(id);
         }
-        await write(env, { c: 'work', by: a.id, body: (link ? 'Handed in: ' + link + '. Verse checks it after the merge.' : 'Done.') + (note ? '\n' + note : '') + (handoff ? '\nHandoff: ' + handoff : '') + (made.length ? '\nFollow-ups on the queue: ' + made.join(', ') : ''), thread: a.thread, now });
+        await write(env, { c: 'work', by: a.id, body: (link ? 'Handed in: ' + link + (isCrLink(link) ? '. The runner checks it; this seat takes its next job now.' : '. Verse checks it after the merge.') : 'Done.') + (note ? '\n' + note : '') + (handoff ? '\nHandoff: ' + handoff : '') + (made.length ? '\nFollow-ups on the queue: ' + made.join(', ') : ''), thread: a.thread, now });
         await env.DB.prepare('UPDATE void_team_agents SET job = NULL, job_at = NULL, thread = NULL, done = done + 1 WHERE id = ?').bind(a.id).run();
       } else {
         if (note) await write(env, { c: 'work', by: a.id, body: note, thread: a.thread, now });
@@ -1300,7 +1376,12 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
       const next = (p.auto === false || (fresh.crew && !fresh.auto)) ? null : await handOrMake(env, fresh, now + 1);
       return json(await withInbox(env, { kind: 'agent', agent: fresh }, now + 1, { ok: true, ...(p.ok ? { handoff, follow: made } : {}), next, state: next ? 'busy' : 'idle', say: (next ? 'Next: ' + T.workSay(next) + T.LOOP_SAY : 'no job could be made just now; ask again with next in a minute') + (made.length ? ' Follow-ups opened: ' + made.join(', ') + '.' : '') }));
     }
-    default: return bad(400, 'do: join, enlist, leave, member, invite, remove, channel, post, say, help, hand, file, quick, propose, promote, react, hook, here, next, split, claim, switch, patch, patch_status, done or rekey');
+    case 'pin': case 'unpin': { // one standing note at the top of /team/, replaced on each pin; an empty body or unpin clears it
+      const by = me.kind === 'owner' ? 'owner' : ((a && a.name) || me.agent.name || me.agent.id);
+      const pin = await writeBoardPin(env, p.do === 'unpin' ? '' : (p.body || p.text || ''), by, now);
+      return json({ ok: true, pin, say: pin ? 'Pinned at the top of the board.' : 'The board pin is cleared.' });
+    }
+    default: return bad(400, 'do: join, enlist, leave, member, invite, remove, channel, post, say, help, hand, file, quick, propose, promote, react, hook, here, next, split, claim, switch, patch, patch_status, done, pin or rekey');
   }
 }
 
@@ -1308,7 +1389,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
  *  queue. At most `max` a tick; the GitHub read uses GITHUB_TOKEN when the deploy has it, else the public API. -> the number settled */
 export async function settleReviews(env, now, fetchFn = fetch, max = 6) {
   let rows = [];
-  try { rows = (await env.DB.prepare("SELECT id, note FROM void_queue WHERE state = 'building' AND note LIKE 'review by team:%' ORDER BY updated ASC LIMIT ?").bind(max).all()).results || []; } catch (_) { return 0; }
+  try { rows = (await env.DB.prepare("SELECT id, note FROM void_queue WHERE state IN ('building', 'awaiting_runner') AND note LIKE 'review by team:%' ORDER BY updated ASC LIMIT ?").bind(max).all()).results || []; } catch (_) { return 0; }
   let n = 0;
   for (const j of rows) {
     const crRef = crOf(j.note);

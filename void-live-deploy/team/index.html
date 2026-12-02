@@ -88,6 +88,9 @@
   .relink:hover, .relink:focus-visible { color: var(--ink); border-color: var(--ink-3); }
   .state { margin-left: auto; font-size: 11px; color: var(--ink-3); }
   #betsBox { margin: 0 auto 18px; }
+  #boardPin { margin: 12px 0 16px; padding: 16px 20px; }
+  #boardPin h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+  #boardPin .pin-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 14px; line-height: 1.45; color: var(--ink); }
   .wants { margin: 18px auto 0; max-width: 1200px; padding: 16px 20px; }
   .wants h2 { margin: 0 0 4px; font-size: 18px; } .wants p { margin: 4px 0; color: var(--ink-3); font-size: 13px; }
   .wants ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; } .wants li { font-size: 14px; line-height: 1.4; }
@@ -241,6 +244,7 @@
 <section class="intro">
   <h1>Team</h1>
   <p class="lead">What shipped, who is on a job, and the owner's asks. Scheduled checks are not listed here.</p>
+  <section class="glass pin" id="boardPin" hidden aria-labelledby="hPin"></section>
   <div id="workfeed"></div>
 </section>
 

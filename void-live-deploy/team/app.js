@@ -227,6 +227,17 @@ addEventListener('hashchange', route);
 async function shell() {
   const r = await api(''); if (!r.ok) return r;
   S.shell = r;
+  const pinBox = document.getElementById('boardPin');
+  if (pinBox) {
+    const pin = r.pin && r.pin.body;
+    if (!pin) { pinBox.hidden = true; pinBox.innerHTML = ''; }
+    else {
+      pinBox.hidden = false;
+      const lines = String(pin).split('\n');
+      const head = /^crew checklist$/i.test((lines[0] || '').trim()) ? lines.shift().trim() : 'Pinned for the crew';
+      pinBox.innerHTML = '<h2 id="hPin">' + esc(head) + '</h2><pre class="pin-body">' + esc(lines.join('\n').replace(/^\n/, '')) + '</pre>';
+    }
+  }
   const box = document.getElementById('workfeed');
   if (box) {
     const asks = (r.asks || []).map((a) => '<li><b>' + esc(a.state) + '</b> · ' + esc(a.title) + '</li>').join('');

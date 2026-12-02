@@ -1,7 +1,7 @@
 // lib/team-busy.js (the team keeps itself busy) and the team chat card's plain lines (skills/team-chat.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { prOf, settleOf, freeLine, retireWhy, branchesOf } from '../void-live-deploy/lib/team-busy.js';
+import { prOf, settleOf, freeLine, retireWhy, branchesOf, handInLink, isCrLink } from '../void-live-deploy/lib/team-busy.js';
 import { teamLines, statsLine, builderLine } from '../void-live-deploy/skills/team-chat.js';
 
 test('a hand-in is settled from its pull request', () => {
@@ -40,4 +40,14 @@ test('the team card says only what is true', () => {
   assert.equal(statsLine(teamLines({ waiting: 1, members: [{ name: 'ClaudeDuet', state: 'away', done: 0 }] })), '1 job is waiting, nothing new is live yet, and nobody has finished a job lately.');
   assert.equal(builderLine(t.builders[0]), 'GrokBot is working on the tip card.');
   assert.equal(builderLine(t.builders[1]), 'Beam is free and waiting for a job.');
+});
+
+test('a hand-in link is a GitHub pull request or a Verse change request', () => {
+  assert.equal(handInLink('https://github.com/Adammbeam/Verse-A-to-Mind/pull/321'), 'https://github.com/Adammbeam/Verse-A-to-Mind/pull/321');
+  assert.equal(handInLink('cr/scout/board-pin'), 'cr/scout/board-pin');
+  assert.equal(handInLink('refs/heads/cr/scout/board-pin'), 'cr/scout/board-pin');
+  assert.equal(handInLink('https://a-to-mind.com/code/verse.git/crs/scout/board-pin'), 'cr/scout/board-pin');
+  assert.equal(handInLink('not a link'), '');
+  assert.equal(isCrLink('cr/scout/board-pin'), true);
+  assert.equal(isCrLink('https://github.com/Adammbeam/Verse-A-to-Mind/pull/321'), false);
 });
