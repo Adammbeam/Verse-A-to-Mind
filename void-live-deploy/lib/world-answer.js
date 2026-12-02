@@ -6,6 +6,7 @@
 //   - what a word means: Wiktionary's definitions (the define skill's wordOf picks the word)
 //   - a coin, share or index price: the Markets page's quote (lib/price-answer.js)
 //   - the headlines: the news page's own feeds (lib/news-answer.js)
+//   - a US school district, or an honest comps reply: Census TIGERweb and the Census geocoder (lib/place-records.js)
 // A "City ST" or "City, Country" place is found the way the local page finds it (lib/local-media.js placeTries/pickPlace),
 // so a hint never lands on a wrong town. A source that does not answer is said plainly; nothing is invented. Never cached.
 import { viewOf, words, both, forecastUrl, locOf } from './weather.js';
@@ -13,6 +14,7 @@ import { placeTries, pickPlace } from './local-media.js';
 import { wordOf } from '../skills/define.js';
 import { priceAnswer } from './price-answer.js';
 import { newsAnswer } from './news-answer.js';
+import { placeRecordAnswer } from './place-records.js';
 
 // a coin, share or index price rides the same early step (lib/price-answer.js): the Markets page's own quote through its route's edge cache and
 // rate limit, loaded when first needed (functions/api/markets.js reaches answer.js, which imports this file)
@@ -71,7 +73,7 @@ export async function senses(word, f = fetch) {
 /** the whole reply for a world ask, or null when it is not one. fetch and now are injectable for tests. */
 export async function worldAnswer(ask, { fetch: f = fetch, now = new Date(), quote = marketQuote(f), news = newsRead(f) } = {}) {
   const w = worldOf(ask);
-  if (!w) return (await priceAnswer(ask, quote, { now })) || newsAnswer(ask, news, { now });
+  if (!w) return (await priceAnswer(ask, quote, { now })) || newsAnswer(ask, news, { now }) || placeRecordAnswer(ask, { fetch: f, now, findPlace });
   const at = now.toISOString();
   const out = (answer, skill, sources = [], extra = {}) => ({ answer, sources, at, route: 'skill', skill, source: 'skill:' + skill, ...extra });
   if (w.kind === 'define') {
