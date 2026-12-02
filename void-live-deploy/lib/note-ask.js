@@ -14,6 +14,8 @@ import SECRETS from './verse-secrets.js';
 // a line about what the model itself cannot do, or about being an AI in a box: never Verse's voice
 const LIMITS = new RegExp([
   "\\bi\\s+(?:cannot|can't|can\\s+not|could\\s+not|couldn't|am\\s+(?:unable|not\\s+able)\\s+to|'m\\s+(?:unable|not\\s+able)\\s+to)\\s+(?:directly\\s+|actually\\s+|personally\\s+)?(?:perform|create|access|manage|carry\\s+out|execute|complete|interact|browse|open|sign|log\\s+in|click|run|connect|make\\s+(?:an?\\s+)?account|set\\s+up|add\\s+(?:the\\s+)?(?:repo|repository|secret)|take\\s+(?:that|this|the|any)\\s+(?:action|step)|do\\s+(?:that|this|so)\\b)",
+  "\\bi(?:\\s+am|\'m)?\\s*(?:cannot|can\'t|could\\s+not|couldn\'t|unable\\s+to|not\\s+able\\s+to)\\s+(?:directly\\s+|actually\\s+|personally\\s+)?(?:draw|paint|sketch|illustrate|generate|create|make|produce)\\s+(?:an?\\s+|any\\s+)?(?:images?|pictures?|drawings?|illustrations?|art|graphics?|photos?)\\b",
+  "\\bi(?:\\s+am|\'m)?\\s*(?:cannot|can\'t|could\\s+not|couldn\'t|unable\\s+to|not\\s+able\\s+to)\\s+(?:directly\\s+|actually\\s+|personally\\s+)?(?:start|stop|set|pause|run|play)\\s+(?:an?\\s+|the\\s+|your\\s+|any\\s+)?(?:timer|stopwatch|countdown|alarm|clock)\\b",
   "\\bi\\s+(?:do\\s+not|don't)\\s+have\\s+(?:the\\s+)?(?:ability|capability|capabilities|capacity|means|tools?|permissions?)\\b",
   "\\bi\\s+lack\\s+the\\s+(?:ability|capability|capacity|means|access)\\b",
   "\\bi\\s+(?:do\\s+not|don't)\\s+have\\s+(?:direct\\s+)?access\\s+to\\s+(?:external|the\\s+internet|real-time|your|any\\s+external|accounts?|platforms?)",
