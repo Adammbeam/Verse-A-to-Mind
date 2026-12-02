@@ -111,3 +111,21 @@ test('runOnce honors merge lock contention (409) and transitions CR to verified 
     rmSync(src, { recursive: true, force: true });
   }
 });
+
+
+test('expired merge lock does not block: stale running checks are flipped to red on status', async () => {
+  const env = { DB: d1(), CODE: r2(), READ_TOKEN: OWNER, SALT: 's' };
+  const { srv, url } = await serve(env);
+  try {
+    await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } }); // init tables
+    const now = Date.now();
+    await env.DB.prepare('INSERT INTO void_code_checks (at, ref, sha, state, summary, by) VALUES (?, ?, ?, ?, ?, ?)').bind(now - 120_000, 'refs/heads/cr/stale', 'a'.repeat(40), 'running', 'in flight', 'runner').run();
+    await env.DB.prepare('INSERT INTO void_code_merge_lock (branch, holder, token, acquired_at, expires_at) VALUES (?, ?, ?, ?, ?)').bind('main', 'dead-runner', 'lk-old', now - 600_000, now - 60_000).run();
+    const st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
+    assert.equal(st.lock, null);
+    const row = st.checks.find((c) => c.ref === 'refs/heads/cr/stale');
+    assert.ok(row, 'stale check present');
+    assert.equal(row.state, 'red');
+    assert.match(row.summary, /lease expired/i);
+  } finally { srv.close(); }
+});
