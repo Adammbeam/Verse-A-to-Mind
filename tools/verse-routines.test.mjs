@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { ROUTINES, slotOf, dueRoutines, watchChecks, runWatch, duplicates, oneLine, routinesTick } from '../void-live-deploy/lib/verse-routines.js';
+import { ROUTINES, slotOf, dueRoutines, watchChecks, runWatch, duplicates, oneLine, routinesTick, missTopics, frontierOf } from '../void-live-deploy/lib/verse-routines.js';
 
 const T0 = Date.UTC(2026, 11, 2, 18, 31); // 1:31 PM in New York
 
@@ -22,6 +22,7 @@ const healthy = async (url, init = {}) => {
   if (u.hostname.startsWith('www.')) { h.set('location', 'https://a-to-mind.com/'); return new Response('', { status: 301, headers: h }); }
   if (u.pathname === '/') return new Response('<input id="input">');
   if (u.pathname === '/tools.json') return new Response('{"tools":[]}');
+  if (u.pathname === '/self.json') return Response.json({ open: [{ state: 'open', ask: 'Verse as a tool inside other AIs' }], wishlist: [{ item: 'Stay free', free: 'done 2026-10-25' }, { item: 'A second free model', free: 'not yet' }] });
   if (u.pathname === '/api/mcp') return new Response('{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"ask_void"}]}}');
   if (u.pathname === '/api/answer') {
     const ask = JSON.parse(init.body).ask;
@@ -69,7 +70,7 @@ test('the clock runs each due routine once per slot, files fix jobs once, and lo
   db.prepare("INSERT INTO void_queue VALUES ('q1', 'Fix the clock', 't1', 'queued', '', '2026-12-01', '2026-12-01')").run();
   db.prepare("INSERT INTO void_queue VALUES ('q2', 'fix the clock', 't2', 'queued', '', '2026-12-02', '2026-12-02')").run();
   db.prepare("INSERT INTO void_queue VALUES ('q3', 'Stalled', 't3', 'building', '', '2026-11-01', '2026-11-01')").run();
-  db.prepare("INSERT INTO void_misses VALUES ('m1', 'words', 7)").run();
+  db.prepare("INSERT INTO void_misses VALUES ('m1', 'private words about weather tomorrow', 7)").run();
   const said = [];
   const sick = async (url, init) => (new URL(url).pathname === '/llms.txt' ? new Response('gone', { status: 404 }) : healthy(url, init));
   const out = await routinesTick(env, T0, { fetch: sick, say: async (c, body) => said.push([c, body]) });
@@ -80,8 +81,11 @@ test('the clock runs each due routine once per slot, files fix jobs once, and lo
   assert.equal(db.prepare("SELECT state FROM void_queue WHERE id = 'q2'").get().state, 'retired');
   assert.equal(db.prepare("SELECT state FROM void_queue WHERE id = 'q3'").get().state, 'queued', 'a stalled build goes back to the queue');
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM void_queue WHERE target = 'routine:watch:llms'").get().n, 1);
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM void_queue WHERE target = 'routine:lead:top-miss'").get().n, 1);
-  assert.ok(!db.prepare("SELECT ask FROM void_queue WHERE target = 'routine:lead:top-miss'").get().ask.includes('words'), 'a visitor\'s words never go on the board');
+  assert.deepEqual(out.lead.filed, { frontier: 2, topics: 1, stock: 1 }, 'the open item, the wishlist item not done, the weather topic, and the nearly empty board');
+  const topic = db.prepare("SELECT ask FROM void_queue WHERE target = 'routine:lead:topic:weather'").get();
+  assert.match(topic.ask, /7 misses across 1 different asks/);
+  assert.ok(!topic.ask.includes('private'), 'a visitor\'s words never go on the board');
+  assert.ok(said.some(([c, b]) => c === 'work' && /Found 4 new gaps/.test(b)));
   assert.ok(said.some(([c, b]) => c === 'general' && /llms/.test(b)));
   // the same slot again: nothing runs twice
   assert.deepEqual(await routinesTick(env, T0 + 60e3, { fetch: sick, say: async () => null }), {});
@@ -91,6 +95,12 @@ test('the clock runs each due routine once per slot, files fix jobs once, and lo
   const row = JSON.parse(db.prepare("SELECT v FROM void_team_crew WHERE k = 'routine:watch'").get().v);
   assert.equal(row.ok, true);
   assert.equal(row.slot, slotOf(ROUTINES[0], T0 + 30 * 60e3));
+});
+
+test('missed asks are counted by fixed topics, and only unfinished frontier items are gaps', () => {
+  assert.deepEqual(missTopics([{ ask: 'weather in Paris', count: 3 }, { ask: 'rain tomorrow?', count: 2 }, { ask: 'zzz', count: 1 }]), [{ topic: 'weather', misses: 5, asks: 2 }, { topic: 'other', misses: 1, asks: 1 }]);
+  assert.deepEqual(frontierOf({ open: [{ state: 'open', ask: 'A' }, { state: 'shipped', ask: 'B' }], wishlist: [{ item: 'C', free: 'done 2026' }, { item: 'D', free: '' }] }).map((g) => g.text), ['A', 'D']);
+  assert.deepEqual(frontierOf(null), []);
 });
 
 test('a routine that throws is recorded as failed and does not stop the others', async () => {

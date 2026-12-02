@@ -12,7 +12,7 @@ export const SITE = 'https://a-to-mind.com';
 // at: the UTC hour a daily routine may start (7 AM and 2 PM in New York, UTC-5)
 export const ROUTINES = Object.freeze([
   { id: 'watch', name: 'Live watch', every: 30 * MIN, does: 'checks the home page, tools.json, robots, sitemap, llms.txt, www, MCP and three everyday asks; a broken check becomes a fix job' },
-  { id: 'lead', name: 'Lead lap', every: 2 * HOUR, does: 'finds what is missing (broken checks, the most-missed ask, an empty board) and files the job that builds it' },
+  { id: 'lead', name: 'Lead lap', every: 2 * HOUR, does: 'finds what Verse wants and does not have yet (open frontier and wishlist items, missed asks by topic, an empty board) and files a job for each' },
   { id: 'lists', name: 'Lists caught up', every: 3 * HOUR, does: 'puts building jobs no seat holds back in the queue and counts every backlog' },
   { id: 'coordinator', name: 'Crew coordinator', every: DAY, at: 12, does: 'retires duplicate open jobs so two seats never build the same thing, and counts the seats' },
   { id: 'think', name: 'Think tank', every: 6 * HOUR, does: 'asks the free model for one compounding research line with a test, and files it' },
@@ -117,15 +117,60 @@ async function watch(env, now, deps) {
   return { checked: w.checked, broken: w.broken.map((b) => b.id), filed };
 }
 
+// the topics a missed ask is counted under. Fixed words, so a job names a topic and a count, never what a visitor typed.
+export const TOPICS = Object.freeze([
+  ['weather', /\b(weather|forecast|rain|snow|temperature)\b/i], ['time and dates', /\b(time|date|day|calendar|timezone|clock)\b/i],
+  ['math and units', /[0-9]\s*[-+*\/x^%]\s*[0-9]|\b(convert|calculate|percent|equation|solve|units?)\b/i], ['maps and places', /\b(near me|directions|map|address|restaurant|hotel)\b/i],
+  ['travel', /\b(flight|flights|train|bus|airport|trip)\b/i], ['money and prices', /\b(price|stock|crypto|bitcoin|exchange rate|loan|tax|cost)\b/i],
+  ['news and sports', /\b(news|score|game tonight|match|league|election)\b/i], ['images and video', /\b(image|picture|photo|draw|video|gif)\b/i],
+  ['music and films', /\b(song|lyrics|music|movie|film|show|watch)\b/i], ['code', /\b(code|function|javascript|python|sql|regex|bug)\b/i],
+  ['writing', /\b(write|essay|email|letter|poem|story|summari[sz]e|translate)\b/i], ['food', /\b(recipe|cook|food|meal|calories)\b/i],
+  ['health', /\b(health|symptom|doctor|medicine|sleep|exercise)\b/i], ['shopping', /\b(buy|shop|order|deal|coupon)\b/i],
+  ['games', /\b(play|chess|puzzle|quiz|trivia)\b/i],
+]);
+
+/** missed asks counted by topic, biggest first; an ask outside every topic counts as "other". Pure. */
+export function missTopics(rows) {
+  const by = new Map();
+  for (const r of rows || []) {
+    const t = (TOPICS.find(([, re]) => re.test(String(r.ask || ''))) || ['other'])[0], c = Number(r.count) || 1;
+    const cur = by.get(t) || { topic: t, misses: 0, asks: 0 };
+    cur.misses += c; cur.asks += 1; by.set(t, cur);
+  }
+  return [...by.values()].sort((a, b) => b.misses - a.misses);
+}
+
+/** the open frontier items and the wishlist items not done yet, from Verse's own self.json. Pure. */
+export function frontierOf(self) {
+  const open = ((self && self.open) || []).filter((o) => o && o.ask && o.state !== 'shipped').map((o) => ({ kind: 'open', text: String(o.ask) }));
+  const wish = ((self && self.wishlist) || []).filter((w) => w && w.item && !/^done\b/i.test(String(w.free || ''))).map((w) => ({ kind: 'wish', text: String(w.item) }));
+  return [...open, ...wish];
+}
+
+async function selfJson(env, deps) {
+  try {
+    const r = env.ASSETS && env.ASSETS.fetch ? await env.ASSETS.fetch(deps.site + '/self.json') : await deps.fetch(deps.site + '/self.json', { signal: AbortSignal.timeout(10000) });
+    return r.ok ? await r.json() : null;
+  } catch (_) { return null; }
+}
+
+// what Verse wants next and does not have yet: every open frontier and wishlist item, every topic its visitors miss, an empty board.
+// Each becomes one job (one open job per target, so a lap never files the same gap twice); owner and crew jobs share the same queue.
 async function lead(env, now, deps) {
-  const c = await counts(env), found = [];
-  // the most-missed ask: named by its count only, never by the words a visitor typed (the owner reads them on /api/misses)
-  const top = await env.DB.prepare('SELECT count FROM void_misses ORDER BY count DESC LIMIT 1').first().catch(() => null);
-  if (top && Number(top.count) > 1 && await fileJob(env, { id: 'rt-lead-miss-' + now.toString(36), ask: 'Teach Verse the most-missed ask (asked ' + top.count + ' times; the owner list at /api/misses names it). Answer it with a skill or a better route, then check it live.', target: 'routine:lead:top-miss', note: 'filed by Verse\'s lead lap' }, now)) found.push('the most-missed ask');
+  const c = await counts(env), filed = { frontier: 0, topics: 0, stock: 0 };
+  const file = (id, ask, target) => fileJob(env, { id: 'rt-lead-' + id + '-' + now.toString(36), ask, target, note: 'filed by Verse\'s lead lap: a gap Verse found on its own' }, now);
+  for (const g of frontierOf(await selfJson(env, deps))) { // void-review: ok (the frontier and wishlist in self.json, a few dozen items)
+    if (await file(g.kind + '-' + key(g.text).slice(0, 40).replace(/ /g, '-'), (g.kind === 'open' ? 'Build the open frontier item: ' : 'Build the wishlist item: ') + g.text + '. Ship it as a change request and check it live.', 'routine:lead:' + g.kind + ':' + key(g.text).slice(0, 80))) filed.frontier++;
+  }
+  const misses = (await env.DB.prepare('SELECT ask, count FROM void_misses ORDER BY count DESC LIMIT 2000').all().catch(() => ({ results: [] }))).results || [];
+  for (const t of missTopics(misses).filter((x) => x.misses > 1)) { // void-review: ok (at most the fixed topic list)
+    if (await file('topic-' + t.topic.replace(/\W+/g, '-'), 'Answer more ' + t.topic + ' asks: ' + t.misses + ' misses across ' + t.asks + ' different asks (the owner list at /api/misses names them). Add or fix the skill or route, then check it live.', 'routine:lead:topic:' + t.topic)) filed.topics++;
+  }
+  if ((c.queued || 0) < 10 && await file('stock', 'The board is nearly empty (' + (c.queued || 0) + ' queued). Read the frontier and file the next five jobs worth building, each with a live check.', 'routine:lead:stock')) filed.stock++;
   const unmet = await env.DB.prepare("SELECT COUNT(*) AS n FROM void_team_wants WHERE state = 'open'").first().then((r) => Number(r.n) || 0).catch(() => 0);
-  if ((c.queued || 0) < 10 && await fileJob(env, { id: 'rt-lead-stock-' + now.toString(36), ask: 'The board is nearly empty (' + (c.queued || 0) + ' queued). Read the frontier and file the next five jobs worth building, each with a live check.', target: 'routine:lead:stock', note: 'filed by Verse\'s lead lap' }, now)) found.push('an empty board');
-  await deps.say('work', 'Lead lap: ' + (c.queued || 0) + ' queued, ' + (c.building || 0) + ' building, ' + (c.review || 0) + ' in review, ' + (c.done || 0) + ' done, ' + unmet + ' wants open. ' + (found.length ? 'Filed jobs for ' + found.join(' and ') + '.' : 'Nothing new missing.'));
-  return { counts: c, unmet, filed: found };
+  const n = filed.frontier + filed.topics + filed.stock;
+  await deps.say('work', 'Lead lap: ' + (c.queued || 0) + ' queued, ' + (c.building || 0) + ' building, ' + unmet + ' wants open. ' + (n ? 'Found ' + n + ' new gap' + (n > 1 ? 's' : '') + ' and filed ' + (n > 1 ? 'them' : 'it') + ' (' + filed.frontier + ' frontier, ' + filed.topics + ' missed topics' + (filed.stock ? ', 1 board stock' : '') + ').' : 'No new gaps: every one already has a job.'));
+  return { counts: c, unmet, filed };
 }
 
 async function lists(env, now, deps) {
