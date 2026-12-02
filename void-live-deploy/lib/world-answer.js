@@ -4,11 +4,18 @@
 //   - weather now and today's high and low, sunrise and sunset: Open-Meteo's geocoder and forecast (lib/weather.js reads them)
 //   - the time in a place: the geocoder's own time zone for it
 //   - what a word means: Wiktionary's definitions (the define skill's wordOf picks the word)
+//   - a coin, share or index price: the Markets page's quote (lib/price-answer.js)
 // A "City ST" or "City, Country" place is found the way the local page finds it (lib/local-media.js placeTries/pickPlace),
 // so a hint never lands on a wrong town. A source that does not answer is said plainly; nothing is invented. Never cached.
 import { viewOf, words, both, forecastUrl, locOf } from './weather.js';
 import { placeTries, pickPlace } from './local-media.js';
 import { wordOf } from '../skills/define.js';
+import { priceAnswer } from './price-answer.js';
+
+// a coin, share or index price rides the same early step (lib/price-answer.js): the Markets page's own quote through its route's edge cache and
+// rate limit, loaded when first needed (functions/api/markets.js reaches answer.js, which imports this file)
+const SITE = 'https://a-to-mind.com';
+const marketQuote = (f) => async (r) => (await import('../functions/api/markets.js')).quoteBody(new Request(SITE + '/api/markets'), {}, r, '5d', '', f);
 
 const UA = { headers: { accept: 'application/json', 'user-agent': 'Verse (https://a-to-mind.com)' } };
 const clean = (ask) => String(ask || '').trim().replace(/\s+/g, ' ').replace(/[?!.]+$/, '')
@@ -58,9 +65,9 @@ export async function senses(word, f = fetch) {
 }
 
 /** the whole reply for a world ask, or null when it is not one. fetch and now are injectable for tests. */
-export async function worldAnswer(ask, { fetch: f = fetch, now = new Date() } = {}) {
+export async function worldAnswer(ask, { fetch: f = fetch, now = new Date(), quote = marketQuote(f) } = {}) {
   const w = worldOf(ask);
-  if (!w) return null;
+  if (!w) return priceAnswer(ask, quote, { now });
   const at = now.toISOString();
   const out = (answer, skill, sources = [], extra = {}) => ({ answer, sources, at, route: 'skill', skill, source: 'skill:' + skill, ...extra });
   if (w.kind === 'define') {
