@@ -1353,10 +1353,10 @@ try {
     const W = await fresh(); const origin = new URL(W.p.url()).origin, seen = [];
     await W.ctx.route(/api\.pwnedpasswords\.com\/range\//, (r) => { seen.push(r.request().url()); return r.fulfill({ status: 200, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: '0018A45C4D1DEF81644B54AB7F969B88D65:21\r\n00D4F6E8FA6EECAD2A3AA415EEC418D38EC:2\r\n1E4C9B93F3F0682250B6CF8331B7EE68FD8:10434004' }); });
     const pg = await W.ctx.newPage(), reqs = []; pg.on('request', (q) => reqs.push(q.url().replace(origin, '')));
-    await pg.goto(origin + '/password/strength/'); await pg.waitForSelector('#pw', { timeout: 10000 }); const loaded = reqs.length;
-    await pg.fill('#pw', 'password'); await pg.waitForTimeout(300);
+    await pg.goto(origin + '/password/strength/', { waitUntil: 'networkidle' }); await pg.waitForSelector('#pw', { timeout: 10000 }); const loaded = reqs.length;
+    await pg.fill('#pw', 'password'); await pg.waitForFunction(() => document.getElementById('label')?.textContent === 'Very weak', null, { timeout: 5000 }).catch(() => {});
     const weak = await pg.evaluate(() => ({ label: document.getElementById('label').textContent, off: document.getElementById('offline').textContent, why: [...document.querySelectorAll('#why li')].map((x) => x.textContent).join('|'), type: document.getElementById('pw').type }));
-    await pg.fill('#pw', 'Xk9$fTq2#Lm7@Vz4'); await pg.waitForTimeout(200); const strong = await pg.$eval('#label', (e) => e.textContent);
+    await pg.fill('#pw', 'Xk9$fTq2#Lm7@Vz4'); await pg.waitForFunction(() => document.getElementById('label')?.textContent === 'Very strong', null, { timeout: 5000 }).catch(() => {}); const strong = await pg.$eval('#label', (e) => e.textContent);
     const third = reqs.filter((u) => /^https?:/.test(u)).length, typed = reqs.length - loaded; // before the leak button: typing sends nothing
     await pg.fill('#pw', 'password'); await pg.click('#leak'); await pg.waitForFunction(() => /leaked/.test(document.getElementById('leakmsg').textContent), null, { timeout: 8000 }); const leak = await pg.$eval('#leakmsg', (e) => e.textContent);
     if (process.env.VOID_SHOTS) await pg.screenshot({ path: path.join(process.env.VOID_SHOTS, 'password-strength.png') }).catch(() => {});
@@ -1366,7 +1366,7 @@ try {
       && seen.length === 1 && /\/range\/5BAA6$/.test(seen[0]) && !/password/i.test(seen[0].replace('pwnedpasswords', '')) && /10,434,004 times/.test(leak) && !W.errors.length,
       JSON.stringify({ loaded, third, typed, weak, strong, seen, leak, errors: W.errors }));
     const K = await fresh(); await K.ask('how secure is my password', 900); await until(async () => !!(await K.p.$('.vpage.on .pw-in')), 8000);
-    await K.p.fill('.vpage.on .pw-in', 'letmein'); await K.p.waitForTimeout(250); const card = await K.p.$eval('.vpage.on .pw-out', (e) => e.textContent), hist = await K.p.evaluate(() => localStorage.getItem('a2m.void.loop.v1') || '');
+    await K.p.fill('.vpage.on .pw-in', 'letmein'); await K.p.waitForFunction(() => /Very weak/.test(document.querySelector('.vpage.on .pw-out')?.textContent || ''), null, { timeout: 5000 }).catch(() => {}); const card = await K.p.$eval('.vpage.on .pw-out', (e) => e.textContent), hist = await K.p.evaluate(() => localStorage.getItem('a2m.void.loop.v1') || '');
     await K.ask('is Tr0ub4dor&3 a good password', 900); const warn = await until(async () => K.p.$eval('.vpage.on .pw-warn', (e) => e.textContent).catch(() => ''), 6000);
     check('password strength: "how secure is my password" opens a card with a password box that rates it on the device ("letmein" Very weak), the typed password is never in the ask history, and an ask that carries a password gets a warning that does not repeat it',
       /Very weak/.test(card) && /Instantly|instantly/.test(card) && !/letmein/.test(hist) && /Do not type a real password/.test(warn) && !/Tr0ub4dor/.test(warn) && !K.errors.length, JSON.stringify({ card: card.slice(0, 120), warn: warn.slice(0, 80), errors: K.errors }));
