@@ -1,7 +1,7 @@
 /**
  * Auto-post: whenever a change lands on main (a merged pull request or a runner deploy), Verse posts one line in #general
  * with who did it, what changed, the link and that tests passed. Runs on the existing tick (POST /api/automations/tick),
- * cost 0: one GitHub read, one post, and only when something new has landed. Pure-ish: the D1 state keeps the last posted
+ * cost 0: one D1 read of the store's deploys (no GitHub read), one post, and only when something new has landed. Pure-ish: the D1 state keeps the last posted
  * landing so a tick with nothing new posts nothing.
  */
 // leaf module: no import of team.js (avoids a cycle); the message is written the same way verseSays writes it
@@ -73,27 +73,20 @@ async function setSeen(env, id) {
   for (const t of tries) { try { await t(); } catch (_) {} }
 }
 
+// the newest landing, from Verse's own store (D1): the last deploy the runner proved live, with its change request when it had one.
+// No GitHub read (2026-12-02): GitHub's pull-request list was read on every tick from Cloudflare's shared addresses.
+export function landingFromDeploy(d, cr) {
+  if (!d || !d.sha) return null;
+  return { id: 'deploy:' + d.sha, who: (cr && cr.author) || d.by || 'verse-runner', what: (cr && cr.title) || 'main ' + String(d.sha).slice(0, 9), link: d.url || '', tests: 'checks passed' };
+}
 async function fetchLanding(fetcher, env) {
-  const REPO = 'Adammbeam/Verse-A-to-Mind';
-  const urls = [
-    'https://api.github.com/repos/' + REPO + '/pulls?state=closed&sort=updated&direction=desc&per_page=8',
-    'https://api.github.com/repos/' + REPO + '/commits?sha=main&per_page=8',
-  ];
-  for (const url of urls) {
-    try {
-      const r = await fetcher(url, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'verse-landing', ...(env && env.GITHUB_TOKEN ? { authorization: 'Bearer ' + env.GITHUB_TOKEN } : {}) } });
-      if (!r || !r.ok) continue;
-      const j = await r.json();
-      if (!Array.isArray(j) || !j.length) continue;
-      if (j[0].commit) {
-        const l = landingFromCommit(j[0]); if (l && l.id) return l;
-      } else {
-        const pr = j.find((x) => x.merged_at || x.merged) || j[0];
-        const l = landingFromPr(pr); if (l && l.id) return l;
-      }
-    } catch (_) {}
-  }
-  return null;
+  if (!env || !env.DB) return null;
+  try {
+    const d = await env.DB.prepare("SELECT sha, url, by FROM void_code_deploys WHERE state = 'live' ORDER BY id DESC LIMIT 1").first();
+    if (!d) return null;
+    const cr = await env.DB.prepare('SELECT title, author FROM void_code_cr WHERE merge_sha = ? LIMIT 1').bind(d.sha).first().catch(() => null);
+    return landingFromDeploy(d, cr);
+  } catch (_) { return null; }
 }
 
 export async function landingTick(env, now = Date.now(), a, b) {
@@ -114,7 +107,6 @@ export async function landingTick(env, now = Date.now(), a, b) {
   };
   parse(a); parse(b);
   if (env && typeof env.fetcher === 'function') fetcher = env.fetcher;
-  if (!fetcher) return { posted: false, reason: 'no fetcher' };
 
   await ensureTable(env);
 

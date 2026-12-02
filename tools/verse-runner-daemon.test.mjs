@@ -87,11 +87,13 @@ test('runOnce honors merge lock contention (409) and transitions CR to verified 
 
     const held = await acquireLock(OWNER, { holder: 'other-runner' });
     assert.equal(held.ok, true);
-    const r1 = await runOnce({ key: OWNER, f: fakeFetch, run: passGates, say: () => {}, waitMs: 5 });
+    // the deploy is tools/box-deploy.mjs with the machine's wrangler login (no Cloudflare API token); here it stands in, proven live
+    const deployFn = async () => ({ ok: true, deployed: true, deployment: 'dep-verify123', url: 'https://dep-verify123.a-to-mind.pages.dev' });
+    const r1 = await runOnce({ key: OWNER, f: fakeFetch, run: passGates, say: () => {}, deployFn });
     assert.equal(r1.contended, true);
 
     await releaseLock(OWNER, held.token);
-    const r2res = await runOnce({ key: OWNER, f: fakeFetch, run: passGates, say: () => {}, waitMs: 5 });
+    const r2res = await runOnce({ key: OWNER, f: fakeFetch, run: passGates, say: () => {}, deployFn });
     assert.equal(r2res.ok, true);
     assert.equal(r2res.deployment, 'dep-verify123');
 
