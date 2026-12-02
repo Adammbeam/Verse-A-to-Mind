@@ -5,10 +5,13 @@
 //     with no zone known, America/New_York, and the answer says so
 //   - a coin flip (skills/coin.js coinOf and flip), dice and a random number (skills/random.js parseAsk and roll)
 //   - days until a holiday or a date ("how many days until christmas", "days until march 3", "days until thanksgiving")
+//   - a timer ("set a timer for 5 minutes"): the server cannot ring, so the answer is the link that starts it on the page (skills/timer.js reads the
+//     length the same way the page does) and the time it would end, in the request's zone; a cached "I cannot set a timer" is never reached again
 // Never cached: every one of these changes from one ask to the next.
 import { coinOf, flip } from '../skills/coin.js';
 import { parseAsk, roll } from '../skills/random.js';
 import { findDay, daysBetween, isoOf, labelOf, weekdayOf } from './date-words.js';
+import { parseDuration, plainTimer } from '../skills/timer.js';
 
 export const DEFAULT_TZ = 'America/New_York';
 const clean = (ask) => String(ask || '').toLowerCase().trim().replace(/\s+/g, ' ').replace(/[?!.]+$/, '')
@@ -76,10 +79,25 @@ export function untilOf(ask, today) {
   return { label: labelOf(hit.iso), iso: hit.iso, days: daysBetween(today, hit.iso) };
 }
 
+const TIMER_MAX = 24 * 3600e3;
+/** a plain "make a timer this long" ask: its length in ms, or 0. Alarms, reminders, changes to a running timer and questions stay with the page. Pure. */
+export function timerOf(ask) {
+  const t = clean(ask);
+  if (!/\b(?:timer|countdown)\b/.test(t) || /\b(?:alarm|remind|reminder|until|till|pause|stop|cancel|reset|resume|add|remove|delete|what|how|why|is|are)\b/.test(t)) return 0;
+  if (!plainTimer(t) && !/^(?:set |start |make |run )?(?:me )?(?:a |an )?(?:timer|countdown) (?:for )?(?:\d+(?:\.\d+)? ?(?:hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s) ?(?:and )?)+$/.test(t)) return 0;
+  const ms = parseDuration(t);
+  return ms >= 1000 && ms <= TIMER_MAX ? Math.round(ms / 1000) * 1000 : 0;
+}
+/** a length in words: "5 minutes", "1 hour 30 minutes", "1 minute 30 seconds". Pure. */
+export function lengthWords(ms) {
+  const s = Math.round(ms / 1000), parts = [[Math.floor(s / 3600), 'hour'], [Math.floor((s % 3600) / 60), 'minute'], [s % 60, 'second']];
+  return parts.filter(([n]) => n > 0).map(([n, u]) => n + ' ' + u + (n === 1 ? '' : 's')).join(' ');
+}
+
 /** the whole reply for an everyday ask, or null when it is not one. now/tz/rand are injectable for tests. */
 export function everydayAnswer(ask, { now = new Date(), tz, rand } = {}) {
   const zone = zoneOf(tz), known = zone === tz, at = now.toISOString();
-  const out = (answer, skill) => ({ answer, sources: [], at, route: 'skill', skill, source: 'skill:' + skill, ...(skill === 'clock' || skill === 'countdown' ? { tz: zone } : {}) });
+  const out = (answer, skill) => ({ answer, sources: [], at, route: 'skill', skill, source: 'skill:' + skill, ...(skill === 'clock' || skill === 'countdown' || skill === 'timer' ? { tz: zone } : {}) });
   const kind = clockOf(ask);
   if (kind) return out(clockAnswer(kind, now, zone, known), 'clock');
   const t = clean(ask);
@@ -97,6 +115,12 @@ export function everydayAnswer(ask, { now = new Date(), tz, rand } = {}) {
     const got = Array.from({ length: n }, () => draw(min, max));
     if (!sides) return out(got[0] + ' (a random whole number from ' + min + ' to ' + max + ').', 'random');
     return out((n === 1 ? 'You rolled ' + got[0] : 'You rolled ' + got.join(', ') + ', total ' + got.reduce((a, b) => a + b, 0)) + ' (' + n + 'd' + sides + ').', 'random');
+  }
+  const timer = timerOf(ask);
+  if (timer) {
+    const words = lengthWords(timer), page = '/?q=' + encodeURIComponent('set a timer for ' + words);
+    const ends = partsIn(new Date(now.getTime() + timer), zone), sameDay = ends.iso === partsIn(now, zone).iso;
+    return { ...out('Timer for ' + words + ': https://a-to-mind.com' + page + ' starts it counting down on the page. Started now, it ends at ' + ends.time + (sameDay ? '' : ' on ' + ends.long) + ' (' + zone + ').', 'timer'), page, ms: timer };
   }
   const today = partsIn(now, zone).iso;
   const u = untilOf(ask, today);
