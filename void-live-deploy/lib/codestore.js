@@ -96,6 +96,14 @@ export function crIdOf(ref) {
   return m ? m[1] : '';
 }
 
+/** do:land body -> { ok, id, ref } or { ok: false, say }. A team key never lands; Verse's own identity does. Pure. */
+export function landOf(b) {
+  const id = crIdOf(b && (b.cr || b.ref || b.id));
+  const ref = id ? 'refs/heads/cr/' + id : '';
+  if (!id || !isCr(ref)) return { ok: false, say: 'name the change request: {"do":"land","cr":"cr/<seat>/<name>"}' };
+  return { ok: true, id, ref };
+}
+
 /** Canonical full ref name from a CR id or ref. Pure. */
 export function crRefFrom(refOrId) {
   const id = crIdOf(refOrId) || (/^[\w.-]{1,40}(?:\/[\w.-]{1,40})?$/.test(String(refOrId || '').trim()) ? String(refOrId).trim() : '');

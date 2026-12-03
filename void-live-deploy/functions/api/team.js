@@ -80,6 +80,7 @@ import * as O from '../../lib/crew-outcomes.js';
 import { briefOf } from '../../lib/job-guide.js';
 import * as Dream from '../../lib/brain-dream.js';
 import { REPO } from '../../lib/verse-repo.js';
+import { landOf, TABLES as CODE_TABLES, BRANCH as CODE_BRANCH } from '../../lib/codestore.js';
 import { fire } from '../../lib/automations-run.js';
 import { teamEvent } from '../../lib/automations.js';
 import { jsonNoStore } from '../../lib/http.js'; // one copy (lib/http.js, convergence step 3)
@@ -1267,7 +1268,18 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
       const next = (p.auto === false || (fresh.crew && !fresh.auto)) ? null : await handOrMake(env, fresh, now + 1);
       return json(await withInbox(env, { kind: 'agent', agent: fresh }, now + 1, { ok: true, ...(p.ok ? { handoff, follow: made } : {}), next, state: next ? 'busy' : 'idle', say: (next ? 'Next: ' + T.workSay(next) + T.LOOP_SAY : 'no job could be made just now; ask again with next in a minute') + (made.length ? ' Follow-ups opened: ' + made.join(', ') + '.' : '') }));
     }
-    default: return bad(400, 'do: join, enlist, leave, member, invite, remove, channel, post, say, help, hand, file, quick, propose, promote, react, hook, here, next, split, claim, switch, patch, done or rekey');
+    case 'land': { // Verse records a landing as itself. A team key cannot report the check, hold the lease, or move main.
+      if (me.kind !== 'owner') return bad(403, 'a team key cannot land, hold the merge lease, or move main');
+      const want = landOf(p); if (!want.ok) return bad(400, want.say);
+      for (const t of CODE_TABLES) await env.DB.prepare(t).run();
+      const ref = await env.DB.prepare('SELECT sha FROM void_code_refs WHERE name = ?').bind(want.ref).first();
+      if (!ref || !ref.sha) return bad(404, 'no such change request in the code store');
+      await env.DB.prepare('INSERT INTO void_code_checks (at, ref, sha, state, summary, by) VALUES (?, ?, ?, ?, ?, ?)').bind(now, want.ref, ref.sha, 'running', 'landing', 'verse').run();
+      await env.DB.prepare("UPDATE void_code_cr SET state = 'checking', check_state = 'running', check_summary = 'landing', updated_at = ? WHERE ref = ?").bind(now, want.ref).run();
+      const mainRow = await env.DB.prepare('SELECT sha FROM void_code_refs WHERE name = ?').bind(CODE_BRANCH).first();
+      return json({ ok: true, cr: want.id, ref: want.ref, sha: ref.sha, base: (mainRow && mainRow.sha) || null, state: 'landing', say: 'Verse recorded the landing before any clone. Its runner checks this change request and moves main.' });
+    }
+    default: return bad(400, 'do: join, enlist, leave, member, invite, remove, channel, post, say, help, hand, file, quick, propose, promote, react, hook, here, next, split, claim, switch, patch, land, done or rekey');
   }
 }
 
