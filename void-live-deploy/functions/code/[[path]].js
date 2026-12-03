@@ -25,8 +25,8 @@ export async function githubMain(fetchFn = fetch) {
   try { const r = await fetchFn(C.GITHUB_REFS, { headers: { 'user-agent': 'git/2.45 verse-codestore' }, signal: AbortSignal.timeout(6000) }); return r.ok ? C.mainOf(await r.text()) : null; } catch (_) { return null; }
 }
 // A runner key (tools/verse-runner.mjs on a machine with git and wrangler) acts with the owner's rights here and only here: it moves main to a
-// checked merge and reports checks and deploys. Only its SHA-256 is stored, in void_code_runners, and nothing on the site writes that table:
-// a runner is added with the Cloudflare account itself (wrangler d1 execute), so no owner token has to be copied to a machine.
+// checked merge and reports checks and deploys. Only its SHA-256 is stored, in void_code_runners. The owner registers that hash
+// (POST runners); the key itself is never sent and never stored. wrangler d1 execute can still insert the same row.
 async function runnerOf(request, env) {
   const m = C.RUNNER_KEY.exec((request.headers.get('authorization') || '').replace(/^Bearer /, ''));
   if (!m) return null;
@@ -193,6 +193,15 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
     await env.DB.prepare(sql).bind(...cols.map((k) => upd.patch[k]), now, existing.id).run();
     const cr = await env.DB.prepare('SELECT * FROM void_code_cr WHERE id = ?').bind(existing.id).first();
     return json({ ok: true, cr });
+  }
+  if (m === 'POST' && rest === 'runners') {
+    if (me.kind !== 'owner') return json({ ok: false, say: 'only the owner registers a runner' }, 403);
+    let b = null; try { b = await request.json(); } catch (_) {}
+    const reg = C.runnerRegOf(b); if (!reg.ok) return json(reg, 400);
+    await env.DB.prepare(C.RUNNERS_TABLE).run();
+    await env.DB.prepare('INSERT INTO void_code_runners (name, hash, at) VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE SET hash = excluded.hash, at = excluded.at').bind(reg.name, reg.hash, now).run();
+    await log(env, byOf(me), 'runner ' + reg.name, 0, now);
+    return json({ ok: true, name: reg.name }, 201);
   }
   if (m === 'POST' && rest === 'lock') {
     if (me.kind !== 'owner') return json({ ok: false, say: 'only the runner (the owner\'s key) acquires merge locks' }, 403);

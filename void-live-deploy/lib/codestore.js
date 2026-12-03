@@ -16,6 +16,16 @@ export const ZERO = '0'.repeat(40);
 export const RUNNER_KEY = /^vr1\.([a-z0-9-]{1,32})\.([0-9a-f]{64})$/;
 export const RUNNERS_TABLE = 'CREATE TABLE IF NOT EXISTS void_code_runners (name TEXT PRIMARY KEY, hash TEXT NOT NULL, at INTEGER NOT NULL)';
 export async function sha256Hex(text) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text))); return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join(''); }
+/** Owner registers a runner by the hash of a key the caller already holds. The key itself is refused. Pure. */
+export function runnerRegOf(b) {
+  if (!b || typeof b !== 'object') return { ok: false, say: 'send name and hash' };
+  for (const v of Object.values(b)) if (typeof v === 'string' && RUNNER_KEY.test(v.trim())) return { ok: false, say: 'send the sha-256 only, not the key' };
+  const name = String(b.name || '').trim();
+  const hash = String(b.hash || '').trim().toLowerCase();
+  if (!/^[a-z0-9-]{1,32}$/.test(name)) return { ok: false, say: 'name is 1 to 32 of a-z, 0-9 and -' };
+  if (!/^[0-9a-f]{64}$/.test(hash)) return { ok: false, say: 'hash is 64 hex, the sha-256 of the whole runner key' };
+  return { ok: true, name, hash };
+}
 /** constant-time compare of two hex strings. Pure. */
 export function sameHex(a, b) { a = String(a || ''); b = String(b || ''); if (!a || a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; }
 export const TABLES = [
