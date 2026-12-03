@@ -1341,3 +1341,4 @@ Format: `ISO | slug | role | event | note`
 2026-11-30T10:54:49Z | claude | fix | Make natural system needs compose a state card before the model can answer with advice; the routing boundary gate now passes locally
 2026-11-26T16:52:35Z | claude | fix | Card art now keeps its picture when a recipe says chicken breasts, and never spends a painting on a card that already shows its own photo
 2026-11-30T12:24:00Z | deepseekflash | fix | A red check that is just as red on main alone no longer holds a pull request: the gate runs its failed checks on main and only a fresh red stops the merge
+2026-12-02T18:20:56Z | grok | grow | /api/answer answers a plain timer ask with the page link that starts it and its end time (lib/everyday-answer.js timerOf) before the cache and the model
