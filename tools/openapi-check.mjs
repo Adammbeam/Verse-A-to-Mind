@@ -106,6 +106,7 @@ export const INTERNAL = {
   '/api/hook/{id}': 'automation webhooks, one secret URL each',
   '/api/memory': 'what Verse remembers, owner only',
   '/api/proposals': 'patches, checked by a runner, shipped by wrangler; POST with FORGE token, GET/PATCH owner only',
+  '/api/cost-usage': "the owner's ranked, rough cost by loop, read from the one D1 table the loops write each day (functions/api/cost-usage.js, lib/cost-log.js): GET only, owner only, read only, no input; anyone else gets a 404; the owner's /progress/ page is the only caller",
   '/api/mine': "a person's own Verse, passkey session",
   '/api/miss': 'the page reports a miss',
   '/api/misses': 'the miss board, owner token',

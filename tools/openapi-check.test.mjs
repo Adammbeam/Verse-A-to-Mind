@@ -17,6 +17,9 @@ const routes = new Map([...internal, ['/api/review', new Set(['post'])]]);
 assert.deepEqual(check({ spec, routes, catalog }), []);
 // a new route nobody decided about
 assert.match(check({ spec, routes: new Map([...routes, ['/api/new', new Set(['post'])]]), catalog }).join('\n'), /\/api\/new is a route but neither/);
+// /api/cost-usage (idea-7683): owner-only cost read, decided internal, not a public route
+assert.match(INTERNAL['/api/cost-usage'], /owner only/);
+assert.deepEqual(check({ spec, routes: new Map([...routes, ['/api/cost-usage', new Set(['get'])]]), catalog }), []);
 // a documented method the function does not answer
 assert.match(check({ spec: { paths: { '/api/review': { get: { operationId: 'x' } } } }, routes, catalog }).join('\n'), /no onRequestGet/);
 // a documented path with no function
