@@ -1,13 +1,17 @@
 name: Verse check
-# pull_request covers a pull request a person opened. A push to cursor/* also starts it:
-# those branches are opened by an app whose pull_request event does not start Actions.
-# This is not pull_request_target.
+# pull_request covers a pull request a person opened. A push to cursor/*, helper/*, or loop/*
+# also starts it: those branches are opened by an app or by this repo's workflow token, and that
+# pull_request event does not start Actions. workflow_dispatch is the same check, started after the
+# pull request exists. This is not pull_request_target.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, ready_for_review]
   push:
     branches:
       - 'cursor/**'
+      - 'helper/**'
+      - 'loop/**'
+  workflow_dispatch:
 permissions:
   contents: read
   pull-requests: read
@@ -36,11 +40,18 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR_FROM_EVENT: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
           set -eu
           pr="$PR_FROM_EVENT"
           if [ -z "$pr" ]; then
             pr=$(gh api -H "Accept: application/vnd.github+json" "repos/$GH_REPO/commits/$SHA/pulls" --jq '.[0].number // empty' || true)
+          fi
+          # A push-opened pull request is often missing from commits/{sha}/pulls. The open list, filtered by head, still has it.
+          # gh --jq takes one expression, so the sha compare is a separate jq --arg (a branch name stays in the query string).
+          if [ -z "$pr" ] && [ -n "$HEAD_BRANCH" ] && [ "$HEAD_BRANCH" != "main" ]; then
+            q=$(printf '%s' "${GH_REPO%%/*}:${HEAD_BRANCH}" | jq -sRr @uri)
+            pr=$(gh api --method GET "repos/$GH_REPO/pulls?state=open&per_page=20&head=${q}" | jq -r --arg sha "$SHA" '.[] | select(.head.sha==$sha) | .number' | head -n1 || true)
           fi
           if [ -n "$pr" ]; then
             node tools/pre-pr.mjs --check-only --pr "$pr"
