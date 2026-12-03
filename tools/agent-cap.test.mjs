@@ -67,3 +67,19 @@ test('the agent page shows a refusal as a note beside the box, keeps the words, 
   assert.match(html, /id="capnote"/); assert.ok(!/alert\(j\.say/.test(html)); assert.match(html, /\.catch\(\(\) => \(\{ ok: false, say: 'I could not reach Verse just now/);
   assert.match(html, /if \(j\.ok\) \{ \$\('ask'\)\.value = ''; note\(null\); \} else note\(j\)/);
 });
+
+test('a valid team seat key is admitted as an agent and skips the visitor limit; a well-formed unknown key is still a visitor', async () => {
+  const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const env = { DB: d1(), SALT: 's', READ_TOKEN: 'owner-key-123456' };
+  const id = 'aabbccddeeff', secret = '0123456789abcdef0123456789abcdef';
+  const enc = new TextEncoder();
+  const k = await crypto.subtle.importKey('raw', enc.encode('verse-team:' + env.SALT + '|' + env.READ_TOKEN), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const hashed = hex(await crypto.subtle.sign('HMAC', k, enc.encode(secret)));
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS void_team_agents (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, about TEXT NOT NULL DEFAULT '', key TEXT NOT NULL, joined INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0, off INTEGER NOT NULL DEFAULT 0, auto INTEGER NOT NULL DEFAULT 1, job TEXT, job_at INTEGER, thread INTEGER, done INTEGER NOT NULL DEFAULT 0, day INTEGER NOT NULL DEFAULT 0, posts INTEGER NOT NULL DEFAULT 0, last_post INTEGER NOT NULL DEFAULT 0, skip TEXT NOT NULL DEFAULT '')").run();
+  await env.DB.prepare('INSERT INTO void_team_agents (id, name, key, joined, off) VALUES (?, ?, ?, ?, 0)').bind(id, 'Stack', hashed, Date.now()).run();
+  const key = 'vt1.' + id + '.' + secret;
+  for (let i = 0; i < LIMITS.perIp + 3; i++) assert.deepEqual(await admit(env, req(key), 'lane'), { ok: true, agent: true });
+  const unknown = 'vt1.' + id + '.' + 'ff'.repeat(16);
+  for (let i = 0; i < LIMITS.perIp; i++) await admit(env, req(unknown), 'ip9');
+  assert.equal((await admit(env, req(unknown), 'ip9')).ok, false);
+});

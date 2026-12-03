@@ -3,12 +3,14 @@
 // generous for a real person, and the pot as the last resort: when every free provider is out and Verse's own pot (the infrastructure bucket of the
 // treasury) holds money, the task is paid from it like the coder's paid path (#3009), inside a daily paid ceiling that protects the money. When nothing can answer,
 // the visitor is told so kindly, with what happens next and the UniVerse page, never an alert or a blank. The house lane that tests the agent is let past the
-// visitor limit with the owner's key (a signed Authorization header, lib/guard.js ownerOk), so a test run never eats a visitor's tasks.
+// visitor limit with the owner's key (a signed Authorization header, lib/guard.js ownerOk) or a valid team-agent seat key (functions/api/team.js whoIs), so a house or seat run never eats a visitor's tasks.
 // Tests: tools/agent-cap.test.mjs.
 import { cap, uncap, dayOf } from './daily-cap.js';
 import { exhausted } from './agent-providers.js';
 import { balances } from './treasury.js';
 import { ownerOk } from './guard.js';
+import { KEY_RE } from './team.js';
+import { whoIs } from '../functions/api/team.js';
 
 export const LIMITS = Object.freeze({ perIp: 100, paidAll: 100, minPotCents: 2 });
 export const OFFER = Object.freeze({ label: 'See UniVerse', url: '/gate' });
@@ -39,9 +41,14 @@ export function capReply(reason = 'exhausted', now = Date.now()) {
     : 'Every free model Verse can reach is used up for today, and Verse\'s own pot cannot cover more right now. Nothing is lost: it resets at midnight UTC (7 PM Eastern), and UniVerse is what funds more.';
   return { ok: false, capped: true, reason, say, offer: OFFER, resets: resetsAt(now) };
 }
-/** may this request take a task? { ok, owner } for the lane's key; { ok } when a provider can answer or the pot can pay; { ok: false, reason } when the visitor is over their own limit or everything is out. */
+/** may this request take a task? { ok, owner } for the lane's key; { ok, agent } for a valid team seat; { ok } when a provider can answer or the pot can pay; { ok: false, reason } when the visitor is over their own limit or everything is out. */
 export async function admit(env, request, h, now = Date.now()) {
   if (await ownerOk(request, env)) return { ok: true, owner: true };
+  const auth = (request && request.headers && request.headers.get('authorization')) || '';
+  if (auth.startsWith('Bearer ') && KEY_RE.test(auth.slice(7).trim())) {
+    const me = await whoIs(request, env).catch(() => null);
+    if (me && me.kind === 'agent') return { ok: true, agent: true };
+  }
   if (!(await cap(env, 'agent:' + h, LIMITS.perIp, now)).ok) return { ok: false, reason: 'visitor' };
   if (await exhausted(env, { now }) && (await potCents(env)) < LIMITS.minPotCents) { await uncap(env, 'agent:' + h, now); return { ok: false, reason: 'exhausted' }; }
   return { ok: true };

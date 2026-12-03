@@ -7,13 +7,13 @@
 //                                            Free tier only. A send, pay or delete in that note waits for a yes and nothing is sent.
 // GET ?thread=<id>                        -> the thread, live steps, the Made shelf, the inbox, the daily brief and the model tier.
 // GET ?thread=<id>&task=<id>              -> one task, so a finished one can be reopened from the Made shelf.
-// WHAT A STRANGER COULD MAKE THIS DO: 100 tasks a day per visitor (lib/agent-cap.js); no flat count for everyone: answers come from Workers AI then every free provider with a key, rotated on 429 (lib/agent-providers.js), then the pot (100 a day at most) while it holds money, else a kind message with the UniVerse page. GET ?capacity=1 shows each provider's state. The house lane's owner key skips the visitor limit. A task may ask the free model,
+// WHAT A STRANGER COULD MAKE THIS DO: 100 tasks a day per visitor (lib/agent-cap.js); no flat count for everyone: answers come from Workers AI then every free provider with a key, rotated on 429 (lib/agent-providers.js), then the pot (100 a day at most) while it holds money, else a kind message with the UniVerse page. GET ?capacity=1 shows each provider's state. The house lane's owner key, or a valid team-agent seat key, skips the visitor limit and may use the full free stack (not for visitor content). A task may ask the free model,
 // its fallback, and one better bot when the first answer does not address the ask. An exact free bot answers with no model call.
 // It can read and mark only its own thread.
 import { tierFor, needsYes, brief, TIERS, inboxOf, decisionOf, planNudge, isNudge, NUDGE_LINE } from '../../lib/agent-core.js';
 import { attemptsFor, answerBrief, addressesAsk } from '../../lib/agent-answer.js';
 import { admit, capReply, billPot, potCents, LIMITS } from '../../lib/agent-cap.js';
-import { answerFree, capacityOf, parked, park, kindOf, countVia, exhausted, WORKERS } from '../../lib/agent-providers.js';
+import { answerFree, capacityOf, parked, park, kindOf, countVia, exhausted, WORKERS, laneOf } from '../../lib/agent-providers.js';
 import { cap } from '../../lib/daily-cap.js';
 import { costCents } from '../../lib/router.js';
 import { ANSWER_FALLBACK } from '../../lib/models.js';
@@ -88,7 +88,7 @@ async function replyFrom(env, db, id, tier, bot, ask, opts = {}) {
   const said = async (via, name, model, cents) => { await countVia(env, via); await step(db, id, 'Answered by ' + name + ' (' + model + '): ' + (cents ? 'paid from the pot, ' + cents + ' cent' + (cents === 1 ? '' : 's') : 'free, 0 cents') + '.', { tier: (cents ? 'paid' : 'free') + ' via ' + via }); };
   let why = '';
   if (opts.via) { // the owner's key may pin one free provider (a probe: is it reachable, are its model ids right); nothing else is tried
-    const one = await answerFree(env, messages, { owner: true, only: opts.via });
+    const one = await answerFree(env, messages, { ...laneOf(opts), owner: true, only: opts.via });
     if (one.text.length >= 2) { await said(one.provider, one.name, one.model, 0); return { text: one.text, why: '' }; }
     await step(db, id, opts.via + ' did not answer (' + (one.tried.map((t) => t.model + ' ' + t.why).join(', ') || 'no key here') + ').');
     return { text: '', why: 'free limit' };
@@ -101,7 +101,7 @@ async function replyFrom(env, db, id, tier, bot, ask, opts = {}) {
       if (!why) why = 'empty';
       if (model !== ANSWER_FALLBACK) await step(db, id, 'The ' + tier.name + ' model did not answer (' + why + '); asking the second free model.');
     }
-  const free = await answerFree(env, messages, { owner: !!opts.owner });
+  const free = await answerFree(env, messages, laneOf(opts));
   if (free.text.length >= 2) { await said(free.provider, free.name, free.model, 0); return { text: free.text, why: '' }; }
   if ((await potCents(env)) >= LIMITS.minPotCents && (await cap(env, 'agent-paid-all', LIMITS.paidAll)).ok) {
     const strong = TIERS[TIERS.length - 1].model;
@@ -197,7 +197,7 @@ export async function run(env, origin, id, ask, thread, opts = {}) {
     if (thread) { try { await considerNudge(env, thread); } catch (_) {} }
   } catch (e) {
     try { await recordShortfall(env, 'agent', reasonOf(e)); } catch (_) {}
-    let out = false; try { out = await exhausted(env, { owner: !!opts.owner }); } catch (_) {}
+    let out = false; try { out = await exhausted(env, laneOf(opts)); } catch (_) {}
     try { await step(db, id, out ? 'Every free model Verse can reach is used up for today and the pot cannot cover more. It resets at midnight UTC (7 PM Eastern); your task stays here, so ask again then.' : 'Got stuck: the model did not answer. Try again in a minute.', { status: 'failed', done: Date.now() }); } catch (_) {}
   }
 }
@@ -256,7 +256,10 @@ export async function onRequestPost({ request, env, waitUntil }) {
   // 2026-11-05: nudge-risk timed out for 95s while production was still the previous deploy, then the same ask passed in 5s).
   let nudge = null;
   try { nudge = await considerNudge(env, b.thread); } catch (_) { /* a note is never required for the task itself */ }
-  const go = run(env, new URL(request.url).origin, id, ask, b.thread, { owner: !!adm.owner, via: adm.owner && /^(groq|gemini|openrouter)$/.test(String(b.via || '')) ? String(b.via) : '' });
+  // visitorContent is a restriction only: a visitor cannot opt into private providers, and a signed agent that is relaying a visitor's words must set it.
+  const signed = !!(adm.owner || adm.agent);
+  const visitorContent = !signed || b.visitorContent === true || b.visitor === true;
+  const go = run(env, new URL(request.url).origin, id, ask, b.thread, { owner: !!adm.owner, agent: !!adm.agent, house: !!adm.owner, visitorContent, via: adm.owner && /^(groq|gemini|openrouter)$/.test(String(b.via || '')) ? String(b.via) : '' });
   if (typeof waitUntil === 'function') waitUntil(go); else go.catch(() => {});
   return json({ ok: true, id, nudge: nudge || null });
 }
