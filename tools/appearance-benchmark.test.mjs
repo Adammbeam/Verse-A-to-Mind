@@ -138,6 +138,56 @@ test('a support paraphrase scores 0 and one connected system scores 10', async (
   for (const say of says) assert.equal(router.includes(say), false, say);
 });
 
+const OWN_MONITORS = {
+  onboarding: ['onboarding steps completed vs stalled', 'welcome sequence delivery'],
+  reports: ['report generated on schedule', 'last green check age'],
+  invoices: ['reminders sent vs paid', 'overdue count that has not been acted on'],
+  delivery: ['the core flow still runs', 'any step that waited past its window'],
+  support: ['incoming volume and unanswered age', 'confirm-line queue depth'],
+};
+
+function monitorsOf(html) {
+  const m = String(html).match(/<h3[^>]*>Monitoring<\/h3><ul>(.*?)<\/ul>/);
+  return m ? [...m[1].matchAll(/<li>([^<]+)<\/li>/g)].map((x) => x[1]) : [];
+}
+
+test('each card monitors only its own domain, and the time-saved line differs', () => {
+  const htmls = ASKS.map((a) => renderSystem(a, (s) => s));
+  const hours = [];
+  for (let i = 0; i < ASKS.length; i++) {
+    const kind = kindOf(ASKS[i]);
+    const got = monitorsOf(htmls[i]);
+    assert.deepEqual(got, OWN_MONITORS[kind], ASKS[i]);
+    for (const [other, lines] of Object.entries(OWN_MONITORS)) {
+      if (other === kind) continue;
+      for (const line of lines) {
+        if (OWN_MONITORS[kind].includes(line)) continue;
+        assert.equal(got.includes(line), false, ASKS[i] + ' bled ' + line);
+      }
+    }
+    const est = (htmls[i].match(/Estimate: about \d+ hours a week\.[^<]+/) || [])[0];
+    assert.ok(est, ASKS[i]);
+    assert.match(htmls[i], /Estimate only/);
+    hours.push(est);
+  }
+  assert.equal(new Set(hours).size, ASKS.length);
+});
+
+test('support opens as the system skill on the page, not the answer card', () => {
+  const page = readFileSync(new URL('../void.html', import.meta.url), 'utf8');
+  const at = page.indexOf("import('/skills/system-design.js')");
+  const answer = page.indexOf("note: 'article fallback'");
+  assert.ok(at > 0 && answer > at, 'system-design is imported before the answer fallback');
+  assert.match(page.slice(at, at + 1200), /dataset\.skill = sk\.name/);
+  const ask = 'Our support process is chaos.';
+  assert.equal(kindOf(ask), 'support');
+  assert.equal(isSystemNeed('support void'), false);
+  const html = renderSystem(ask, (s) => s);
+  assert.match(html, /data-system="support"/);
+  assert.match(html, /Inbound Tickets/);
+  assert.doesNotMatch(html, /Our support process is chaotic/);
+});
+
 test('explicit system asks stay with their own skills', async () => {
   assert.equal(isSystemNeed('process map for client onboarding'), false);
   assert.equal(isSystemNeed('package this idea: automate client onboarding'), false);

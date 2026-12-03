@@ -20,30 +20,22 @@ export function subjectOf(text) {
   return s.length >= 3 ? s.slice(0, 160) : 'the process';
 }
 
+// One domain per card. The first hit wins, and the list is a copy: a later card cannot
+// push lines onto an earlier one, and "client" inside "weekly client reports" does not
+// also take the onboarding lines.
+const MONITOR_DOMAINS = [
+  { test: /invoice|\bbills?\b|payment|\bremind/, lines: ['reminders sent vs paid', 'overdue count that has not been acted on'] },
+  { test: /\breports?\b|\bweekly\b|\bdashboard\b/, lines: ['report generated on schedule', 'last green check age'] },
+  { test: /onboard|signup|\bwelcome\b/, lines: ['onboarding steps completed vs stalled', 'welcome sequence delivery'] },
+  { test: /\bsupports?\b|\btickets?\b|\binbox\b|\bemail\b|\bmessages?\b|\bcustomers?\b/, lines: ['incoming volume and unanswered age', 'confirm-line queue depth'] },
+  { test: /deliver|milestone|\bprojects?\b/, lines: ['the core flow still runs', 'any step that waited past its window'] },
+];
+const MONITOR_FALLBACK = ['the core flow still runs', 'any step that waited past its window'];
+
 export function suggestMonitors(subject) {
-  const t = subject.toLowerCase();
-  const monitors = [];
-  if (/email|inbox|message|customer|support/.test(t)) {
-    monitors.push('incoming volume and unanswered age');
-    monitors.push('confirm-line queue depth');
-  }
-  if (/invoice|bill|payment|remind/.test(t)) {
-    monitors.push('reminders sent vs paid');
-    monitors.push('overdue count that has not been acted on');
-  }
-  if (/onboard|signup|client|welcome/.test(t)) {
-    monitors.push('onboarding steps completed vs stalled');
-    monitors.push('welcome sequence delivery');
-  }
-  if (/report|status|update|weekly|dashboard/.test(t)) {
-    monitors.push('report generated on schedule');
-    monitors.push('last green check age');
-  }
-  if (monitors.length === 0) {
-    monitors.push('the core flow still runs');
-    monitors.push('any step that waited past its window');
-  }
-  return monitors;
+  const t = String(subject || '').toLowerCase();
+  const hit = MONITOR_DOMAINS.find((d) => d.test.test(t));
+  return (hit ? hit.lines : MONITOR_FALLBACK).slice();
 }
 
 function run(text, api) {

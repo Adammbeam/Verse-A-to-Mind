@@ -7070,6 +7070,28 @@ say('nothing selected to remove');
       if (!skillsRunning) takeUndoSnapshot();
       if (handleMetaAsk(text, lower0)) return;
       currentAsk = text; if (!/^(close|menu|undo|oops|clear)\b/.test(lower0)) lastAsk = text;
+      // system-design sits past skill 400. While the index is still loading, the ask used to fall
+      // through to the answer card (grey "Answer — from Verse", and the report button was wiped
+      // when that answer arrived). One import, before that fallback, so onboarding, reports,
+      // invoices, delivery and support all open the same system skill.
+      if (text.length <= 180 && /\b(?:onboard\w*|invoices?|reports?|supports?|tickets?|deliver\w*|milestones?|weekly)\b/i.test(text)) {
+        const mod = await Promise.race([import('/skills/system-design.js').catch(() => null), new Promise((r) => setTimeout(() => r(null), 5000))]);
+        const sk = mod && mod.default;
+        if (sk && sk.match && sk.match(lower0, text)) {
+          skillsRunning++;
+          let src = 'none';
+          try {
+            src = await sk.run(text, { showPage, esc, say, reportMiss, loopLog, _pageStill: (el) => vpageEl === el, world: openWorld, summon: summonThing, stage: stageApi, refreshThings: () => render(), keepFresh });
+          } finally { skillsRunning--; }
+          if (src && src !== 'none' && vpageEl) {
+            vpageEl.dataset.skill = sk.name;
+            keepCard(vpageEl);
+            loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'skill:' + sk.name });
+            say('');
+            return;
+          }
+        }
+      }
       if (!skillsLoaded) say('waking up');
       let ranSkill; skillsRunning++;
       // an ask the page's calc can answer waits for skills still loading only until FIRST_ASK_WAIT after it was asked (the calc below then
