@@ -27,16 +27,14 @@ test('the size counts added and removed lines, not build outputs, run records or
   assert.deepEqual(s.counted.map((x) => x.file), ['tools/a.mjs', 'lib/new.js']);
 });
 
-test('a branch opens only when it is on main, small and shares no file with another open PR', async () => {
+test('a branch opens only when it is on main and shares no file with another open PR', async () => {
   const { refusals, MAX_LINES } = await import('./pre-pr.mjs');
   const prs = [{ number: 7, title: 'team crew', check: 'green', files: ['void-live-deploy/functions/api/team.js', 'domains/handoff.md'] }, { number: 9, title: 'mine', files: ['tools/x.mjs'] }];
   assert.deepEqual(refusals({ behind: 0, files: ['tools/x.mjs', 'domains/handoff.md'], numstat: '5\t1\ttools/x.mjs', prs, self: 9 }), []);
-  assert.equal(MAX_LINES, 400);
+  assert.equal(MAX_LINES, Infinity, 'no size limit');
   const [behind] = refusals({ behind: 2, files: ['tools/x.mjs'], numstat: '1\t0\ttools/x.mjs', prs: [] });
   assert.match(behind, /2 commit\(s\) behind main/);
-  const [big] = refusals({ behind: 0, files: ['tools/x.mjs'], numstat: '401\t0\ttools/x.mjs', prs: [] });
-  assert.match(big, /401 changed lines, more than 400/);
-  assert.deepEqual(refusals({ behind: 0, files: ['tools/x.mjs'], numstat: '400\t0\ttools/x.mjs', prs: [] }), []);
+  assert.deepEqual(refusals({ behind: 0, files: ['tools/x.mjs'], numstat: '50000\t3000\ttools/x.mjs', prs: [] }), [], 'a large change is not refused for its size');
   const [hot] = refusals({ behind: 0, files: ['void-live-deploy/functions/api/team.js'], numstat: '3\t1\tvoid-live-deploy/functions/api/team.js', prs });
   assert.match(hot, /open PR #7 .* also changes void-live-deploy\/functions\/api\/team\.js/);
   assert.deepEqual(refusals({ behind: 0, files: ['tools/families.mjs'], numstat: '1\t1\ttools/families.mjs', prs: [{ number: 5, title: 'other skill', files: ['tools/families.mjs'] }] }), [], 'a one-line family addition is settled on merge, so two skill PRs may both touch it');
