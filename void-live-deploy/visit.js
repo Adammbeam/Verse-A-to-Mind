@@ -24,8 +24,9 @@
   after(1500, function () { var s = d.createElement('script'); s.type = 'module'; s.src = '/lib/brain-everywhere.js'; d.head.appendChild(s); });
   // modes on the page that already covers the job (notes, photo details, weather)
   after(0, function () {
-    var p = location.pathname;
-    if (p.indexOf('/notes') !== 0 && p.indexOf('/photos/exif') !== 0 && p.indexOf('/weather') !== 0) return;
+    var p = location.pathname, q = location.search;
+    var photos = p.indexOf('/photos') === 0 && (p.indexOf('/photos/exif') === 0 || p.indexOf('/photos/details') === 0 || /(?:^|[?&])tab=info(?:&|$)/.test(q) || /(?:^|[?&])mode=provenance(?:&|$)/.test(q));
+    if (p.indexOf('/notes') !== 0 && p.indexOf('/weather') !== 0 && !photos) return;
     var s = d.createElement('script'); s.type = 'module'; s.src = '/lib/watched-modes.js'; d.head.appendChild(s);
   });
 })();
