@@ -181,6 +181,21 @@ export function byIngredients(text, list = BUILT_IN) {
   return list.map((r) => { const have = want.filter((w) => r.ingredients.some((l) => hasWord(l, w))); return { recipe: r, have, missing: want.filter((w) => !have.includes(w)) }; })
     .filter((x) => x.have.length).sort((a, b) => b.have.length - a.have.length || a.recipe.ingredients.length - b.recipe.ingredients.length);
 }
+const hitCount = (h) => Array.isArray(h && h.have) ? h.have.length : Math.max(0, Number(h && h.have) || 0);
+const hitMissing = (h) => Array.isArray(h && h.missing) ? h.missing.length : 0;
+/** built-in and catalogue ingredient hits in one order: a recipe that uses more of the typed ingredients comes first.
+ *  A hit carries `have` (the names, or a count) and `missing` (the names still absent). Ties keep arrival order. Pure. */
+export function rankIngredientHits(hits) {
+  return (Array.isArray(hits) ? hits : []).map((h, i) => ({ h, i, n: hitCount(h), miss: hitMissing(h) }))
+    .sort((a, b) => b.n - a.n || a.miss - b.miss || a.i - b.i).map((x) => x.h);
+}
+/** the one recipe an ingredient search may open by itself: the only hit that uses every typed ingredient.
+ *  Null when none does, or when more than one does. A hit still missing one is never it. Pure. */
+export function ingredientToOpen(hits, wantCount) {
+  const want = Number(wantCount) || 0; if (want < 1) return null;
+  const full = rankIngredientHits(hits).filter((h) => hitCount(h) >= want && hitMissing(h) === 0);
+  return full.length === 1 ? full[0] : null;
+}
 
 const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 /** a TheMealDB record as the page's own recipe: its 20 measure+ingredient pairs as lines, its instructions as steps (numbered lines, or

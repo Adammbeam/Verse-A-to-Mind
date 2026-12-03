@@ -210,7 +210,7 @@
     </section>
   </div>
 
-  <!-- below the recipe: the list of more recipes arrives from the API after the built-in one is drawn, and above it pushed the recipe down (layout shift 0.11 on the live page) -->
+  <!-- starts under the recipe so a name search does not shift the card (layout shift 0.11). An ingredient search moves this list up under the box. -->
   <ul class="list" id="results" hidden></ul>
 
   <h2 id="mineH" hidden>My recipes</h2>
@@ -335,12 +335,33 @@
         if (p.get('id')) { j = await (await fetch(MEALDB + 'lookup.php?i=' + encodeURIComponent(p.get('id')))).json(); return { ok: true, recipes: (j.meals || []).map(R.fromMeal).filter(Boolean) }; }
         if (p.get('c') || p.get('a')) { const k = p.get('c') ? 'c' : 'a'; j = await (await fetch(MEALDB + 'filter.php?' + k + '=' + encodeURIComponent(p.get(k)))).json(); return { ok: true, list: (j.meals || []).slice(0, 30).map((m) => ({ id: String(m.idMeal), name: m.strMeal, image: m.strMealThumb })), all: true }; }
         if (p.get('q')) { j = await (await fetch(MEALDB + 'search.php?s=' + encodeURIComponent(p.get('q')))).json(); return { ok: true, recipes: (j.meals || []).map(R.fromMeal).filter(Boolean).slice(0, 12) }; }
-        j = await (await fetch(MEALDB + 'filter.php?i=' + encodeURIComponent(R.ingredientsOf(p.get('i'))[0] || ''))).json(); return { ok: true, list: (j.meals || []).slice(0, 12).map((m) => ({ id: String(m.idMeal), name: m.strMeal, image: m.strMealThumb })), all: true };
+        const want1 = R.ingredientsOf(p.get('i') || ''), only = want1.length <= 1;
+        j = await (await fetch(MEALDB + 'filter.php?i=' + encodeURIComponent(want1[0] || ''))).json();
+        return { ok: true, list: (j.meals || []).slice(0, 12).map((m) => ({ id: String(m.idMeal), name: m.strMeal, image: m.strMealThumb, have: want1[0] ? 1 : 0, missing: only ? [] : want1.slice(1) })), all: only && !!want1[0] };
       } catch (_) { return null; }
     }
     const mealRows = (recipes, head) => results(recipes.map((r) => ({ name: r.name, href: linkTo(r), image: r.image, small: [r.from, r.area, r.category].filter(Boolean).join(' · '), recipe: r })), head);
+    // an ingredient search parks the list under the box (the recipe, when one is open, stays below it). A name search keeps the list under the recipe.
+    let ingSeq = 0;
+    const placeResults = (underSearch) => { (underSearch ? $('f') : $('panes')).after($('results')); };
+    const ingNote = (have, missing) => W.have + ' ' + have.join(', ') + (missing.length ? ' · ' + W.missing + ': ' + missing.join(', ') : '');
+    function catalogueRow(m, want, all, told) {
+      const haveN = typeof m.have === 'number' ? m.have : (all ? want.length : 0), named = Array.isArray(m.missing) ? m.missing : null;
+      const missing = named || (haveN >= want.length && want.length ? [] : ['']); // a blank marks "short, names unknown" so a partial is not opened
+      const missNote = named && named.length ? W.missing + ': ' + named.join(', ') : (!named && haveN < want.length ? W.missing : '');
+      return { name: m.name, href: '/recipes/?id=' + m.id, image: m.image || '', id: String(m.id || ''), have: haveN, missing, small: ['TheMealDB', missNote, told ? KW.unchecked : ''].filter(Boolean).join(' · ') };
+    }
+    async function settleIngredient(ranked, wantN, seq) {
+      const one = R.ingredientToOpen(ranked, wantN); if (seq !== ingSeq) return;
+      if (!one) { state.recipe = null; render(); return; }
+      if (one.recipe) { open(one.recipe); return; }
+      if (!one.id || !navigator.onLine) { state.recipe = null; render(); return; }
+      const j = await ask('id=' + encodeURIComponent(one.id)); if (seq !== ingSeq) return;
+      if (j && j.recipes && j.recipes[0]) open(j.recipes[0]); else { state.recipe = null; render(); }
+    }
     async function go() {
       const text = $('q').value.trim(); $('results').hidden = true; $('results').replaceChildren();
+      if (state.mode !== 'i') placeResults(false);
       if (state.id) { // a TheMealDB recipe by id: from the history when it is there (offline too), else fetched
         const had = store.hist.find((h) => h.id === 'mealdb-' + state.id); if (had) open(had.recipe);
         const j = navigator.onLine ? await ask('id=' + encodeURIComponent(state.id)) : null;
@@ -350,14 +371,16 @@
       if (!text) { state.recipe = null; render(); return; }
       const f = filters(text), keepOut = (r) => K.fits(r, f), told = describe(f);
       if (state.mode === 'i') {
-        state.i = text; state.q = '';
-        const mine = R.byIngredients(text, pool()).filter((x) => keepOut(x.recipe)), want = R.ingredientsOf(text);
-        const rows = mine.map((x) => ({ name: x.recipe.name, href: linkTo(x.recipe), small: W.have + ' ' + x.have.join(', ') + (x.missing.length ? ' · ' + W.missing + ': ' + x.missing.join(', ') : ''), recipe: x.recipe }));
-        results(rows, rows.length ? '' : (navigator.onLine ? '' : W.none)); if (mine.length) open(mine[0].recipe); else { state.recipe = null; render(); }
-        if (!navigator.onLine) return say(W.offline);
-        const j = await ask('i=' + encodeURIComponent(want.join(','))); if (!j || !j.list || !j.list.length) return;
-        const more = j.list.map((m) => ({ name: m.name, href: '/recipes/?id=' + m.id, image: m.image, small: 'TheMealDB' + (j.all ? '' : ' · ' + W.missing) + (told ? ' · ' + KW.unchecked : '') }));
-        results(rows.concat(more)); if (!mine.length) say(W.more + ': ' + j.list.length);
+        state.i = text; state.q = ''; state.id = '';
+        const seq = ++ingSeq, want = R.ingredientsOf(text);
+        const local = R.byIngredients(text, pool()).filter((x) => keepOut(x.recipe)).map((x) => ({ name: x.recipe.name, href: linkTo(x.recipe), recipe: x.recipe, have: x.have, missing: x.missing, small: ingNote(x.have, x.missing) }));
+        const paint = (hits) => { const ranked = R.rankIngredientHits(hits); placeResults(true); results(ranked); return ranked; };
+        say(''); state.recipe = null; render(); $('f').scrollIntoView({ block: 'start' });
+        const first = paint(local);
+        if (!navigator.onLine) { settleIngredient(first, want.length, seq); return say(W.offline); }
+        const j = await ask('i=' + encodeURIComponent(want.join(','))); if (seq !== ingSeq) return;
+        if (!j || !j.list || !j.list.length) { if (!first.length) say(W.none, true); settleIngredient(first, want.length, seq); return; }
+        settleIngredient(paint(local.concat(j.list.map((m) => catalogueRow(m, want, !!j.all, told)))), want.length, seq);
         return;
       }
       state.q = text; state.i = '';

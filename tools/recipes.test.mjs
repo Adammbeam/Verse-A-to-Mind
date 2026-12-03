@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { BUILT_IN, numOf, fmtQty, scale, swapUnits, timersIn, clock, dishOf, find, ingredientsOf, byIngredients, fromMeal, shareLink, wordsFor } from '../void-live-deploy/lib/recipes.js';
+import { BUILT_IN, numOf, fmtQty, scale, swapUnits, timersIn, clock, dishOf, find, ingredientsOf, byIngredients, rankIngredientHits, ingredientToOpen, fromMeal, shareLink, wordsFor } from '../void-live-deploy/lib/recipes.js';
 import { askIn, lookRecipes, onRequestGet, HOST } from '../void-live-deploy/functions/api/recipes.js';
 import { routeAsk, TOOLS, RELATED } from '../void-live-deploy/lib/toolkit.js';
 import { PAGES } from '../void-live-deploy/lib/seo.js';
@@ -61,6 +61,40 @@ test('search by name forgives "recipe for", "how do I make" and plurals; search 
   const r = byIngredients('eggs and spinach'); assert.equal(r[0].recipe.id, 'omelette'); assert.deepEqual(r[0].have, ['eggs', 'spinach']); assert.deepEqual(r[0].missing, []); assert.ok(r.slice(1).every((x) => x.have.length === 1));
   assert.equal(byIngredients('tomatoes, garlic')[0].recipe.id, 'tomato-pasta'); assert.deepEqual(byIngredients('unobtainium'), []);
 });
+test('an ingredient search ranks built-in and catalogue hits by how many typed ingredients they use, and opens a recipe only when it is the one full match', () => {
+  const asHit = (x) => ({ name: x.recipe.name, have: x.have, missing: x.missing, recipe: x.recipe });
+  const rice = byIngredients('chicken, rice').map(asHit);
+  assert.ok(rice.length >= 2 && rice.every((h) => h.missing.length === 1), 'no built-in recipe uses both chicken and rice');
+  assert.equal(rice.find((h) => h.recipe.id === 'rice').missing.join(','), 'chicken');
+  assert.equal(rice.find((h) => h.recipe.id === 'chicken-soup').missing.join(','), 'rice');
+  const pots = [
+    { name: 'Chicken & chorizo rice pot', have: 2, missing: [], id: '52842' },
+    { name: 'Chicken Congee', have: 2, missing: [], id: '52956' },
+    { name: 'Kabse', have: 2, missing: [], id: '52918' },
+  ];
+  const ranked = rankIngredientHits(rice.concat(pots));
+  assert.deepEqual(ranked.slice(0, 3).map((h) => h.id), ['52842', '52956', '52918'], 'recipes that use both come before a recipe missing one');
+  assert.ok(ranked.slice(3).every((h) => h.missing.length === 1));
+  assert.equal(ingredientToOpen(ranked, 2), null, 'three full matches: show the list, open none');
+  assert.equal(ingredientToOpen(rice, 2), null, 'a partial match is not opened, even when it is the only kind of hit');
+  assert.equal(ingredientToOpen(rankIngredientHits(rice.concat([pots[0]])), 2).name, 'Chicken & chorizo rice pot');
+  const eggs = byIngredients('eggs, cheese').map(asHit);
+  assert.equal(eggs[0].recipe.id, 'omelette'); assert.deepEqual(eggs[0].missing, []);
+  assert.equal(ingredientToOpen(rankIngredientHits(eggs), 2).recipe.id, 'omelette', 'the one recipe that uses every ingredient may open');
+  assert.equal(ingredientToOpen(rankIngredientHits(eggs.concat([{ name: 'Cheese omelette', have: 2, missing: [], id: '9' }])), 2), null);
+  const three = rankIngredientHits([
+    { name: 'one', have: ['a'], missing: ['b', 'c'] },
+    { name: 'all', have: 3, missing: [] },
+    { name: 'two', have: ['a', 'b'], missing: ['c'] },
+  ]);
+  assert.deepEqual(three.map((h) => h.name), ['all', 'two', 'one']);
+  assert.equal(ingredientToOpen([], 2), null); assert.equal(ingredientToOpen(three, 0), null);
+  assert.deepEqual(find('pancake recipe').map((r) => r.id), ['pancakes'], 'search by name is the same');
+  const page = fs.readFileSync(path.join(root, 'recipes', 'index.html'), 'utf8');
+  assert.match(page, /rankIngredientHits/); assert.match(page, /ingredientToOpen/);
+  assert.doesNotMatch(page, /open\(mine\[0\]\.recipe\)/);
+  assert.match(page, /if \(mine\.length\) open\(mine\[0\], \{ note:/, 'a name search still opens its first hit');
+});
 test('a TheMealDB record becomes the page\'s recipe: measure + ingredient lines, numbered or sentence steps, 4 servings assumed and said', () => {
   const m = { idMeal: '52855', strMeal: 'Banana Pancakes', strArea: 'American', strCategory: 'Dessert', strInstructions: 'STEP 1\r\nMash the bananas.\r\n2. Whisk in the eggs.\r\nSTEP 3 Fry for 2 minutes.', strMealThumb: 'https://www.themealdb.com/images/x.jpg', strSource: 'https://example.test/r', strYoutube: 'https://www.youtube.com/watch?v=x', strIngredient1: 'Banana', strMeasure1: '3', strIngredient2: 'Eggs', strMeasure2: '2 large', strIngredient3: '', strMeasure3: ' ' };
   const r = fromMeal(m); assert.equal(r.id, 'mealdb-52855'); assert.equal(r.name, 'Banana Pancakes'); assert.deepEqual(r.ingredients, ['3 Banana', '2 large Eggs']); assert.deepEqual(r.steps, ['Mash the bananas.', 'Whisk in the eggs.', 'Fry for 2 minutes.']);
@@ -96,8 +130,9 @@ test('what a request asks is bounded: a plain dish, up to three ingredients or a
 test('TheMealDB asked once per dish or id, once per ingredient (the meals that use every one of them), and a service away reported', async () => {
   const calls = []; const q = await lookRecipes({ kind: 'q', value: 'pancakes' }, fake(calls)); assert.equal(q.recipes[0].name, 'Banana Pancakes'); assert.equal(calls[0], HOST + 'search.php?s=pancakes');
   const id = await lookRecipes({ kind: 'id', value: '52855' }, fake(calls)); assert.equal(id.recipes[0].id, 'mealdb-52855'); assert.equal(calls[1], HOST + 'lookup.php?i=52855');
-  const i = await lookRecipes({ kind: 'i', value: 'egg,spinach' }, fake(calls)); assert.deepEqual(i.list.map((m) => m.id), ['2']); assert.equal(i.all, true); assert.equal(calls.length, 4);
+  const i = await lookRecipes({ kind: 'i', value: 'egg,spinach' }, fake(calls)); assert.deepEqual(i.list.map((m) => m.id), ['2']); assert.equal(i.all, true); assert.equal(i.list[0].have, 2); assert.deepEqual(i.list[0].missing, []); assert.equal(calls.length, 4);
   const one = await lookRecipes({ kind: 'i', value: 'egg,unobtainium' }, fake([], { meals: [] })); assert.deepEqual(one.list.map((m) => m.id), ['1', '2']); assert.equal(one.all, false, 'none uses both: the ones that use most, said so');
+  assert.ok(one.list.every((m) => m.have === 1 && m.missing.join() === 'unobtainium'));
   assert.deepEqual(await lookRecipes({ kind: 'q', value: 'x' }, fake([], { status: 503 })), { ok: false, kind: 'away' });
 });
 test('the route: 400 for no ask, 502 for the catalogue away (never cached), 200 with the recipes, then the edge cache answers', async () => {
