@@ -2658,7 +2658,6 @@ say('nothing selected to remove');
     // Small talk lines (no network, nothing on the miss board). The encouragements are Verse's own; a fun fact is the fact skill's (skills/fact.js, sourced).
     const CHEERS = ['Start small: one thing, the next ten minutes.', 'You’ve done hard things before. This is one more.', 'Progress counts even when it’s quiet.',
       'Done beats perfect. Ship the first version.', 'Rest is part of the work.', 'The best time was earlier. The second best is now.'];
-    const DINNERS = ['tacos', 'a stir-fry', 'pasta with garlic and olive oil', 'a big salad', 'curry', 'homemade pizza', 'soup and bread', 'fried rice', 'burrito bowls', 'grilled cheese and tomato soup'];
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
     function smallTalk(l) {
       if (/^(?:thanks|thank\s+you|thx|ty|cheers|thanks\s+(?:void|verse|a\s+lot|so\s+much)|thank\s+you\s+(?:void|verse|so\s+much))$/.test(l)) return 'anytime';
@@ -2676,7 +2675,6 @@ say('nothing selected to remove');
         const a = l.match(/^what\s+(?:sound|noise)\s+does\s+an?\s+([a-z]+)\s+make$|^what\s+does\s+an?\s+([a-z]+)\s+say$/); if (a && AS[a[1] || a[2]]) return 'a ' + (a[1] || a[2]) + ' says ' + AS[a[1] || a[2]];
         const LG = { spider: '8 legs', ant: '6 legs', bee: '6 legs', insect: '6 legs', fly: '6 legs', butterfly: '6 legs', dog: '4 legs', cat: '4 legs', horse: '4 legs', cow: '4 legs', bird: '2 legs', chicken: '2 legs', duck: '2 legs', human: '2 legs', person: '2 legs', octopus: '8 arms', crab: '10 legs (8 walking legs and 2 claws)', lobster: '10 legs', starfish: '5 arms, usually', snake: 'none', fish: 'none', kangaroo: '2 legs (plus a strong tail)' };
         const g = l.match(/^how\s+many\s+(?:legs|arms)\s+does\s+an?\s+([a-z]+)\s+have$/); if (g && LG[g[1]]) return 'a ' + g[1] + ' has ' + LG[g[1]]; }
-      if (/^what\s+should\s+i\s+(?:eat|have|make|cook)(?:\s+for)?(?:\s+(?:dinner|lunch|tonight|today))?$/.test(l)) { const d = pick(DINNERS); return 'how about ' + d + '? say “recipe for ' + d.replace(/^(?:a|an)\s+/, '') + '” for one'; }
       return null;
     }
     // Read an answer page out: its title becomes the region's name, and its title and first lines go to the polite live
@@ -5468,6 +5466,13 @@ say('nothing selected to remove');
           say(/weather|place|map/.test(who) ? 'looking up' : who === 'translate' ? 'translating' : 'working');
           const before = whisper.textContent, cardBefore = vpageEl;
           const src = await skill.run(text, api);
+          const showed = !!(vpageEl && vpageEl !== cardBefore);
+          // a matched skill that drew no card does not keep the ask (lib/meal-ideas.js skillKept): the answer path still runs
+          if (src === 'none' && !showed) {
+            if (whisper.textContent === before) say('');
+            if (routed && window.verseBrainHost) window.verseBrainHost.judge(routed.id, false);
+            return false;
+          }
           if (whisper.textContent === before) say(src === 'none' ? (navigator.onLine === false ? "you're offline · this one needs the internet" : "couldn't") : ''); // a skill that said something keeps its line; a finished one clears it
           if (src !== 'none') loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'skill:' + who });
           if (src !== 'none' && vpageEl && vpageEl !== cardBefore) groundCheck(text, (skill.member && skill.member(lower0, text)) || skill, vpageEl);
@@ -7037,6 +7042,18 @@ say('nothing selected to remove');
         return;
       }
       // small talk: short, warm, and no encyclopedia page about the word "thanks"
+      // a meal ask is a card of dishes (lib/meal-ideas.js). It used to be one whispered line that faded, so the stage looked untouched.
+      if (/^(?:what should i (?:eat|have|make|cook)|what to (?:eat|have|make|cook)|what(?:'s| is) for |(?:dinner|lunch|breakfast|brunch|supper|meal|food) ideas|ideas for )/.test(lower0.replace(/[?!.]+$/, '').replace(/\s+/g, ' ').trim())) {
+        const M = await import('/lib/meal-ideas.js').catch(() => null);
+        const hit = M && M.mealAsk(text);
+        if (hit) {
+          currentAsk = lastAsk = text;
+          showPage((p) => { p.innerHTML = M.mealCard(esc, hit); p.dataset.page = '/recipes/'; }); // void-review: ok (mealCard escapes every value)
+          say('');
+          loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'meal ideas' });
+          return;
+        }
+      }
       { const st = smallTalk(lower0.replace(/[.!?]+$/, '').replace(/\s+/g, ' ').trim()); if (st) { say(st); loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'said' }); return; } }
       // a bare probe or ping is someone checking Verse is alive: say so (no page, no miss)
       if (/^(probe|ping)\s*[.!?]*$/.test(lower0)) { say('here. ask for anything'); loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'said' }); return; }
