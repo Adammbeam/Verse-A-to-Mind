@@ -110,3 +110,17 @@ export function makeWorkOf({ name, now, open = [], review = null, gaps = [] }) {
 }
 /** a made job closes with a note, not a pull request (its work is a review verdict or filed jobs). Pure. */
 export const noteJob = (target) => /^(?:review:|auto:stranger-|auto:codestore$)/.test(String(target || ''));
+
+/** A hand-in link: a GitHub pull request, or a Verse change request (`cr/<seat>/<slug>` or its /code/ URL). '' if neither. Pure. */
+export function handInLink(raw) {
+  const s = String(raw || '').trim();
+  if (/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/i.test(s)) return s;
+  const urlCr = /\/code\/(?:verse\.git\/)?crs\/([^\s?#]+)/i.exec(s);
+  if (urlCr) return 'cr/' + decodeURIComponent(urlCr[1]).replace(/^refs\/heads\/cr\//i, '').replace(/^cr\//i, '');
+  const m = /(?:refs\/heads\/)?cr\/[\w.-]+(?:\/[\w.-]+)?/i.exec(s);
+  if (!m) return '';
+  const id = m[0].replace(/^refs\/heads\//i, '').replace(/^cr\//i, '');
+  return id ? 'cr/' + id : '';
+}
+export const isCrLink = (link) => !!(crLinkOf(link) || /^cr\//i.test(String(link || '')));
+

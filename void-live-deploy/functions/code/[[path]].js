@@ -9,7 +9,7 @@
 // A team agent pushes change requests (refs/heads/cr/<name>) and may only move main to the commit GitHub's main is at now (it mirrors);
 // the owner's key (tools/verse-runner.mjs) moves main to a checked merge, and reports checks and deploys.
 // Git checks every object's hash on clone, so a bad pack fails loudly on the reader's side and cannot pass for other code.
-import { whoIs } from '../api/team.js';
+import { whoIs, releaseOnCr } from '../api/team.js';
 import * as C from '../../lib/codestore.js';
 
 const H = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' };
@@ -109,6 +109,7 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
       : await env.DB.prepare('INSERT OR IGNORE INTO void_code_refs (name, sha, at, by) VALUES (?, ?, ?, ?)').bind(u.ref, u.sha, now, byOf(me)).run();
     if (!(moved && moved.meta && moved.meta.changes)) return json({ ok: false, say: 'another push moved ' + u.ref + ' first: fetch, then push again' }, 409);
     for (const p of u.packs) await env.DB.prepare('INSERT OR IGNORE INTO void_code_packs (name, at, by, bytes, tip) VALUES (?, ?, ?, ?, ?)').bind(p, now, byOf(me), sizes[p], u.sha).run(); // void-review: ok (at most 20)
+    let next = null;
     if (C.isCr(u.ref)) {
       const crId = C.crIdOf(u.ref);
       const mainRow = await env.DB.prepare('SELECT sha FROM void_code_refs WHERE name = ?').bind(C.BRANCH).first();
@@ -119,9 +120,11 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
       } else {
         await env.DB.prepare("INSERT INTO void_code_cr (id, ref, title, author, head_sha, base_sha, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'submitted', ?, ?)").bind(crId, u.ref, crId, byOf(me), u.sha, baseSha, now, now).run();
       }
+      // submitting a change request frees this seat at once; the job waits on the runner and the seat gets its next job now
+      next = await releaseOnCr(env, me, { id: crId, ref: u.ref }, now, fetchFn);
     }
     await log(env, byOf(me), u.ref + ' ' + u.old.slice(0, 9) + '..' + u.sha.slice(0, 9), bytes, now);
-    return json({ ok: true, ref: u.ref, sha: u.sha });
+    return json({ ok: true, ref: u.ref, sha: u.sha, ...(next ? { next, job: next } : {}) });
   }
   if (m === 'POST' && (rest === 'checks' || rest === 'deploys')) { // the runner's reports: the owner's key only
     if (me.kind !== 'owner') return json({ ok: false, say: 'only the runner (the owner\'s key) reports checks and deploys' }, 403);
@@ -157,7 +160,8 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
       await env.DB.prepare("INSERT INTO void_code_cr (id, ref, title, author, job_id, proposal_id, head_sha, base_sha, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?, ?)").bind(c.id, c.ref, c.title || c.id, byOf(me), c.job_id, c.proposal_id, (refRow && refRow.sha) || '', (mainRow && mainRow.sha) || '', now, now).run();
     }
     const cr = await env.DB.prepare('SELECT * FROM void_code_cr WHERE id = ?').bind(c.id).first();
-    return json({ ok: true, cr }, existing ? 200 : 201);
+    const next = await releaseOnCr(env, me, cr, now, fetchFn);
+    return json({ ok: true, cr, ...(next ? { next, job: next } : {}) }, existing ? 200 : 201);
   }
   if (m === 'PATCH' && rest.startsWith('crs/')) {
     if (me.kind !== 'owner') return json({ ok: false, say: 'only the runner (the owner\'s key) updates change-request state' }, 403);
