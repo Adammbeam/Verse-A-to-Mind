@@ -25,12 +25,15 @@ export function markets(u) {
     points: [[1, 198], [2, 199.4], [3, 200.1], [4, 200.25], [5, 201.5]], source: 'Stooq', delayed: true, asOf: '2026-10-29' };
 }
 
-// Open Library's title search (skills/book.js, "who wrote hamlet"): the book asked for, by the author Open Library lists for it.
-// Any other book search keeps the fixed stand-in in tools/bench.mjs. Pure.
+// Open Library's author search (skills/book.js, "who wrote hamlet"): the book asked for, by the author Open Library lists for it.
+// A search by title= or by q= with author_name in fields. Any other book search keeps the fixed stand-in in tools/bench.mjs. Pure.
 const BOOKS = { hamlet: ['Hamlet', 'William Shakespeare', 1603], 'pride and prejudice': ['Pride and Prejudice', 'Jane Austen', 1813], dune: ['Dune', 'Frank Herbert', 1965] };
-/** an Open Library search by title -> { docs } for a book in BOOKS, or null. Pure. */
+/** an Open Library author search -> { docs } for a book in BOOKS, or null. Pure. */
 export function openLibrary(u) {
   if (!/^https:\/\/openlibrary\.org\/search\.json\?/.test(u)) return null;
-  const b = BOOKS[String(new URL(u).searchParams.get('title') || '').trim().toLowerCase()];
+  const params = new URL(u).searchParams;
+  const title = String(params.get('title') || '').trim().toLowerCase();
+  const fuzzy = /author_name/.test(String(params.get('fields') || '')) ? String(params.get('q') || '').trim().toLowerCase() : '';
+  const b = BOOKS[title || fuzzy];
   return b ? { docs: [{ key: '/works/OL' + b[2] + 'W', title: b[0], author_name: [b[1]], first_publish_year: b[2] }] } : null;
 }

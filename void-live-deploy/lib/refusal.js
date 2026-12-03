@@ -52,6 +52,9 @@ export function refusalOf(ask, fallback) {
   };
 }
 
+/** kinds a visitor card says out loud. A skill gap is still logged (the miss board); its machine line is not drawn on the card. */
+export const lineOnCard = (kind) => kind === 'knowledge' || kind === 'lookup' || kind === 'calc';
+
 /** one line a person reads under the page */
 export const refusalLine = (r) => 'Missing: ' + r.missing + (r.skill ? ' (' + r.skill + ')' : '') + '.'
   + (r.sources_checked && r.sources_checked.length ? ' Looked in ' + r.sources_checked.map((x) => SOURCES[x]).join(' and ') + '.' : '')
