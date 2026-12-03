@@ -349,7 +349,7 @@ test('mcp skills: skill_book runs the book skill\'s own code against Open Librar
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'skill_book', arguments: { ask: 'who wrote pride and prejudice' } } }) }), env: {} });
     const j = await res.json();
     assert.equal(j.result.isError, false, JSON.stringify(j));
-    assert.match(j.result.content[0].text, /^Pride and Prejudice\nPride and Prejudice was written by Jane Austen, first published in 1813\.[\s\S]*Sources:\n- Pride and Prejudice: https:\/\/openlibrary\.org\/works\/OL66554W[\s\S]*The book skill on its card: https:\/\/a-to-mind\.com\/\?q=who%20wrote%20pride%20and%20prejudice$/);
+    assert.match(j.result.content[0].text, /^Jane Austen wrote Pride and Prejudice\nPride and Prejudice was written by Jane Austen, first published in 1813\.[\s\S]*Sources:\n- Pride and Prejudice: https:\/\/openlibrary\.org\/works\/OL66554W[\s\S]*The book skill on its card: https:\/\/a-to-mind\.com\/\?q=who%20wrote%20pride%20and%20prejudice$/);
     assert.deepEqual([j.result.structuredContent.skill, j.result.structuredContent.path], ['book', 'skill_code']);
     const ol = seen.filter((x) => x.url.includes('openlibrary.org'));
     assert.ok(ol.length, 'the skill reached Open Library'); for (const x of ol) assert.match(x.ua, /^Verse\/1 \(https:\/\/a-to-mind\.com/);

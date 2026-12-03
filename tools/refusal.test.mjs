@@ -1,6 +1,6 @@
 // lib/refusal.js: every "I cannot" carries what is missing (asked by Verse, domains/void.voice.md)
 import assert from 'node:assert/strict';
-import { refusalOf, refusalLine, kindOf, sourcesOf } from '../void-live-deploy/lib/refusal.js';
+import { refusalOf, refusalLine, kindOf, sourcesOf, lineOnCard } from '../void-live-deploy/lib/refusal.js';
 
 assert.equal(kindOf('none'), 'knowledge');
 assert.equal(kindOf('skill:weather'), 'skill');
@@ -26,6 +26,9 @@ const s = refusalOf('weather on mars', 'skill:weather');
 assert.equal(s.kind, 'skill');
 assert.equal(s.skill, 'weather');
 assert.match(refusalLine(s), /^Missing: the data this skill needs for that ask \(weather\)\. Noted as miss:weather-on-mars\.$/);
+assert.equal(lineOnCard('skill'), false, 'a skill gap is logged, not drawn on a visitor card');
+assert.equal(lineOnCard('knowledge') && lineOnCard('lookup') && lineOnCard('calc'), true);
+assert.equal(lineOnCard('connector') || lineOnCard('unknown'), false);
 
 assert.equal(refusalOf('', 'none').target, 'miss:nothing'); // never an empty target
 assert.equal(s.sources_checked, null, 'no lookup ran for a skill gap');

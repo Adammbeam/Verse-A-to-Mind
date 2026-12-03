@@ -3467,7 +3467,7 @@ say('nothing selected to remove');
         const r = m.refusalOf(ask, fallback);
         refusals.push(r); if (refusals.length > 20) refusals.shift();
         window.dispatchEvent(new CustomEvent('void-refusal', { detail: r }));
-        if (pg && pg === vpageEl && /^(knowledge|lookup|skill|calc)$/.test(r.kind) && !pg.querySelector('.refusal')) {
+        if (pg && pg === vpageEl && m.lineOnCard(r.kind) && !pg.querySelector('.refusal')) {
           const d = document.createElement('div'); d.className = 'src refusal'; d.textContent = m.refusalLine(r); pg.appendChild(d);
           if (lastNear && lastNear.ask === ask) nearMissReady().then((nm) => { const pr = nm && nm.proposalOf(lastNear.near); if (pr && pg === vpageEl && !pg.querySelector('.near-miss')) pg.insertAdjacentHTML('beforeend', nm.proposalHtml(esc, pr)); }).catch(() => {});
         }
@@ -5468,14 +5468,16 @@ say('nothing selected to remove');
           say(/weather|place|map/.test(who) ? 'looking up' : who === 'translate' ? 'translating' : 'working');
           const before = whisper.textContent, cardBefore = vpageEl;
           const src = await skill.run(text, api);
-          if (whisper.textContent === before) say(src === 'none' ? (navigator.onLine === false ? "you're offline · this one needs the internet" : "couldn't") : ''); // a skill that said something keeps its line; a finished one clears it
+          const bookPass = src === 'none' && who === 'book' && vpageEl === cardBefore; // no author card: the answer engine still gets the ask
+          if (whisper.textContent === before) say(bookPass ? '' : src === 'none' ? (navigator.onLine === false ? "you're offline · this one needs the internet" : "couldn't") : ''); // a skill that said something keeps its line; a finished one clears it
           if (src !== 'none') loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'skill:' + who });
           if (src !== 'none' && vpageEl && vpageEl !== cardBefore) groundCheck(text, (skill.member && skill.member(lower0, text)) || skill, vpageEl);
           if (src !== 'none' && vpageEl && vpageEl !== cardBefore) ratingNote(who, vpageEl);
           if (src !== 'none' && vpageEl && vpageEl !== cardBefore) { vpageEl.dataset.skill = who; keepCard(vpageEl); } // the card learns which skill made it: its rarity, cost and stats
           if (src !== 'none') graphNote(who, text, vpageEl && vpageEl !== cardBefore ? vpageEl : null);
-          if (src === 'none') reportMiss(text, 'skill:' + who);
+          if (src === 'none') reportMiss(text, 'skill:' + who); // logged either way; a skill gap is not drawn on the card (lib/refusal.js lineOnCard)
           if (routed) { if (src !== 'none' && vpageEl && vpageEl !== cardBefore) watchRoute(routed.id, vpageEl, text, routed.pick); else if (src === 'none' && window.verseBrainHost) window.verseBrainHost.judge(routed.id, false); }
+          if (bookPass) return false;
           return true;
         }
       }
