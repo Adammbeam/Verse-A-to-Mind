@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PAGES, pageOf, jsonLd, headTags, asksRow, llmsLines, SITE } from '../void-live-deploy/lib/seo.js';
+import { PAGES, HEAD_PAGES, pageOf, jsonLd, headTags, asksRow, llmsLines, SITE } from '../void-live-deploy/lib/seo.js';
 import { TOOLS } from '../void-live-deploy/lib/toolkit.js';
 import { build, withBlock, seoOf, llmsOf, SKIP, HEAD } from './seo-pages.mjs';
 
@@ -46,6 +46,28 @@ test('the head tags: one canonical, one JSON-LD script, and no </ inside the JSO
   const json = /<script type="application\/ld\+json">([\s\S]*)<\/script>$/.exec(h)[1];
   assert.doesNotMatch(json, /<\/(?!\\)/, 'nothing closes the script early'); assert.ok(JSON.parse(json.replace(/<\\\//g, '</')));
   assert.equal(headTags('/nope/'), '');
+});
+
+test('a page outside the tool table gets its head from HEAD_PAGES: one canonical, one description and one share card', () => {
+  for (const p of HEAD_PAGES) {
+    const h = headTags(p.path, SITE, { description: true, share: true, title: p.name });
+    assert.equal((h.match(/rel="canonical"/g) || []).length, 1, p.path);
+    assert.equal((h.match(/name="description"/g) || []).length, 1, p.path);
+    assert.equal((h.match(/property="og:title"/g) || []).length, 1, p.path);
+    assert.equal((h.match(/property="og:image"/g) || []).length, 1, p.path);
+    assert.ok(h.includes('href="' + SITE + p.path + '"'), p.path);
+    assert.ok(readFileSync('void-live-deploy' + p.path + 'index.html', 'utf8').includes('rel="canonical"'), p.path + ' is written');
+  }
+  assert.equal(headTags('/nope/', SITE, { description: true, share: true }), '', 'an unknown path gets nothing');
+});
+
+test('the generator fills only what a page lacks: its own description and share card stay, and neither is written twice', () => {
+  const page = '<head><title>X</title><meta name="description" content="mine"><meta property="og:title" content="mine"></head>';
+  const out = seoOf(page, '/nes/');
+  assert.equal((out.match(/name="description"/g) || []).length, 1);
+  assert.equal((out.match(/property="og:title"/g) || []).length, 1);
+  assert.ok(out.includes('content="mine"'));
+  assert.equal((out.match(/rel="canonical"/g) || []).length, 1, 'the missing canonical is added');
 });
 
 test('the common asks: 5 to 8 real links per page that takes a setting in the link, each to its own page, no link twice', () => {

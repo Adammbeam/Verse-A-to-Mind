@@ -14,8 +14,8 @@
  "bench_at": "2026-11-24",
  "totals": {
   "experiment": 3,
-  "tested": 21,
-  "checked": 18,
+  "tested": 22,
+  "checked": 20,
   "proven": 459
  },
  "families": [
@@ -1061,9 +1061,9 @@
     {
      "name": "random",
      "tier": "proven",
-     "why": "a self-test, 4 browser-suite mentions, 3 real asks in the benchmark",
-     "last_tested": "2026-11-24",
-     "last_tested_by": "the benchmark",
+     "why": "a self-test, 10 browser-suite mentions, 3 real asks in the benchmark",
+     "last_tested": "2026-11-30",
+     "last_tested_by": "its tests",
      "success_rate": 1,
      "promoted": "2026-10-29",
      "streak": 24
@@ -1206,9 +1206,9 @@
     {
      "name": "flights",
      "tier": "proven",
-     "why": "a self-test, 1 browser-suite mention, 3 real asks in the benchmark",
-     "last_tested": "2026-11-24",
-     "last_tested_by": "the benchmark",
+     "why": "a self-test, 3 browser-suite mentions, 3 real asks in the benchmark",
+     "last_tested": "2026-11-30",
+     "last_tested_by": "its tests",
      "success_rate": 1,
      "promoted": "2026-10-29",
      "streak": 27
@@ -1399,9 +1399,9 @@
     {
      "name": "is-it",
      "tier": "proven",
-     "why": "a self-test, 10 browser-suite mentions, 5 real asks in the benchmark",
-     "last_tested": "2026-11-24",
-     "last_tested_by": "the benchmark",
+     "why": "a self-test, 12 browser-suite mentions, 5 real asks in the benchmark",
+     "last_tested": "2026-11-30",
+     "last_tested_by": "its tests",
      "success_rate": 1,
      "streak": 29
     },
@@ -1591,8 +1591,8 @@
    "for": "sums, unit conversions, loans, savings, prices and home projects",
    "count": {
     "experiment": 0,
-    "tested": 2,
-    "checked": 0,
+    "tested": 3,
+    "checked": 1,
     "proven": 31
    },
    "skills": [
@@ -1651,13 +1651,13 @@
     {
      "name": "convert",
      "tier": "proven",
-     "why": "a self-test, 9 browser-suite mentions, 5 real asks in the benchmark",
+     "why": "a self-test, 11 browser-suite mentions, 5 real asks in the benchmark",
      "failing": [
       "keep 5 miles to km as a card",
       "convert card for 72 f to c"
      ],
-     "last_tested": "2026-11-24",
-     "last_tested_by": "the benchmark",
+     "last_tested": "2026-11-30",
+     "last_tested_by": "its tests",
      "success_rate": 0.6,
      "streak": 35
     },
@@ -1743,6 +1743,13 @@
      "success_rate": 1,
      "promoted": "2026-11-23",
      "streak": 2
+    },
+    {
+     "name": "subscription-scanner",
+     "tier": "tested",
+     "why": "a self-test",
+     "last_tested": "2026-12-02",
+     "last_tested_by": "its tests"
     },
     {
      "name": "crypto",
@@ -1836,6 +1843,13 @@
      "last_tested": "2026-11-24",
      "last_tested_by": "the benchmark",
      "success_rate": 1
+    },
+    {
+     "name": "electrical-panel-id",
+     "tier": "checked",
+     "why": "a self-test, 3 browser-suite mentions",
+     "last_tested": "2026-11-30",
+     "last_tested_by": "its tests"
     },
     {
      "name": "appraise",
@@ -2082,17 +2096,19 @@
    "count": {
     "experiment": 0,
     "tested": 3,
-    "checked": 2,
+    "checked": 3,
     "proven": 46
    },
    "sources": {
-    "read": 27,
-    "named": 25,
+    "read": 28,
+    "named": 26,
     "second": 15,
     "answered": 0,
-    "points": 1.48,
-    "one_live_from_proven": [],
-    "words": "Source reliability: 27 skills answer from outside sources; 25 name the source on the card, 15 have a second source, 0 have a kept live answer from it (1.48 of 3 on average)."
+    "points": 1.46,
+    "one_live_from_proven": [
+     "faddeev-popov"
+    ],
+    "words": "Source reliability: 28 skills answer from outside sources; 26 name the source on the card, 15 have a second source, 0 have a kept live answer from it (1.46 of 3 on average). One kept live answer each would make 1 more proven: faddeev-popov."
    },
    "skills": [
     {
@@ -2276,6 +2292,24 @@
      "last_tested_by": "the benchmark",
      "success_rate": 1,
      "streak": 35
+    },
+    {
+     "name": "faddeev-popov",
+     "tier": "checked",
+     "why": "a self-test, 3 browser-suite mentions",
+     "last_tested": "2026-11-30",
+     "last_tested_by": "its tests",
+     "source": {
+      "sites": [
+       "stackexchange.com"
+      ],
+      "named": true,
+      "second": false,
+      "answered": false,
+      "points": 1,
+      "next": "live",
+      "words": "source 1 of 3: stackexchange.com; named on the card; no second source; no kept live answer yet. One kept live answer from stackexchange.com would make it proven"
+     }
     },
     {
      "name": "words",
@@ -4307,9 +4341,9 @@
     {
      "name": "share",
      "tier": "proven",
-     "why": "2 browser-suite mentions, 3 real asks in the benchmark",
-     "last_tested": "2026-11-24",
-     "last_tested_by": "the benchmark",
+     "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
+     "last_tested": "2026-11-30",
+     "last_tested_by": "its tests",
      "success_rate": 1,
      "streak": 35
     },
@@ -4866,7 +4900,7 @@
     {
      "name": "system-design",
      "tier": "proven",
-     "why": "a self-test, 3 real asks in the benchmark",
+     "why": "a self-test, 8 real asks in the benchmark",
      "last_tested": "2026-11-24",
      "last_tested_by": "the benchmark",
      "success_rate": 1,

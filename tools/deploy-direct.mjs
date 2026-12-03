@@ -18,3 +18,5 @@ const args = ['--yes', 'wrangler@3.114.17', 'pages', 'deploy', '.', '--project-n
 if (dry) { console.log('deploy-direct (dry run): would run npx ' + args.join(' ') + ' in void-live-deploy'); process.exit(0); }
 run('npx', args, { cwd: path.join(root, 'void-live-deploy') });
 console.log('deploy-direct: uploaded ' + sha.slice(0, 7) + ' to a-to-mind (main). Push the same commit to main so the repo matches the site.');
+try { run(process.execPath, [path.join('tools', 'team-gate.mjs')]); }
+catch (e) { console.error('deploy-direct: the live gate did not finish; the upload already landed'); }

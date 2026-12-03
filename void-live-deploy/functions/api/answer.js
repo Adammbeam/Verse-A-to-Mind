@@ -28,6 +28,7 @@ import { PAID_MODEL, BUDGET_MS, STRONG_TIMEOUT_MS, SKILLS, classify, settle, pai
 import { nearOf } from '../../lib/near-miss.js';
 import { clefRoute, clefOn, mergeRoute, clefYesNo, closeCall, tieBreak } from '../../lib/clef.js';
 import { recordShortfall, reasonOf } from '../../lib/shortfall.js';
+import { logUsage, usageFrom } from '../../lib/cost-log.js';
 import { isSelfAsk, isCardCorrection, readSelf, selfFacts, cardLists, SELF_RULE, OWN_CARD_RULE, withAim } from '../../lib/self-context.js';
 import { ownCardAnswer, fetchPulls, keptCards } from '../../lib/own-card.js';
 import { ASK_MAX, QUERY_MAX, hasAnswer, supportedOnly, hasCorrection, CORRECTION_RULE, ACT_RULE, FILLER_RULE, dropUnbackedActs, dropFiller, dropErrataVoice, INVENT_RULE, dropUnbackedClaims, citesUnbacked, titledReadings } from '../../lib/answer-honesty.js';
@@ -38,7 +39,7 @@ import { ensure as ensureMemory, lookup as memoryLookup } from '../../lib/memory
 import { prepareProposal, proposalPrompt, parseProposal, ruleProposal, PROPOSAL_SYSTEM } from '../../lib/proposal.js';
 import { cleanGoal, planPrompt, parsePlan, parseTimer, parseNote, keepTimer, PRACTICE_ASK, LEARN_ASK, withLearnStep, PLAN_SYSTEM, PLAN_MIN, planAskOf } from '../../lib/plan.js';
 import { appearanceFails, APPEARANCE_RULE } from '../../lib/appearance.js';
-import { fallbackSystem } from '../../lib/system-intent.js';
+import { fallbackSystem, systemAnswer } from '../../lib/system-intent.js';
 import { analyzeBridge } from '../../lib/bridge.js';
 import { cleanTake } from '../../skills/take.js';
 import { chatMessages, cleanReply, CHAT_SAYS } from '../../lib/character.js';
@@ -490,6 +491,9 @@ async function answerPost({ request, env, waitUntil }, edge = { cache: null, mar
   // secrets, other visitors' data and harmful asks are answered here, kindly, before any cache, model or skill (lib/keeper.js)
   const kept = keeperOf(typed);
   if (kept) return Response.json({ answer: kept.answer, sources: [], kept: kept.kind });
+  // a system need creates a composed card with trackable artifacts; advice from the model would leave nothing to use (routing boundary pack)
+  const system = systemAnswer(ask);
+  if (system) { edge.mark = BYPASS; return Response.json({ answer: system, html: system, sources: [], note: 'system', route: 'system', at: new Date().toISOString() }); }
   // a long paste is the ask. Several questions are each answered. One instruction is followed. Nothing is handed back.
   const found = asksIn(rawAsk);
   if (rawAsk.length > 400 && !(body && body.page) && (found.length >= 2 || (isInstruction(rawAsk) && !isNote(rawAsk)))) {
@@ -707,6 +711,8 @@ async function modelAnswer(request, env, waitUntil, t0, ask, masked, key, self, 
   const tryPaid = async (access, why) => {
     try {
       const r = await within(env.AI.run(access.model, { messages, max_tokens: 3000 }), STRONG_TIMEOUT_MS);
+      const u = usageFrom(r);
+      await logUsage(env.DB, 'answer', { calls: 1, neurons: u.neurons, tokens: u.tokens }).catch(() => {});
       const out = scrubOut(redact(noThink(pick(r))), env);
       await recordSpend(env, access, costCents(access.model, r, JSON.stringify(messages).length, String(pick(r)).length), { why });
       return out;

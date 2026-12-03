@@ -24,7 +24,7 @@ node tools/live-smoke.mjs --site https://a-to-mind.com --json post-deploy-smoke.
 - [ ] Empty submit is a no-op.
 - [ ] Rapid double-submit creates one answer, not duplicates.
 - [ ] On-device mode works offline when weights are ready, or fails with a clear message.
-- [ ] Microphone grant and denial both have clean behavior.
+- [ ] Microphone grant and denial both have clean behavior (deep mode exercises both).
 - [ ] Voice start/stop and transcript handoff do not throw.
 - [ ] Cards stream without jitter and fit a 390 px viewport.
 
@@ -34,7 +34,9 @@ node tools/live-smoke.mjs --site https://a-to-mind.com --json post-deploy-smoke.
 - [ ] Drag, collision, and off-screen throws do not create scrollbars or stuck half-offscreen items.
 - [ ] Releasing the pointer outside the browser does not leave a drag latched.
 - [ ] Image, video, and animated content preserve the dark stage.
-- [ ] Music starts after a user gesture, pause/stop work, and Verse never falsely claims it cannot play audio.
+- [ ] Composed music starts after a user gesture, its Play control changes to Stop, and stop works.
+- [ ] A real recording preview advances and pauses cleanly.
+- [ ] The sky world opens and dismisses without leaving the stage latched.
 
 Deep command:
 
@@ -50,7 +52,7 @@ node tools/live-smoke.mjs --site https://a-to-mind.com --deep --json post-deploy
 - [ ] Generated scripts cannot hijack the Ask Verse keyboard shortcut.
 - [ ] The page remains usable at phone width.
 
-The deep smoke includes a real Base64 encode/decode interaction as a repeatable parity check.
+The deep smoke includes a real Base64 encode/decode interaction, verifies the generated page stays dark and overflow-free, and confirms it does not inject the homepage Ask bar. It also opens a calculator and checks that `calculator 2+2` updates its result.
 
 ## 5. Cloudflare update and rollback drills
 
@@ -62,5 +64,7 @@ The deep smoke includes a real Base64 encode/decode interaction as a repeatable 
 - [ ] Verify health returns `ok: true` and the prior build id is restored.
 - [ ] Fetch cache-busted HTML, JS, and CSS to confirm stale assets are gone.
 - [ ] Record the drill in the deploy log.
+
+Run the same command against the Pages preview URL first. `.github/workflows/post-deploy-smoke.yml` can be dispatched by hand or called by another workflow; it uploads the JSON report and has read-only repository permissions.
 
 Do not run a production rollback without a harmless canary and an explicit go-ahead. The automated smoke only performs the non-destructive health/build preflight.

@@ -137,13 +137,58 @@ test('the owner invites; the agent is handed the best job as a #work thread, ans
   const done = await post(env, { do: 'done', ok: true, link: 'https://github.com/atomeam/void-loop/pull/9999', note: 'merged' }, inv.key, T0 + 5000);
   assert.equal(job(env, 'j2').state, 'building', 'handed in, not done: tools/team-gate.mjs checks the merged PR first');
   assert.match(job(env, 'j2').note, /^review by team:Scout · PR: https:\/\/github\.com\/atomeam\/void-loop\/pull\/9999 · merged$/);
+  const out = env.DB.raw.prepare('SELECT * FROM void_crew_outcomes WHERE job = ?').get('j2'); // Alien Speed: a hand-out and a hand-in are two timed events
+  assert.equal(out.agent, 'Scout'); assert.equal(out.handed_at, T0); assert.equal(out.handed_in_at, T0 + 5000);
+  assert.equal(out.verdict, 'pending', 'a hand-in is not a verified outcome');
   assert.equal(done.next.job, 'j5', 'kept busy: the will\'s job next');
   const th = await get(env, '?t=' + here.job.thread, OWNER);
-  assert.deepEqual(th.replies.map((r) => r.body), ['on it: the red check is the bench', 'Handed in: https://github.com/atomeam/void-loop/pull/9999. Verse checks it after the merge.\nmerged']);
+  assert.deepEqual(th.replies.map((r) => r.body), ['on it: the red check is the bench', 'Handed in: https://github.com/atomeam/void-loop/pull/9999. Verse checks it after the merge.\nmerged\nHandoff: done: merged · proof: https://github.com/atomeam/void-loop/pull/9999']);
   assert.equal(th.root.replies, 2);
   const shell = await get(env, '', null, T0 + 6000);
   assert.deepEqual(shell.members.map((m) => [m.name, m.state, m.done]), [['Scout', 'busy', 1]]);
   assert.equal(shell.waiting, 1, 'only the feature job is left for agents (the member idea and the miss are never theirs)');
+});
+
+test('the handoff is what was done, the proof and what the next seat must know; a follow-up list is 1 to 3 real asks', () => {
+  assert.equal(T.handoffOf({ did: 'shipped the page', proof: 'PR #12', next: 'watch the deploy' }), 'done: shipped the page · proof: PR #12 · next: watch the deploy');
+  assert.equal(T.handoffOf('', { note: 'checked the page', link: 'https://github.com/x/y/pull/1' }), 'done: checked the page · proof: https://github.com/x/y/pull/1');
+  assert.equal(T.handoffOf({}, { note: 'already done', link: '' }), 'done: already done');
+  assert.deepEqual(T.followOf(['a real follow-up', 'a real follow-up', 'no', 'another follow-up', 'third follow-up', 'fourth follow-up']), ['a real follow-up', 'another follow-up', 'third follow-up'], 'the same ask once, a fragment dropped, at most 3');
+  assert.deepEqual(T.followOf('one follow-up ask; two follow-up ask\nthree follow-up ask'), ['one follow-up ask', 'two follow-up ask', 'three follow-up ask'], 'one string of lines or semicolons works too');
+  assert.deepEqual(T.followOf(''), []);
+});
+
+test('a done leaves a handoff on its job and opens follow-up jobs; the next job still comes in the same reply', async () => {
+  const env = world(JOBS);
+  const k = (await admit(env, 'Hand')).key;
+  const here = await post(env, { do: 'here' }, k);
+  assert.equal(here.job.job, 'j2');
+  const d = await post(env, { do: 'done', ok: true, link: 'https://github.com/atomeam/void-loop/pull/4242', note: 'the red check is green',
+    handoff: { did: 'fixed the bench', proof: 'verify.yml is green', next: 'watch the nightly' },
+    follow: ['add a bench test for the tide table', 'check the nearby weather page'] }, k, T0 + 5000);
+  assert.equal(d.status, 200, d.say);
+  assert.equal(d.handoff, 'done: fixed the bench · proof: verify.yml is green · next: watch the nightly');
+  assert.equal(env.DB.raw.prepare('SELECT body FROM void_team_handoffs WHERE job = ?').get('j2').body, d.handoff, 'the handoff is kept on the job');
+  const made = env.DB.raw.prepare("SELECT * FROM void_queue WHERE id LIKE 'follow-%' ORDER BY id").all();
+  assert.deepEqual(made.map((r) => [r.id, r.state, r.target]), [['follow-j2-1', 'queued', 'feature:follow-j2-1'], ['follow-j2-2', 'queued', 'feature:follow-j2-2']]);
+  assert.match(made[0].note, /^follow-up to j2 by team:Hand · done: fixed the bench/);
+  assert.deepEqual(d.follow, ['follow-j2-1', 'follow-j2-2']);
+  assert.equal(d.next.job, 'j5', 'the next waiting job is still in the same reply');
+  const th = await get(env, '?t=' + here.job.thread, OWNER);
+  assert.match(th.replies.at(-1).body, /Handoff: done: fixed the bench · proof: verify\.yml is green · next: watch the nightly/);
+  assert.match(th.replies.at(-1).body, /Follow-ups on the queue: follow-j2-1, follow-j2-2/);
+});
+
+test('a done opens at most 3 follow-ups and still carries a handoff when the seat sends none', async () => {
+  const env = world(JOBS);
+  const k = (await admit(env, 'Capped')).key;
+  await post(env, { do: 'here' }, k);
+  const d = await post(env, { do: 'done', ok: true, link: 'https://github.com/atomeam/void-loop/pull/7', note: 'green',
+    follow: ['one follow-up ask', 'two follow-up ask', 'three follow-up ask', 'four follow-up ask', 'five follow-up ask'] }, k, T0 + 5000);
+  assert.equal(d.follow.length, 3);
+  assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM void_queue WHERE id LIKE 'follow-%'").get().n, 3);
+  assert.equal(env.DB.raw.prepare('SELECT body FROM void_team_handoffs WHERE job = ?').get('j2').body, 'done: green · proof: https://github.com/atomeam/void-loop/pull/7', 'a done with no handoff still leaves one');
+  assert.ok(d.next && d.next.job, 'the next job still comes in the same reply');
 });
 
 test('two agents never hold one job; a failure goes back with a try counted and to someone else; a quiet agent\'s job goes back', async () => {
@@ -196,15 +241,19 @@ test('tools/team-agent.mjs keeps an agent busy: it runs each job\'s command and 
   assert.equal(ok.state, 'done'); assert.equal(ok.job.job, 'j2'); assert.equal(ok.link, 'https://github.com/atomeam/void-loop/pull/7');
   assert.equal(job(env, 'j2').state, 'building'); assert.match(job(env, 'j2').note, /^review by team:Runner · PR: .*pull\/7/);
   assert.equal(ok.next.job, 'j5', 'handed the next at once');
+  assert.notEqual(ok.next.target, 'feature:tides', 'new creation work waits while the pull request is open');
   assert.match(ok.next.brief || '', /^The spec: [\s\S]*\nDeliver: /, 'the hand-out carries the job\'s brief (lib/job-guide.js)');
   const bad = await workOnce(o, { run: 'node -e "console.error(\'no mirror source\'); process.exit(3)"', log });
   assert.equal(bad.state, 'given back'); assert.equal(bad.job.job, 'j5'); assert.equal(bad.job.kind, 'will', 'a job handed out earlier is read back off its thread');
   assert.equal(job(env, 'j5').state, 'queued'); assert.match(job(env, 'j5').note, /^tries 1 · exit 3: no mirror source/);
   const idle = await workOnce({ ...o }, { log });
-  assert.equal(idle.state, 'busy', 'without a command it holds the next job and prints it'); assert.equal(idle.job.job, 'j1');
+  assert.equal(idle.state, 'idle', 'with an open pull request and no PR-clearing job, creation work stays on the queue');
+  assert.equal(job(env, 'j1').state, 'queued');
+  env.DB.raw.prepare("UPDATE void_queue SET state = 'done' WHERE id = 'j2'").run(); // the review landed; the cycle opens again
   const quiet = await workOnce(o, { run: 'node -e "console.log(\'all looks fine\')"', log });
   assert.equal(quiet.state, 'given back', 'a run that ends well with no pull request does not close the job');
-  assert.match(job(env, quiet.job.job).note, /^tries 1 · no pull request: all looks fine/);
+  assert.equal(quiet.job.job, 'j1');
+  assert.match(job(env, 'j1').note, /^tries 1 · no pull request: all looks fine/);
 });
 
 test('a finished-work line is one sentence from the pull request title, and Tower wording is left out', () => {
@@ -421,7 +470,8 @@ test('Verse pushes the job to an agent\'s address, signed; a failed push goes ba
 
   // it closes the job; the address stops answering: the next job goes back at once, no try counted, and the next push waits
   const done = await post(env, { do: 'here', auto: true }, ag.key, T0 + 3000); assert.equal(done.job.job, 'team-9');
-  await post(env, { do: 'done', ok: true, link: 'https://github.com/atomeam/void-loop/pull/1', note: 'ok' }, ag.key, T0 + 4000);
+  // no pull request link here: the push test needs the next queued job, and an open PR would hold creation work by design
+  await post(env, { do: 'done', ok: true, note: 'ok' }, ag.key, T0 + 4000);
   // done hands the next job in its answer; give it back so push is what hands it out
   await post(env, { do: 'done', ok: false, failed: false, note: 'later' }, ag.key, T0 + 5000);
   env.DB.raw.prepare("UPDATE void_team_agents SET skip = ''").run();
@@ -758,6 +808,8 @@ test('a claim is a lease: a job handed to a seat that had been quiet is new work
   const seat = env.DB.raw.prepare('SELECT * FROM void_team_agents WHERE name = ?').get('mimo');
   const got = await API.handOut(env, seat, T0);
   assert.equal(got.job, 'j1', 'the job is handed out');
+  const out = env.DB.raw.prepare('SELECT * FROM void_crew_outcomes WHERE job = ?').get('j1');
+  assert.equal(out.agent, 'mimo'); assert.equal(out.handed_at, T0); assert.equal(out.verdict, 'pending');
   await API.sweep(env, T0 + 1000); // the next request, a second later
   assert.equal(env.DB.raw.prepare('SELECT job FROM void_team_agents WHERE name = ?').get('mimo').job, 'j1', 'the claim survives the sweep: its lease starts at job_at, not at the seat\'s last word');
   assert.equal(job(env, 'j1').state, 'building', 'the queue row stays claimed');
@@ -888,7 +940,7 @@ test('self-join: a few a minute from one address, the team cap holds, a self sea
   assert.equal(seat(env, 'quiet').off, 1, 'an idle self seat leaves on its own'); assert.equal((await get(env, '?me', s.key, T0 + T.SELF_IDLE_MS + 6000)).me, null);
 });
 
-test('never idle: a seat that hands in gets its next job in the same reply, and with nothing queued Verse makes one (a review, a capability gap, a visitor pass)', async () => {
+test('never idle: a seat that hands in gets its next job in the same reply, and while its PR is open Verse makes only non-creation work (a review or a visitor pass)', async () => {
   const env = world([JOBS[0]]); delete env.MAKE_WORK;
   const real = globalThis.fetch;
   globalThis.fetch = async () => new Response('## Ranked build list\n\n| Rank | Job | Why | Page | Salvage | Notes |\n| ---: | --- | --- | --- | --- | --- |\n| 1 | Transcribe audio | People ask for it. | `/lab/dictation/` | none | x |\n');
@@ -899,13 +951,13 @@ test('never idle: a seat that hands in gets its next job in the same reply, and 
     assert.match(h.say, /Do not stand by/);
     const d = await post(env, { do: 'done', ok: true, link: 'https://github.com/Adammbeam/Verse-A-to-Mind/pull/9' }, g, T0 + 1000);
     assert.ok(d.next && d.next.job, 'the next job is in the same reply as done');
-    assert.match(d.next.target, /^gap:transcribe-audio$/, 'its own hand-in is not its review, so the next capability gap');
+    assert.match(d.next.target, /^auto:stranger-gee-/, 'its own hand-in is not its review, and a capability gap would be a new PR while one is open');
     const e = (await admit(env, 'Eye')).key;
     const r = await post(env, { do: 'here' }, e, T0 + 2000);
     assert.equal(r.job.target, 'review:j1', 'a free seat reviews the hand-in another seat is waiting on');
     const v = await post(env, { do: 'done', ok: true, note: 'merge: read the diff, tests pass' }, e, T0 + 3000);
     assert.equal(v.ok, true, 'a review closes with a note, no pull request');
-    assert.match(v.next.target, /^auto:stranger-eye-/, 'gap taken, review done: a first-time-visitor pass');
+    assert.equal(v.next, null, 'the PR is still open and this hour\'s visitor pass was used: no creation job is made');
   } finally { globalThis.fetch = real; }
 });
 

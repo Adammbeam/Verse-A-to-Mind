@@ -15,6 +15,9 @@ The owner, 2026-10-15: "Don't just stay out of each other's way ... build ladder
 
 ## Working on
 
+- BigPickle · build/fringe-attention-8 · publish the five-arrow crowd-cost experiment as a live lab page with its own ask and self-test · 2026-11-26 14:44 UTC
+- DeepSeekFlash · gate/inherited-red · a red check that is just as red on main alone does not hold a pull request · 2026-11-30 12:24 UTC
+
 - Grok Bot systems helper · helper/systems-map, helper/retire-dead-loops, helper/watchdog-reads-verify, helper/clock-worker · Verse's system of systems (docs/systems.md): one flow, one owner per stage; the idea engine, stranger-test gate, automerge and brain plug in at their stages · 2026-11-20 23:00 UTC
 
 - Cursor cloud agent · cursor/player-gap-e463 · a game lap fixes the player-facing gap the review names, and does not change only the ghost or the opponent · 2026-11-19 16:46 UTC
@@ -128,6 +131,8 @@ The owner, 2026-10-15: "Don't just stay out of each other's way ... build ladder
 - parallel agent · store-phase1 · Verse's own store: docs/store.md, /store page, /api/store (checkout handoff, Stripe webhook, signed downloads, license keys, receipt, order lookup), Gumroad fallback · 2026-10-15 05:10 UTC
 
 ## Just finished
+
+- **Dependency gate (opencode, 2026-11-30): package-only pull requests no longer run the whole suite**: PR https://github.com/Adammbeam/Verse-A-to-Mind/pull/296: the merge gate installs the lockfile and runs five dependency checks (5 checks in 2.8 seconds, down from 786); a normal change still lets package files reach every check, and main runs everything after the merge. PR #294's inherited-red comparison already on main still decides whether a red check is fresh. `verse-check.yml`, the cursor branch trigger and PR #289 are untouched. Tests: 12 targeted checks passed; secret scan clean.
 
 - **Helper backlog already on main (atomeam, 2026-11-25)**: no helper/* branches on Adammbeam/Verse-A-to-Mind. reliability-pack, roi-pack, kickoff-pack, systems-owned, delivery-ready and delivery-dashboard are on main with order files and index entries. full-handoff is on main as a part of the handoffs family (order 1192-handoffs) and must not get its own order file (tools/handoffs-family.test.mjs). full-handoff-complete extras are already imported by full-handoff.js (lift-summary, reuse-pack, client-offer; each already indexed). register-delivery-skills work is already in the index; this change adds tools/delivery-skills-suite.test.mjs. uni-pages-131a is dropped: no branch on this repo, and Verse's home page stays only the void and the ask bar. Logged here, not as Issues.
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { recorded, due, targetOf, askOf, text, DAYS } from './flakes.mjs';
@@ -63,4 +63,17 @@ test('a failed shard is rerun once; a pass stays green; a second fail reverts', 
   assert.ok(verify.indexOf('node tools/revert-target.mjs --pick') > verify.indexOf('node tools/flake-rerun.mjs land', rerun));
   assert.match(verify, /steps\.rerun\.outcome == 'failure'/);
   assert.match(verify, /steps\.rerun\.outcome == 'success'/);
+});
+
+test('every recent flakes.json check name exists in a test source (stale flake names go stale silently)', () => {
+  const flakes = JSON.parse(readFileSync(join(here, 'flakes.json'), 'utf8'));
+  const cutoff = Date.now() - 7 * 864e5; // same window as due(); older stale names cannot become jobs
+  const sources = readdirSync(here).filter((f) => /^test.*\.mjs$/.test(f) || f.endsWith('.test.mjs') || f.startsWith('test_'))
+    .map((f) => readFileSync(join(here, f), 'utf8')).join('\n');
+  for (const f of flakes) {
+    const at = Date.parse(f.at || 0);
+    if (!(at >= cutoff)) continue;
+    const name = String(f.check || '');
+    assert.ok(sources.includes(name), 'flakes.json check not found in tools test sources (stale flake name): ' + name.slice(0, 120));
+  }
 });

@@ -2,13 +2,14 @@
 // (Not skills/forge.js, which makes 3D things.)
 //
 //   POST  { branch, title, diff, author?, tests?, id? }   a patch arrives. Bearer VOID_FORGE_TOKEN (an outside agent) or the owner.
-//   GET   ?state=open                                      what is waiting. Owner only: a diff is not public.
+//   GET   ?state=open,checking                             what is waiting, including work already checked. Owner only.
 //   PATCH { id, action, verdict? }                          check | ship | refuse | revert. Owner only; the runner is the owner.
 //
 // The Worker never applies a patch. It cannot: there is no git here, and applying a diff inside a request would be a way to run
 // arbitrary code on the edge. The runner (tools/local-ship.mjs) does that on a machine that has git, and reports back.
 import { ownerOk } from '../../lib/guard.js';
 import { newProposal, canDecide, nextState, sameSecret } from '../../lib/proposals.js';
+import * as O from '../../lib/crew-outcomes.js';
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
@@ -51,6 +52,17 @@ export async function onRequestPost({ request, env }) {
   return json({ ok: true, id: p.id, files: p.files, added: p.added, removed: p.removed, state: p.state }, 201);
 }
 
+/**
+ * The list query. `state` may name one state or several (`open,checking`): each is a bound value, never SQL text.
+ * The runner needs the already-checked queue too, or --ship could not find the patch --check just proved.
+ */
+export function proposalList(DB, state = '') {
+  const states = String(state || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 2);
+  if (states.length === 2) return DB.prepare('select id, created_at, author, branch, title, tests, files, added, removed, state, verdict, decided_at from void_proposals where state in (?, ?) order by created_at asc limit 50').bind(states[0], states[1]);
+  if (states.length === 1) return DB.prepare('select id, created_at, author, branch, title, tests, files, added, removed, state, verdict, decided_at from void_proposals where state = ? order by created_at asc limit 50').bind(states[0]);
+  return DB.prepare('select id, created_at, author, branch, title, tests, files, added, removed, state, verdict, decided_at from void_proposals order by created_at desc limit 50');
+}
+
 export async function onRequestGet({ request, env }) {
   if (!(await ownerOk(request, env))) return json({ error: 'owner only' }, 401);
   if (!env.DB) return json({ error: 'no database bound' }, 503);
@@ -62,10 +74,7 @@ export async function onRequestGet({ request, env }) {
     const full = await env.DB.prepare('select * from void_proposals where id = ?').bind(one).first();
     return full ? json({ proposal: { ...row(full), diff: full.diff } }) : json({ error: 'no such proposal' }, 404);
   }
-  const state = url.searchParams.get('state') || '';
-  const q = state
-    ? env.DB.prepare('select id, created_at, author, branch, title, tests, files, added, removed, state, verdict, decided_at from void_proposals where state = ? order by created_at asc limit 50').bind(state)
-    : env.DB.prepare('select id, created_at, author, branch, title, tests, files, added, removed, state, verdict, decided_at from void_proposals order by created_at desc limit 50');
+  const q = proposalList(env.DB, url.searchParams.get('state') || '');
   const out = await q.all();
   return json({ proposals: (out?.results || []).map(row) });
 }
@@ -99,6 +108,8 @@ async function settleTeamJob(env, id, state, verdict, at) {
   if (state === 'shipped') {
     await env.DB.prepare("update void_queue set state = 'done', note = ?, updated = ? where id = ?").bind(('shipped from proposal ' + id + ' by team:' + name).slice(0, 300), at, job.id).run();
     await env.DB.prepare('update void_team_agents set done = done + 1 where name = ?').bind(name).run().catch(() => null);
+    const rec = O.reportOf({ site: O.siteOf(env), job: job.id, verdict: 'unknown', at: Date.parse(at) || Date.now(), note: 'shipped as a patch; not a live page check' }, env);
+    if (rec) { await env.DB.prepare(O.TABLE).run().catch(() => null); await env.DB.prepare(rec.sql).bind(...rec.binds).run().catch(() => null); } // void-review: ok (one fixed upsert, best effort)
   } else {
     const tries = (Number((/\btries (\d+)\b/.exec(job.note) || [])[1]) || 0) + 1;
     await env.DB.prepare("update void_queue set state = 'queued', note = ?, updated = ? where id = ?").bind(('tries ' + tries + ' · proposal ' + id + ' refused: ' + (verdict || 'it did not pass the gates')).slice(0, 300), at, job.id).run();

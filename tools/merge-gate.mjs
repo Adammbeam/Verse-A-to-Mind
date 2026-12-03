@@ -6,7 +6,7 @@
 //   node tools/merge-gate.mjs
 import { spawnSync } from 'node:child_process';
 import { surfacesOf } from './vision-judge.mjs';
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,6 +31,45 @@ export function missingPackages(report) {
     out.add(spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]);
   }
   return [...out].sort();
+}
+
+/** true when a pull request changes only package metadata; its lockfile is installed before the narrow gate checks run. Pure. */
+export function dependencyOnly(files) {
+  const list = (Array.isArray(files) ? files : String(files || '').split('\n')).map((f) => String(f).trim()).filter(Boolean);
+  return list.length > 0 && list.every((f) => /^package(?:-lock)?\.json$/.test(f));
+}
+
+/** the failed check names a gate run printed for merge-gate (VOID_GATE_FAILED), once each. Pure. */
+export function failedChecks(report) {
+  const out = [];
+  for (const m of String(report || '').matchAll(/^FAILED-CHECK (.+)$/gm)) out.push(m[1].trim());
+  return [...new Set(out)];
+}
+
+/** the failed checks this pull request turned red: the ones main alone does not also fail. Pure. */
+export function freshFailures(prFailed, mainFailed) {
+  const inherited = new Set(mainFailed || []);
+  return [...new Set(prFailed || [])].filter((name) => !inherited.has(name));
+}
+
+export const REQUIRED_AUTO_CHECKS = ['Verse check'];
+export const HUMAN_HOLD = 'pitcrew:needs-human';
+
+/** When the bot may land a pull request: required checks green on this head, no human hold. Pure. */
+export function automergeGate({ labels = [], checks = [] } = {}) {
+  const names = (Array.isArray(labels) ? labels : String(labels || '').split('\n'))
+    .map((l) => (l && typeof l === 'object' ? l.name : l)).filter(Boolean);
+  if (names.some((n) => String(n).trim() === HUMAN_HOLD)) return { state: 'stop', why: HUMAN_HOLD + ' is on this pull request' };
+  const runs = Array.isArray(checks) ? checks : [];
+  for (const name of REQUIRED_AUTO_CHECKS) {
+    const latest = runs.filter((c) => c && c.name === name).sort((a, b) => (b.id || 0) - (a.id || 0))[0];
+    if (!latest) return { state: 'wait', why: name + ' has not reported on this head' };
+    if (latest.status !== 'completed' || latest.conclusion !== 'success') {
+      const what = latest.status === 'completed' ? latest.conclusion : latest.status;
+      return { state: 'wait', why: name + ' is ' + what + ' on this head' };
+    }
+  }
+  return { state: 'merge', why: REQUIRED_AUTO_CHECKS.join(', ') + ' green and no human hold' };
 }
 
 /** true when every conflicted path is a file the deploy rewrites. Pure. */
@@ -98,6 +137,35 @@ export function mergeWipe({ deletedText, treeText, allow = false } = {}) {
   return wipeRefusal({ deleted, treeSize, allow });
 }
 
+/** Run only the failed checks on main alone, in its own worktree. -> { failed, timedOut } or { error }. */
+function redOnMain({ repo, base, failed, installFrom }) {
+  const dir = resolve(mkdtempSync(resolve(tmpdir(), 'merge-gate-main-')), 'tree');
+  const added = git(['worktree', 'add', '--detach', '-q', dir, base], repo);
+  if (added.status !== 0) return { error: String(added.stderr || added.stdout || 'git worktree add failed').trim().slice(0, 300) };
+  let linked = '';
+  try {
+    // run the runner that printed the names: an older main's checks.mjs predates VOID_GATE_FAILED, so lend it
+    // this pull request's runner when that is the only way the comparison can see the red checks (a bootstrap)
+    const mainRunner = resolve(dir, 'tools/checks.mjs'), pullRunner = resolve(installFrom, 'tools/checks.mjs');
+    if (existsSync(pullRunner) && !readFileSync(mainRunner, 'utf8').includes('VOID_GATE_FAILED')) copyFileSync(pullRunner, mainRunner);
+    // the pull request's worktree already installed the lockfile; lend it to main so a package a check needs
+    // fails for its own reason, not because this worktree never ran npm ci
+    const modules = resolve(installFrom, 'node_modules');
+    if (existsSync(modules)) {
+      linked = resolve(dir, 'node_modules');
+      try { symlinkSync(modules, linked, process.platform === 'win32' ? 'junction' : 'dir'); } catch (_) { linked = ''; }
+    }
+    const r = spawnSync(process.execPath, [resolve(dir, 'tools/checks.mjs'), '--only', ...failed, '--skip-browser', '--all'], {
+      cwd: dir, encoding: 'utf8', maxBuffer: 20e6, timeout: 600000,
+      env: { ...process.env, VOID_ALLOW_CHANGED: '1', VOID_SKIP_BENCH: '1', VOID_GATE_FAILED: '1', CI: '', GITHUB_ACTIONS: '' },
+    });
+    return { failed: failedChecks(String(r.stdout || '') + String(r.stderr || '')), timedOut: !!(r.error && r.error.code === 'ETIMEDOUT') };
+  } finally {
+    // remove the junction first: a recursive delete that follows it would eat the pull request's real node_modules
+    if (linked) { try { rmdirSync(linked); } catch (_) {} }
+    git(['worktree', 'remove', '--force', dir], repo);
+  }
+}
 
 function main() {
   const repo = process.env.MERGE_GATE_ROOT ? resolve(process.env.MERGE_GATE_ROOT) : root;
@@ -202,11 +270,23 @@ function main() {
     if ((guard.status ?? 1) !== 0) { console.error('merge-gate: guard-source failed (scripts must parse and ledgers must not be wiped)'); process.exit(guard.status ?? 1); }
     const runChecks = () => spawnSync(process.execPath, [resolve(dir, 'tools/checks.mjs'), '--changed', '--skip-browser'], {
       cwd: dir, encoding: 'utf8', maxBuffer: 20e6,
-      env: { ...process.env, VOID_ALLOW_CHANGED: '1', VOID_SKIP_BENCH: '1', VOID_GATE: '1', CI: '', GITHUB_ACTIONS: '' },
+      env: { ...process.env, VOID_ALLOW_CHANGED: '1', VOID_SKIP_BENCH: '1', VOID_GATE: '1', VOID_GATE_FAILED: '1', CI: '', GITHUB_ACTIONS: '' },
     });
     let install = null; // the lockfile is installed at most once per gate (no install scripts), whoever needs it first
     const installOnce = () => install || (install = spawnSync('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: dir, encoding: 'utf8', maxBuffer: 20e6, timeout: 300000 }));
-    let checks = runChecks();
+    const prFiles = String(git(['diff', '--name-only', base + '...HEAD'], dir).stdout || '').split('\n').map((s) => s.trim()).filter(Boolean);
+    let checks;
+    if (dependencyOnly(prFiles)) {
+      // A dependency-only pull has no source for the whole suite to cover. Install its lockfile so a bad one fails here,
+      // then run just the dependency checks; main still runs every check after the merge.
+      console.log('merge-gate: dependency-only change; installing the lockfile before the narrow checks');
+      const ci = installOnce();
+      if (ci.status !== 0) {
+        console.error('merge-gate: npm ci exited ' + ci.status + ': ' + String(ci.stderr || (ci.error && ci.error.message) || '').split('\n').slice(-3).join(' ').slice(0, 300));
+        process.exit(ci.status ?? 1);
+      }
+      checks = runChecks();
+    } else checks = runChecks();
     // a red run that only lacked an installed package: install the lockfile once (no install scripts) and run the checks again, so a
     // missing package does not fail every pull request; a second red run is the real answer
     const missing = (checks.status ?? 1) !== 0 ? missingPackages(String(checks.stdout || '') + String(checks.stderr || '')) : [];
@@ -228,10 +308,27 @@ function main() {
       else console.error('merge-gate: merge-policy failed and named no rule');
     }
     code = checks.status ?? 1;
+    // a check just as red on main alone does not hold this pull request (the rule tools/suite-diff.mjs applies to a
+    // batch, for the single-pull-request gate): run the failed checks on main, and let only the fresh reds hold it
+    if (code !== 0) {
+      const failed = failedChecks(report);
+      if (failed.length) {
+        const onMain = redOnMain({ repo, base, failed, installFrom: dir });
+        if (onMain.error) console.error('merge-gate: could not run the red checks on main alone: ' + onMain.error);
+        else if (onMain.timedOut) console.error('merge-gate: the main-alone run timed out; the red checks hold this pull request');
+        else {
+          const fresh = freshFailures(failed, onMain.failed);
+          const inherited = failed.filter((name) => !fresh.includes(name));
+          if (inherited.length) console.log('merge-gate: ' + inherited.length + ' of ' + failed.length + ' failed check(s) are just as red on ' + base + ' alone: ' + inherited.join(', '));
+          if (fresh.length) console.error('merge-gate: red here and not on main alone: ' + fresh.join(', '));
+          else { console.log('merge-gate: no new red check; this pull request can merge'); code = 0; }
+        }
+      }
+    }
     // the runtime gate: a pull request that changes a page people see does not land unless that page, opened in a real browser at
     // desktop and phone size, shows no console error, plays its media and passes the look checks (tools/vision-judge.mjs)
     if (code === 0) {
-      const files = String(git(['diff', '--name-only', base + '...HEAD'], dir).stdout || '').split('\n').map((s) => s.trim()).filter(Boolean);
+      const files = prFiles;
       if (surfacesOf(files).length) {
         if (!existsSync(resolve(dir, 'node_modules/playwright-core'))) installOnce();
         const shots = process.env.VISION_JUDGE_SHOTS; const vj = [resolve(dir, 'tools/vision-judge.mjs'), '--files', files.join(',')];

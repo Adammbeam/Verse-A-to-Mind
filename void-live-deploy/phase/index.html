@@ -12,6 +12,8 @@
 <meta property="og:image" content="https://a-to-mind.com/og.png">
 <style>
   html, body { margin: 0; height: 100%; background: #050509; color: #e8ecf4; font: 15px/1.45 system-ui, sans-serif; overflow: hidden; }
+  /* one heading a search engine and a screen reader meet; the app itself is the full-screen canvas */
+  .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   #under { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; }
   #view { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; touch-action: none; }
   /* the glass: a dim layer you see through; it darkens only while nothing is shared */
@@ -30,8 +32,12 @@
   [hidden] { display: none !important; }
 </style>
 <style>@media (prefers-reduced-motion: no-preference){@view-transition{navigation:auto}}</style>
+<!-- seo -->
+
+<!-- /seo -->
 </head>
 <body>
+<h1 class="visually-hidden">Phase: a see-through layer over a tab, a window, a screen or a video</h1>
 <video id="under" muted playsinline autoplay></video>
 <canvas id="view" aria-label="What Phase sees, with anything you placed on it"></canvas>
 <div id="glass"></div>

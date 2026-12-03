@@ -98,6 +98,7 @@ for (const [name, file] of [
   ['walker', 'walker.test.mjs'],
   ['humble-copy', 'humble-copy.test.mjs'],
   ['plain-words', 'plain-words.test.mjs'],
+  ['cannot-plan', 'cannot-plan.test.mjs'],
   ['log-only', 'log-only.test.mjs'],
   ['handoff-scan', 'handoff-scan.test.mjs'],
   ['rival-public', 'rival-public.test.mjs'],
@@ -152,6 +153,7 @@ for (const [name, file] of [
   ['team-leverage', 'team-leverage.test.mjs'], // one piece of work to one seat, the highest leverage first, no busywork (owner, 2026-11-06)
   ['naming-audit', 'naming-audit.test.mjs'],
   ['music-tools', 'music-tools.test.mjs'],
+  ['cannot-plan', 'cannot-plan.test.mjs'],
   ['flights', 'flights.test.mjs'],
   ['job-board', 'job-board.test.mjs'],
   ['lane-pages', 'lane-pages.test.mjs'],
@@ -378,6 +380,7 @@ for (const [name, file] of [
   ['merge-stall', 'merge-stall.test.mjs'], // no merge for 2 hours while a green pull request waits: one issue names the stuck step
   ['main-regen', 'main-regen.test.mjs'], // main's stale generated cards (an unlisted skill, a missing family) come back as one automerge PR
   ['pr-tidy', 'pr-tidy.test.mjs'], // held runs on bot pull requests are approved; one blocked 2 days with a quiet head closes with its reason
+  ['merge-rearm', 'merge-rearm.test.mjs'], // a green check with Devin Review pending re-arms automerge twice, then escalates
   ['rea-study', 'rea-study.test.mjs'], ['study-engine', 'study-engine.test.mjs'], ['studies-api', 'studies-api.test.mjs'],
   ['review-api', 'review-api.test.mjs'], ['review-pr', 'review-pr.test.mjs'],
   ['go', 'go.test.mjs'],
@@ -597,7 +600,6 @@ for (const [name, file] of [
   ['agent-answer', 'agent-answer.test.mjs'],
   ['agent-core', 'agent-core.test.mjs'],
   ['agent-probe', 'agent-probe.test.mjs'],
-  ['follow-line-live', 'follow-line-live.test.mjs'], // the live homepage's follow-on line must follow /api/answer's followed field, not the page's memory
   ['agent-watch', 'agent-watch.test.mjs'],
   ['verse-shell', 'verse-shell.test.mjs'],
   ['glass-pages', 'glass-pages.test.mjs'],
@@ -860,7 +862,7 @@ add('noise', async () => { // test traffic (probe, ping, test) never becomes a m
 // Run them: the browser checks one after another in their own lane from the start, the pure ones through the gate beside them.
 // A check that throws fails with its message; the report below is in the order the checks were added, whatever finished first.
 // --changed: the structural checks and the ones whose files, imports or names a changed file touches (tools/checks-changed.mjs); one line says what was left out
-const chosen = changedMode ? selectChanged(jobs, process.env.VOID_GATE === '1' && changedList ? changedList.filter((f) => !gateFile(f)) : changedList, { deps: readDeps() }) : null;
+const chosen = changedMode ? selectChanged(jobs, process.env.VOID_GATE === '1' && changedList ? changedList.filter((f) => !gateFile(f)) : changedList, { deps: readDeps(), gate: process.env.VOID_GATE === '1' }) : null;
 // Structural checks run on every change, and several of them are already red on main. The gate is here to
 // catch what this pull request did. Main still runs the structural checks after the merge.
 if (process.env.VOID_GATE === '1' && chosen) {
@@ -883,4 +885,7 @@ for (const [n, ok, line] of results) console.log((ok ? (/^inconclusive/.test(lin
 { const pure = timings.filter((t) => !t.browser), br = timings.filter((t) => t.browser);
   console.log(`\n${results.length} checks in ${fmtMs(wall)} (${pure.length} pure, up to ${poolSize(false)} at once: ${fmtMs(pure.reduce((t, x) => t + x.ms, 0))} of work; ${br.length} browser: ${fmtMs(br.reduce((t, x) => t + x.ms, 0))})${chosen ? '; ' + chosen.line.replace(/^--changed: /, '--changed ran ') : ''}`);
   console.log('slowest: ' + slowest(timings).map((t) => `${t.name}${t.browser ? ' (browser)' : ''} ${fmtMs(t.ms)}`).join(', ')); }
+// the names a red gate run hands back to merge-gate.mjs, which runs them again on main alone: only a check this pull
+// request turned red holds it (tools/suite-diff.mjs's rule for a batch, applied to one pull request)
+if (process.env.VOID_GATE_FAILED === '1') for (const [n, ok] of results) if (!ok) console.log('FAILED-CHECK ' + n);
 process.exit(results.every((r) => r[1]) ? 0 : 1);

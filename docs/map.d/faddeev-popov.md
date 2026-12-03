@@ -1,0 +1,1 @@
+- **Faddeev–Popov toy integral (`void-live-deploy/skills/faddeev-popov.js`, `tools/test_void.mjs --only "faddeev-popov"`):** a worked method card for Physics Stack Exchange 221848 — apply the Faddeev–Popov trick to the Gaussian toy integral, show the determinant, the residual gauge double-count, and the π result; credited CC BY-SA 4.0.

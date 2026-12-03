@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generatedTouched } from './generated.mjs';
 import { onlyBuildConflicts } from './merge-gate.mjs';
-import { behindCount } from './pre-pr.mjs';
+import { behindCount, lockfileRefusal, refusals } from './pre-pr.mjs';
 
 test('a build output in the diff is named, a source file is not', () => {
   assert.deepEqual(generatedTouched(['void-live-deploy/skills/index.json', 'void-live-deploy/skills/order/0100-x', 'tools/pre-pr.mjs']), ['void-live-deploy/skills/index.json']);
@@ -46,6 +46,20 @@ test('a branch opens only when it is on main, small and shares no file with anot
   assert.deepEqual(refusals({ behind: 0, files: ['void-live-deploy/skills/guide.json', 'void-live-deploy/skills/families.json'], numstat: '1\t1\tvoid-live-deploy/skills/guide.json\n1\t1\tvoid-live-deploy/skills/families.json', prs: [], fresh: ['void-live-deploy/skills/guide.json', 'void-live-deploy/skills/families.json'] }), []);
   const [deployOnly] = refusals({ behind: 0, files: ['void-live-deploy/self.json'], numstat: '1\t1\tvoid-live-deploy/self.json', prs: [], fresh: ['void-live-deploy/self.json'] });
   assert.match(deployOnly, /written at deploy/, 'a deploy-only copy is refused even when a generator calls it fresh');
+  const [handEdited] = refusals({ behind: 0, files: ['void-live-deploy/skills/guide.json'], numstat: '1\t1\tvoid-live-deploy/skills/guide.json', prs: [], stale: ['void-live-deploy/skills/guide.json'] });
+  assert.match(handEdited, /do not match what their sources write/);
+});
+
+test('a lockfile only moves in a dependency lane or with its manifest', () => {
+  assert.match(lockfileRefusal({ files: ['package-lock.json'], branch: 'fix/copied-card-text' }), /non-dependency branch/);
+  assert.match(lockfileRefusal({ files: 'package-lock.json\n', branch: '' }), /unknown/);
+  assert.equal(lockfileRefusal({ files: ['package.json', 'package-lock.json'], branch: 'fix/x' }), '', 'manifest and lockfile move together');
+  assert.equal(lockfileRefusal({ files: ['package-lock.json'], branch: 'dependabot/dev-tools-123' }), '');
+  assert.equal(lockfileRefusal({ files: ['package-lock.json'], branch: 'deps/bump-sdk' }), '');
+  assert.equal(lockfileRefusal({ files: ['package-lock.json'], branch: 'feature/x', allowLock: true }), '');
+  assert.equal(lockfileRefusal({ files: ['tools/a.mjs'], branch: 'feature/x' }), '');
+  const [lock] = refusals({ behind: 0, files: ['package-lock.json'], numstat: '3\t3\tpackage-lock.json', prs: [], branch: 'fix/x' });
+  assert.match(lock, /non-dependency branch/);
 });
 
 test('a tree wipe is refused, and a new skill must be in the index', async () => {
@@ -53,10 +67,11 @@ test('a tree wipe is refused, and a new skill must be in the index', async () =>
   const [wipe] = refusals({ behind: 0, files: ['domains/growth-inbox.md'], numstat: '7\t0\tdomains/growth-inbox.md', prs: [], deleted: 10665, treeSize: 10666 });
   assert.match(wipe, /delete 10665 files/);
   assert.deepEqual(refusals({ behind: 0, files: ['domains/growth-inbox.md'], numstat: '7\t0\tdomains/growth-inbox.md', prs: [], deleted: 10665, treeSize: 10666, allowWipe: true }), []);
-  const [gap] = refusals({ behind: 0, files: ['void-live-deploy/skills/order/1896-stage-pdf', 'void-live-deploy/skills/stage-pdf.js'], numstat: '80\t0\tvoid-live-deploy/skills/stage-pdf.js', prs: [], indexNames: ['pdf-tools'] });
+  const [gap] = refusals({ behind: 0, files: ['void-live-deploy/skills/order/1896-stage-pdf', 'void-live-deploy/skills/stage-pdf.js', 'void-live-deploy/skills/index.json'], numstat: '80\t0\tvoid-live-deploy/skills/stage-pdf.js', prs: [], indexNames: ['pdf-tools'] });
   assert.match(gap, /stage-pdf/);
   assert.match(gap, /index.json/);
-  assert.deepEqual(refusals({ behind: 0, files: ['void-live-deploy/skills/order/1896-stage-pdf'], numstat: '0\t0\tvoid-live-deploy/skills/order/1896-stage-pdf', prs: [], indexNames: ['stage-pdf'] }), []);
+  // when index.json is not committed, the deploy regenerates it, so no gap is reported
+  assert.deepEqual(refusals({ behind: 0, files: ['void-live-deploy/skills/order/1896-stage-pdf', 'void-live-deploy/skills/stage-pdf.js'], numstat: '80\t0\tvoid-live-deploy/skills/stage-pdf.js', prs: [], indexNames: ['pdf-tools'] }), []);
 });
 
 test('growth feeds, proof files and growth entries are shared-ok across open PRs', async () => {

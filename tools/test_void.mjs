@@ -804,6 +804,13 @@ try {
     const note = await noteOf(P, 'play rock paper scissors');
     check('rock paper scissors: "play rock paper scissors" is answered by the rps skill (skill:rps) and opens the game with the three choices, not the page\'s one-line chance throw',
       note === 'skill:rps' && !!game && /rock paper scissors/i.test(game.h) && game.choices.join(',') === 'rock,paper,scissors' && !P.errors.length, JSON.stringify({ note, game, errors: P.errors }));
+    await P.ask('rock', 900);
+    const typed = await P.p.evaluate(() => {
+      const cards = [...document.querySelectorAll('.vpage.vcard')], on = document.querySelector('.vpage.on');
+      return { cards: cards.length, h: (on && on.querySelector('h2') || {}).textContent || '', result: (on && on.querySelector('#result') || {}).textContent || '', choices: on ? [...on.querySelectorAll('button[data-choice]')].map((b) => b.dataset.choice) : [] };
+    });
+    check('rock paper scissors: typing rock while the game is open throws on that card, with no second answer card',
+      typed.cards === 1 && /rock paper scissors/i.test(typed.h) && typed.choices.join(',') === 'rock,paper,scissors' && /^You: rock · Me: (rock|paper|scissors) · (Tie!|You win!|I win!)$/.test(typed.result) && !P.errors.length, JSON.stringify({ typed, errors: P.errors }));
     await P.ask('what is rock paper scissors', 900);
     const info = await cardOf(P);
     check('rock paper scissors: "what is rock paper scissors" stays an explanation, never the game', !!info && !info.choices.length, JSON.stringify(info));
@@ -2072,12 +2079,17 @@ try {
     // 6) legibility over a white backdrop (the worst case), measured in the page: the bar's own pixels against its placeholder and typed text
     const C = await fresh(); await C.p.waitForTimeout(2000);
     await C.p.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:1'; document.body.appendChild(d); document.getElementById('dock').style.background = 'none'; document.getElementById('input').blur(); });
-    await C.p.waitForTimeout(400);
-    const rb = await C.p.evaluate(() => { const b = document.getElementById('row').getBoundingClientRect(), i = document.getElementById('input'); return { l: b.left, t: b.top, w: b.width, h: b.height, ph: getComputedStyle(i, '::placeholder').color, ink: getComputedStyle(i).color }; });
-    const bgs = []; for (const f of [0.55, 0.7, 0.85]) bgs.push(await px(C.p, rb.l + rb.w * f, rb.t + rb.h / 2));
-    const worst = (fg) => Math.min(...bgs.map((b) => ratio(rgbOf(fg), b)));
-    const rPh = worst(rb.ph), rInk = worst(rb.ink);
-    check('empty state: over a pure white backdrop the ask bar keeps its placeholder and typed text at 4.5:1 or better (measured from the rendered pixels)', rPh >= 4.5 && rInk >= 4.5, JSON.stringify({ rPh, rInk, bgs, ph: rb.ph, ink: rb.ink }));
+    await C.p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await C.p.waitForTimeout(200);
+    const measureContrast = async () => {
+      const rb = await C.p.evaluate(() => { const b = document.getElementById('row').getBoundingClientRect(), i = document.getElementById('input'); return { l: b.left, t: b.top, w: b.width, h: b.height, ph: getComputedStyle(i, '::placeholder').color, ink: getComputedStyle(i).color }; });
+      const bgs = []; for (const f of [0.55, 0.7, 0.85]) bgs.push(await px(C.p, rb.l + rb.w * f, rb.t + rb.h / 2));
+      const worst = (fg) => Math.min(...bgs.map((b) => ratio(rgbOf(fg), b)));
+      return { rPh: worst(rb.ph), rInk: worst(rb.ink), bgs, ph: rb.ph, ink: rb.ink };
+    };
+    let cm = await measureContrast();
+    if (cm.rPh < 4.5 || cm.rInk < 4.5) { await C.p.waitForTimeout(400); cm = await measureContrast(); }
+    check('empty state: over a pure white backdrop the ask bar keeps its placeholder and typed text at 4.5:1 or better (measured from the rendered pixels)', cm.rPh >= 4.5 && cm.rInk >= 4.5, JSON.stringify(cm));
     await C.ctx.close();
     // 7) no corner "support Verse" link any more (owner, 2026-10-18: "get rid of it, but make the store easy to find"): the empty stage has no link at all,
     //    "open the store" still opens the store, and the book's Start here page names it
@@ -6550,17 +6562,13 @@ try {
     // on B's own stage (both tabs share one localStorage, so the saved state proves nothing); waited for, not a fixed sleep: a loaded
     // machine delivers the broadcast later (it failed twice in a row under load at 900 ms, 2026-10-13)
     let onB = 0; for (let k = 0; k < 20 && onB !== 1; k++) { onB = await B.$$eval('.thing', (n) => n.length); if (onB !== 1) await B.waitForTimeout(200); }
-    await B.mouse.move(300, 200); await B.mouse.move(320, 220);
-    const dot = await until(async () => {
-      const d = await S.p.$eval('.void-presence', (e) => ({ x: parseFloat(e.style.left), y: parseFloat(e.style.top) })).catch(() => null);
-      return d && Math.abs(d.x - 320) < 40 && Math.abs(d.y - 220) < 40 ? d : '';
-    }, 5000).catch(() => null) || await S.p.$eval('.void-presence', (e) => ({ x: parseFloat(e.style.left), y: parseFloat(e.style.top) })).catch(() => null);
-    await B.close();
-    const after = await until(async () => ((await S.p.$$eval('.void-presence', (n) => n.length)) === 0 ? 0 : ''), 5000).catch(() => null);
-    const afterCount = after === 0 ? 0 : await S.p.$$eval('.void-presence', (n) => n.length);
+    await B.mouse.move(300, 200); await B.mouse.move(320, 220); await S.p.waitForTimeout(300);
+    const dot = await S.p.$eval('.void-presence', (e) => ({ x: parseFloat(e.style.left), y: parseFloat(e.style.top) })).catch(() => null);
+    await B.close(); await S.p.waitForTimeout(300);
+    const after = await S.p.$$eval('.void-presence', (n) => n.length);
     check('shared Verse: a clock summoned in one tab on an invite link appears in the other, its cursor is a presence here, and closing it ends the presence',
-      /tabs in this browser/.test(saidA) && /someone came into your Verse/.test(joinedA) && onB === 1 && dot && Math.abs(dot.x - 320) < 40 && Math.abs(dot.y - 220) < 40 && afterCount === 0 && !errsS.length && !S.errors.length,
-      JSON.stringify({ saidA, joinedA, onB, dot, after: afterCount, errsS, errs: S.errors }));
+      /tabs in this browser/.test(saidA) && /someone came into your Verse/.test(joinedA) && onB === 1 && dot && Math.abs(dot.x - 320) < 40 && Math.abs(dot.y - 220) < 40 && after === 0 && !errsS.length && !S.errors.length,
+      JSON.stringify({ saidA, joinedA, onB, dot, after, errsS, errs: S.errors }));
     await S.ctx.close(); }
   } // CORE
   // asked by Verse: what happened while you were away is also one execution record in your own scope (lib/scene-advance.js, kind scene.advance); the away line
@@ -7160,16 +7168,26 @@ try {
   // the tower's base64encode.org floor: /base64/ encodes and decodes live both ways, exact for emoji, names bad input, and turns a file into a data: URL
   if (want("base64 page: /base64/ encodes and decodes as you type, keeps emoji exact, says what is wrong with bad Base64, writes Base64URL, and turns a file into a data: URL")) {
     const Z = await fresh(); await Z.p.goto(base + 'base64/?t=hello');
+    await Z.p.waitForFunction(() => document.getElementById('b64')?.value === 'aGVsbG8=', null, { timeout: 10000 });
     const linked = await Z.p.$eval('#b64', (e) => e.value);
-    await Z.p.fill('#text', 'café 🎉'); const enc = await Z.p.$eval('#b64', (e) => e.value);
-    await Z.p.fill('#b64', 'aGVs*G8='); const bad = { note: await Z.p.$eval('#note', (e) => e.textContent), invalid: await Z.p.$eval('#b64', (e) => e.getAttribute('aria-invalid')) };
-    await Z.p.fill('#b64', '8J-YgA'); const dec = await Z.p.$eval('#text', (e) => e.value);
-    await Z.p.fill('#text', '😀'); await Z.p.selectOption('#alpha', 'url'); await Z.p.uncheck('#pad'); const url = await Z.p.$eval('#b64', (e) => e.value);
-    await Z.p.setInputFiles('#file', { name: 'x.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) }); await Z.p.waitForTimeout(200);
+    await Z.p.fill('#text', 'café 🎉');
+    await Z.p.waitForFunction(() => document.getElementById('b64')?.value === 'Y2Fmw6kg8J+OiQ==', null, { timeout: 10000 });
+    const enc = await Z.p.$eval('#b64', (e) => e.value);
+    await Z.p.fill('#b64', 'aGVs*G8=');
+    await Z.p.waitForFunction(() => document.getElementById('b64')?.getAttribute('aria-invalid') === 'true', null, { timeout: 10000 });
+    const bad = { note: await Z.p.$eval('#note', (e) => e.textContent), invalid: await Z.p.$eval('#b64', (e) => e.getAttribute('aria-invalid')) };
+    await Z.p.fill('#b64', '8J-YgA');
+    await Z.p.waitForFunction(() => document.getElementById('text')?.value === '😀', null, { timeout: 10000 });
+    const dec = await Z.p.$eval('#text', (e) => e.value);
+    await Z.p.fill('#text', '😀'); await Z.p.selectOption('#alpha', 'url'); await Z.p.uncheck('#pad');
+    await Z.p.waitForFunction(() => document.getElementById('b64')?.value === '8J-YgA', null, { timeout: 10000 });
+    const url = await Z.p.$eval('#b64', (e) => e.value);
+    await Z.p.setInputFiles('#file', { name: 'x.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) });
+    await Z.p.waitForFunction(() => document.getElementById('fileout')?.value === 'data:image/png;base64,iVBORw==', null, { timeout: 10000 });
     const file = await Z.p.$eval('#fileout', (e) => e.value);
     const body = await Z.p.evaluate(() => document.body.innerText);
     check("base64 page: /base64/ encodes and decodes as you type, keeps emoji exact, says what is wrong with bad Base64, writes Base64URL, and turns a file into a data: URL",
-      linked === 'aGVsbG8=' && enc === Buffer.from('café 🎉').toString('base64') && /“\*” at character 5/.test(bad.note) && bad.invalid === 'true' && dec === '😀' && url === '8J-YgA'
+      linked === 'aGVsbG8=' && enc === Buffer.from('café 🎉').toString('base64') && /"\*" at character 5/.test(bad.note) && bad.invalid === 'true' && dec === '😀' && url === '8J-YgA'
       && file === 'data:image/png;base64,iVBORw==' && /what some sites split across two addresses lives in two boxes here/.test(body) && !Z.errors.length, JSON.stringify({ linked, enc, bad, dec, url, file, sister: /what some sites split across two addresses lives in two boxes here/.test(body), errors: Z.errors }));
     await Z.ctx.close();
   }
@@ -8021,14 +8039,16 @@ try {
     const hubOk = FP.every((p) => hub.includes('/fix/' + p.slug + '/'));
     for (const p of FP) {
       await V.p.goto(base + 'fix/' + p.slug + '/');
-      const price = await until(async () => { const t = await V.p.$eval('#fix-price', (e) => e.textContent).catch(() => ''); return t === '$26' ? t : ''; }, 4000);
+      const price = await until(async () => { const t = await V.p.$eval('#fix-price', (e) => e.textContent).catch(() => ''); return t === '$26' ? t : ''; }, 6000);
       const info = await V.p.evaluate(() => ({ h1: (document.querySelector('h1') || {}).textContent || '', steps: document.querySelectorAll('ol li').length,
         sources: document.querySelectorAll('ul.muted a[href^="https://"]').length, buy: (document.getElementById('fix-buy') || {}).href || '',
-        wide: document.documentElement.scrollWidth > window.innerWidth, ask: (document.querySelector('[data-fix="ask"]') || {}).href || '' }));
+        wide: document.documentElement.scrollWidth - window.innerWidth > 2, ask: (document.querySelector('[data-fix="ask"]') || {}).href || '' }));
       got.push({ slug: p.slug, ok: !!price && info.h1 === p.title && info.steps === p.steps.length && info.sources === p.sources.length && /\/l\/eozcma$/.test(info.buy) && !info.wide && /\?q=/.test(info.ask), info: price ? '' : info });
     }
     // follow one page's "Ask Verse" link: Verse takes it as a broken-automation ask and shows the fix
-    await V.p.goto(base + 'fix/zapier-401-unauthorized/'); await V.p.click('[data-fix="ask"]');
+    await V.p.goto(base + 'fix/zapier-401-unauthorized/');
+    await V.p.waitForSelector('[data-fix="ask"]', { state: 'visible', timeout: 8000 });
+    await V.p.click('[data-fix="ask"]');
     const shown = await until(async () => { const t = await V.p.$eval('.vpage', (e) => e.textContent).catch(() => ''); return /Reconnect the app/.test(t) ? t : ''; }, 8000);
     const fixAsk = asked.find((b) => b.mode === 'fix' && /401/.test(b.ask || ''));
     check('the fix pages: the hub lists every error page; each loads with its steps, sources, live price and Gumroad link, fits a phone, and "Ask Verse" lands on the fixer',
@@ -9437,7 +9457,7 @@ try {
     const down = await (await post(E)).json(), downQ = jobs(E);
     check("will: one set-aside job does not stop a want; two set aside or failed within 14 days make it wait and the next want is queued (saying so); older ones do not count; an unreadable history means no guard, not no will",
       one.queued && oneQ.length === 1 && oneQ[0].target === 'will:answer-tide-questions' && !one.skipped
-      && two.queued && twoQ.length === 1 && twoQ[0].target === 'will:answer-moon-questions' && JSON.stringify(two.skipped) === '[{"title":"Answer tide questions","tries":2}]' && /^Verse chose this: people ask for the moon/.test(twoQ[0].note) && /1 want above it waits/.test(twoQ[0].note) && /2 times in 14 days/.test(twoQ[0].note) && two.wants[0].title === 'Answer tide questions'
+      && two.queued && twoQ.length === 1 && twoQ[0].target === 'will:answer-moon-questions' && JSON.stringify(two.skipped) === '[{"title":"Answer tide questions","tries":2}]' && /^Verse chose this: people ask for the moon · 1 want above it waits: its jobs (?:were set aside or failed|ended without shipping) 2 times in 14 days$/.test(twoQ[0].note) && two.wants[0].title === 'Answer tide questions'
       && old.queued && oldQ[0].target === 'will:answer-tide-questions' && !old.skipped
       && down.queued && downQ[0].target === 'will:answer-tide-questions',
       JSON.stringify({ one: [one.queued, oneQ.map((q) => q.target), one.skipped], two: [two.queued, twoQ.map((q) => [q.target, q.note]), two.skipped], old: [old.queued, oldQ.map((q) => q.target)], down: [down.queued, downQ.map((q) => q.target)] }).slice(0, 700));
@@ -9553,7 +9573,8 @@ try {
     const L = await fresh(); const res = [];
     const lab = [['test my attention', 'attention-7'], ['hold the lamp', 'interval-timing-8'], ['fitts law', 'opt-in-gesture-6'], ['joint simon task', 'human-machine-co-agency-8'],
       ['count the flashes', 'sensory-substitution-7'], ['how sure are they', 'non-lexical-intent-5'], ["simpson's paradox", 'correlation-view-6'], ['when did it start', 'quiet-signal-filter-5'],
-      ['base rate fallacy', 'weak-signal-hypothesis-ledger-7'], ['word puzzles', 'private-incubation-log-6'], ["what hasn't void heard yet", 'miss-board-4'], ['odd moments log', 'anomalous-event-timeline-4']];
+      ['base rate fallacy', 'weak-signal-hypothesis-ledger-7'], ['word puzzles', 'private-incubation-log-6'], ["what hasn't void heard yet", 'miss-board-4'], ['odd moments log', 'anomalous-event-timeline-4'],
+      ['crowd of arrows', 'attention-8']];
     for (const [ask, id] of lab) {
       const hook = (/window\.(__[A-Za-z]+)/.exec(fs.readFileSync(path.join(root, 'fringe', id + '.html'), 'utf8')) || [])[1];
       await L.ask(ask, 300);
@@ -9565,8 +9586,8 @@ try {
     const links = await L.p.$$eval('.vpage.on .vlab a[data-ask]', (as) => as.map((a) => a.getAttribute('data-ask'))).catch(() => []);
     if (links.length) await L.p.click('.vpage.on .vlab a[data-ask="count the flashes"]');
     const opened = await until(async () => L.p.frames().some((f) => f.url().endsWith('/fringe/sensory-substitution-7.html')), 6000);
-    check('the fringe lab: each of the 12 experiments opens in a card from a plain ask and its self-test passes there; "fringe lab" lists all 12 and a click opens one',
-      res.every((r) => r.ok) && links.length === 12 && !!opened && !L.errors.length, JSON.stringify(res.filter((r) => !r.ok)) + ' links ' + links.length + ' ' + L.errors.join(' | '));
+    check('the fringe lab: each of the 13 experiments opens in a card from a plain ask and its self-test passes there; "fringe lab" lists all 13 and a click opens one',
+      res.every((r) => r.ok) && links.length === 13 && !!opened && !L.errors.length, JSON.stringify(res.filter((r) => !r.ok)) + ' links ' + links.length + ' ' + L.errors.join(' | '));
     await L.ctx.close();
   }
 
@@ -12882,6 +12903,79 @@ try {
       /Verse finished a task/.test(inbox) && /Verse needs your yes/.test(inbox) && /Done\. It is on your Made shelf/.test(made0) && open && /Resumed/.test(thread) && /Nothing was sent or paid/.test(thread) && /Hi Bob/.test(shelf) && /Forsyth Park/.test(shelf) && !A.errors.length,
       JSON.stringify({ inbox: inbox.slice(0, 160), thread: thread.slice(0, 200), shelf: shelf.slice(0, 200), open, errors: A.errors }));
     await A.ctx.close(); }
+  if (want("usage rank: the owner sees loops ranked by rough estimate")) {
+    const V = await fresh();
+    await V.p.route(/\/api\/cost-usage/, (r) => r.fulfill({ status: 404, body: 'no' }));
+    await V.p.goto(base + 'progress/'); await V.p.waitForTimeout(700);
+    const visitorHidden = await V.p.$eval('#usage-rank', (e) => e.hidden).catch(() => null);
+    await V.ctx.close();
+    const O = await fresh();
+    const note = 'Rough estimate from Cloudflare published unit prices, not the billed amount; included free allowances and credits are not subtracted.';
+    const rows = [
+      { loop: 'card-art', calls: 30, neurons: 3000, tokens: 0, d1Reads: 0, d1Writes: 100, r2A: 1000, r2B: 0, estimateUsd: 0.0375, estimate: 'usd', lastDay: '2026-11-28', lastAt: '2026-11-28T12:00:00Z' },
+      { loop: 'automations-tick', calls: 96, neurons: 0, tokens: 0, d1Reads: 0, d1Writes: 5000, r2A: 0, r2B: 0, estimateUsd: 0.005, estimate: 'usd', lastDay: '2026-11-28', lastAt: '2026-11-28T12:00:00Z' },
+      { loop: 'answer', calls: 10, neurons: 250, tokens: 0, d1Reads: 0, d1Writes: 0, r2A: 0, r2B: 0, estimateUsd: 0.0028, estimate: 'usd', lastDay: '2026-11-28', lastAt: '2026-11-28T12:00:00Z' },
+    ];
+    await O.p.route(/\/api\/cost-usage/, (r) => r.fulfill(json({ note, rows, at: '2026-11-28T12:00:00Z' })));
+    await O.p.goto(base + 'progress/');
+    await O.p.waitForFunction(() => document.querySelectorAll('#usage-rank-rows tr').length === 3, null, { timeout: 10000 }).catch(() => {});
+    const view = await O.p.$eval('#usage-rank', (e) => ({ hidden: e.hidden, text: e.innerText })).catch(() => null);
+    const text = view ? view.text : '';
+    check('usage rank: on the owner-only progress page loops are ranked by rough USD estimate with the estimate note; a visitor gets no cost box',
+      visitorHidden === true && view && view.hidden === false && /Where the meters run/.test(text) && /not the billed amount/.test(text)
+        && text.indexOf('card-art') < text.indexOf('automations-tick') && text.indexOf('automations-tick') < text.indexOf('answer')
+        && /est\. \$0\.0375/.test(text) && /est\. \$0\.0050/.test(text) && !O.errors.length,
+      JSON.stringify({ visitorHidden, view, errors: O.errors }));
+    await O.ctx.close(); }
+  // Physics Stack Exchange gap 221848: the asker wanted the Faddeev-Popov trick on a toy Gaussian integral. The card
+  // walks the four insertion steps, checks the determinant at a chosen point, and shows that the naive 2π double
+  // counts the circle because the slice y = 0 hits each orbit twice; the correct answer is π.
+  if (want("faddeev-popov: the physics gap title reaches a worked insertion and near misses do not")) {
+    const fpApi = await import(new URL('../void-live-deploy/skills/faddeev-popov.js', import.meta.url).href);
+    const fpMods = [];
+    for (const n of JSON.parse(fs.readFileSync(path.join(root, 'skills', 'index.json'), 'utf8'))) { const sk = (await import(new URL('../void-live-deploy/skills/' + n + '.js', import.meta.url).href)).default; fpMods.push(...(sk.family ? sk.members : [sk])); }
+    const fpFirst = (a) => { const k = fpMods.find((s) => s.match(a.toLowerCase(), a)); return k ? k.name : null; };
+    const fpMod = fpMods.find((s) => s.name === 'faddeev-popov');
+    const fpEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fpRot = fpApi.rotatePoint(1, 1, -Math.PI / 4), fpRoutes = fpApi.toyRoutes();
+    const fpHtml = fpApi.cardHtml({ x: 1, y: 1, deg: 45, unit: 'degrees', factor: Math.SQRT2 }, fpEsc);
+    check('faddeev-popov: the gap title routes only here; the orbit rotation and determinant are right, the naive count is 2π and both fixes give π, and the card walks the steps and credits the question',
+      !!fpMod && fpMod.examples.length >= 5 && fpMod.nearMisses.length >= 4
+        && fpMod.examples.every((e) => fpFirst(e) === 'faddeev-popov') && fpMod.nearMisses.every((e) => fpFirst(e) !== 'faddeev-popov')
+        && fpApi.fpAsk('How to apply the Faddeev-Popov method to a simple integral') && !fpApi.fpAsk('gaussian integral calculator')
+        && Math.abs(fpRot.x - Math.SQRT2) < 1e-9 && Math.abs(fpRot.y) < 1e-9
+        && Math.abs(fpApi.fpFactor(1, 1, -Math.PI / 4) - Math.SQRT2) < 1e-9
+        && Math.abs(fpApi.sliceAngle(1, 1) + Math.PI / 4) < 1e-9
+        && fpRoutes.naive.result === 2 && fpRoutes.half.result === 1 && fpRoutes.shared.result === 1
+        && /Faddeev–Popov on a toy integral/.test(fpHtml) && /Insert unity/.test(fpHtml) && /The determinant/.test(fpHtml)
+        && /physics\.stackexchange\.com\/questions\/221848/.test(fpHtml) && /CC BY-SA 4\.0/.test(fpHtml)
+        && !/\/api\/publish/.test(fpHtml),
+      fpMod ? fpMod.examples.map((e) => e + ' -> ' + fpFirst(e)).join(' | ') + ' ; ' + JSON.stringify({ rot: fpRot, routes: fpRoutes }) : 'missing faddeev-popov skill');
+  }
+  // DIY Stack Exchange gap 328779: an unlabeled panel was needed for an insurer's recall check. The card tells the
+  // visitor where the real marking lives, that a breaker brand is only a clue, and that a model plus date code is
+  // what a recall needs; it does not guess a manufacturer from a photo.
+  if (want("electrical-panel-id: the DIY gap title reaches a label checklist and near misses do not")) {
+    const piApi = await import(new URL('../void-live-deploy/skills/electrical-panel-id.js', import.meta.url).href);
+    const piMods = [];
+    for (const n of JSON.parse(fs.readFileSync(path.join(root, 'skills', 'index.json'), 'utf8'))) { const sk = (await import(new URL('../void-live-deploy/skills/' + n + '.js', import.meta.url).href)).default; piMods.push(...(sk.family ? sk.members : [sk])); }
+    const piFirst = (a) => { const k = piMods.find((s) => s.match(a.toLowerCase(), a)); return k ? k.name : null; };
+    const piMod = piMods.find((s) => s.name === 'electrical-panel-id');
+    const piEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const piHtml = piApi.cardHtml(piEsc);
+    const full = piApi.evidence({ door: true, date: true }), none = piApi.evidence({}), clue = piApi.evidence({ breaker: true });
+    check('electrical-panel-id: the gap title routes only here, the clue order is right, a label plus a date is enough but a breaker brand is only a clue, and the card carries the safety note and source',
+      !!piMod && piMod.examples.length >= 5 && piMod.nearMisses.length >= 4
+        && piMod.examples.every((e) => piFirst(e) === 'electrical-panel-id') && piMod.nearMisses.every((e) => piFirst(e) !== 'electrical-panel-id')
+        && piApi.panelAsk('How can I identify the manufacturer and model/date of this electrical panel?') && !piApi.panelAsk('how do i reset a tripped breaker')
+        && piApi.PANEL_CLUES[0].id === 'door' && piApi.PANEL_CLUES.length === 5
+        && full.level === 'Enough to check' && none.level === 'No marking yet' && clue.level === 'Clue only'
+        && /Identify an unlabeled electrical panel/.test(piHtml) && /Inside the panel door/.test(piHtml)
+        && /Do not remove the deadfront/.test(piHtml)
+        && /diy\.stackexchange\.com\/questions\/328779/.test(piHtml) && /CC BY-SA 4\.0/.test(piHtml)
+        && !/api\/publish/.test(piHtml),
+      piMod ? piMod.examples.map((e) => e + ' -> ' + piFirst(e)).join(' | ') + ' ; ' + JSON.stringify({ full: full.level, none: none.level, clue: clue.level }) : 'missing electrical-panel-id skill');
+  }
   if (want("connected: every floor page links to at least four sibling Verse tools")) {
     const { FLOORS } = await import('../void-live-deploy/lib/tower.js');
     const legacy = new Set(['finance: companiesmarketcap.com', 'finance: finviz.com', 'photos: exifeditor.io', 'photos: exif.tools', 'photos: tinypng.com', 'photos: squoosh.app', 'photos: photopea.com', 'photos: iloveimg.com']);

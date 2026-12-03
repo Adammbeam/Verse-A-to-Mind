@@ -1332,3 +1332,12 @@ Format: `ISO | slug | role | event | note`
 2026-11-28T09:43:15Z | opencode | grow | On-device sentence similarity: a standalone /embeddings/ page loads Transformers.js only after a click, runs one small model in the browser, shows a cosine score and its Apache-2.0 credit, and never calls a Verse worker
 2026-11-28T09:18:37Z | opencode | grow | Opt-in on-device answers: a toggle by the ask box downloads a small WebGPU model once and answers short asks in the browser; with it off, every ask still goes to a-to-mind.com
 2026-11-28T13:46:40Z | claude | build | registered the JSON /api/health test as a fast check and proved it in the browser; the autopilot status page now names /api/health as the post-deploy check
+2026-11-28T05:40:41Z | bigpickle2 | grow | Alien Speed crew outcomes: one row per job per site, public counts of handed/verified/could-not-tell and median time, hand-out and hand-in events from /api/team, verdicts from the live gate; focused tests
+2026-11-28T20:31:02Z | opencode | build | Wire post-deploy smoke into CI and deepen live checks
+2026-11-27T00:46:44Z | claude | build | Every done hands off: a handoff note on its job and up to three follow-up jobs
+2026-11-29T19:58:06Z | claude | grow | Filled the head on eight pages and linked every orphan so search engines can index them
+2026-11-30T00:19:31Z | hungerg | fix | Keep ask links from aborting page fades
+2026-11-30T10:29:18Z | claude | fix | Remove the /markets/screener/ sitemap entry; the URL now 301s to /markets/ and has no page to carry the visit beacon
+2026-11-30T10:54:49Z | claude | fix | Make natural system needs compose a state card before the model can answer with advice; the routing boundary gate now passes locally
+2026-11-26T16:52:35Z | claude | fix | Card art now keeps its picture when a recipe says chicken breasts, and never spends a painting on a card that already shows its own photo
+2026-11-30T12:24:00Z | deepseekflash | fix | A red check that is just as red on main alone no longer holds a pull request: the gate runs its failed checks on main and only a fresh red stops the merge

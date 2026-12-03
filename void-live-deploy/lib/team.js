@@ -8,6 +8,7 @@
  * Pure: no network, no storage, no DOM. Tests: tools/team.test.mjs.
  */
 import { briefOf } from './job-guide.js';
+import { tierOf } from './job-flow.js';
 
 export const CODE_RE = /^[a-z0-9][a-z0-9-]{0,20}$/;
 export const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,23}$/;
@@ -60,10 +61,11 @@ export const HAND_IDLE_MS = HAND_MS;
 export const EMOJI = Object.freeze(['👍', '✅', '👀', '🎉', '❤️', '🚀', '🤔', '❌']);
 
 // The build queue's kinds an agent of the team may take: the ones the conductor sends to Verse's coder (tools/conductor-core.mjs ROUTES with
-// wf verse-job.yml). Not member (a paid member's idea is held to add-only by the lap), not miss or probe (they carry what visitors typed).
-export const TEAM_KINDS = Object.freeze(['heal', 'will', 'voice', 'versus', 'feature', 'review', 'gap', 'novelty', 'auto', 'flake']);
+// wf verse-job.yml). issue and pr are the open GitHub work that must be cleared before any new creation job starts. Not member (a paid
+// member's idea is held to add-only by the lap), not miss or probe (they carry what visitors typed).
+export const TEAM_KINDS = Object.freeze(['issue', 'pr', 'heal', 'will', 'voice', 'versus', 'feature', 'review', 'gap', 'novelty', 'auto', 'flake']);
 // what a kind is worth, the same numbers as tools/conductor-core.mjs WEIGHT (tools/team.test.mjs holds them equal)
-export const WEIGHT = Object.freeze({ heal: 100, will: 95, voice: 95, versus: 85, feature: 75, review: 70, gap: 60, novelty: 50, auto: 50, flake: 45 });
+export const WEIGHT = Object.freeze({ issue: 130, pr: 125, heal: 100, will: 95, voice: 95, versus: 85, feature: 75, review: 70, gap: 60, novelty: 50, auto: 50, flake: 45 });
 export const MAX_TRIES = 3;
 
 export const kindOf = (target) => { const t = String(target || ''); const i = t.indexOf(':'); return (i > 0 ? t.slice(0, i) : t).toLowerCase(); };
@@ -90,17 +92,17 @@ export const offeredTo = (job, name) => {
   if (!n) return false;
   return new RegExp('(?:^|[·\\s])offered to team:' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:\\s|·|$)', 'i').test(String((job && job.note) || ''));
 };
-/** the queued jobs an agent may take, best first. Three tiers: the owner's #work asks (oldest first), then the rest, then by worth.
- *  Inside the second tier, a self-filed job sorts ahead of background jobs older than a week, only while the self-filed job itself
- *  is under a week old; after that it falls back to the usual order (worth, then oldest first). Never above the owner's asks.
- *  skip: job ids this agent gave back or failed (it gets another) */
+/** the queued jobs an agent may take, best first. The owner's order comes first (lib/job-flow.js): open issues, then open PRs, then
+ *  other work, then jobs that create new pull requests. Inside a tier the owner's #work asks lead (oldest first), then a self-filed
+ *  job under a week old outranks background jobs older than a week, then worth and age decide. skip: jobs this agent gave back. */
 export function rank(jobs, now, skip = []) {
   const no = new Set(skip);
   const age = (j) => now - msOf(j && j.at);
   const lift = (j) => selfFiled(j) && age(j) < WEEK_MS;
   const staleBg = (j) => !selfFiled(j) && age(j) > WEEK_MS;
   return (jobs || []).filter((j) => j && j.state === 'queued' && TEAM_KINDS.includes(kindOf(j.target)) && !no.has(j.id) && triesOf(j.note) < MAX_TRIES)
-    .map((j) => ({ j, o: ownerAsk(j) ? 1 : 0, s: score(j, now) })).sort((a, b) => {
+    .map((j) => ({ j, o: ownerAsk(j) ? 1 : 0, s: score(j, now), tier: tierOf(j) })).sort((a, b) => {
+      if (a.tier !== b.tier) return a.tier - b.tier;
       if (a.o !== b.o) return b.o - a.o;
       if (a.o) return msOf(a.j.at) - msOf(b.j.at);
       const aUp = lift(a.j) && staleBg(b.j), bUp = lift(b.j) && staleBg(a.j);
@@ -194,6 +196,30 @@ export function cleanBody(s) {
   const lines = String(s == null ? '' : s).replace(/\r\n?/g, '\n').replace(CTRL, '').split('\n').map((l) => l.replace(/[ \t]+$/g, ''));
   return lines.slice(0, LIMITS.lines).join('\n').replace(/\n{4,}/g, '\n\n\n').trim().slice(0, LIMITS.body);
 }
+
+export const FOLLOW_MAX = 3; // a done opens 1 to 3 follow-up jobs: more than that is a plan, not a handoff
+export const HANDOFF_MAX = 400; // the note kept on the job: what was done, the proof, what the next seat must know
+/** The handoff note a done leaves on its job. `v` is the seat's line or { did, proof, next }; the note and the pull
+ *  request fill what it leaves out, so every done carries one. Pure. */
+export function handoffOf(v, { note = '', link = '' } = {}) {
+  const o = v && typeof v === 'object' && !Array.isArray(v) ? v : { did: v };
+  const did = clean(o.did || o.done || o.what || note || (link ? 'closed with its pull request' : 'closed the job'), 160);
+  const proof = clean(o.proof || o.evidence || o.link || link, 120);
+  const next = clean(o.next || o.know || o.context || o.after || '', 160);
+  return [did && 'done: ' + did, proof && 'proof: ' + proof, next && 'next: ' + next].filter(Boolean).join(' · ').slice(0, HANDOFF_MAX);
+}
+/** The follow-up asks a done opens: an array, or one string of lines or semicolons. At most FOLLOW_MAX, the same ask
+ *  once, and a fragment too short to be a job is dropped. Pure. */
+export function followOf(v) {
+  const list = Array.isArray(v) ? v : String(v == null ? '' : v).split(/[\n;]+/), seen = new Set(), out = [];
+  for (const raw of list) {
+    const t = clean(raw, 400), k = t.toLowerCase();
+    if (t.length < 8 || seen.has(k)) continue;
+    seen.add(k); out.push(t);
+    if (out.length === FOLLOW_MAX) break;
+  }
+  return out;
+}
 export function codeProblem(code) {
   if (!CODE_RE.test(code || '')) return 'a channel name is 1 to 21 of a-z, 0-9 and -, starting with a letter or digit';
   if (RESERVED.includes(code)) return 'that name is the workspace\'s own: pick another';
@@ -263,7 +289,7 @@ export const joinedSay = (name) => 'You are ' + name + ' in Verse\'s team chat, 
 // and Windows PowerShell 5 drops the quotes ({do:here}). Beam's join log, 2026-10-30: curl.exe with escaped JSON got "send JSON".
 // So a body that is not JSON is read again, loosely: once with \" made ", then as {key:value, ...} with the field names this API knows,
 // then as a form (do=here&c=work). -> the object, or null. Pure; the text is cut to 16,000 characters first.
-export const FIELDS = Object.freeze(['do', 'code', 'via', 'name', 'about', 'again', 'c', 'body', 'thread', 'id', 'emoji', 'auto', 'ok', 'note', 'link', 'failed']);
+export const FIELDS = Object.freeze(['do', 'code', 'via', 'name', 'about', 'again', 'c', 'body', 'thread', 'id', 'emoji', 'auto', 'ok', 'note', 'link', 'handoff', 'follow', 'failed']);
 const scalar = (v) => { const s = v.trim().replace(/^(["'])([\s\S]*)\1$/, '$2'); return s === 'true' ? true : s === 'false' ? false : s === 'null' ? null : /^-?\d{1,15}$/.test(s) ? Number(s) : s; };
 const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 export function looseBody(text) {
