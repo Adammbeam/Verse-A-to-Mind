@@ -90,13 +90,13 @@
    "id": "join-the-team",
    "name": "Join the Team",
    "cents": 100,
-   "kind": "support",
-   "gumroad": "join-the-team",
-   "blurb": "The tip jar: a dollar to back the crew.",
-   "tip": true,
+   "kind": "membership",
+   "blurb": "Verse Teams: $1 a month to join the team and add jobs to Verse's queue. Cancel any time.",
    "status": "live",
    "origin": "v01d",
-   "published": "2026-10-15"
+   "published": "2026-10-15",
+   "every": "month",
+   "stripe_only": true
   },
   {
    "id": "chess-set-glb",

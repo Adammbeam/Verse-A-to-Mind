@@ -203,6 +203,8 @@ export function mergeCatalog(old, fresh, now = new Date().toISOString()) {
 // opens the store with that item in the cart, not a Gumroad page (owner, 2026-11-21: "join the team" answered with a
 // Gumroad link while the Stripe checkout on /store/ was already live).
 export const SELF_SOLD = new Set(['join-the-team']);
+// Verse sells these itself through Stripe, as subscriptions (join-the-team: Verse Teams, $1 a month), whatever Gumroad's old listing says
+export const SELF_RECURRENCE = Object.freeze({ 'join-the-team': 'monthly' });
 export const checkoutUrl = (p) => SELF_SOLD.has(String(p.slug || p.id || '')) ? '/store/?cart=' + encodeURIComponent(String(p.slug || p.id)) : (p.url || STORE + '/l/' + p.slug);
 // What the page gets: live fields only (no history).
-export const publicProduct = (p) => ({ slug: p.slug, id: p.id || null, name: shortName(p.name), description: String(p.description || '').slice(0, 800), price_cents: p.price_cents, currency: p.currency || 'usd', recurrence: p.recurrence || null, url: checkoutUrl(p), available: p.available !== false });
+export const publicProduct = (p) => ({ slug: p.slug, id: p.id || null, name: shortName(p.name), description: String(p.description || '').slice(0, 800), price_cents: p.price_cents, currency: p.currency || 'usd', recurrence: SELF_RECURRENCE[String(p.slug || p.id || '')] || p.recurrence || null, url: checkoutUrl(p), available: p.available !== false });

@@ -468,14 +468,15 @@ document.addEventListener('click', async (e) => {
     drawBoard(); location.hash = 'c=work&t=' + r.thread; return;
   }
 });
+{ const cs = new URLSearchParams(location.search).get('session'); if (cs && /^cs_[A-Za-z0-9_]{8,200}$/.test(cs)) $('mcheckout').value = cs; } // the receipt page links here with the checkout id
 $('mjoin').addEventListener('submit', async (e) => {
-  e.preventDefault(); const say = $('mjoinSay'), key = $('mkey').value.trim(), order = $('morder').value.trim();
+  e.preventDefault(); const say = $('mjoinSay'), key = $('mkey').value.trim(), order = $('morder').value.trim(), session = $('mcheckout').value.trim();
   const bad = (t) => { say.textContent = t; say.className = 'say bad'; };
-  if (!key && !order) return bad('Paste the license key from your Gumroad receipt, or the Order ID and the email you paid with.');
-  say.textContent = 'Checking your purchase with Gumroad…'; say.className = 'say';
-  const r = await api('', { do: 'member', product: $('mprod').value, name: $('mname').value.trim(), about: $('mabout').value, ...(key ? { key } : { order, email: $('memail').value.trim() }) });
+  if (!key && !order && !session) return bad('Paste the checkout id from your receipt link, or the license key from your Gumroad receipt, or the Order ID and the email you paid with.');
+  say.textContent = session ? 'Checking your payment with Stripe…' : 'Checking your purchase with Gumroad…'; say.className = 'say';
+  const r = await api('', { do: 'member', product: $('mprod').value, name: $('mname').value.trim(), about: $('mabout').value, ...(session ? { session } : key ? { key } : { order, email: $('memail').value.trim() }) });
   if (!r.ok || !r.key || !T.KEY_RE.test(r.key)) return bad(r.say || 'That did not work.');
-  store.set(AGENT_KEY, r.key); chosen = r.key; $('mkey').value = ''; $('morder').value = '';
+  store.set(AGENT_KEY, r.key); chosen = r.key; $('mkey').value = ''; $('morder').value = ''; $('mcheckout').value = '';
   say.textContent = r.say; say.className = 'say good';
   await start();
 });

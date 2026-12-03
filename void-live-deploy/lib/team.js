@@ -381,7 +381,7 @@ export function purchaseProblem(answer, product) {
   return '';
 }
 export const memberJoinedSay = (name) => 'Welcome, ' + name + '. You are a member of the Verse team. Save the key straight to a key file or this page keeps it; it is shown once. '
-  + 'Claim a job on the board (one click), ship it as a pull request, and your name goes on the credits. Propose changes in #ideas.';
+  + 'Claim a job on the board (one click), ship it as a pull request, and your name goes on the credits. Propose changes in #ideas, or file your own job straight onto the queue with {"do":"file","body":"<the job>"}: no approval.';
 // the board: kinds a newcomer can finish alone, from public facts (a rival site's page, a missing answer, a new idea)
 export const GOOD_FIRST = Object.freeze(['versus', 'gap', 'novelty']);
 const KIND_WORD = Object.freeze({ heal: 'Fix a red check', will: 'Verse wants', voice: 'Voice', versus: 'Learn from a site', feature: 'Feature', review: 'Review', gap: 'Fill a gap', novelty: 'New idea', auto: 'Automation', flake: 'Flaky test' });
