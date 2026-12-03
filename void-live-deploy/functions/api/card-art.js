@@ -253,7 +253,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
 }
 
 // THE BACKGROUND REPAINT (owner, 2026-11-19: "old-style card paintings must repaint automatically"): POST { repaint: true } repaints ONE kept picture
-// still in the old space look (a bare row with no 'scene1 ' row beside it), newest first, as a card's answer painting, through the same route: the
+// still in the old space look (a bare row with no scene1 or scene2 row beside it), newest first, as a card's answer painting, through the same route: the
 // same template, refusals, rate limit and daily cap. It spends only the Workers AI share less the last REPAINT_RESERVE of it (about 20 a day at the cap of 30), never the free fallback, so visitors' own cards always
 // have room, and a subject tried today is not tried again today. It answers with the outcome and how many are left, never a picture or a subject (a list of what people asked is nobody's business).
 // Run by the site's own reads (repaintTick, below) and callable by hand. A stranger calling it can do no more than a subject POST already can: spend the cap down to the reserve.
@@ -266,7 +266,7 @@ export async function repaintOne(request, env, { internal = false } = {}) {
   try {
     await ensure(env);
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS void_art_repaint (subject TEXT PRIMARY KEY, day TEXT NOT NULL)').run();
-    const where = OLD_ROW + " AND NOT EXISTS (SELECT 1 FROM void_art b WHERE b.subject = 'scene1 ' || void_art.subject)";
+    const where = OLD_ROW + " AND NOT EXISTS (SELECT 1 FROM void_art b WHERE b.subject = 'scene2 ' || void_art.subject OR b.subject = 'scene1 ' || void_art.subject)";
     const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM void_art WHERE ' + where).first(); left = Number(n && n.n) || 0;
     pick = await env.DB.prepare('SELECT subject FROM void_art WHERE ' + where + ' AND NOT EXISTS (SELECT 1 FROM void_art_repaint r WHERE r.subject = void_art.subject AND r.day = ?) ORDER BY day DESC LIMIT 1').bind(today()).first();
   } catch (_) { return json({ state: 'busy' }); }

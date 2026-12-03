@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import * as route from '../void-live-deploy/functions/api/card-art.js';
 import { models, ART_FALLBACK } from '../void-live-deploy/lib/models.js';
-import { artPrompt, ART_STYLE, imageOf, safeImg, subjectKey, FRAMING, STYLE_LOCK, CAMERA, IMG_MIN, sceneOf, directorPrompt, directedPrompt, familyOf } from '../void-live-deploy/lib/art-rules.js';
+import { artPrompt, ART_STYLE, imageOf, safeImg, subjectKey, FRAMING, STYLE_LOCK, CAMERA, IMG_MIN, sceneOf, directorPrompt, directedPrompt, familyOf, heroPrompt } from '../void-live-deploy/lib/art-rules.js';
 import { readFileSync } from 'node:fs';
 globalThis.fetch = async (u) => { if (/wikipedia\.org\/w\/api\.php\?action=query&list=search/.test(String(u))) return new Response(JSON.stringify({ query: { search: [] } }), { headers: { 'content-type': 'application/json' } }); throw new Error('no network in these tests'); }; // Wikipedia knows no page (a lost photo would leave the painting unkept) // a cartoon looks its subject up on Wikipedia (lib/wiki-look.js): never the real one here; tools/wiki-look.test.mjs fakes it
 
@@ -43,7 +43,7 @@ const rows = (env) => { try { return env.DB.raw.prepare('SELECT * FROM void_art'
 
 test('a miss paints once and keeps the picture; the next person (any spelling) gets it without the model', async () => {
   const { env, calls } = world();
-  assert.deepEqual(await (await get(env, 'a cat')).json(), { state: 'none', key: 'scene1 cat' }); // the real-setting look's own row (lib/art-rules.js sceneKey)
+  assert.deepEqual(await (await get(env, 'a cat')).json(), { state: 'none', key: 'scene2 cat' }); // the neutral setting's own row (lib/art-rules.js sceneKey)
   const a = await (await post(env, 'A Cat!', 'animal', 'rare')).json();
   assert.equal(a.state, 'art'); assert.equal(a.cached, false); assert.match(a.img, /^data:image\/jpeg;base64,/);
   assert.equal(calls.length, 1); assert.equal(calls[0].model, models('art'));
@@ -52,14 +52,14 @@ test('a miss paints once and keeps the picture; the next person (any spelling) g
   const g = await (await get(env, 'cat')).json(); assert.equal(g.state, 'art'); assert.equal(g.img, a.img);
   assert.equal(rows(env).length, 1);
   assert.deepEqual(Object.keys(rows(env)[0]).sort(), ['day', 'img', 'subject'], 'no text, no person, no address is kept');
-  assert.equal(rows(env)[0].subject, 'scene1 cat');
+  assert.equal(rows(env)[0].subject, 'scene2 cat');
 });
 
 test('a subject painted in the old space look never shows its old picture (stale) and is painted again; until the real-setting one is painted; a weather card never gets the bare city', async () => {
   const { env, calls } = world();
   const old = await (await post(env, 'guacamole', 'skill', 'common')).json(); assert.equal(old.state, 'art'); // a skill row keeps its bare key
   const g = await (await get(env, 'guacamole', 'answer')).json();
-  assert.equal(g.state, 'none'); assert.equal(g.stale, true, 'marked stale'); assert.ok(!g.img, 'the old space-look picture is never sent'); assert.equal(g.key, 'scene1 guacamole');
+  assert.equal(g.state, 'none'); assert.equal(g.stale, true, 'marked stale'); assert.ok(!g.img, 'the old space-look picture is never sent'); assert.equal(g.key, 'scene2 guacamole');
   const n = calls.length, p = await (await post(env, 'guacamole', 'answer', 'common')).json();
   assert.equal(p.state, 'art'); assert.equal(calls.length > n, true, 'the new look is painted'); assert.ok(!p.stale);
   const w = await (await get(env, 'guacamole', 'weather')).json(); assert.equal(w.state, 'none', 'a weather row is its own: ' + JSON.stringify(w).slice(0, 80));
@@ -92,6 +92,20 @@ test('prompt round 2: concrete subject first, one light, the setting never names
   }
   assert.ok(artPrompt('black hole', 'idea', 'rare').startsWith('black hole ('), 'the subject leads');
   assert.ok(directedPrompt('A dragon on a tower', 'rare').startsWith('A dragon on a tower, '), 'the scene leads');
+});
+
+test('a non-food card never gets kitchen art; a food card does, and the fallback setting is neutral', () => {
+  const plain = ['paris weather', 'jane austen', 'subscription scan', 'd20 dice', 'world leader', 'coin flip', 'black hole'];
+  for (const s of plain) {
+    for (const p of [artPrompt(s, 'answer'), directedPrompt('a clear view of ' + s, 'common'), heroPrompt(s, 'answer')]) {
+      assert.doesNotMatch(p, /\bkitchen\b/i, s);
+      assert.match(p, /plain neutral setting/);
+    }
+  }
+  assert.doesNotMatch(artPrompt('weather1 paris france rain', 'weather'), /\bkitchen\b/i);
+  assert.match(artPrompt('dinner pancakes', 'answer'), /\bkitchen\b/i);
+  assert.match(directedPrompt('a bowl of soup on a wooden table', 'common'), /\bkitchen\b/i);
+  assert.doesNotMatch(ART_STYLE, /\bkitchen\b/i);
 });
 
 test('the daily cap: over it, the card keeps its plate and the model is not asked; ART_DAILY_CAP changes it', async () => {
@@ -305,7 +319,7 @@ test('the background repaint redoes one old space-look picture at a time, newest
   const a = await (await rp('5.5.5.1')).json(); assert.equal(a.state, 'repainted'); assert.ok(!a.img, 'no picture in the answer'); assert.equal(a.left, 1);
   const b = await (await rp('5.5.5.2')).json(); assert.equal(b.state, 'repainted'); assert.equal(a.subject, undefined, 'no subject is told to a caller');
   const c = await (await rp('5.5.5.3')).json(); assert.equal(c.state, 'done');
-  assert.equal(rows(env).filter((r) => r.subject.startsWith('scene1 ')).length, 2, 'each has its real-setting row');
+  assert.equal(rows(env).filter((r) => r.subject.startsWith('scene2 ')).length, 2, 'each has its real-setting row');
   assert.ok(route.REPAINT_RESERVE > 0);
 });
 
