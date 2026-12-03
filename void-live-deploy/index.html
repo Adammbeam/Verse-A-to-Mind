@@ -4772,6 +4772,17 @@ say('nothing selected to remove');
       const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, area = Math.min(1.6, (W * H) / (1280 * 800));
       for (const c of [starCv, starFar]) { if (!c) continue; c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); }
       buildNebula(W, H, dpr);
+      // registry stars: every star is a real thing in Verse at its real
+      // vector (star-registry.js layersOf). Same registry, same screen,
+      // same stars — no Math.random() anywhere in this branch. The drawn
+      // stars keep their id and vector, so arrival can find them again.
+      if (universeReg && universeLib) {
+        const L = universeLib.layersOf(universeReg, W, H);
+        dustStars = L.dustStars; midStars = L.midStars; foreStars = L.foreStars;
+        stars = midStars.concat(foreStars); farStars = dustStars;
+        return;
+      }
+      warmUniverse(); // first paint: start the load, paint random stars meanwhile
       const R = () => Math.random();
       // distant micro-dust
       dustStars = Array.from({ length: Math.round(420 * area) + 120 }, () => ({
@@ -4797,6 +4808,18 @@ say('nothing selected to remove');
     let starLast = 0;
     // camera parallax (kept) + pointer parallax drift + prompt-bar pulse
     const SKY = { lib: null, cam: null, near: { ox: 0, oy: 0, s: 1 }, far: { ox: 0, oy: 0, s: 1 }, vx: 0, vy: 0, zr: 0, at: 0, fresh: false, drawAt: 0, streak: { dx: 0, dy: 0, warp: 0 } };
+    // the field is Verse, not decoration: load the star registry once
+    // (lib/star-registry.js + skills/universe.json, 505 real vectors);
+    // when it lands, re-seed so the stars become the registry. Until
+    // then — or offline — the old random seeding below still paints.
+    let universeLib = null, universeReg = null, universeP = null;
+    const warmUniverse = () => {
+      if (!universeP) universeP = import('/lib/star-registry.js').then(async (m) => {
+        const reg = await m.loadRegistry();
+        if (reg && reg.stars) { universeLib = m; universeReg = reg; seedStars(); }
+      }).catch(() => {});
+    };
+    (window.requestIdleCallback || setTimeout)(() => setTimeout(warmUniverse, 1500));
     const PTR = { tx: 0, ty: 0, x: 0, y: 0 };
     let pulse = 0, pulseUntil = 0;
     let skyLibP = null;
