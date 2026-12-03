@@ -59,7 +59,8 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
       const gh = new URL(request.url).searchParams.get('github') === '1' ? await githubMain(fetchFn) : null;
       const recent = (await env.DB.prepare('SELECT at, by, what, bytes FROM void_code_log ORDER BY id DESC LIMIT 30').all()).results || [];
       const lk = await env.DB.prepare('SELECT branch, holder, acquired_at, expires_at FROM void_code_merge_lock WHERE branch = ? AND expires_at > ?').bind('main', now).first();
-      if (!lk) await env.DB.prepare("UPDATE void_code_checks SET state = 'red', summary = 'runner lease expired; retrying' WHERE state = 'running' AND at < ?").bind(now - 30_000).run().catch(() => null);
+      // A missing lease condemns a running check only after the whole lease (3 minutes), not after 30 seconds. The renew runs on its own thread; a status read must not mark a check the runner is still inside.
+      if (!lk) await env.DB.prepare("UPDATE void_code_checks SET state = 'red', summary = 'runner lease expired; retrying' WHERE state = 'running' AND at < ?").bind(now - (3 * 60 * 1000)).run().catch(() => null);
       const checks = (await env.DB.prepare('SELECT at, ref, sha, state, summary, by FROM void_code_checks ORDER BY id DESC LIMIT 30').all()).results || [];
       const deploys = (await env.DB.prepare('SELECT at, sha, deployment, state, url, by FROM void_code_deploys ORDER BY id DESC LIMIT 20').all()).results || [];
       const crs = (await env.DB.prepare('SELECT id, ref, title, author, job_id, proposal_id, head_sha, base_sha, state, check_state, check_summary, merge_sha, deploy_id, verdict, created_at, updated_at FROM void_code_cr ORDER BY updated_at DESC LIMIT 30').all()).results || [];
