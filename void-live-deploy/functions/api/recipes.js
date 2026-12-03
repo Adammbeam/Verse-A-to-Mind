@@ -28,18 +28,25 @@ export function askIn(url) {
   if (q) return WORD.test(q) ? { kind: 'q', value: q } : null;
   return null;
 }
-/** TheMealDB's answer to one ask: { ok, recipes } for a dish or an id, { ok, list, all } for ingredients (the meals that use every one of them,
- *  or, when none does, the ones that use most), { ok: false, kind: 'away' } when it does not answer. */
+/** TheMealDB's answer to one ask: { ok, recipes } for a dish or an id, { ok, list, all } for ingredients (the meals that use the most of them,
+ *  each with `have` and `missing`, `all` when every ingredient is used), { ok: false, kind: 'away' } when it does not answer. */
 export async function lookRecipes(ask, fetchFn = fetch) {
   const get = async (u) => { const r = await fetchFn(u, { headers: { accept: 'application/json' } }); if (!r.ok) throw new Error('status ' + r.status); return r.json(); };
   try {
     if (ask.kind === 'id') { const j = await get(HOST + 'lookup.php?i=' + ask.value); return { ok: true, recipes: ((j && j.meals) || []).map(fromMeal).filter(Boolean) }; }
     if (ask.kind === 'c' || ask.kind === 'a') { const j = await get(HOST + 'filter.php?' + ask.kind + '=' + encodeURIComponent(ask.value)); return { ok: true, list: ((j && j.meals) || []).slice(0, 30).map((m) => ({ id: String(m.idMeal), name: String(m.strMeal || ''), image: String(m.strMealThumb || '') })), all: true }; }
     if (ask.kind === 'q') { const j = await get(HOST + 'search.php?s=' + encodeURIComponent(ask.value)); return { ok: true, recipes: ((j && j.meals) || []).map(fromMeal).filter(Boolean).slice(0, 12) }; }
-    const sets = []; for (const ing of ask.value.split(',')) { const j = await get(HOST + 'filter.php?i=' + encodeURIComponent(ing)); sets.push(((j && j.meals) || []).map((m) => ({ id: String(m.idMeal), name: String(m.strMeal || ''), image: String(m.strMealThumb || '') }))); }
-    const count = new Map(); for (const s of sets) for (const m of s) count.set(m.id, (count.get(m.id) || 0) + 1);
-    const best = Math.max(0, ...count.values()), list = [...new Map(sets.flat().map((m) => [m.id, m])).values()].filter((m) => count.get(m.id) === best).slice(0, 12);
-    return { ok: true, list, all: best === sets.length && best > 0 };
+    const names = ask.value.split(','), meals = new Map();
+    for (const ing of names) {
+      const j = await get(HOST + 'filter.php?i=' + encodeURIComponent(ing));
+      for (const m of (j && j.meals) || []) {
+        const id = String(m.idMeal), row = meals.get(id) || { id, name: String(m.strMeal || ''), image: String(m.strMealThumb || ''), got: new Set() };
+        row.got.add(ing); meals.set(id, row);
+      }
+    }
+    const best = Math.max(0, ...[...meals.values()].map((m) => m.got.size));
+    const list = [...meals.values()].filter((m) => m.got.size === best).slice(0, 12).map((m) => ({ id: m.id, name: m.name, image: m.image, have: m.got.size, missing: names.filter((n) => !m.got.has(n)) }));
+    return { ok: true, list, all: best === names.length && best > 0 };
   } catch (_) { return { ok: false, kind: 'away' }; }
 }
 export async function onRequestGet({ request, env, fetchFn = fetch }) {
