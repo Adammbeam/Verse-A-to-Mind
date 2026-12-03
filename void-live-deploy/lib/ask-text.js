@@ -45,7 +45,7 @@ export function isLongProse(s) {
   return t.length > 220 || (words > 25 && sentences >= 2);
 }
 // skills that are made for long text and still run on it
-export const LONG_OK = new Set(['telemetry-route', 'digest', 'translate', 'memory', 'proposal', 'notepad', 'sticky', 'list', 'automations', 'actions', 'link']);
+export const LONG_OK = new Set(['telemetry-route', 'digest', 'translate', 'memory', 'proposal', 'notepad', 'sticky', 'list', 'automations', 'actions', 'link', 'subscription-scanner']);
 /** whether a routing entry may take long prose: by its own name, or, for a family (lib/skill-family.js), by the member that answers.
  * A family named by none of LONG_OK (proposals, languages) once lost proposal's and translate's pasted requests (lists run 18). Pure. */
 export function longOk(sk, lower, text) {
