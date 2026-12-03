@@ -13,8 +13,40 @@ export function isNoAnswer(text) {
 }
 /** true when the answer itself says the sources it was given do not hold it ("The sources provided do not contain instructions for changing a flat tire"): the body is
  *  the model's own words, and a "Sourced" badge or "from 2 sources" over it would be false (owner audit, 2026-11-19). Anywhere in the body, any length. Pure. */
-const DISCLAIM = /\b(?:the |these |those |all )?(?:sources?|passages?|articles?|pages?|excerpts?|documents?|results?)(?: (?:provided|given|above|supplied|retrieved|found))?(?: (?:do|does|did)(?: not|n'?t)| (?:are|is) not| (?:have|has) no) (?:contain|cover|mention|include|describe|address|say|specif|about|relevant|helpful|related)|\bnot (?:contained|covered|mentioned|found|addressed) (?:within |in )the (?:provided |given |supplied )?(?:sources?|passages?|articles?|excerpts?)\b|\bno (?:relevant |useful )?(?:sources?|passages?) (?:contain|cover|mention|describe|address)/i;
-export const disclaimsSources = (text) => DISCLAIM.test(String(text || '').replace(/\s+/g, ' '));
+const DISCLAIM = /\b(?:the |these |those |all )?(?:sources?|passages?|articles?|pages?|excerpts?|documents?|results?)(?: (?:provided|given|above|supplied|retrieved|found))?(?: (?:do|does|did)(?: not|n'?t)| (?:are|is) not| (?:have|has) no) (?:contain|cover|mention|include|describe|address|say|state|explain|discuss|specif|about|relevant|helpful|related)|\bnot (?:contained|covered|mentioned|found|addressed|stated) (?:within |in )the (?:provided |given |supplied )?(?:sources?|passages?|articles?|excerpts?)\b|\bno (?:relevant |useful )?(?:sources?|passages?) (?:contain|cover|mention|describe|address)/i;
+// "The provided sources do not state …" puts the adjective before the noun, which the pattern above misses (a visitor audit, 2026-12-03).
+const SOURCE_TALK = /\b(?:provided|given|supplied)\s+sources?\b|\bsources?\s+(?:provided|given|supplied|above)\b|\b(?:the|these|those)\s+sources?\b[^.]{0,80}\b(?:do not|does not|don't|doesn't|did not|cannot|can't|fail to|only)\b/i;
+const isSourceTalk = (s) => DISCLAIM.test(s) || SOURCE_TALK.test(s);
+export const disclaimsSources = (text) => isSourceTalk(String(text || '').replace(/\s+/g, ' '));
+// the clause a model uses to switch from "the sources don't say" to the real answer. A comma or colon keeps "knowledge of history" intact.
+const PIVOT = /\b(?:from|based on) (?:my |our )?(?:own )?knowledge\s*[,:]|\bfrom what I know\s*[,:]/i;
+const sentencesOf = (t) => (String(t).match(/[^.!?]+(?:[.!?]+(?:\s*\[\d+\])*)?/g) || []).map((s) => s.trim()).filter(Boolean);
+/** the words a visitor should read. When the model narrates its inputs ("The provided sources do not state X. From my own knowledge, Y"),
+ *  only Y is the answer, and `own` means those words did not come from the listed source, so the card is not "from a source".
+ *  A stored answer is cleaned when it is shown; the stored row is left as it is. A real answer is returned unchanged. Pure. */
+export function visitorAnswer(text) {
+  const flat = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!flat || /^```/.test(flat)) return { text: flat, own: false };
+  let body = flat, own = false;
+  const pivot = PIVOT.exec(flat);
+  if (pivot) {
+    const before = flat.slice(0, pivot.index).trim();
+    const after = flat.slice(pivot.index + pivot[0].length).trim();
+    const prior = before ? sentencesOf(before) : [];
+    if (after && prior.every(isSourceTalk)) { body = after; own = true; }
+  }
+  if (!own) {
+    const parts = sentencesOf(body);
+    let i = 0;
+    while (i < parts.length - 1 && isSourceTalk(parts[i])) i++;
+    if (i > 0) { body = parts.slice(i).join(' '); own = true; }
+    else if (parts.length && parts.every(isSourceTalk)) return { text: '', own: true };
+  }
+  if (!own) return { text: flat, own: false };
+  body = body.replace(PIVOT, '').replace(/\s*\[\d+\]/g, '').replace(/\s+/g, ' ').replace(/ +([.,;:!?])/g, '$1').trim();
+  if (!body || isSourceTalk(body)) return { text: '', own: true };
+  return { text: body.charAt(0).toUpperCase() + body.slice(1), own: true };
+}
 /** the plain line that replaces a source list the answer itself says does not cover the ask. Pure. */
 export const UNSOURCED_LINE = 'No source covers this. Verse wrote the answer from general knowledge, so check it before you rely on it.';
 /** the sources worth listing: those with an https link. A source with no URL is not a source (it cannot be checked). Pure. */
