@@ -10,9 +10,9 @@ const hash = (s) => { let h = 2166136261; for (const c of String(s).toLowerCase(
  * The plan for one helper push.
  * branch, ahead (commits main lacks), behind (commits the branch lacks), hasPr, skillsFail ('' or why).
  * { rebase, open, label, skip, heal, wake }
- * wake: this push should start automerge. A pull request opened by the workflow token leaves its
- * checks approval-required, and automerge is what starts them (tools/loop-checks.mjs). A later push
- * of a fix has to wake it again, or the repair never gets a review.
+ * wake: this push should start Verse check on the branch. A pull request opened by the workflow
+ * token starts no pull_request workflows. Verse merge runs when that check is green. A later push
+ * of a fix has to wake it again, or the repair never gets a check.
  */
 export function plan({ branch = '', ahead = 0, behind = 0, hasPr = false, skillsFail = '' } = {}) {
   const helper = String(branch).startsWith('helper/');
