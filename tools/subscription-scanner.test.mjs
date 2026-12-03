@@ -107,7 +107,7 @@ test('the real routing order gives these asks to the scanner and keeps the near 
   const mods = [];
   for (const n of names) mods.push((await import(pathToFileURL(resolve('void-live-deploy/skills', n + '.js')).href)).default);
   const first = (a) => mods.find((m) => m && m.match && m.match(a.toLowerCase(), a));
-  for (const a of skill.examples) assert.equal(first(a).name, 'subscription-scanner', a);
+  for (const a of [...skill.examples, REPRO, 'find subscriptions im not using', 'what subscriptions should i cancel']) assert.equal(first(a).name, 'subscription-scanner', a);
   for (const a of skill.nearMisses) assert.notEqual(first(a) && first(a).name, 'subscription-scanner', a);
   assert.equal(first('how much will i have if i save 200 a month for 20 years at 7%').name, 'savings');
   assert.equal(first('how long to pay off 1000 at 5% paying 200 a month').name, 'loan');

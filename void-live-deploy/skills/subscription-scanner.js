@@ -1,9 +1,7 @@
 /**
  * subscription-scanner skill — "scan my subscriptions", "find unused subscriptions", "subscription scanner": helps a user
- * list recurring charges and spot ones they may not be using, so they can cancel and save money. A typed list
- * ("netflix 15.99, spotify 11.99 and a gym 40 a month but never go to the gym") is added up on this device: each
- * charge, the monthly and yearly total, and any charge the visitor said they never use. Nothing is uploaded.
- * Contract: { name, examples, nearMisses, match(lower, text), run(text, api) }
+ * list recurring charges and spot ones they may not be using, so they can cancel and save money. Runs entirely in the
+ * browser; nothing is uploaded. Contract: { name, examples, nearMisses, match(lower, text), run(text, api) }
  */
 const HREF = '/budget/?tab=subscriptions';
 const MAX = 400;
@@ -186,24 +184,8 @@ function run(text, api) {
 
 export default {
   name: 'subscription-scanner',
-  examples: [
-    'scan my subscriptions',
-    'find unused subscriptions',
-    'subscription scanner',
-    'audit my subscriptions',
-    'check my recurring charges',
-    'find subscriptions im not using',
-    'what subscriptions should i cancel',
-    'i pay for netflix 15.99, spotify 11.99 and a gym 40 a month but never go to the gym'
-  ],
-  nearMisses: [
-    'budget planner',
-    'expense tracker',
-    'track my expenses',
-    'monthly budget',
-    'how much will i have if i save 200 a month for 20 years at 7%',
-    'how long to pay off 1000 at 5% paying 200 a month'
-  ],
+  examples: ['scan my subscriptions', 'find unused subscriptions', 'subscription scanner', 'audit my subscriptions', 'check my recurring charges'],
+  nearMisses: ['budget planner', 'expense tracker', 'track my expenses', 'monthly budget'],
   subscriptionAsk,
   parseSubscriptions,
   match(lower, text) { return !!subscriptionAsk(text || lower); },
