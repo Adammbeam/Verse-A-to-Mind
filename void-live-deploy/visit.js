@@ -22,9 +22,9 @@
     s[p] = 1; fetch(u.href, { cache: 'no-cache' }).catch(function () {}); }); }); // void-review: ok (offline)
   // Verse Brain on every page: lib/brain-everywhere.js (window.verseBrain), after load
   after(1500, function () { var s = d.createElement('script'); s.type = 'module'; s.src = '/lib/brain-everywhere.js'; d.head.appendChild(s); });
-  after(0, function () { // notes, photo details, weather
-    var p = location.pathname, q = location.search, photo = (p == '/photos' || p == '/photos/') && /[?&](?:tab=info|mode=provenance)(?:&|$)/.test(q);
-    if (p.indexOf('/notes') && p.indexOf('/weather') && p.indexOf('/photos/exif') && !photo) return;
+  after(0, function () {
+    var p = location.pathname, q = location.search, photo = (p === '/photos' || p === '/photos/') && /[?&](?:tab=info|mode=provenance)(?:&|$)/.test(q);
+    if (p.indexOf('/notes') !== 0 && p.indexOf('/weather') !== 0 && p.indexOf('/photos/exif') !== 0 && !photo) return;
     var s = d.createElement('script'); s.type = 'module'; s.src = '/lib/watched-modes.js'; d.head.appendChild(s);
   });
 })();
