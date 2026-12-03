@@ -21,7 +21,7 @@ jobs:
   merge:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'push'))
+      (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -32,6 +32,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
           DISPATCH_PR: ${{ inputs.pr }}
           ATTEMPT: ${{ inputs.attempt || '1' }}
@@ -42,7 +43,14 @@ jobs:
             pr=$(gh api "repos/$REPO/pulls/$n")
           else
             [ "$HEAD_REPO" = "$REPO" ] || { echo "a fork: a person merges it"; exit 0; }
-            n=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" --jq '.[] | select(.state=="open") | .number' | head -n1)
+            n=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" --jq '.[] | select(.state=="open") | .number' | head -n1 || true)
+            # commits/{sha}/pulls stays empty for a pull request opened from a push on cursor/*, helper/*, or loop/*.
+            # The open list filtered by that head branch still names it. No admin flag: a protected branch still refuses the merge.
+            # gh --jq takes one expression, so the sha compare is a separate jq --arg (a branch name stays in the query string).
+            if [ -z "$n" ] && [ -n "$HEAD_BRANCH" ] && [ "$HEAD_BRANCH" != "main" ]; then
+              q=$(printf '%s' "${REPO%%/*}:${HEAD_BRANCH}" | jq -sRr @uri)
+              n=$(gh api --method GET "repos/$REPO/pulls?state=open&per_page=20&head=${q}" | jq -r --arg sha "$HEAD_SHA" '.[] | select(.head.sha==$sha) | .number' | head -n1 || true)
+            fi
             [ -n "$n" ] || { echo "no open pull request for $HEAD_SHA"; exit 0; }
             pr=$(gh api "repos/$REPO/pulls/$n")
             head=$(echo "$pr" | jq -r .head.sha)
