@@ -2937,7 +2937,7 @@ say('nothing selected to remove');
       const srcs = (j.sources || []).filter((s) => /^https:\/\/[^\s"'<>]+$/i.test(String(s.url || ''))).map((s, i) => '<a href="' + esc(/^https:\/\//i.test(String(s.url || '')) ? s.url : '#') + '" target="_blank" rel="noopener">[' + (i + 1) + '] ' + esc(s.title) + '</a>').join(' · '); // https links only
       // fenced code keeps its whitespace and gets a monospace block (fixHtml); sources are a citation when one
       // genuinely matched, not a claim that nothing else went into the answer
-      const flat = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ''), shown = heading ? heading : j.name && flat(j.name).length > 2 && (flat(text).includes(flat(j.name)) || flat(j.name).includes(flat(text))) ? String(j.name) : text; // the thing's own name, cased, when it is what was asked
+      const flat = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ''), whoKept = /^(?:please\s+)?who(?:'s|\s+(?:is|are|was|were))\b/i.test(String(text).trim()), shown = heading ? heading : !whoKept && j.name && flat(j.name).length > 2 && (flat(text).includes(flat(j.name)) || flat(j.name).includes(flat(text))) ? String(j.name) : text; // a who-is keeps the full ask: the source name was the topic with the question cut off ("presdent of france")
       const longAnswer = String(j.answer).length > 700;
       el.innerHTML = '<h2>' + esc(shown) + '</h2>' + about + (j.fuzzy ? '<p class="thin" style="color:#8a8a8a;font-size:13px;margin:0 0 8px">A guess: nothing I read names \u201c' + esc(String(head).slice(0, 80)) + '\u201d exactly.</p>' : '') + (longAnswer ? '<div class="vc-long">' + fixHtml(j.answer) + '</div>' : fixHtml(j.answer)) // a long answer stays in the card and scrolls
         + '<div class="src">' + (page ? 'from the page you were on' + (pageHost(page.url) ? ' (' + esc(pageHost(page.url)) + ')' : '') + ' · written by Verse' : j.told ? 'from what you told me · written by Verse' + (srcs ? ' · Source: ' + srcs : '') : srcs ? 'Source: ' + srcs + ' · written by Verse' : 'written by Verse, from what it knows') + '</div>';
@@ -3243,10 +3243,23 @@ say('nothing selected to remove');
     const ABOUT_ME = /\b(my name|about me|who am i|what did i (?:say|ask|tell)|do you remember|what do you know about me)\b/i;
     async function showArticle(query, fromAnswer = false) {
       if (!fromAnswer && ABOUT_ME.test(query) && talkRead().length) return showAnswer(query);
+      // "who is the president of france" is the person who holds the office, not the page that defines it (lib/office-holder.js)
+      const whoKept = /^(?:please\s+)?who(?:'s|\s+(?:is|are|was|were))\b/i.test(String(query || '').trim());
+      if (whoKept) {
+        const office = await import('/lib/office-holder.js').catch(() => null);
+        if (office && office.officeAsk(query)) {
+          if (fromAnswer) { showPage((p) => { p.innerHTML = '<h2>' + esc(query) + '</h2><p>I could not find who holds that office just now.</p>'; }); return 'none'; }
+          const elO = showPage((p) => { p.innerHTML = '<h2>' + esc(query) + '</h2><div class="sub">…</div>'; });
+          let held = null; try { held = await office.holderOf(query, fetch, Date.now()); } catch (_) { held = null; }
+          if (vpageEl !== elO) return;
+          if (held) { elO.innerHTML = office.holderHtml(held, esc); elO.dataset.cardDesc = held.desc; elO.dataset.cardExtract = String(held.line || '').slice(0, 160); keepCard(elO); addCopy(elO, false); say(''); return 'office'; } // void-review: ok (holderHtml escapes every field with esc)
+          return showAnswer(query); // no holder: the answer engine hears the full ask, never the office definition
+        }
+      }
       const topic = topicFrom(query);
       lookedIn = [];
       let named = false; // Wikipedia named a page for this topic (its search, the person search or the page that bears the name)
-      const el = showPage((p) => { p.innerHTML = '<h2>' + esc(topic) + '</h2><div class="sub">…</div>'; });
+      const el = showPage((p) => { p.innerHTML = '<h2>' + esc(whoKept ? query : topic) + '</h2><div class="sub">…</div>'; });
       try {
         // "who is X" means a person: among the first five results, the first whose Wikidata description reads like a person
         let hit = null, corrected = '';
@@ -3269,7 +3282,7 @@ say('nothing selected to remove');
             try { const x = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(t)); if (!x.ok) continue; const y = await x.json(); if (y && /^List of /i.test(y.title || '') && !/^list\b/i.test(topic.trim())) { listPage = true; break; } /* the name is a section of a list page: the answer route reads that section */ if (y && y.title && (y.type === 'standard' || y.type === 'disambiguation')) { hit = { title: y.title, page: y }; break; } } catch (_) {}
           }
         }
-        if (listPage && !fromAnswer) return showAnswer(topic);
+        if (listPage && !fromAnswer) return showAnswer(whoKept ? query : topic);
         if (!hit) {
           const sr = await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&origin=*&srsearch=' + encodeURIComponent(topic));
           const sj = await sr.json();
@@ -3291,7 +3304,7 @@ say('nothing selected to remove');
         const j = hit.page || await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(hit.title.replace(/ /g, '_'))).then((r) => r.json());
         if (vpageEl !== el) return;
         // only a fuzzy neighbour came back (a name that lives in a section of a list page, "Happy Time Harry", finds "Happy Harry's"): the answer route reads the section, or says it found nothing
-        if (!fromAnswer && !corrected && j.type !== 'disambiguation') { const NA = await import('/lib/no-answer.js').catch(() => null); if (vpageEl !== el) return; if (NA && NA.isNameAsk(topic) && !NA.sourcesMatch(topic, [{ title: j.title || hit.title, text: (j.description || '') + ' ' + (j.extract || '') }])) return showAnswer(topic); }
+        if (!fromAnswer && !corrected && j.type !== 'disambiguation') { const NA = await import('/lib/no-answer.js').catch(() => null); if (vpageEl !== el) return; if (NA && NA.isNameAsk(topic) && !NA.sourcesMatch(topic, [{ title: j.title || hit.title, text: (j.description || '') + ' ' + (j.extract || '') }])) return showAnswer(whoKept ? query : topic); }
         // a name with several meanings (Mercury, Springfield): list them and let the person pick, never guess one
         if (j.type === 'disambiguation') {
           let opts = [];
@@ -3433,8 +3446,8 @@ say('nothing selected to remove');
           // a name no article holds may sit in a section of a list page: the answer route reads it, or says it found nothing. Only when
           // Wikipedia named a page: its section lookup reads the same search, so when the search named nothing there is no section to
           // read, and the model would only guess; the honest "I don't know this yet" stays, with the sources it read (lib/refusal.js)
-          if (!fromAnswer && named && lookedIn.includes('wikipedia')) { const NA = await import('/lib/no-answer.js').catch(() => null); if (NA && NA.isNameAsk(topic) && vpageEl === el) return showAnswer(topic); }
-          el.innerHTML = '<h2>' + esc(topic) + '</h2><p>' + (lookedIn.length ? 'I don\'t know this yet. I\'ve noted it, so I can learn it.' : 'I couldn\'t look this up just now: none of my sources answered. I\'ve noted it; try again in a moment.') + '</p>';
+          if (!fromAnswer && named && lookedIn.includes('wikipedia')) { const NA = await import('/lib/no-answer.js').catch(() => null); if (NA && NA.isNameAsk(topic) && vpageEl === el) return showAnswer(whoKept ? query : topic); }
+          el.innerHTML = '<h2>' + esc(whoKept ? query : topic) + '</h2><p>' + (lookedIn.length ? 'I don\'t know this yet. I\'ve noted it, so I can learn it.' : 'I couldn\'t look this up just now: none of my sources answered. I\'ve noted it; try again in a moment.') + '</p>';
           return 'none';
         }
       }
