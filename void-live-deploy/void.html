@@ -2922,7 +2922,7 @@ say('nothing selected to remove');
         if (r.ok || r.status === 429) j = await r.json();
       } catch (_) {}
       lastNear = j && j.near && !page ? { ask: text, near: j.near } : null; // the skill this ask nearly was, for the "Did you mean" line if nothing answers
-      await mdReady;
+      await Promise.all([mdReady, voiceReady]);
       if (vpageEl !== el) return 'answer';
       // a refusal from the model is no answer (lib/no-answer.js): an honest not-found card that offers the closest guess as a question, with no sources, no stats and no "Adds to Verse"
       if (j && j.noAnswer && !page) {
@@ -2934,12 +2934,16 @@ say('nothing selected to remove');
         say(''); reportMiss(text, 'none'); return 'answer';
       }
       if (!j || !j.answer) { say(''); if (page) { el.innerHTML = '<h2>' + esc(head) + '</h2>' + about + '<p>' + esc(j && j.note || 'I couldn’t read that page just now. Try again in a moment.') + '</p>'; return 'answer'; } return showArticle(text, true); }
+      // a stored answer can still narrate its sources ("the provided sources do not state … from my own knowledge"). The card shows the answer only, and does not call it from a source when the source did not supply it (lib/no-answer.js visitorAnswer).
+      const said = answerVoice && answerVoice.visitorAnswer ? answerVoice.visitorAnswer(j.answer) : { text: String(j.answer || ''), own: false };
+      if (said.own) { j.answer = said.text; j.sources = []; }
+      if (!String(j.answer || '').trim()) { j.answer = 'I could not find an answer for that.'; el.dataset.notFound = '1'; }
       const srcs = (j.sources || []).filter((s) => /^https:\/\/[^\s"'<>]+$/i.test(String(s.url || ''))).map((s, i) => '<a href="' + esc(/^https:\/\//i.test(String(s.url || '')) ? s.url : '#') + '" target="_blank" rel="noopener">[' + (i + 1) + '] ' + esc(s.title) + '</a>').join(' · '); // https links only
       // fenced code keeps its whitespace and gets a monospace block (fixHtml); sources are a citation when one
       // genuinely matched, not a claim that nothing else went into the answer
       const flat = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ''), shown = heading ? heading : j.name && flat(j.name).length > 2 && (flat(text).includes(flat(j.name)) || flat(j.name).includes(flat(text))) ? String(j.name) : text; // the thing's own name, cased, when it is what was asked
       const longAnswer = String(j.answer).length > 700;
-      el.innerHTML = '<h2>' + esc(shown) + '</h2>' + about + (j.fuzzy ? '<p class="thin" style="color:#8a8a8a;font-size:13px;margin:0 0 8px">A guess: nothing I read names \u201c' + esc(String(head).slice(0, 80)) + '\u201d exactly.</p>' : '') + (longAnswer ? '<div class="vc-long">' + fixHtml(j.answer) + '</div>' : fixHtml(j.answer)) // a long answer stays in the card and scrolls
+      el.innerHTML = '<h2>' + esc(shown) + '</h2>' + about + (longAnswer ? '<div class="vc-long">' + fixHtml(j.answer) + '</div>' : fixHtml(j.answer)) // a long answer stays in the card and scrolls; a fuzzy neighbour is not announced by quoting the ask back
         + '<div class="src">' + (page ? 'from the page you were on' + (pageHost(page.url) ? ' (' + esc(pageHost(page.url)) + ')' : '') + ' · written by Verse' : j.told ? 'from what you told me · written by Verse' + (srcs ? ' · Source: ' + srcs : '') : srcs ? 'Source: ' + srcs + ' · written by Verse' : 'written by Verse, from what it knows') + '</div>';
       // a real, licensed picture of a real place, animal, event or work (lib/free-pics.js, chosen by the server from the fetched source): the art box shows it, with its credit and an "archive photo" label; never for a character or a person
       if (j.pic && /^https:\/\//i.test(String(j.pic.url || '')) && !page && imgSafe && !imgSafe.unsafeImage({ url: j.pic.url, alt: j.pic.alt || '', title: shown, desc: j.desc || '', context: [text, String(j.answer || '').slice(0, 800)] })) {
@@ -6242,8 +6246,9 @@ say('nothing selected to remove');
       return raw && flat && text.includes(flat) ? text.replace(flat, raw) : text;
     }
     // the light markdown a model writes (comics, stories, lists) renders as what it means, not raw asterisks (lib/md.js)
-    let mdLib = null;
+    let mdLib = null, answerVoice = null;
     const mdReady = import('/lib/md.js').then((m) => { mdLib = m; }).catch(() => {});
+    const voiceReady = import('/lib/no-answer.js').then((m) => { answerVoice = m; }).catch(() => {});
     function fixHtml(t) {
       return String(t).split(/```[\w.+-]*[ \t]*\n?/).map((part, i) => (i % 2
         ? '<pre style="white-space:pre-wrap;word-break:break-word;background:rgba(255,255,255,.06);padding:10px 12px;border-radius:8px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto"><code>' + esc(part.replace(/\n$/, '')) + '</code></pre>'

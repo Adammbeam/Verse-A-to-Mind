@@ -1,7 +1,8 @@
 // A refusal is not an answer, and a list-page section is found (owner, 2026-10-26, "happy time harry"). Run: node --test tools/no-answer.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isNoAnswer, linked, sourcesMatch, guessOf, closeGuess, suggestedGuess, listRedirect, sectionHit, sectionText, notFound, askWords, isNameAsk } from '../void-live-deploy/lib/no-answer.js';
+import { readFileSync } from 'node:fs';
+import { isNoAnswer, linked, sourcesMatch, guessOf, closeGuess, suggestedGuess, listRedirect, sectionHit, sectionText, notFound, askWords, isNameAsk, visitorAnswer, disclaimsSources } from '../void-live-deploy/lib/no-answer.js';
 import { cardOf } from '../void-live-deploy/lib/card-frame.js';
 import { codeOf, parse, cutAtWord, shareText } from '../void-live-deploy/lib/card-share.js';
 import { sealPlan } from '../void-live-deploy/lib/void-seal.js';
@@ -104,4 +105,56 @@ test('an answer that says its sources do not hold it is not sourced', async () =
   assert.match(UNSOURCED_LINE, /No source covers this/);
   const withSources = cardOf({ kind: 'Answer', sources: 2 }), without = cardOf({ kind: 'Answer', sources: null });
   assert.match(withSources.typeLine, /from 2 sources/); assert.doesNotMatch(without.typeLine, /source/); assert.equal(without.fetched, false);
+});
+
+// visitor audit 2026-12-03: "why do cats purr" showed the model's aside, labelled from a source, and correct answers ended with a machine guess line
+const CATS = 'The provided sources do not state the reason why cats purr; they only define the sound as a tonal fluttering made by some felids [1]. From my own knowledge, cats purr for various reasons, including when they are content, stressed, or even to facilitate healing through physical vibrations.';
+test('source narration is cut down to the answer, and it is not labelled from a source', () => {
+  const said = visitorAnswer(CATS);
+  assert.equal(said.own, true);
+  assert.match(said.text, /^Cats purr for various reasons/);
+  assert.match(said.text, /content/);
+  assert.match(said.text, /healing/);
+  assert.doesNotMatch(said.text, /provided sources|the sources|from my own knowledge/i);
+  const again = visitorAnswer(said.text);
+  assert.equal(again.own, false);
+  assert.equal(again.text, said.text);
+  const sky = 'The provided sources discuss Rayleigh scattering. The sky looks blue because air scatters short blue light.';
+  const skySaid = visitorAnswer(sky);
+  assert.equal(skySaid.own, true);
+  assert.match(skySaid.text, /^The sky looks blue because air scatters/);
+  assert.doesNotMatch(skySaid.text, /provided sources|the sources|from my own knowledge/i);
+  const real = 'The Eiffel Tower is 330 metres tall [1] and opened in 1889 [2].';
+  assert.deepEqual(visitorAnswer(real), { text: real, own: false });
+  assert.equal(visitorAnswer('From my own knowledge of history, Rome fell in 476.').own, false);
+  assert.equal(visitorAnswer('The provided sources do not state why.').text, '');
+  assert.equal(disclaimsSources(CATS), true);
+  assert.equal(disclaimsSources('The provided sources do not state the reason why cats purr.'), true);
+  assert.equal(disclaimsSources(real), false);
+  const card = cardOf({ kind: 'Answer', sources: said.own ? null : 1 });
+  assert.match(card.typeLine, /from Verse$/);
+  assert.doesNotMatch(card.typeLine, /from a source/i);
+});
+test('the visitor card does not quote the ask back as a guess', () => {
+  const page = readFileSync(new URL('../void.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /nothing I read names/);
+  assert.match(page, /visitorAnswer/);
+});
+test('a cached answer that narrates its sources is cleaned when it is served', async () => {
+  const { onRequestPost } = await import('../void-live-deploy/functions/api/answer.js');
+  const row = { answer: CATS, sources: JSON.stringify([{ title: 'Purr', url: 'https://en.wikipedia.org/wiki/Purr' }]), at: new Date().toISOString() };
+  const DB = { batch: async () => [], prepare: (sql) => ({ bind: () => ({ first: async () => (/FROM void_answers/.test(sql) ? row : null), all: async () => ({ results: [] }), run: async () => ({}) }), first: async () => null, all: async () => ({ results: [] }), run: async () => ({}) }) };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{}', { status: 404 });
+  try {
+    const out = await (await onRequestPost({
+      request: new Request('https://a-to-mind.com/api/answer', { method: 'POST', body: JSON.stringify({ ask: 'why do cats purr' }) }),
+      env: { AI: { run: async () => ({ response: 'unused' }) }, DB }, waitUntil: () => {},
+    })).json();
+    assert.equal(out.source, 'cache:d1');
+    assert.match(out.answer, /^Cats purr for various reasons/);
+    assert.doesNotMatch(out.answer, /provided sources|the sources|from my own knowledge/i);
+    assert.deepEqual(out.sources, []);
+    assert.equal(row.answer, CATS, 'the stored row is left as it is');
+  } finally { globalThis.fetch = realFetch; }
 });

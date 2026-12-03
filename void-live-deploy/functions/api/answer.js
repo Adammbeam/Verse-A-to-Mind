@@ -66,7 +66,7 @@ import { worldAnswer } from '../../lib/world-answer.js';
 import { beforeOf, carries, points, FOLLOW_RULE, beforeBlock, mergeSources } from '../../lib/follow-ask.js';
 import { askShape, fileDirective, DIRECTIVE_SAY, DIRECTIVE_DUP, DIRECTIVE_HELD, TALK_LINE } from '../../lib/ask-shape.js';
 import { asksIn, isInstruction, documentRead, fitAsk, stitchAsks } from '../../lib/paste-read.js';
-import { askWords, grounded, isNameAsk, isNoAnswer, sourcesMatch, suggestedGuess, guessOf, listRedirect, sectionHit, sectionText, linked } from '../../lib/no-answer.js';
+import { askWords, grounded, isNameAsk, isNoAnswer, sourcesMatch, suggestedGuess, guessOf, listRedirect, sectionHit, sectionText, linked, visitorAnswer } from '../../lib/no-answer.js';
 import { recentLines, byMeaning, mergeRecall } from '../../lib/meaning-recall.js';
 import { talkOf, talkBlock, TALK_RULE, introOf, introAnswer } from '../../lib/talk-memory.js';
 const MODEL = models('answer');
@@ -552,7 +552,13 @@ async function answerPost({ request, env, waitUntil }, edge = { cache: null, mar
     if (edgeUrl && !gate.fresh) {
       const hit = await edgeGet(edge.cache, edgeUrl), body = hit ? await hit.clone().text() : '';
       let cached = null; try { cached = JSON.parse(body || '{}'); } catch (_) {} // a damaged copy is a miss (answer-edge.test.mjs)
-      if (hit && cached && hasAnswer(cached.answer)) { edge.mark = HIT; return hit; }
+      if (hit && cached && hasAnswer(cached.answer)) {
+        const said = visitorAnswer(cached.answer); // a copy stored before this clean still reads as the answer, not the narration
+        if (said.own) {
+          if (!hasAnswer(said.text)) { /* the stored words were only the narration: miss, and answer again */ }
+          else { edge.mark = HIT; return Response.json({ ...cached, answer: said.text, sources: [] }); }
+        } else { edge.mark = HIT; return hit; }
+      }
     }
   }
   const edgeKeep = edgeUrl ? (out, at) => { try { const p = edgePut(edge.cache, edgeUrl, out, edgeTtl(edgeKind, at, Date.now(), TTL_DAYS)); if (waitUntil) waitUntil(p); } catch (_) {} } : null;
@@ -562,7 +568,9 @@ async function answerPost({ request, env, waitUntil }, edge = { cache: null, mar
     // an answer cached before sources were filtered is filtered on the way out (lib/cite.js)
     // a cached answer that cites a caveat or a notation was written before lib/answer-honesty.js checked them: it is answered again, not served
     if (hit && hasAnswer(hit.answer) && !isNoAnswer(hit.answer) && !citesUnbacked(hit.answer) && !talksLimits(hit.answer) && !(isMakeAsk(ask) && hit.sources !== '[]')) {
-      const c = keepCited(dropFiller(dropUnbackedActs(hit.answer)) || hit.answer, JSON.parse(hit.sources));
+      // a row cached with the model's source narration is cleaned here, on the way to the card; the row itself is not rewritten
+      const said = visitorAnswer(dropFiller(dropUnbackedActs(hit.answer)) || hit.answer);
+      const c = keepCited(said.text, said.own ? [] : JSON.parse(hit.sources || '[]'));
       // the earlier ask was offered but this ask stands alone: the cached reply did not read it, and the card must say so
       if (hasAnswer(c.answer)) { const skill = skillAskOf(ask), out = { answer: c.answer, sources: linked(c.sources), at: hit.at, cached: true, source: 'cache:d1', ...(skill ? { route: 'skill', skill } : {}), ...(offered ? { followed: false } : {}) }; if (edgeKeep) edgeKeep(out, hit.at); return Response.json(out); }
     } // a refusal, a blank or an unbacked row cached before these checks is not served again; an exact skill ask still says which skill it is
@@ -616,7 +624,7 @@ async function pageAnswer(request, env, ask, pg) {
 
 // Sources are help, not a cage: cite one when it actually answers the question, but never refuse just because
 // none matched (they're only Wikipedia searches; a script, a plan, a proof, a poem has no Wikipedia page at all).
-export const ANSWER_SYSTEM = 'You are Verse. Answer the question directly and completely, from what you know. Use a numbered source only when it genuinely answers part of the question, citing it inline like [1]; when the sources do not cover it, answer anyway from your own knowledge and reasoning. Never refuse or say you lack sources: that is only true if you genuinely cannot help at all. For code, write the whole thing in a fenced code block with the language named, with no filler explanation after unless asked. Keep plain answers to 1 to 3 short sentences unless the question genuinely needs more (a full script, a step-by-step, a worked example). Never explain how Verse works, what is free or paid, or walk the user through obvious controls. No preamble, no markdown headings. Your voice is plain and quiet: no exclamation marks, no customer-service lines ("I\'m here to help", "as best I can", "Great question"), no offers of further help at the end. ' + HONEST_RULE + ' ' + PERSONA + ' ' + INJECTION_RULE;
+export const ANSWER_SYSTEM = 'You are Verse. Answer the question directly and completely, from what you know. Use a numbered source only when it genuinely answers part of the question, citing it inline like [1]. When nothing you were given covers the question, answer it anyway in plain words. Never mention sources, what they do or do not say, or your own knowledge. Never refuse or say you lack sources: that is only true if you genuinely cannot help at all. For code, write the whole thing in a fenced code block with the language named, with no filler explanation after unless asked. Keep plain answers to 1 to 3 short sentences unless the question genuinely needs more (a full script, a step-by-step, a worked example). Never explain how Verse works, what is free or paid, or walk the user through obvious controls. No preamble, no markdown headings. Your voice is plain and quiet: no exclamation marks, no customer-service lines ("I\'m here to help", "as best I can", "Great question"), no offers of further help at the end. ' + HONEST_RULE + ' ' + PERSONA + ' ' + INJECTION_RULE;
 // A long pasted text is not a question (owner, 2026-10-16: Verse's own plan, pasted back, was answered with an invented "Card" definition and
 // "Frontier step 7"). Say what the text says, in its own words; never define its terms from general knowledge or invent content for it.
 export const PASTE_RULE = 'The ask is text someone pasted, not a question. Say in two to four sentences what it says and what it wants, using its own words. Do not define its terms from general knowledge, do not add steps, sections or facts it does not contain, and do not write a document in its name. If it is a status report, say what it shows as done or verified live, and what is still open or waiting, with the numbers it gives. Never answer it with advice about keys, secrets or safety that it did not ask for. If it is about Verse\'s own plans, say you only see what was pasted and that the plan itself is in the Verse book and the frontier.';
@@ -845,6 +853,8 @@ async function modelAnswer(request, env, waitUntil, t0, ask, masked, key, self, 
   if (self && !own) answer = scrubSites(answer);
   if (own) { answer = scrubOut(await ownBody(answer), env); keepCard(answer); } // the lead the note gave reason for, then the lists from my records
   if (self) { const got = await selfP; answer = withAim(answer, got && got.self, ask); } // the aim is composed in code, ahead of or alongside the model's words
+  // the model's aside about its sources is not part of the answer, and a source that did not supply the words is not listed
+  { const said = visitorAnswer(answer); if (said.own) { answer = said.text; pub = []; } }
   // every cleanup step can empty a body: the last guard before writing and answering, so no blank is ever an answer
   if (!hasAnswer(answer)) { await log({ model, outcome: outcome + '; blank after cleanup' }); return blankNoAnswer(); }
   const at = new Date().toISOString();
