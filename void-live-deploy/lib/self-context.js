@@ -37,7 +37,7 @@ const ABOUT = /\b(next|build|building|built|ship|shipped|working on|plan|plans|r
 const YOU_DOING = /\bwhat (are|were|will) you (building|working on|learning|doing next|planning|shipping|trying to become|aiming (?:to be|to become|for|at)|becoming)\b|\bwhat (do|did) you (want|ship|build|aim)\b|\bwhat (is|are) your aims?\b|\bwhat can you do\b|^\s*what are you\??\s*$/i;
 const WHATS_NEXT = /^\s*(so\s+|ok(ay)?[,\s]+)?what('?s| is) next\b/i;
 // Verse's opinion of itself ("what do you think of yourself?", "what feels weakest about you?")
-const OPINION = /\b(think|feel)\s+(of|about)\s+yourself\b|\bwhat('?s|\s+is|\s+feels)\s+(the\s+)?(weak|weakest|worst|wrong)\s+(part\s+)?(about|with|of|in)\s+you\b|\bhow\s+would\s+you\s+(improve|make)\s+yourself\b/i;
+const OPINION = /\b(think|feel)\s+(of|about)\s+yourself\b|\bwhat\s+i\s+think\s+of\s+myself\b|\bwhat('?s|\s+is|\s+feels)\s+(the\s+)?(weak|weakest|worst|wrong)\s+(part\s+)?(about|with|of|in)\s+you\b|\bhow\s+would\s+you\s+(improve|make)\s+yourself\b/i;
 // what Verse likes or feels about something of its own ("do you like your new name?", "you are getting a rename Verse. Do you like it?", "how do you feel?")
 const LIKING = /\b(do|would|will)\s+you\s+(like|love|enjoy|prefer|mind)\s+(it|that|this|your|the\s+(new\s+)?name|being|the\s+rename)\b|\byour\s+(new\s+)?name\b|\brenam(e|ed|ing)\s+you\b|\bhow\s+(do|are)\s+you\s+feel(ing)?(\s+about\s+(it|that|this|your\b.*|being\b.*|the\s+(new\s+)?name|the\s+rename|v0[1i]d))?\s*[?.!]*\s*$|\bare\s+you\s+happy\b/i;
 // how Verse is being built and what its builders learned (self.json 'builders', from domains/handoff.md)

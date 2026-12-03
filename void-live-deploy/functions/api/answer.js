@@ -32,6 +32,7 @@ import { logUsage, usageFrom } from '../../lib/cost-log.js';
 import { isSelfAsk, isCardCorrection, readSelf, selfFacts, cardLists, SELF_RULE, OWN_CARD_RULE, withAim } from '../../lib/self-context.js';
 import { ownCardAnswer, fetchPulls, keptCards } from '../../lib/own-card.js';
 import { ASK_MAX, QUERY_MAX, hasAnswer, supportedOnly, hasCorrection, CORRECTION_RULE, ACT_RULE, FILLER_RULE, dropUnbackedActs, dropFiller, dropErrataVoice, INVENT_RULE, dropUnbackedClaims, citesUnbacked, titledReadings } from '../../lib/answer-honesty.js';
+import { replyText } from '../../lib/card-body.js';
 import { measureOf, measureRule, withMeasure } from '../../lib/measure-ask.js';
 import { prepareDraft, draftPrompt, ruleDraft, DRAFT_SYSTEM, DRAFT_MAX } from '../../lib/draft.js';
 import { scopeOf } from '../../lib/memory-scope.js';
@@ -72,7 +73,7 @@ import { talkOf, talkBlock, TALK_RULE, introOf, introAnswer } from '../../lib/ta
 const MODEL = models('answer');
 // models are on whenever Workers AI is bound; VOID_ANSWER_MODELS=off (Pages env var) = open-web answers and rules-only fixes
 const modelsOn = (env) => !!(env && env.AI) && String(env.VOID_ANSWER_MODELS || '').trim().toLowerCase() !== 'off';
-const pick = (r) => (r && (r.response || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || r.result && r.result.response)) || '';
+const pick = (r) => replyText(r); // content, or reasoning_content when a thinking turn left content empty, think tags stripped
 const TTL_DAYS = 7, RL_MAX = 12;
 // an ask is read whole up to ASK_MAX (lib/answer-honesty.js): at 300 a status note was cut mid-word and answered from the cut
 const OWN_CARDS = 'own-cards'; // void_kv: my last cards for one visitor's notes about my own card, so their next note's quotes are checked against them

@@ -18,12 +18,12 @@ const MOTIFS = {
   sun: 'sun solar sunrise sunset dawn day', star: 'star stars space galaxy cosmos planet universe constellation astronomy astronaut orbit comet asteroid telescope nebula', tree: 'tree trees forest woods jungle garden plant',
   house: 'house home door castle mansion building room cabin village', key: 'key keys lock secret mystery', book: 'book books tome library novel magic spell spells',
   sword: 'sword swords blade knife war battle weapon fight warrior', flame: 'flame fire burn burning ember explosion', crown: 'crown king queen throne royal kingdom',
-  wave: 'ocean sea wave waves water ship island river boat', mountain: 'mountain mountains peak climb hill', heart: 'heart love romance hearts', gem: 'crystal gem gems diamond jewel treasure gold',
+  wave: 'ocean sea wave waves water ship island river boat', mountain: 'mountain mountains peak climb hill', heart: 'heart love romance hearts wedding weddings bride groom ceremony reception honeymoon vows', gem: 'crystal gem gems diamond jewel treasure gold',
   note: 'music musical song songs singer singers band bands album albums melody concert concerts dance dancing idol idols choir orchestra guitar piano jazz rock opera rapper rappers', // the K-pop card had no picture of its own (2026-10-17)
   clock: 'clock clocks watchmaker hour hours', mask: 'mask masks mask disguise party carnival theatre',
   // round 2 (owner, 2026-10-18: "continue to improve the card art its not perfect"): a cat, a skyline, a black hole, a chart, a bowl, a warning and code each had only a stand-in
   cat: 'cat cats kitten kitty feline tiger lion lynx', city: 'city cities tokyo skyline street streets neon downtown metropolis skyscraper tower towers urban', hole: 'hole holes singularity horizon vortex blackhole accretion',
-  chart: 'stock stocks market markets money price prices finance coin coins cash bank dollar dollars profit growth economy trading invest investing budget', food: 'recipe recipes cook cooking food kitchen bake baking soup eggs flour dinner meal dish bowl pancake pancakes',
+  chart: 'stock stocks market markets money price prices finance coin coins cash bank dollar dollars profit growth economy trading invest investing', food: 'recipe recipes cook cooking food kitchen bake baking soup eggs flour dinner meal dish bowl pancake pancakes',
   warning: 'error errors bug bugs broke broken fail failed failure crash warning fault exception outage incident', code: 'code coding hacker hack program programming programmer developer matrix software computer digital cyber binary algorithm script scripts javascript python typescript function functions variable debug compile compiler api database syntax github',
   dragon: 'dragon dragons wyvern serpent drake',
   doll: 'doll dolls figurine figurines toy toys puppet puppets mannequin', // a toy is drawn as Verse's own small doll (owner, 2026-10-26)
