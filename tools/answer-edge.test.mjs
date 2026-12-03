@@ -180,14 +180,14 @@ test('end to end: a new build version is a MISS (a deploy never reads the last o
 });
 
 test('end to end: a timely ask lives ten minutes; ?fresh=1 skips the edge and D1 copies and replaces the edge copy', async () => {
-  const cache = fresh(); const { env, ai } = world('Bitcoin was about 60,000 dollars.');
-  await ask(env, 'price of bitcoin');
+  const cache = fresh(); const { env, ai } = world('Gold was about 2,600 dollars an ounce.');
+  await ask(env, 'gold price today');
   assert.match(cache.m.get(answerKeys(cache)[0]).headers['cache-control'], /max-age=600/);
   const before = ai.calls;
-  const f = await ask(env, 'price of bitcoin', {}, '/api/answer?fresh=1');
+  const f = await ask(env, 'gold price today', {}, '/api/answer?fresh=1');
   assert.equal(f.header, REFRESH); assert.ok(ai.calls > before, 'a fresh ask is answered by the model, not the D1 row');
   assert.equal(f.text.includes('cached'), false, 'a fresh answer is not marked cached');
-  assert.equal((await ask(env, 'price of bitcoin')).header, HIT);
+  assert.equal((await ask(env, 'gold price today')).header, HIT);
 });
 
 test('end to end: a D1 hit fills the edge, so the next one costs no D1 read either', async () => {
