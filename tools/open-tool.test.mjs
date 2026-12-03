@@ -13,7 +13,8 @@ test('a tool name of two words, an alias, or open + any tool name', () => {
 });
 test('the names people type for a tool page Verse has (these fell to an article)', () => {
   for (const [a, href] of [['time zone converter', '/time/'], ['Timezone converter', '/time/'], ['online stopwatch', '/stopwatch/'], ['character count', '/word-count/'],
-    ['random number generator', '/random/'], ['binary to decimal', '/base64/bases/'], ['decimal to hex', '/base64/bases/'], ['hex to rgb', '/color/'], ['open the time zone converter', '/time/']]) assert.equal((toolAsk(a) || {}).href, href, a);
+    ['random number generator', '/random/'], ['binary to decimal', '/base64/bases/'], ['decimal to hex', '/base64/bases/'], ['hex to rgb', '/color/'], ['open the time zone converter', '/time/'],
+    ['qr code generator', '/qr/'], ['wifi qr code', '/qr/'], ['vcard qr code', '/qr/'], ['contact qr code', '/qr/']]) assert.equal((toolAsk(a) || {}).href, href, a);
   for (const a of ['binary to decimal 1010', 'hex to rgb #ff0000', 'time zone converter for tokyo and paris']) assert.equal(toolAsk(a), null, 'an ask with a value stays with the skill that answers it: ' + a);
 });
 test('not a tool: one word alone, the stage keeps, other asks', () => {
