@@ -54,7 +54,12 @@ export function refusal(raw, kind = 'answer', isSecret = () => false) {
 // natural formation (a model asked for "orbits" draws sci-fi rings), and never with lines
 // owner, 2026-11-19 (a guacamole card's food floated in front of galaxy rings; a Paris weather card was a metal cube in space): the art is the subject
 // itself in the setting it really belongs to, never a generic cosmic backdrop. The atom galaxy stays only behind a skill's own card (an arcane instrument).
-export const ART_STYLE = 'set in the real place it naturally belongs, its own fitting surroundings and props around it (a kitchen table for food, its habitat for a creature, its own streets and skyline for a place), true natural colours, believable depth of field';
+// A kitchen table named in this shared line was painted behind every subject. Food names a kitchen; every other subject gets a plain setting.
+export const ART_STYLE = 'set in a plain neutral setting with soft daylight and only the props that belong to the subject, true natural colours, believable depth of field';
+export const FOOD_STYLE = 'set at a kitchen table with the food large and clear, true natural colours, believable depth of field';
+const FOOD_ART = /\b(?:food|recipes?|cook(?:ing)?|meals?|dinner|breakfast|lunch|bak(?:e|ing)|soup|pancakes?|ingredients?)\b/i;
+/** the setting line for a subject or a director scene: a kitchen only when it is food. Pure. */
+export const styleOf = (text) => (FOOD_ART.test(String(text || '')) ? FOOD_STYLE : ART_STYLE);
 export const SKILL_STYLE = 'behind it, deep-field space astrophotography of a rare galaxy naturally shaped like an atom: a blazing golden-white nucleus encircled by three intersecting tilted polar-ring stellar streams of glowing violet, sapphire-blue and warm gold nebula gas with braided dark dust lanes and countless pinpoint stars, bright star-cluster knots inside the streams, a natural cosmic structure with no geometric lines';
 // one camera and one light, so the model has a single lighting instruction instead of five
 export const CAMERA = 'wide 16:9 cinematic shot, the whole subject centered and fully inside the frame, a single strong rim light from above left';
@@ -127,7 +132,7 @@ export function sceneOf(text, isSecret = () => false, max = SCENE_MAX) {
 }
 /** the directed prompt: the scene first (the subject's own nouns), one camera and light, the rarity's light, Verse's dark setting, the style tags and the framing and negative cues. Pure. */
 export function directedPrompt(scene, rarity = 'common') {
-  return scene + ', ' + CAMERA + ', ' + RARITY_STYLE[rarityOf(rarity)] + ', ' + ART_STYLE + ', ' + STYLE_LOCK + ', ' + FRAMING;
+  return scene + ', ' + CAMERA + ', ' + RARITY_STYLE[rarityOf(rarity)] + ', ' + styleOf(scene) + ', ' + STYLE_LOCK + ', ' + FRAMING;
 }
 
 // a cartoon (skills/cartoon.js, owner 2026-10-23: "everything should be exactly what it sounds like it will be not a representation"): "draw a cartoon cat"
@@ -213,8 +218,9 @@ export const BACKDROP_STYLE = 'as a pre-rendered late-1990s adventure game backg
 export const backdropKey = (key) => (key ? 'backdrop1 ' + key : '');
 /** a backdrop's prompt from its folded subject. Pure. */
 export const backdropPrompt = (key) => 'a ' + String(key).replace(/^backdrop\d* /, '').replace(/[^a-z0-9 ]/g, '').slice(0, 60) + ' ' + BACKDROP_STYLE + ', ' + FRAMING;
-/** a card's own painting in the real-setting look (2026-11-19): a row of its own, so the old space-backdrop painting is replaced, not reused. Pure. */
-export const sceneKey = (key) => (key ? (/^scene\d+ /.test(key) ? key : 'scene1 ' + key) : '');
+/** a card's own painting in the real-setting look (2026-11-19): a row of its own, so the old space-backdrop painting is replaced, not reused.
+ *  scene2 (the neutral setting): scene1 rows were painted with a kitchen in the shared style, so they are left behind and not shown. Pure. */
+export const sceneKey = (key) => (key ? (/^scene\d+ /.test(key) ? key : 'scene2 ' + key) : '');
 // A weather card's art (owner, 2026-11-19: "this still doesnt have the right card art": a Paris card under rain showed a cube in space): the place itself,
 // recognisable, under the weather it has now. The subject is "<place> <condition>" (skills/weather.js weatherArtSubject), the condition one word from
 // WEATHER_SCENES, so a place has at most a dozen paintings and each is made once and kept, inside the day's cap.
@@ -261,7 +267,8 @@ export function artPrompt(key, kind = 'answer', rarity = 'common') {
   if (kindWordOf(kind) === 'poster') return posterPrompt(key);
   if (kindWordOf(kind) === 'backdrop') return backdropPrompt(key);
   if (kindWordOf(kind) === 'weather') return weatherScenePrompt(key);
-  return String(key).replace(/^scene\d* /, '').replace(/[^a-z0-9 ]/g, '').slice(0, 60) + ' (' + (KINDS[kindWordOf(kind)] || KINDS.answer) + '), ' + CAMERA + ', ' + (kindWordOf(kind) === 'skill' ? RARITY_STYLE[rarityOf(rarity)] : SCENE_LIGHT) + ', ' + (kindWordOf(kind) === 'skill' ? SKILL_STYLE : ART_STYLE) + ', ' + STYLE_LOCK + ', ' + FRAMING;
+  const sub = String(key).replace(/^scene\d* /, '').replace(/[^a-z0-9 ]/g, '').slice(0, 60), k = kindWordOf(kind);
+  return sub + ' (' + (KINDS[k] || KINDS.answer) + '), ' + CAMERA + ', ' + (k === 'skill' ? RARITY_STYLE[rarityOf(rarity)] : SCENE_LIGHT) + ', ' + (k === 'skill' ? SKILL_STYLE : styleOf(sub)) + ', ' + STYLE_LOCK + ', ' + FRAMING;
 }
 
 /** what the quality gate looks for in a painting: the subject's own words ("pancake"; a weather card's place, "paris france"). Pure. */
