@@ -13,6 +13,7 @@
  * drawing backdrop too, through the page's own void-backdrop event, as it did before). The atom-galaxy void stays the default: no scene ever loads unasked.
  */
 import { backdropOf, sceneRecord, parseScene, shadowRect, STORE_KEY, SHADOW } from '../lib/backdrop.js';
+import { normalizeThrow, stepToss, hasSettled, settleOnSurface, isGone } from '../lib/surface-toss.js';
 
 const CSS = '#void-scene{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.2s ease;overflow:hidden;background:#07070c}'
   + '#void-scene.on{opacity:1}'
@@ -48,6 +49,17 @@ function style() {
   const s = document.createElement('style'); s.id = 'backdrop-css'; s.textContent = CSS; document.head.appendChild(s);
 }
 
+/** the active painted scene record, or null when none is on. */
+export function activeScene() { return on ? on.rec : null; }
+/** the active playable surface, or null when the current scene has none. */
+export function activeSurface() { return on && on.rec && on.rec.surface ? on.rec.surface : null; }
+function publish() {
+  const surf = activeSurface();
+  try { window.__voidSurface = surf; } catch (_) {}
+  try { window.__surfaceToss = { normalizeThrow, stepToss, hasSettled, settleOnSurface, isGone, active: activeSurface }; } catch (_) {}
+  try { document.documentElement.dataset.surface = surf ? surf.kind : ''; } catch (_) {}
+}
+
 /** the shadows under the cards: one per thing on the stage, the thing's box SHADOW.dy lower, re-synced after every redraw and drag (decorate) */
 function syncShadows(st) {
   let host = document.getElementById('scene-shadows');
@@ -75,6 +87,7 @@ function show(rec) {
   layer.dataset.subject = rec.subject;
   on = { layer, img, rec };
   document.documentElement.dataset.scene = rec.subject || 'scene';
+  publish();
   requestAnimationFrame(() => layer.classList.add('on'));
   syncShadows(st);
   return on;
@@ -85,6 +98,7 @@ function hide() {
   const was = !!on;
   if (on) { on.layer.classList.remove('on'); const l = on.layer; setTimeout(() => { if (!on || on.layer !== l) l.remove(); }, 1300); on = null; }
   delete document.documentElement.dataset.scene;
+  publish();
   const st = stageEl(); if (st) syncShadows(st);
   return was;
 }

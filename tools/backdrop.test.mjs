@@ -67,3 +67,13 @@ test('a card\'s cast shadow: the same box, 18 px lower, never a negative size; t
   assert.deepEqual(shadowRect({}), { x: 0, y: 18, w: 0, h: 0 });
   assert.match(whyLine('cap'), /used up/); assert.match(whyLine('nope'), /No scene this time/);
 });
+
+test('sceneRecord keeps an opt-in playable surface and drops bad ones', () => {
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const surface = { kind: 'felt', bounds: { x: 0, y: 0, w: 512, h: 384 }, zones: { base: { x: 0, y: 0, w: 512, h: 384 } } };
+  const rec = sceneRecord({ src: png, subject: 'felt tabletop', ask: 'set the stage to a felt tabletop', surface });
+  assert.equal(rec.surface.kind, 'felt');
+  assert.deepEqual(parseScene(JSON.stringify(rec)).surface.bounds, { x: 0, y: 0, w: 512, h: 384 });
+  const bad = sceneRecord({ src: png, subject: 'x', ask: 'x', surface: { kind: 'water', bounds: { x: 0, y: 0, w: 1, h: 1 } } });
+  assert.equal(bad.surface, undefined);
+});

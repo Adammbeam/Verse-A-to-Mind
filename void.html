@@ -1990,6 +1990,47 @@ Object.values(things).forEach((th) => {
     // the friction slider (skills/friction.js, asked by Verse): 0 to 100 is kept on this device; a throw loses that many thousandths of its speed every step
     function tossFriction() { try { const v = parseFloat(localStorage.getItem('a2m.void.friction.v1')); return Number.isFinite(v) ? 1 - Math.min(100, Math.max(0, v)) / 1000 : 0.995; } catch (_) { return 0.995; } }
     window.voidTossFriction = tossFriction;
+    const activeSurface = () => { try { return (window.__voidSurface && typeof window.__voidSurface === 'object') ? window.__voidSurface : null; } catch (_) { return null; } };
+    const surfaceReduced = () => { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+    const surfaceApi = () => { try { return window.__surfaceToss || null; } catch (_) { return null; } };
+    function surfaceBounds(surface) {
+      const b = surface && surface.bounds && typeof surface.bounds === 'object' ? surface.bounds : null;
+      if (b && Number.isFinite(b.w) && Number.isFinite(b.h) && b.w > 0 && b.h > 0) return { x: Number(b.x) || 0, y: Number(b.y) || 0, w: b.w, h: b.h };
+      return { x: 0, y: 0, w: stage.clientWidth, h: stage.clientHeight };
+    }
+    function settleSurfaceThing(th, el, surface, x, y) {
+      const api = surfaceApi();
+      const point = { x, y };
+      const next = api && api.settleOnSurface ? api.settleOnSurface(surface, th, point) : { ...th, x: Math.round(x), y: Math.round(y) };
+      Object.assign(th, next);
+      th.x = Math.max(0, Math.round(Number(th.x) || 0)); th.y = Math.max(0, Math.round(Number(th.y) || 0));
+      el.style.left = th.x + 'px'; el.style.top = th.y + 'px'; el.style.transform = '';
+      decorate();
+      save();
+      if (share) shareMoved(th, true);
+      try { document.dispatchEvent(new CustomEvent('void:surface-settle', { detail: { id: th.id, surface: surface.kind || 'surface', zone: th.base || null } })); } catch (_) {}
+      render();
+    }
+    function tossOnSurface(cur, th, surface, state, fr) {
+      const api = surfaceApi();
+      const bounds = surfaceBounds(surface);
+      const surf = { ...surface, bounds: surface.bounds ? surface.bounds : bounds };
+      if (surfaceReduced()) { settleSurfaceThing(th, cur, surf, state.x, state.y); return true; }
+      let s = { x: state.x, y: state.y, vx: state.vx, vy: state.vy, spin: state.vx * 40, t: 0, w: state.w, h: state.h };
+      let prev = performance.now();
+      const step = (t) => {
+        if (!cur.isConnected) return;
+        const dt = Math.min(32, t - prev); prev = t;
+        s = api && api.stepToss ? api.stepToss(s, dt, surf, { friction: fr }) : { ...s, x: s.x + s.vx * dt, y: s.y + s.vy * dt, vx: s.vx * fr, vy: (s.vy || 0) + 0.0016 * dt };
+        cur.style.left = s.x + 'px'; cur.style.top = s.y + 'px';
+        cur.style.transform = holdsMedia(cur) ? '' : 'rotate(' + ((s.spin || 0)) + 'deg)';
+        const settled = api && api.hasSettled ? api.hasSettled(s, surf) : (Math.hypot(s.vx || 0, s.vy || 0) < 0.3);
+        if (!settled) { requestAnimationFrame(step); return; }
+        settleSurfaceThing(th, cur, surf, s.x, s.y);
+      };
+      requestAnimationFrame(step);
+      return true;
+    }
     function bindDrag(el, th) {
       el.addEventListener('pointerdown', (e) => {
         if (e.button > 0) return;
@@ -2039,9 +2080,19 @@ Object.values(things).forEach((th) => {
           document.documentElement.classList.remove('dragging');
           if (!cur) return;
           const w = cur.offsetWidth || 40, h = cur.offsetHeight || 40;
+          const surface = activeSurface();
           const verdict = releaseToss({ x: th.x, y: th.y, vx, vy, w, h, stageW: stage.clientWidth, stageH: stage.clientHeight });
           const speed = Math.hypot(vx, vy);
-          if (!verdict.gone && speed >= 0.62 && window.__cardCoast) { // a slide, not a throw: releaseToss already decided a hard toss
+          if (surface) {
+            if (speed >= 0.08) {
+              takeUndoSnapshot();
+              if (th.x !== origX || th.y !== origY) { th.pinned = true; delete th.prior; for (const m of mates) m.t.pinned = true; }
+              moveMates(0, 0);
+              const fr = tossFriction();
+              tossOnSurface(cur, th, surface, { x: th.x, y: th.y, vx, vy, w, h }, fr);
+              return;
+            }
+          } else if (!verdict.gone && speed >= 0.62 && window.__cardCoast) { // a slide, not a throw: releaseToss already decided a hard toss
             try { if (sk && sk.dropped) sk.dropped(th, stageApi); } catch (_) {} // where it was let go, before the slide: a drop onto another card merges and is not then thrown away
             if (!things[th.id] || !cur.isConnected) return;
             const room = Math.max(80, Math.min(stage.clientHeight, dockSpace() - stage.getBoundingClientRect().top));
@@ -2049,7 +2100,7 @@ Object.values(things).forEach((th) => {
             if (land.off) verdict.gone = true; // a slide that runs off still leaves
             else if (window.__glideCard && (Math.abs(land.x - th.x) > 3 || Math.abs(land.y - th.y) > 3)) { window.__glideCard(cur, th, land); return; }
           }
-          if (!verdict.gone) { // a slow drop sets it back down
+          if (surface || !verdict.gone) { // a slow drop sets it back down; a surface keeps it on the table
             th.x = Math.max(0, th.x); th.y = Math.max(0, th.y);
             cur.style.transform = '';
             cur.style.left = th.x + 'px'; cur.style.top = th.y + 'px';
