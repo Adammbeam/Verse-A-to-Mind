@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { cleanText, normalizeItems, seedsOf, wantsCreate, addOf, checkOf, removeOf, wantsRemove, wantsClear, plainList } from '../void-live-deploy/skills/list.js';
 
 test('list: making one, and the items it starts with', () => {
-  for (const a of ['list', 'todo list', 'make a list', 'list: eggs, milk', 'a shopping list with eggs, milk and bread', 'grocery list', 'list groceries', 'start a new todo list']) assert.ok(wantsCreate(a.toLowerCase(), a), a);
+  for (const a of ['list', 'todo list', 'make a list', 'list: eggs, milk', 'a shopping list with eggs, milk and bread', 'grocery list', 'list groceries', 'start a new todo list', 'make me a todo list', 'make me a to-do list', 'create me a list']) assert.ok(wantsCreate(a.toLowerCase(), a), a);
   for (const a of ['clear the list', 'remove the list', 'check off milk', 'add item eggs']) assert.ok(!wantsCreate(a, a), a);
   assert.deepEqual(seedsOf('list: eggs, milk ,'), ['eggs', 'milk']);
   assert.deepEqual(seedsOf('a shopping list with eggs, milk and bread'), ['eggs', 'milk', 'bread']);

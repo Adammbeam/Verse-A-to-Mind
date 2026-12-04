@@ -55,7 +55,7 @@ export function wantsCreate(lower, raw = lower) {
   if (/^(todo\s+list|list)(\s+please)?\s*[.!]?$/i.test(t)) return true;
   if (/^(?:a\s+)?(?:grocery|groceries|shopping|packing|todo|to-do|chores?)\s+list\s+(?:with|containing|including)\s+\S/i.test(t)) return true;
   if (/^(?:a\s+)?(?:grocery|groceries|shopping|packing|todo|to-do|chores?)\s+list\s*[.!]?$/i.test(t) || /^list\s+(?:groceries|shopping|chores|todos?)\s*[.!]?$/i.test(t)) return true;
-  return /\b(make|add|create|show|spawn|put|place|drop|start|open)\s+(a\s+|my\s+|new\s+|a\s+new\s+)?(todo|to-do|grocery|groceries|shopping|packing|chores?)?\s*list\b/.test(lower);
+  return /\b(make|add|create|show|spawn|put|place|drop|start|open)\s+(?:me\s+)?(a\s+|my\s+|new\s+|a\s+new\s+)?(todo|to-do|grocery|groceries|shopping|packing|chores?)?\s*list\b/.test(lower);
 }
 
 /** the item an ask adds ("add item x", "list add x", "add x to the list", "make a list and add x", a bare "add milk"), or ''.
