@@ -44,3 +44,11 @@ test('country: the time there now from the built-in zones, daylight saving inclu
   assert.equal(rowsOf({ timezones: ['UTC+09:00'] }, [], -240, 'japan', now).time[1], '2:32 PM Thu in Tokyo, UTC+09:00 (13 h ahead of you)');
   for (const z of new Set(Object.values(CAPITAL_ZONES))) assert.notEqual(offsetOf(z, now), null, z);
 });
+
+test('country: a misspelled country is read as the one country it is closest to', () => {
+  assert.equal(read('what is the capital of austrailia'), 'capital | australia');
+  assert.equal(read('capital of phillipines'), 'capital | philippines');
+  assert.equal(read('population of germny'), 'population | germany');
+  assert.equal(read('what is the capital of france'), 'capital | france');
+  assert.equal(read('capital of narnia'), 'capital | narnia');
+});
