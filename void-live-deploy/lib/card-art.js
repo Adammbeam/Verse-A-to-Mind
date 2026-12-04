@@ -32,7 +32,7 @@ export function rarityKey(r) {
   return ({ proven: 'mythic', checked: 'rare', tested: 'uncommon', experiment: 'common' })[w] || (w in RARITY_LOOK ? w : 'common');
 }
 /** the kinds that have a plate of their own */
-export const KINDS = ['Film', 'Show', 'Album', 'Song', 'Band', 'Game', 'Book', 'Magazine', 'Person', 'Place', 'Creature', 'Organisation', 'Restaurant chain', 'Event', 'Idea', 'Answer', 'Skill', 'Miniature'];
+export const KINDS = ['Film', 'Show', 'Album', 'Song', 'Band', 'Game', 'Book', 'Magazine', 'Person', 'Place', 'Creature', 'Organisation', 'Restaurant chain', 'Event', 'Idea', 'Answer', 'Skill', 'Miniature', 'Dice', 'Coin'];
 const PLATE_AS = { Magazine: 'Book', 'Restaurant chain': 'Organisation' };
 const KIND_WORD = { organization: 'Organisation', movie: 'Film', series: 'Show', concept: 'Idea', character: 'Idea', episode: 'Show', myth: 'Idea', food: 'Creature', vehicle: 'Idea', team: 'Organisation' };
 /** the first kind a type line names ("Film · Song — 1965" is Film); unknown words are an Idea */
@@ -274,6 +274,45 @@ const PLATES = {
     s += '<path d="M96 196H224" stroke-width="' + F(4 * X.sw) + '"/>' + chain(X, 104, 90, 76, 120, 70, 160, 6, 5);
     return s;
   },
+  Dice(X) {
+    const { P, L, D } = X; let s = '';
+    const die = (x, y, size, rot, pips, face = L, pip = INK, edge = D) => {
+      const r = size * 0.12, c = Math.cos(rot), n = Math.sin(rot), m = (px, py) => pt(x + px * c - py * n, y + px * n + py * c);
+      const box = [m(-size / 2, -size / 2), m(size / 2, -size / 2), m(size / 2, size / 2), m(-size / 2, size / 2)];
+      const id = X.id + 'd' + Math.round(x) + Math.round(y);
+      let out = '<path d="M' + box.join('L') + 'Z" fill="' + face + '" stroke="' + edge + '" stroke-width="' + F(2.2 * X.sw) + '"/>';
+      X.defs.push('<clipPath id="' + id + '"><path d="M' + box.join('L') + 'Z"/></clipPath>');
+      out += '<g clip-path="url(#' + id + ')">' + hatch([x - size, y - size, x + size, y + size], id, 6, 42, 0.9, 0.12) + '</g>';
+      for (const [px, py] of pips) out += '<circle cx="' + m(px * size, py * size).split(' ')[0] + '" cy="' + m(px * size, py * size).split(' ')[1] + '" r="' + F(size * 0.072) + '" fill="' + pip + '" stroke="none"/>';
+      return out + '<path d="M' + box.join('L') + 'Z" fill="none" stroke="' + edge + '" stroke-width="' + F(1.2 * X.sw) + '" opacity=".45"/>';
+    };
+    const PIPS = { 1: [[0, 0]], 2: [[-.22, -.22], [.22, .22]], 3: [[-.22, -.22], [0, 0], [.22, .22]], 4: [[-.22, -.22], [.22, -.22], [-.22, .22], [.22, .22]], 5: [[-.22, -.22], [.22, -.22], [0, 0], [-.22, .22], [.22, .22]], 6: [[-.22, -.25], [.22, -.25], [-.22, 0], [.22, 0], [-.22, .25], [.22, .25]] };
+    s += '<ellipse cx="160" cy="168" rx="112" ry="20" fill="' + INK + '" opacity=".18" stroke="none"/>';
+    s += die(118, 112, 82, -0.18, PIPS[5], '#f6f1e4', '#27231c', '#8f8366');
+    s += die(204, 102, 74, 0.22, PIPS[2], '#efe7d3', '#27231c', '#8f8366');
+    s += '<path d="M48 60Q72 38 96 44" stroke="' + X.G + '" stroke-width="' + F(2.4 * X.sw) + '" fill="none" opacity=".7"/><path d="M244 42q20 8 30 28" stroke="' + X.G + '" stroke-width="' + F(2.4 * X.sw) + '" fill="none" opacity=".7"/>';
+    return s;
+  },
+  Coin(X) {
+    const { P, L, D } = X; let s = '';
+    const coin = (cx, cy, r, tilt, face, rim, ink, mark) => {
+      const rx = r * tilt, id = X.id + 'c' + Math.round(cx) + Math.round(cy);
+      let out = '<ellipse cx="' + F(cx + 4) + '" cy="' + F(cy + 8) + '" rx="' + F(r * 0.96) + '" ry="' + F(r * 0.34) + '" fill="' + INK + '" opacity=".16" stroke="none"/>';
+      out += '<ellipse cx="' + F(cx) + '" cy="' + F(cy) + '" rx="' + F(r) + '" ry="' + F(rx) + '" fill="' + face + '" stroke="' + rim + '" stroke-width="' + F(3.2 * X.sw) + '"/>';
+      X.defs.push('<clipPath id="' + id + '"><ellipse cx="' + F(cx) + '" cy="' + F(cy) + '" rx="' + F(r - 2) + '" ry="' + F(rx - 1.5) + '"/></clipPath>');
+      out += '<g clip-path="url(#' + id + ')">' + hatch([cx - r, cy - rx, cx + r, cy + rx], id, 5, -28, 0.9, 0.14) + '<ellipse cx="' + F(cx - r * 0.2) + '" cy="' + F(cy - rx * 0.2) + '" rx="' + F(r * 0.55) + '" ry="' + F(rx * 0.55) + '" fill="#fff" opacity=".12" stroke="none"/></g>';
+      out += '<ellipse cx="' + F(cx) + '" cy="' + F(cy) + '" rx="' + F(r * 0.78) + '" ry="' + F(rx * 0.78) + '" fill="none" stroke="' + rim + '" stroke-width="' + F(1.4 * X.sw) + '" opacity=".55"/>';
+      const mk = mark === 'H'
+        ? '<path d="M'+F(cx-r*.22)+' '+F(cy-rx*.28)+'v'+F(rx*.56)+'M'+F(cx+r*.22)+' '+F(cy-rx*.28)+'v'+F(rx*.56)+'M'+F(cx-r*.22)+' '+F(cy)+'h'+F(r*.44)+'" stroke="'+ink+'" stroke-width="'+F(r*.1)+'" stroke-linecap="round" fill="none"/>'
+        : '<path d="M'+F(cx-r*.22)+' '+F(cy-rx*.28)+'h'+F(r*.44)+'M'+F(cx)+' '+F(cy-rx*.28)+'v'+F(rx*.56)+'" stroke="'+ink+'" stroke-width="'+F(r*.1)+'" stroke-linecap="round" fill="none"/>';
+      out += mk;
+      return out;
+    };
+    s += coin(128, 112, 52, 0.92, '#f3c85a', '#9b7310', '#5a4106', 'H');
+    s += coin(206, 96, 44, 0.84, '#d9dde3', '#747b86', '#3b4047', 'T');
+    s += '<path d="M74 54c18-18 38-22 58-12" stroke="' + X.G + '" stroke-width="' + F(2.2 * X.sw) + '" fill="none" opacity=".65"/>';
+    return s;
+  },
   Skill(X) {
     const g = glyphSvg({ chapter: X.chapter || 'index', name: X.name || X.key, kind: 'skill' }, 88), inner = (/^<svg[^>]*>([\s\S]*)<\/svg>$/.exec(g) || [0, ''])[1].replace(/<text[\s\S]*?<\/text>/g, '');
     const { P, L, D } = X; let s = '';
@@ -318,7 +357,7 @@ export function artInner(card = {}, { w = 520, h = 170 } = {}) {
     R: (a, b) => a + r() * (b - a), I: (a, b) => Math.floor(a + r() * (b - a + 1)),
     P: 'hsl(' + hue + ' 32% 88%)', L: 'hsl(' + hue + ' 46% 70%)', D: 'hsl(' + hue + ' 34% 30%)', V: 'hsl(' + hue + ' 40% 8%)', G: hot ? '#ffb347' : '#fff0a8',
   };
-  const plateKind = kind === 'Skill' || kind === 'Miniature' || (kind === 'Game' && card.glyph) ? (kind === 'Miniature' ? 'Miniature' : 'Skill') : (PLATE_AS[kind] || kind);
+  const plateKind = kind === 'Dice' || kind === 'Coin' ? kind : kind === 'Skill' || kind === 'Miniature' || (kind === 'Game' && card.glyph) ? (kind === 'Miniature' ? 'Miniature' : 'Skill') : (PLATE_AS[kind] || kind);
   const weatherText = String(card.text || card.key || card.name || '').toLowerCase();
   const isWeather = /\b(weather|sky|rain|drizzle|storm|snow|fog|cloudy|sunny|clear|overcast|thunder)\b/.test(weatherText) && (kind === 'Skill' || /sky|weather/i.test(String(card.kind || '') + ' ' + String(card.typeLine || '')));
   let weatherCondition = '';

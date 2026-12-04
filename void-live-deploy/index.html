@@ -552,6 +552,7 @@
     .vpage.on { opacity: 1; transform: translate(-50%, -46%) scale(1); }
     .vpage h2 { margin: 0 0 4px; font-weight: 500; font-size: 22px; letter-spacing: .01em; }
     .vpage .sub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .vpage.dice-compact{width:min(420px,calc(100vw - 32px));max-height:min(360px,calc(100vh - 120px));padding:14px 16px 12px}.vpage.dice-compact .vmini.dice-roll{height:min(180px,28vh)!important;margin:0 0 8px!important}.vpage.dice-compact h2{font-size:18px;margin:0}.vpage.dice-compact .dice-actions button{font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#e8e8e8;cursor:pointer}
     .vpage img { float: right; max-width: 150px; max-height: 150px; margin: 2px 0 10px 16px; border-radius: 10px; opacity: .92; }
     .vpage.placed img, .vpage.kept img { float: right; max-width: 72px; max-height: 72px; margin: 4px 0 12px 16px; border-radius: 10px; opacity: .92; }
     .vpage p { margin: 0 0 10px; color: #d6d6d6; }
@@ -4532,12 +4533,23 @@ say('nothing selected to remove');
       if (/^what\s+day\s+(is|will)\s+(?:be\s+)?(?:the\s+)?(\d{1,2}|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b)/i.test(lower)) return true;
       return false;
     }
-    // a random number lands on a big number die (skills/mini/dice.js; owner, 2026-10-25: "3d figure if possible")
-    function diceMini(el, c) {
-      if (!el) return; const r = c.title === 'Random number' ? /from (-?\d+) to (-?\d+)/.exec(c.note || '') : null; const d = c.title === 'Die' ? /\bd(\d+)\b/.exec(c.note || '') : null; if (!r && !d) return; const lo = r ? +r[1] : 1, hi = r ? +r[2] : +d[1];
-      const band = document.createElement('div'); band.className = 'vmini'; band.style.cssText = 'height:' + (Math.min(innerWidth, innerHeight) < 560 ? 150 : 180) + 'px;margin:0 0 6px';
-      el.prepend(band);
-      cardMini(band, 'dice', { value: c.big, lo, hi }, { key: 'dice:' + Date.now().toString(36), label: '3D number die showing ' + c.big }).catch((err) => { console.warn('diceMini:', err); band.remove(); });
+    function rerollDiceCard(el, ask) {
+      const c = chanceOf(String(ask || el.dataset.diceAsk || '').toLowerCase()); if (!c) return;
+      const rollId = Date.now(); el._diceChance = c; el._diceRoll = rollId; el.dataset.diceAsk = ask;
+      const readout = el.querySelector('.dice-readout'), note = el.querySelector('.dice-note'), faces = String(c.big).trim().split(/\s+/).filter(Boolean), big = el.querySelector('.big');
+      if (readout) { readout.textContent = faces.join(' · '); readout.style.cssText = 'margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:300;color:#efefef'; }
+      else if (big) { big.textContent = String(c.big); big.style.cssText = bigStyle(c.big); }
+      if (note) note.textContent = c.note; else { const np = [...el.querySelectorAll('p')].find((p) => /ask again for another/.test(p.textContent || '')); if (np) np.textContent = c.note + ' · ask again for another'; }
+      diceMini(el, c, { rollId });
+    }
+    function diceMini(el, c, opts = {}) { // 3D dice (skills/mini/dice.js)
+      if (!el) return; const r = c.title === 'Random number' ? /from (-?\d+) to (-?\d+)/.exec(c.note || '') : null, d = /\bd(\d+)\b/.exec((c.title === 'Die' || /\bd\d+\b/.test(c.note || '')) ? c.note || '' : '');
+      const vals = String(c.big == null ? '' : c.big).trim().split(/\s+/).filter(Boolean); if (!r && !d && vals.length < 2) return;
+      const lo = r ? +r[1] : 1, hi = r ? +r[2] : +(d ? d[1] : 6), dice = vals.length ? vals.map((v) => { const n = +v; return Number.isFinite(n) ? n : v; }) : [c.big], rollId = opts.rollId == null ? Date.now() : opts.rollId, key = el.dataset.diceKey || (el.dataset.diceKey = 'dice:' + Date.now().toString(36));
+      let band = el.querySelector(':scope > .vmini.dice-roll'); if (!band) { band = document.createElement('div'); band.className = 'vmini dice-roll'; el.prepend(band); }
+      const h = Math.min(innerWidth, innerHeight) < 560 ? 150 : 180, size = dice.length > 1 ? Math.max(92, Math.min(h, Math.floor((Math.min(el.clientWidth || 520, 520) - (dice.length - 1) * 8) / dice.length))) : Math.min(220, h); band.style.cssText = 'height:' + h + 'px;margin:0 0 6px;display:flex;gap:8px;justify-content:center;align-items:stretch';
+      const handles = band._diceHandles || (band._diceHandles = []); while (handles.length > dice.length) { try { handles.pop().free(); } catch (_) {} } while (band.children.length > dice.length) band.lastElementChild.remove();
+      Promise.all(dice.map((value, i) => { let slot = band.children[i]; if (!slot) { slot = document.createElement('div'); band.appendChild(slot); } slot.style.cssText = 'flex:1 1 0;max-width:' + size + 'px;min-width:72px;height:100%'; const data = { value, lo, hi, sides: hi, roll: rollId + i }, ex = handles[i]; if (ex && ex.update) { try { ex.update(data); return ex; } catch (_) {} } return cardMini(slot, 'dice', data, { key: key + ':' + i, label: '3D die showing ' + value }).then((hdl) => { handles[i] = hdl; return hdl; }).catch((err) => { console.warn('diceMini:', err); slot.remove(); }); })).then(() => { if (!band.querySelector('[data-mini], canvas')) band.remove(); });
     }
     // plain arithmetic ("12*7 = 84", "15% of 240 = 36") gets a pocket calculator that types the sum (skills/mini/calculator.js)
     function calcMini(el, note) {
@@ -6731,7 +6743,37 @@ say('nothing selected to remove');
           if (ball) { ball.answer = c.big; ball.question = q; ball.n = (ball.n || 0) + 1; ball.history = [...(ball.history || []), ev].slice(-20); save(); render(); }
           else summonThing('eightball', { answer: c.big, question: q, n: 0, history: [ev], center: true });
           say(c.big); loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'chance' }); return true; } }
-        if (c) { const cel = showPage((p) => { if (c.title === 'Random number') p.dataset.page = '/random/?min=' + c.lo + '&max=' + c.hi; /* the page opens on the same range */ p.innerHTML = '<h2>' + esc(c.title) + '</h2><div class="big" style="' + bigStyle(c.big) + '">' + esc(c.big) + '</div><p style="color:#8a8a8a">' + esc(c.note) + ' · ask again for another</p><p><a href="#" data-ask="game box">More table tools in the Game Box: dice of any size, coins, a card deck, a timer and a score keeper</a></p>'; if (c.title === 'Die' || /\bd\d+\b/.test(c.note || '')) { const row = document.createElement('p'); const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Roll again'; btn.addEventListener('click', () => handle(text)); row.appendChild(btn); p.insertBefore(row, p.lastElementChild); } }); diceMini(cel, c); say(''); loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'chance' }); return true; } }
+        if (c) { const isDice = c.title === 'Die' || /^\d+\s+dice$/.test(c.title || '') || /^\d+d\d+$/.test(c.title || '') || /\bd\d+\b/.test(c.note || '');
+          const rollId = Date.now();
+          const cel = showPage((p) => {
+            if (c.title === 'Random number') p.dataset.page = '/random/?min=' + c.lo + '&max=' + c.hi; /* the page opens on the same range */
+            const compact = isDice && !/Random number/.test(c.title || '');
+            if (compact) {
+              p.classList.add('dice-compact');
+              let readout = p.querySelector('.dice-readout');
+              let note = p.querySelector('.dice-note');
+              let actions = p.querySelector('.dice-actions');
+              if (!readout) {
+                p.innerHTML = '<div class="dice-head"><h2>' + esc(c.title) + '</h2><div class="big dice-readout" aria-live="polite"></div><p class="dice-note" style="color:#8a8a8a;margin:2px 0 0"></p></div><p class="dice-actions" style="margin:10px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="dice-roll-again">Roll again</button><a href="#" data-ask="game box" style="color:#8a8a8a;font-size:12px">Game Box</a></p>';
+                readout = p.querySelector('.dice-readout');
+                note = p.querySelector('.dice-note');
+                actions = p.querySelector('.dice-actions');
+                p.querySelector('.dice-roll-again').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); rerollDiceCard(p, text); });
+              }
+              readout.textContent = String(c.big);
+              readout.style.cssText = bigStyle(c.big) + ';margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05';
+              note.textContent = c.note;
+              p.dataset.diceAsk = text;
+              p._diceChance = c;
+              p._diceRoll = rollId;
+            } else {
+              p.innerHTML = '<h2>' + esc(c.title) + '</h2><div class="big" style="' + bigStyle(c.big) + '">' + esc(c.big) + '</div><p style="color:#8a8a8a">' + esc(c.note) + ' · ask again for another</p><p><a href="#" data-ask="game box">More table tools in the Game Box: dice of any size, coins, a card deck, a timer and a score keeper</a></p>';
+              if (isDice) { const row = document.createElement('p'); const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Roll again'; btn.addEventListener('click', () => { rerollDiceCard(p, text); }); row.appendChild(btn); p.insertBefore(row, p.lastElementChild); }
+            }
+          });
+          if (isDice) cel.dataset.artKind = 'Dice';
+          if (c.title === 'Coin' || /coins?$/.test(c.title || '') || c.title === 'Heads or tails' || c.title === 'Yes or no') cel.dataset.artKind = 'Coin';
+          diceMini(cel, c, { rollId }); say(''); loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'chance' }); return true; } }
       if (await handleAppAsk(text, l)) return true;
       for (const [lang, re, line] of SPEAKS) if (re.test(l)) { showSelfPage(false, null, line); say(''); loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'speaks ' + lang }); return true; }
       for (const [re, line] of WHAT_ARE_YOU) if (re.test(l.replace(/[\s?¿.!¡]+$/, '').replace(/^[¿¡\s]+/, ''))) { showSelfPage(false, null, line); say(''); loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'self (other language)' }); return true; }
@@ -7986,6 +8028,8 @@ say('nothing selected to remove');
     };
     addEventListener('void-fx', sync); addEventListener('resize', size);
     addEventListener('pointermove', kick, { passive: true }); addEventListener('keydown', kick, true);
+        window.__voidMiniState = (key) => { try { return window.__scene3d && window.__scene3d.state ? window.__scene3d.state(key) : null; } catch (_) { return null; } };
+    import('/skills/scene3d.js').then((m) => { window.__scene3d = m; }).catch(() => {});
     document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
     reduceQ.addEventListener('change', sync);
     sync();
@@ -7995,5 +8039,8 @@ say('nothing selected to remove');
 <script src="/visit.js" defer></script><!-- who visits: a count per page load, no cookie (functions/api/visit.js) --><h1 style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Verse</h1>
 </body>
 </html>
+
+
+html>
 
 

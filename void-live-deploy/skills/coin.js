@@ -49,7 +49,7 @@ function ring() {
   } catch (_) {}
 }
 
-const CSS = '<style>.vpage:has(.coin-row) .vc-art{display:none}.coin-row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:20px 0 8px;perspective:600px}'
+const CSS = '<style>.coin-row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:20px 0 8px;perspective:600px}'
   + '.coin{position:relative;width:var(--d);height:var(--d);transform-style:preserve-3d;cursor:pointer;border:0;padding:0;background:none;transition:transform .32s cubic-bezier(.2,1.5,.4,1)}'
   + '.coin .fc{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;font:900 calc(var(--d) * .42)/1 Georgia,serif;'
   + 'box-shadow:inset 0 0 0 calc(var(--d) * .045) var(--rim),inset 0 0 0 calc(var(--d) * .07) rgba(255,255,255,.35),0 6px 22px rgba(0,0,0,.45),0 0 26px rgba(255,214,102,.25)}'
@@ -220,12 +220,13 @@ function flipCard(text, api, ask, look, keepEl) {
   const { showPage, esc } = api, st = look ? null : STYLES[ask.style], d = ask.n === 1 ? 150 : ask.n <= 4 ? 96 : 64;
   let spins = 0;
   const el = showPage((card) => {
+    card.dataset.artKind = 'Coin';
     card.innerHTML = CSS + '<h2>' + esc(ask.for ? (look ? look.title + ' for ' : 'Coin for ') + ask.for : look ? look.title : ask.n > 1 ? ask.n + ' coins' : 'Coin') + '</h2>'
       + '<div class="coin-row"></div><div class="coin-word" aria-live="polite"></div><div class="coin-tally"><span class="coin-tally-name">Flip counter</span><span class="coin-tally-n"></span></div><div class="coin-everyone" hidden></div>'
       + '<div class="coin-tools"><button type="button" class="coin-again">Flip again</button><button type="button" class="coin-sound"></button><button type="button" class="coin-reset">Reset tally</button></div>'
       + '<div class="src">' + (look ? esc(look.src) : (ask.p === 0.5 ? 'A fair flip' : 'Weighted ' + Math.round(ask.p * 100) + '% heads') + ' from this device’s secure random numbers, no network') + '</div>'
       // on the stage, the way to the coin's own page (/random/coin/) and what it adds there; the page itself needs no link to itself
-      + (typeof location !== 'undefined' && onCoinPage() ? '' : '<p class="coin-full" style="text-align:center;font-size:13px;margin:8px 0"><a href="/flip/" style="color:inherit">Coin flip page →</a></p>');
+      + (typeof location !== 'undefined' && onCoinPage() ? '' : '<p class="coin-full" style="text-align:center;font-size:13px;margin:8px 0"><a href="/random/coin/" style="color:inherit">Coin flip page →</a></p>');
   });
   if (!el || !el.querySelector) return 'coin';
   const row = el.querySelector('.coin-row'), word = el.querySelector('.coin-word'), tally = el.querySelector('.coin-tally'), snd = el.querySelector('.coin-sound');
