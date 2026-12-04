@@ -15,12 +15,13 @@
 //   --sync        bring the store's main and GitHub's main together first (one `git ls-remote` when nothing moved)
 //   --watch       run forever: a pass every --every seconds (5), a GitHub sync every --sync-every seconds (600); tools/verse-runner.sh supervises it
 // Key (never printed): VERSE_RUNNER_KEY or ~/.verse-runner-key (a runner's key, its hash in void_code_runners), else VOID_OWNER_TOKEN.
-// Env: VERSE_RUNNER_DEPLOY=0 lands without deploying; VERSE_RUNNER_DRILL_BAD=1 treats the next deploy's proof as failed (the rollback drill);
+// Env: VERSE_RUNNER_CACHE=<dir> keeps one clone there between passes (default ~/verse-runner-cache; empty or 0 = a fresh clone every pass), reset to the store's main each pass;
+//   VERSE_RUNNER_DEPLOY=0 lands without deploying; VERSE_RUNNER_DRILL_BAD=1 treats the next deploy's proof as failed (the rollback drill);
 //   PAGES_PROJECT (a-to-mind), SITE_URL (https://a-to-mind.com), GITHUB_REPO_URL (https://github.com/Adammbeam/Verse-A-to-Mind.git).
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { mkdtempSync, rmSync, existsSync, mkdirSync } from 'node:fs';
+import { tmpdir, homedir } from 'node:os';
+import { join, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as CS from './codestore.mjs';
 import { startLeaseBeat } from './verse-lease-beat.mjs';
@@ -95,7 +96,24 @@ async function deployAt(r, sha, deployFn, run) {
   } finally { run('git', ['worktree', 'remove', '--force', dir], { cwd: r }); rmSync(wt, { recursive: true, force: true }); }
 }
 
-export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf(), f = fetch, run = sh, say = console.log, deployFn = defaultDeploy(), drill = process.env.VERSE_RUNNER_DRILL_BAD === '1' } = {}) {
+/** where the runner keeps its one working clone between passes: VERSE_RUNNER_CACHE (empty or 0 = off), else ~/verse-runner-cache. The command line uses it; the library default is a fresh clone. */
+export const cacheDirFromEnv = (env = process.env) => (env.VERSE_RUNNER_CACHE === undefined ? join(env.HOME || homedir(), 'verse-runner-cache') : /^(0|off)?$/.test(env.VERSE_RUNNER_CACHE) ? null : env.VERSE_RUNNER_CACHE);
+/** the clone one pass works in -> its path. With `cacheDir`: the kept clone brought to the store's main (fetch, reset --hard, clean -fdx), seconds instead of the
+ *  minutes a fresh 2.5 GB clone takes; a missing, corrupt or stale clone is thrown away and cloned fresh. Without it: a fresh clone at `tmp`. The merge lock keeps two passes out of it. */
+export async function workingClone(key, { cacheDir = null, tmp, main = null, clone = CS.clone, git = sh } = {}) {
+  if (!cacheDir) { await clone(key, tmp); return tmp; }
+  if (existsSync(join(cacheDir, '.git'))) {
+    const g = (...args) => git('git', args, { cwd: cacheDir, env: CS.gitEnv(key) });
+    const steps = [['worktree', 'prune'], ['fetch', '--quiet', '--prune', 'origin', '+refs/heads/*:refs/remotes/origin/*'], ['checkout', '-q', '-f', '--detach', 'origin/main'], ['reset', '-q', '--hard', 'origin/main'], ['clean', '-fdxq']];
+    try {
+      if (steps.every((a) => g(...a).ok)) { const head = g('rev-parse', 'HEAD'); if (head.ok && (!main || head.out.trim() === main)) return cacheDir; }
+    } catch (_) { /* a broken clone: fall through to a fresh one */ }
+  }
+  rmSync(cacheDir, { recursive: true, force: true }); mkdirSync(dirname(cacheDir), { recursive: true });
+  await clone(key, cacheDir); return cacheDir;
+}
+
+export async function runOnce({ checkOnly = false, cacheDir = null, only = null, key = CS.keyOf(), f = fetch, run = sh, say = console.log, deployFn = defaultDeploy(), drill = process.env.VERSE_RUNNER_DRILL_BAD === '1' } = {}) {
   const st = await CS.status(key, f), cr = nextChange(st, only);
   if (!cr) { say('No change request waits for a check.'); return { ok: true, idle: true }; }
   let held = null, beat = null, onSig = null;
@@ -111,8 +129,8 @@ export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf()
   const dir = mkdtempSync(join(tmpdir(), 'verse-runner-'));
   try {
     if (!checkOnly) await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'running', summary: 'clone starting' }, f);
-    await CS.clone(key, join(dir, 'r'));
-    const r = join(dir, 'r'), c = check(r, cr, { run });
+    const r = await workingClone(key, { cacheDir: checkOnly ? null : cacheDir, tmp: join(dir, 'r'), main: st.main }); // --check-only runs without the lock, so it never shares the kept clone
+    const c = check(r, cr, { run });
     say((c.ok ? 'checked: ' : 'red: ') + cr.name + ' ' + cr.sha.slice(0, 9) + (c.ok ? '' : ' (' + c.why + ')'));
     if (checkOnly) return { ok: c.ok, check: c };
     if (!c.ok) { await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: c.why }, f); await crPatch(key, cr.name, { state: c.conflict ? 'needs_rebase' : 'red', verdict: c.why }, f); return { ok: false, check: c }; }
@@ -225,7 +243,7 @@ export function watch({ every = 5, syncEvery = 600, say = console.log, signal = 
       lastSync = Date.now();
       try { const s = await syncGithub({ say: stamp }); if (s.plan !== 'same') stamp('sync: ' + s.plan); } catch (e) { stamp('sync error: ' + (e && e.message || e)); }
     }
-    return runOnce({ say: (m) => { if (!/^No change request/.test(m)) stamp(m); } });
+    return runOnce({ cacheDir: cacheDirFromEnv(), say: (m) => { if (!/^No change request/.test(m)) stamp(m); } });
   };
   return runLoop({ everyMs: Math.max(1000, every * 1000), maxRuns, once, say: stamp, signal });
 }
@@ -235,5 +253,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (a.includes('--watch')) {
     const ac = new AbortController(); process.on('SIGINT', () => ac.abort()); process.on('SIGTERM', () => ac.abort());
     watch({ every: Number(val('--every', 5)), syncEvery: Number(val('--sync-every', 600)), maxRuns: val('--max-runs', null) ? Number(val('--max-runs')) : Infinity, signal: ac.signal }).then(() => process.exit(0), (e) => { console.error(e.message); process.exit(1); });
-  } else (async () => { if (a.includes('--sync')) await syncGithub(); return runOnce({ checkOnly: a.includes('--check-only'), only: val('--cr', null) }); })().then((r) => process.exit(r.ok ? 0 : 1), (e) => { console.error(e.message); process.exit(1); });
+  } else (async () => { if (a.includes('--sync')) await syncGithub(); return runOnce({ checkOnly: a.includes('--check-only'), only: val('--cr', null), cacheDir: cacheDirFromEnv() }); })().then((r) => process.exit(r.ok ? 0 : 1), (e) => { console.error(e.message); process.exit(1); });
 }
