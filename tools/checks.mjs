@@ -830,7 +830,7 @@ addScript('moved-check', 'moved-check.mjs');
 addScript('deps-json', 'deps.mjs', ['--check']);
 // the book (skills/guide.json) names every skill, game and miniature on one page each; stale or a skill on no page fails (tools/guide.mjs)
 addScript('guide-json', 'guide.mjs', ['--check']);
-// the MCP skill tools (lib/mcp-skills.js) are the ten proven read-only skills with the most evidence, as the ratings now say (asked by Verse)
+// the MCP skill tools (lib/mcp-skills.js) are the proven read-only skills with the most evidence, as the ratings now say (asked by Verse)
 addScript('mcp-skills', 'mcp-skills.mjs', ['--check']);
 // stale docs (docs/multipliers.md #4): a doc may not newly name a repo file that does not exist
 addScript('doc-drift', 'doc-drift.mjs', ['--check']);
