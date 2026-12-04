@@ -2688,7 +2688,7 @@ try {
     await until(async () => /Missing:/.test(await N.page()), 6000);
     const plain = await N.page();
     check("near-miss proposal: \"I don't know this yet\" with the router's nearest skill near its bar adds 'Did you mean “weather in Tokyo”?' under the refusal line, a tap runs that ask (the weather card), and a miss with no near skill adds nothing",
-      /don't know this yet/.test(pg) && /Missing: what this is/.test(pg) && /Did you mean\s*weather in Tokyo\s*\?/.test(pg) && link && link.ask === 'weather in Tokyo' && link.skill === 'weather'
+      /don't know this yet/.test(pg) && /No source I can read knows this yet/.test(pg) && /Did you mean\s*weather in Tokyo\s*\?/.test(pg) && link && link.ask === 'weather in Tokyo' && link.skill === 'weather'
       && ran && /Missing:/.test(plain) && !/Did you mean/.test(plain),
       JSON.stringify({ pg: pg.slice(-160), link, ran, plain: plain.slice(-100) }));
     await N.ctx.close(); }
@@ -2715,7 +2715,7 @@ try {
     await until(() => missed.includes('unreached'), 4000);
     const pg2 = await R.page();
     check('refusal object: every "I cannot" names what is missing: the page says it, the sources it read and where it is noted; the agent door returns the object as data; one id per gap; an unreachable lookup is a different gap from "no such thing"',
-      /don't know this yet/.test(pg) && /Missing: what this is .*Looked in Wikipedia and Wiktionary\. Noted as miss:tell-me-about-blorptangle\./.test(pg)
+      /don't know this yet/.test(pg) && /Looked in Wikipedia and Wiktionary\. I've noted it, so I can learn it\./.test(pg) && !/miss:tell-me/.test(pg)
       && obj && obj.cannot === true && obj.kind === 'knowledge' && obj.id === 'cannot:knowledge:tell-me-about-quuxblarf' && JSON.stringify(obj.sources_checked) === '["wikipedia","wiktionary"]'
       && kept.includes('cannot:knowledge:tell-me-about-blorptangle') && missed.includes('none:wikipedia,wiktionary')
       && /couldn't look this up/.test(pg2) && !/don't know this yet/.test(pg2) && last && last.kind === 'lookup' && JSON.stringify(last.sources_checked) === '[]' && missed.includes('unreached'),

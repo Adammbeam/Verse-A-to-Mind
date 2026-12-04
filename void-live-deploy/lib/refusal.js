@@ -52,7 +52,18 @@ export function refusalOf(ask, fallback) {
   };
 }
 
-/** one line a person reads under the page */
-export const refusalLine = (r) => 'Missing: ' + r.missing + (r.skill ? ' (' + r.skill + ')' : '') + '.'
+/** one line a person reads under the page: plain words, never the build target or the kind (stranger test, 2026-12-03: "Missing: the
+ *  data this skill needs for that ask (list). Noted as miss:make-me-a-todo-list" is debug text). The object keeps both for the agent door. */
+export const PLAIN = {
+  knowledge: 'No source I can read knows this yet.',
+  lookup: 'No source answered just now, so nothing was looked up.',
+  skill: "I can't make that one yet.",
+  connector: 'That needs a connected service.',
+  app: "There's no app for this yet.",
+  figure: "I don't have a real model of this yet.",
+  calc: "I can't work that one out yet.",
+  unknown: "I can't do that one yet.",
+};
+export const refusalLine = (r) => (PLAIN[r.kind] || PLAIN.unknown)
   + (r.sources_checked && r.sources_checked.length ? ' Looked in ' + r.sources_checked.map((x) => SOURCES[x]).join(' and ') + '.' : '')
-  + ' Noted as ' + r.target + '.';
+  + " I've noted it, so I can learn it.";
