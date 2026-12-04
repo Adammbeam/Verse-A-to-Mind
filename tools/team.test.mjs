@@ -905,7 +905,8 @@ test('self-join: a name with a key is refused, the first key still works; bad an
   const owned = await admit(env, 'beam'); // an owner-invited seat that joined: never taken over
   assert.equal((await fromIp(env, { do: 'join', name: 'beam' }, '10.0.1.3')).status, 409);
   assert.equal((await get(env, '?me', owned.key)).me.name, 'beam');
-  for (const name of ['verse', 'owner', 'has space', '-x']) assert.equal((await fromIp(env, { do: 'join', name }, '10.0.1.4')).status, 400, name);
+  for (const name of ['owner', 'has space', '-x']) assert.equal((await fromIp(env, { do: 'join', name }, '10.0.1.4')).status, 400, name);
+  assert.equal((await fromIp(env, { do: 'join', name: 'verse' }, '10.0.1.4')).status, 409, 'Verse\'s own name is a 409 (tools/team-reserve-verse.test.mjs)');
   assert.equal((await post(env, { do: 'join', code: 'vj1-' + '0'.repeat(32) })).status, 401, 'a made-up link is still a wrong link, not a self-join');
 });
 
