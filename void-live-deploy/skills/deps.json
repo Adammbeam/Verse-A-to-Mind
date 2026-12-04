@@ -1,6 +1,6 @@
 {
  "note": "Who imports whom under void-live-deploy/ (tools/deps.mjs, from the import lines; asked by Verse). libs: each lib file with the skills that depend on it, directly or through another file (skills), directly (direct), and every dependant of any kind (dependants). files: each file's imports, the files that import it (importedBy) and the ones that reach it through them (reachedBy).",
- "counted": 1518,
+ "counted": 1520,
  "libs": [
   {
    "file": "lib/stage-pack.js",
@@ -182,14 +182,14 @@
    "skills": 15,
    "direct": 0,
    "dependants": 69,
-   "tests": 4
+   "tests": 5
   },
   {
    "file": "lib/card-art.js",
    "skills": 15,
    "direct": 1,
    "dependants": 67,
-   "tests": 5
+   "tests": 6
   },
   {
    "file": "lib/sky-math.js",
@@ -1823,6 +1823,13 @@
    "tests": 29
   },
   {
+   "file": "lib/codestore.js",
+   "skills": 1,
+   "direct": 1,
+   "dependants": 4,
+   "tests": 4
+  },
+  {
    "file": "lib/converter.js",
    "skills": 1,
    "direct": 0,
@@ -1910,6 +1917,13 @@
    "file": "lib/fanfic.js",
    "skills": 1,
    "direct": 1,
+   "dependants": 3,
+   "tests": 2
+  },
+  {
+   "file": "lib/field-surface.js",
+   "skills": 1,
+   "direct": 0,
    "dependants": 3,
    "tests": 2
   },
@@ -2509,6 +2523,13 @@
    "tests": 2
   },
   {
+   "file": "lib/surface-toss.js",
+   "skills": 1,
+   "direct": 1,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
    "file": "lib/tasks.js",
    "skills": 1,
    "direct": 1,
@@ -2765,7 +2786,7 @@
    "skills": 0,
    "direct": 0,
    "dependants": 39,
-   "tests": 1
+   "tests": 2
   },
   {
    "file": "lib/team-promote.js",
@@ -3335,13 +3356,6 @@
    "tests": 2
   },
   {
-   "file": "lib/codestore.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 3,
-   "tests": 1
-  },
-  {
    "file": "lib/comments.js",
    "skills": 0,
    "direct": 0,
@@ -3662,13 +3676,6 @@
    "direct": 0,
    "dependants": 1,
    "tests": 1
-  },
-  {
-   "file": "lib/field-surface.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 1,
-   "tests": 2
   },
   {
    "file": "lib/flights-coast.js",
@@ -4729,13 +4736,6 @@
   },
   {
    "file": "lib/sun-day.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 0,
-   "tests": 1
-  },
-  {
-   "file": "lib/surface-toss.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
@@ -8245,7 +8245,9 @@
    ]
   },
   "lib/backdrop.js": {
-   "imports": [],
+   "imports": [
+    "lib/field-surface.js"
+   ],
    "importedBy": [
     "skills/backdrop.js"
    ]
@@ -10090,7 +10092,8 @@
    "imports": [],
    "importedBy": [
     "functions/code/[[path]].js",
-    "lib/codestore-tick.js"
+    "lib/codestore-tick.js",
+    "skills/codestore-cr.js"
    ],
    "reachedBy": [
     "functions/api/automations/tick.js"
@@ -11376,7 +11379,11 @@
   "lib/field-surface.js": {
    "imports": [],
    "importedBy": [
+    "lib/backdrop.js",
     "lib/surface-toss.js"
+   ],
+   "reachedBy": [
+    "skills/backdrop.js"
    ]
   },
   "lib/field-swarm.js": {
@@ -19857,7 +19864,9 @@
    "imports": [
     "lib/field-surface.js"
    ],
-   "importedBy": []
+   "importedBy": [
+    "skills/backdrop.js"
+   ]
   },
   "lib/synth-graph.js": {
    "imports": [],
@@ -23153,7 +23162,8 @@
   },
   "skills/backdrop.js": {
    "imports": [
-    "lib/backdrop.js"
+    "lib/backdrop.js",
+    "lib/surface-toss.js"
    ],
    "importedBy": []
   },
@@ -23511,6 +23521,12 @@
    "importedBy": [
     "skills/time.js"
    ]
+  },
+  "skills/codestore-cr.js": {
+   "imports": [
+    "lib/codestore.js"
+   ],
+   "importedBy": []
   },
   "skills/codex.js": {
    "imports": [
@@ -27542,6 +27558,10 @@
     "lib/stage-pack.js",
     "lib/study-cards.js"
    ],
+   "importedBy": []
+  },
+  "skills/subscription-scanner.js": {
+   "imports": [],
    "importedBy": []
   },
   "skills/sudden-death.js": {
