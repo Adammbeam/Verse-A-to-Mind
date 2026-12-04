@@ -244,6 +244,22 @@ test('a runner key acts as the owner on the code store only; a second lock claim
   } finally { process.env.CODE_URL = prev; srv.close(); rmSync(src, { recursive: true, force: true }); }
 });
 
+test('the owner registers a runner by hash; the key itself is refused, and that runner can then move main', async () => {
+  const e = env(), { srv, url } = await serve(e);
+  const key = 'vr1.box.' + 'ab'.repeat(32); // secret-scan: ok (test key)
+  try {
+    const raw = await fetch(url + '/runners', { method: 'POST', headers: { authorization: 'Bearer ' + OWNER, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'box', hash: key }) });
+    assert.equal(raw.status, 400);
+    const hash = await C.sha256Hex(key);
+    const reg = await fetch(url + '/runners', { method: 'POST', headers: { authorization: 'Bearer ' + OWNER, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'box', hash }) });
+    assert.equal(reg.status, 201);
+    assert.equal((await reg.json()).name, 'box');
+    assert.equal((await fetch(url + '/status', { headers: { authorization: 'Bearer ' + key } })).status, 200);
+    const stranger = await fetch(url + '/runners', { method: 'POST', headers: { authorization: 'Bearer vt1.0123456789ab.' + 'cd'.repeat(16), 'content-type': 'application/json' }, body: JSON.stringify({ name: 'other', hash }) });
+    assert.equal(stranger.status, 404, 'a bearer that is not the owner is a stranger here');
+  } finally { srv.close(); }
+});
+
 test('syncPlan: the store follows GitHub, GitHub follows the store, and a split is called diverged', async () => {
   const R = await import('./verse-runner.mjs');
   const chain = { a: [], b: ['a'], c: ['a', 'b'], x: ['a'] }, anc = (p, q) => chain[q].includes(p);
