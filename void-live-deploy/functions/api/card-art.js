@@ -266,7 +266,7 @@ export async function repaintOne(request, env, { internal = false } = {}) {
   try {
     await ensure(env);
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS void_art_repaint (subject TEXT PRIMARY KEY, day TEXT NOT NULL)').run();
-    const where = OLD_ROW + " AND NOT EXISTS (SELECT 1 FROM void_art b WHERE b.subject = 'scene2 ' || void_art.subject OR b.subject = 'scene1 ' || void_art.subject)";
+    const where = OLD_ROW + " AND NOT EXISTS (SELECT 1 FROM void_art b WHERE b.subject = 'scene2 ' || void_art.subject OR b.subject = 'scene1 ' || void_art.subject)"; // void-review: ok (constants only: no user input reaches this SQL)
     const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM void_art WHERE ' + where).first(); left = Number(n && n.n) || 0;
     pick = await env.DB.prepare('SELECT subject FROM void_art WHERE ' + where + ' AND NOT EXISTS (SELECT 1 FROM void_art_repaint r WHERE r.subject = void_art.subject AND r.day = ?) ORDER BY day DESC LIMIT 1').bind(today()).first();
   } catch (_) { return json({ state: 'busy' }); }
