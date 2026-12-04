@@ -51,7 +51,7 @@ function start() {
   S.bricks = layout(1, S.rand); S.balls = [newBall()]; parts.length = pops.length = 0; hud();
 }
 const speed = () => Math.min(760, (300 + 26 * (S.level - 1)) * (1 + Math.min(0.5, S.ramp)) * (S.slowT > 0 ? 0.65 : 1));
-function launch() { for (const b of S.balls) if (b.stuck) { b.stuck = false; const a = (S.rand() - 0.5) * 0.6; b.vx = Math.sin(a) * speed(); b.vy = -Math.cos(a) * speed(); tone(520, 0.06, 'triangle', 0.05, 1.6); } }
+function launch() { S.bannerT = Math.min(S.bannerT, 0.15); for (const b of S.balls) if (b.stuck) { b.stuck = false; const a = (S.rand() - 0.5) * 0.6; b.vx = Math.sin(a) * speed(); b.vy = -Math.cos(a) * speed(); tone(520, 0.06, 'triangle', 0.05, 1.6); } }
 function hud() {
   $('score').textContent = 'Score ' + S.score.toLocaleString(); $('best').textContent = (daily ? 'Daily best ' : 'Best ') + (daily ? +(store.get(DBEST, {})[day] || 0) : best).toLocaleString();
   $('lives').textContent = '♥'.repeat(Math.max(0, S.lives)) || '–'; $('level').textContent = 'Level ' + S.level + (daily ? ' · target ' + target().toLocaleString() : '');
@@ -106,12 +106,17 @@ addEventListener('keyup', (e) => { keys[e.code] = false; });
 const fieldX = (e) => { const r = view(); return (e.clientX - r.ox) / r.s; };
 cv.addEventListener('pointerdown', (e) => { wake(); pointerX = fieldX(e); try { cv.setPointerCapture(e.pointerId); } catch (_) {} if (S.over) { if (performance.now() - S.overAt > 600) start(); return; } paused = false; launch(); });
 cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons || e.pressure > 0) pointerX = fieldX(e); });
-const togglePause = () => { paused = !paused && !S.over; $('pause').textContent = paused ? 'Resume' : 'Pause'; };
+const togglePause = () => { autoPaused = false; paused = !paused && !S.over; $('pause').textContent = paused ? 'Resume' : 'Pause'; };
 const toggleMute = () => { muted = !muted; store.set('a2m.breaker.mute', muted); $('mute').textContent = muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', String(muted)); wake(); tone(700, 0.05); };
 $('pause').onclick = (e) => { e.currentTarget.blur(); togglePause(); };
 $('mute').onclick = (e) => { e.currentTarget.blur(); toggleMute(); };
 $('daily').onclick = (e) => { e.currentTarget.blur(); daily = !daily; $('daily').setAttribute('aria-pressed', String(daily)); $('daily').textContent = daily ? 'Daily wall ✓' : 'Daily wall'; paused = false; start(); };
-document.addEventListener('visibilitychange', () => { if (document.hidden && !S.over) { paused = true; $('pause').textContent = 'Resume'; } });
+// leaving the tab pauses a ball in play (never the wait to launch) and coming back resumes it
+let autoPaused = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && !S.over && !paused && S.balls.some((b) => !b.stuck)) { paused = autoPaused = true; $('pause').textContent = 'Resume'; }
+  else if (!document.hidden && autoPaused) { paused = autoPaused = false; $('pause').textContent = 'Pause'; }
+});
 $('mute').textContent = muted ? 'Sound off' : 'Sound on';
 // ---- simulation ----
 function step(dt) {
@@ -220,13 +225,17 @@ function draw(dt) {
   if (flash > 0) { g.fillStyle = 'rgba(255,255,255,' + flash * 0.5 + ')'; g.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 2); }
   shake = Math.max(0, shake - dt * 40);
 }
-let last = performance.now(), acc = 0;
-function loop(t) {
-  requestAnimationFrame(loop); frames++;
-  const dt = Math.min(0.05, (t - last) / 1000); last = t;
-  if (hitstop > 0) hitstop -= dt; else if (!paused && !S.over) { acc += dt; while (acc >= 1 / 120) { step(1 / 120); acc -= 1 / 120; if (S.over) break; } }
-  draw(dt);
+let last = performance.now(), acc = 0, lastTick = last;
+// One tick runs the game and draws it. It reads the clock itself (not the frame timestamp), a hiccup in one step cannot freeze the
+// picture, and a timer keeps it moving when the browser stops sending animation frames (a background or covered window).
+function tick(now) {
+  frames++; lastTick = now;
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+  try { if (hitstop > 0) hitstop -= dt; else if (!paused && !S.over) { acc += dt; for (let n = 0; acc >= 1 / 120 && n < 12; n++) { step(1 / 120); acc -= 1 / 120; if (S.over) break; } } } catch (_) { acc = 0; }
+  try { draw(dt); } catch (_) {}
 }
+function loop() { requestAnimationFrame(loop); tick(performance.now()); }
+setInterval(() => { const now = performance.now(); if (now - lastTick > 120) tick(now); }, 50);
 start();
 const note0 = $('new-note'); note0.textContent = whatsNew; setTimeout(() => { note0.style.opacity = '0'; }, 6000);
 requestAnimationFrame(loop);
