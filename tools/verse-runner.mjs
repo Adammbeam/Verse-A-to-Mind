@@ -23,6 +23,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as CS from './codestore.mjs';
+import { startLeaseBeat } from './verse-lease-beat.mjs';
 import { wipeRefusal, deletedNames, allowWipe } from './wipe-guard.mjs';
 import * as BD from './box-deploy.mjs';
 import * as CSL from '../void-live-deploy/lib/codestore.js';
@@ -100,20 +101,21 @@ export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf()
   let held = null, beat = null, onSig = null;
   if (!checkOnly) {
     held = await lock(key, f);
-    if (!held.ok) { say('main is locked by ' + (held.holder || 'another runner') + ' (' + held.status + '): next pass'); return { ok: true, locked: true, contended: held.contended, holder: held.holder }; }    beat = setInterval(() => { jsonReq(f, key, 'lock', 'POST', { action: 'renew', branch: 'main', token: held.token, ttlMs: LOCK_TTL_MS }).catch(() => null); }, LOCK_BEAT_MS);
-    if (beat.unref) beat.unref();
+    if (!held.ok) { say('main is locked by ' + (held.holder || 'another runner') + ' (' + held.status + '): next pass'); return { ok: true, locked: true, contended: held.contended, holder: held.holder }; }
+    // Renew on another thread. setInterval on this thread never fires during spawnSync, so a clone or a gate longer than the lease drops it.
+    beat = startLeaseBeat({ url: CS.URL_() + '/lock', key, token: held.token, ttlMs: LOCK_TTL_MS, everyMs: LOCK_BEAT_MS });
     // killed mid-run: give main back before exiting, so the next runner (any machine) takes it at once
     onSig = () => { Promise.resolve(unlock(key, held.token, f)).finally(() => process.exit(130)); };
     process.once('SIGTERM', onSig); process.once('SIGINT', onSig);
   }
   const dir = mkdtempSync(join(tmpdir(), 'verse-runner-'));
   try {
+    if (!checkOnly) await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'running', summary: 'clone starting' }, f);
     await CS.clone(key, join(dir, 'r'));
     const r = join(dir, 'r'), c = check(r, cr, { run });
     say((c.ok ? 'checked: ' : 'red: ') + cr.name + ' ' + cr.sha.slice(0, 9) + (c.ok ? '' : ' (' + c.why + ')'));
     if (checkOnly) return { ok: c.ok, check: c };
     if (!c.ok) { await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: c.why }, f); await crPatch(key, cr.name, { state: c.conflict ? 'needs_rebase' : 'red', verdict: c.why }, f); return { ok: false, check: c }; }
-    await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'running', summary: c.why }, f);
     await crPatch(key, cr.name, { state: 'merging', merge_sha: c.sha }, f);
     let d = null;
     if (deployFn) {
@@ -150,7 +152,7 @@ export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf()
     if (process.env.VERSE_MIRROR_PUSH === '1') { const p = run('git', ['push', '-q', GITHUB_URL(), c.sha + ':refs/heads/main'], { cwd: r }); say(p.ok ? 'GitHub main mirrored' : 'GitHub mirror refused (fast-forward only): ' + tail(p.out, 1)); }
     return { ok: true, landed: c.sha, deployed: !!d, deployment: d && d.deployment };
   } finally {
-    if (beat) clearInterval(beat);
+    if (beat && beat.stop) await beat.stop();
     if (onSig) { process.removeListener('SIGTERM', onSig); process.removeListener('SIGINT', onSig); }
     rmSync(dir, { recursive: true, force: true });
     if (held && held.ok) await unlock(key, held.token, f);
