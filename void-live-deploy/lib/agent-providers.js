@@ -4,7 +4,8 @@
 // A provider or model that answers 429 or says its quota is gone is parked (a minute for a rate limit, the rest of the UTC day for a daily one) so the next
 // task does not knock on a closed door; the park is one row in lib/daily-cap.js's counter, shared by every edge location. One account per service, no
 // new accounts, no stacked keys. Gemini and OpenRouter free tiers may train on prompts (resources/free.json: "never send visitor data"), so a visitor's ask
-// goes to them only when AGENT_PRIVATE_FREE is "on"; the house lane's own exam (owner-signed) may always use them.
+// never reaches them, and neither does an agent request flagged as carrying visitor content. A team agent (a valid seat key) or a house job (the
+// owner's signed exam, or an internal house run) may use the full stack. AGENT_PRIVATE_FREE no longer opens those providers to visitors.
 // Groq's free-plan models (console.groq.com/docs/models, 2026-11-20): gpt-oss-120b, gpt-oss-20b, qwen3.8-27b; llama-3.3-70b-versatile is now Contact Sales.
 // Tests: tools/agent-providers.test.mjs.
 import { cap, peek, dayOf } from './daily-cap.js';
@@ -30,8 +31,12 @@ export function kindOf(status, message = '', retryAfter = 0) {
 // a model id the provider does not serve (Groq's free plan lost llama-3.3-70b-versatile) is skipped for the minute, not asked on every task
 export async function park(env, id, model, kind, now = Date.now()) { if (kind === 'day' || kind === 'minute' || kind === 'model') await cap(env, pk(id, model, kind === 'day' ? dayOf(now) : minuteOf(now)), 1e9, now); }
 export async function parked(env, id, model, now = Date.now()) { return (await peek(env, pk(id, model, dayOf(now)), now)) > 0 || (await peek(env, pk(id, model, minuteOf(now)), now)) > 0; }
-/** the providers this deploy can reach and may use for this traffic: a key is set, and a prompt-training free tier only for the owner's own traffic or when switched on. Pure. */
-export const usable = (env, { owner = false } = {}) => PROVIDERS.filter((p) => env && env[p.key] && (!p.private || owner || env.AGENT_PRIVATE_FREE === 'on'));
+/** the four flags that decide whether prompt-training free tiers (Gemini, OpenRouter) may see this prompt. Pure. */
+export const laneOf = ({ owner = false, house = false, agent = false, visitorContent = false } = {}) => ({ owner: !!owner, house: !!house, agent: !!agent, visitorContent: !!visitorContent });
+/** true only for signed agent or house traffic whose prompt is not visitor content. Visitor data never goes to a private provider, even if AGENT_PRIVATE_FREE is on. Pure. */
+export const mayUsePrivate = (opts = {}) => { const l = laneOf(opts); return !l.visitorContent && !!(l.owner || l.house || l.agent); };
+/** the providers this deploy can reach and may use for this traffic: a key is set, and a prompt-training free tier only for signed agent or house traffic that is not carrying visitor content. Pure. */
+export const usable = (env, opts = {}) => PROVIDERS.filter((p) => env && env[p.key] && (!p.private || mayUsePrivate(opts)));
 /** one free model call on an OpenAI-style endpoint: the text, or an Error with .status and .kind. `fetchFn` is injectable. */
 export async function ask(p, model, env, messages, fetchFn = fetch) {
   const res = await fetchFn(p.url, { method: 'POST', headers: { authorization: 'Bearer ' + env[p.key], 'content-type': 'application/json' }, body: JSON.stringify({ model, messages, max_tokens: 700, temperature: 0.3 }), signal: AbortSignal.timeout(30000) });
@@ -41,9 +46,9 @@ export async function ask(p, model, env, messages, fetchFn = fetch) {
   return text;
 }
 /** rotate through the usable providers and their models, skipping the parked, parking the ones that say they are out. { text, provider, model, tried } or { text: '', tried }. */
-export async function answerFree(env, messages, { owner = false, only = '', now = Date.now(), fetchFn = fetch } = {}) {
+export async function answerFree(env, messages, { owner = false, house = false, agent = false, visitorContent = false, only = '', now = Date.now(), fetchFn = fetch } = {}) {
   const tried = [];
-  for (const p of usable(env, { owner }).filter((u) => !only || u.id === only)) for (const model of p.models) {
+  for (const p of usable(env, { owner, house, agent, visitorContent }).filter((u) => !only || u.id === only)) for (const model of p.models) {
     if (await parked(env, p.id, model, now)) { tried.push({ id: p.id, model, why: 'parked' }); continue; }
     try { const text = await ask(p, model, env, messages, fetchFn); return { text, provider: p.id, name: p.name, model, tried }; } catch (e) {
       const kind = e.kind || kindOf(e.status, e.message); tried.push({ id: p.id, model, why: kind });
@@ -53,9 +58,9 @@ export async function answerFree(env, messages, { owner = false, only = '', now 
   return { text: '', tried };
 }
 /** has every provider this traffic may use been parked for the day (nothing is left to try)? Workers AI counts when it is bound. */
-export async function exhausted(env, { owner = false, now = Date.now() } = {}) {
+export async function exhausted(env, { owner = false, house = false, agent = false, visitorContent = false, now = Date.now() } = {}) {
   if (env && env.AI && !(await peek(env, pk(WORKERS.id, '', dayOf(now)), now) > 0)) return false;
-  for (const p of usable(env, { owner })) for (const m of p.models) if (!(await peek(env, pk(p.id, m, dayOf(now)), now) > 0)) return false;
+  for (const p of usable(env, { owner, house, agent, visitorContent })) for (const m of p.models) if (!(await peek(env, pk(p.id, m, dayOf(now)), now) > 0)) return false;
   return true;
 }
 /** one answer counted under its provider today (the log of who answered). */
