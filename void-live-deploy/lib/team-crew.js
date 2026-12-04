@@ -15,6 +15,7 @@
  */
 
 import { WEEK_MS } from './team.js';
+import { navPaths } from './verse-shell.js';
 export const RETIRED = Object.freeze([{ id: 'c7e0000000a1', channel: 'tower' }]); // TowerScout: it mapped sites and filed nothing a visitor can use
 export const CREW = Object.freeze([
   { id: 'c7e0000000a2', slug: 'exam-coach', name: 'ExamCoach', every: 60, channel: 'exam', lane: 'exam',
@@ -49,8 +50,20 @@ export const TAG = 'Want key: ';
 export const WANT_KEY = /^[a-z0-9][a-z0-9-]{2,60}$/;
 // the pages StatusWatch probes every run (plus the page of every open page want)
 export const KEY_PAGES = Object.freeze(['/', '/team/', '/store/', '/calculator/', '/convert/', '/scores/', '/random/', '/progress/', '/brain/', '/fix/', '/tools.json']);
+export const NAV_PAGES = Object.freeze(navPaths());
 export const LINK_PAGES = Object.freeze(['/', '/store/', '/team/', '/fix/']);
 export const LINKS_PER_RUN = 14;
+export const PROBE_CAP = 40;
+/** StatusWatch's list: the key pages and every header nav link (hrefs and aliases), so a dead link in the global nav cannot be missed. */
+export function probePages(extra = []) {
+  return [...new Set([...KEY_PAGES, ...NAV_PAGES, ...extra])];
+}
+/** add every header nav link to a link-walk map when the page HTML does not include them (the header is drawn by script). */
+export function withHeaderLinks(found = new Map(), navPages = NAV_PAGES) {
+  const from = found instanceof Map ? new Map(found) : new Map();
+  for (const l of navPages) if (l && !from.has(l)) from.set(l, 'header');
+  return from;
+}
 export const PRODUCTS = Object.freeze([
   { name: 'Void Monthly', url: 'https://moonbeam846.gumroad.com/l/yinmj' },
   { name: 'One-Time Fix', url: 'https://moonbeam846.gumroad.com/l/eozcma' },

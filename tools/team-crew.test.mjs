@@ -80,6 +80,21 @@ test('measure and improved read the same evidence the want was made from; a metr
   assert.ok(C.improved('up', 73.9, 80) && !C.improved('up', 73.9, 73.9) && C.improved('down', 2, 1) && !C.improved('down', 2, null));
 });
 
+test('StatusWatch and SiteOperator check every header nav link, including /dashboard/ and /agents/', () => {
+  const pages = C.probePages();
+  assert.ok(pages.length <= C.PROBE_CAP, 'every nav link fits in one StatusWatch probe');
+  for (const href of C.NAV_PAGES) assert.ok(pages.includes(href), href);
+  for (const need of ['/starboard/', '/dashboard/', '/agent/', '/agents/', '/tools/', '/contribute/']) {
+    assert.ok(pages.includes(need), need);
+  }
+  const from = C.withHeaderLinks(new Map([['/store/', '/']]));
+  assert.equal(from.get('/store/'), '/');
+  for (const href of C.NAV_PAGES) assert.ok(from.has(href), href);
+  assert.equal(from.get('/dashboard/'), 'header');
+  const w = C.wantsOf({ probe: [{ path: '/dashboard/', status: 404 }] });
+  assert.equal(w[0].key, 'page-dashboard');
+});
+
 test('the crew reads: links, sitemaps, feeds, sections, promos with a real measured win and a one-tap X link', () => {
   assert.deepEqual(C.linksIn('<a href="/a/">a</a><a href="/a/#x">a</a><a href="https://a-to-mind.com/b?x=1">b</a><a href="//evil.com/">e</a><a href="/f.pdf">f</a>'), ['/a/', '/b']);
   assert.deepEqual(C.sitemapsIn('Sitemap: https://x.com/s1.xml\nsitemap:https://x.com/s2.xml'), ['https://x.com/s1.xml', 'https://x.com/s2.xml']);
