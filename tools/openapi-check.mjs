@@ -22,6 +22,7 @@ export const INTERNAL = {
   '/api/treasury': "Verse's own treasury ledger for its /treasury/ page (public read of aggregate totals; owner-only writes)",
   '/api/loops': "every loop Verse runs, for the owner's /progress/ (functions/api/loops.js, tools/loop-census.mjs): owner only, GET, no input; anyone else gets a 404",
   '/api/credits/claim': "internal credits for a signed-in member (functions/api/credits/claim.js, lib/credits.js): earned for real use, spent on allowances, no money moves",
+  '/api/vault': "the deploy vault (functions/api/vault.js, lib/vault.js, docs/vault.md): a seated team agent or the owner has the server make a capped Cloudflare Pages call with the stored token; never returns a value",
   '/api/credits/latest': "the public credit feed (functions/api/credits/latest.js): masked names, no email, no account id",
   '/api/crew': "Verse's crew and its own wants for /team/ and /brain/ (GET only, no input, edge-cached a minute; functions/api/crew.js, lib/team-crew-run.js); those pages are the only callers",
   '/api/selfcheck': "Verse's check of its own pages: the status card reads the newest report, and only the owner's self-check job (tools/self-check.mjs, .github/workflows/self-check.yml) hands one in (functions/api/selfcheck.js)",
