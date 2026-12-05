@@ -54,7 +54,7 @@ async function runTech(api) {
 // "news about spacex", "latest news on rust": stories from the past week on Hacker News that mention it (keyless
 // Algolia search). Labelled as Hacker News, so a non-tech topic is not passed off as general news.
 export function topicNewsOf(text) {
-  const m = String(text || '').trim().replace(/[?!.]+$/, '').match(/^(?:(?:show\s+me\s+|give\s+me\s+|any\s+)?(?:the\s+)?(?:latest\s+|recent\s+)?news|headlines)\s+(?:about|on|for)\s+(.{2,40})$/i);
+  const m = String(text || '').trim().replace(/[?!.]+$/, '').match(/^(?:(?:what'?s|what\s+is|whats|show\s+me|give\s+me|any)\s+)?(?:(?:the|today'?s|todays)\s+)?(?:(?:latest|recent|top|breaking|current)\s+)?(?:news|headlines|top\s+stories)\s+(?:about|on|for|regarding)\s+(.{2,40})$/i);
   return m ? m[1].trim() : null;
 }
 // "business news", "science news": those sections of the news page (lib/news.js), not a Hacker News search and not the quake list.
