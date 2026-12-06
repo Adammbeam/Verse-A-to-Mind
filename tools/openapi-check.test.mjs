@@ -1,9 +1,14 @@
 // tools/openapi-check.mjs: the spec and the routes stay in step, and nothing internal slips into either side unnoticed.
+import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { check, routeOf, methodsOf, INTERNAL } from './openapi-check.mjs';
 import { matchingProducts } from '../void-live-deploy/functions/api/productsearch.js';
 
+const ROOT = new URL('../void-live-deploy/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const FN = new URL('../void-live-deploy/functions/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
 assert.equal(routeOf(FN + 'api/hook/[id].js'), '/api/hook/{id}');
 assert.equal(routeOf(FN + 'api/share/index.js'), '/api/share');
 assert.equal(routeOf(FN + 'tools.json.js'), '/tools.json');
@@ -42,4 +47,28 @@ assert.deepEqual(matchingProducts(products, '   '), []);
 assert.deepEqual(matchingProducts(products, 'REVIEW').map((p) => p.slug), ['code-review']);
 assert.deepEqual(matchingProducts(products, 'code-review').map((p) => p.slug), ['code-review']);
 assert.equal(matchingProducts([{ name: 'Only' }, { slug: 'only-slug' }, null], 'only').length, 2);
+
+test('internal routes include owner-only /api/cost-usage and /api/proposals with reasons', () => {
+  for (const path of ['/api/cost-usage', '/api/proposals']) {
+    assert.equal(typeof INTERNAL[path], 'string');
+    assert.ok(INTERNAL[path].trim().length > 10, path + ' needs a clear internal reason');
+  }
+});
+
+test('live repository routes match openapi.json and INTERNAL with zero problems', () => {
+  const liveSpec = JSON.parse(readFileSync(join(ROOT, 'openapi.json'), 'utf8'));
+  const liveRoutes = new Map();
+  for (const f of walk(FN)) {
+    if (!f.endsWith('.js') || /_middleware\.js$/.test(f)) continue;
+    const ms = methodsOf(readFileSync(f, 'utf8'));
+    if (ms.size) liveRoutes.set(routeOf(f), ms);
+  }
+  const liveCatalog = JSON.parse(readFileSync(join(ROOT, '.well-known', 'api-catalog'), 'utf8'));
+  const liveStatics = new Set(Object.keys(liveSpec.paths).filter((p) => !liveRoutes.has(p) && existsSync(join(ROOT, p.replace(/^\//, '')))));
+  assert.equal(liveSpec.openapi, '3.1.0');
+  assert.equal(liveSpec.paths['/api/cost-usage'], undefined);
+  assert.equal(liveSpec.paths['/api/proposals'], undefined);
+  assert.deepEqual(check({ spec: liveSpec, routes: liveRoutes, catalog: liveCatalog, statics: liveStatics }), []);
+});
+
 console.log('openapi-check: ok');
