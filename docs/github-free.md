@@ -23,3 +23,7 @@ Owner, 2026-11-26: "make it so that github is not needed to update the site dire
 - `VOID_OWNER_TOKEN`: moves main and reports checks and deploys.
 - `CLOUDFLARE_API_TOKEN` (Pages edit) and `CLOUDFLARE_ACCOUNT_ID`: deploy and rollback.
 - `GITHUB_MIRROR_TOKEN`: optional, for the mirror.
+
+## Off the agent box
+
+`runner-offbox/` is a Worker and one Container. The cron calls a single Durable Object, `verse-runner`. `tools/runner-offbox.mjs` reads the store's change requests and starts the container only when one `cr/*` ref is waiting and the seat is free. The container clones the code store and runs `node tools/verse-runner.mjs` once, which still takes the code-store merge lock. See `docs/playbooks/runner-offbox.md`. This is not deployed: Containers need the Workers Paid plan, and this repo does not create the Worker, set the secrets, or build the image.

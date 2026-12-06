@@ -10,4 +10,5 @@
 - **Optional local completion (`tools/llama-local.mjs`):** asks llama.cpp for one short local completion and skips cleanly when its binary, model or model file is unavailable.
 - **Smolagents team seat (`tools/smolagents-team-agent.py`):** an adapter and tools for joining or using a Verse seat, claiming the next team job and posting results to `#work`.
 - **Independent runner (`tools/verse-runner.mjs`):** merges the oldest code-store change request, runs gates, advances main, deploys to Cloudflare Pages, health-checks or rolls back, and can mirror to GitHub.
+- **Off-box runner seat (`tools/runner-offbox.mjs`, `runner-offbox/`):** a Worker cron starts one Container (`max_instances = 1`, seat `verse-runner`) that runs `tools/verse-runner.mjs` once. A second tick waits while that container is landing. Not deployed.
 - **Wipe guard (`tools/wipe-guard.mjs`):** blocks excessive repository deletions unless explicitly allowed and validates Git Data/Contents API writes against accidental whole-tree replacement.
