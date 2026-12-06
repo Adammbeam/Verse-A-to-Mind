@@ -317,6 +317,56 @@ const RUN = {
   },
 };
 
+// Meta-MCP gateway: one Verse endpoint can also list and call tools from other
+// MCP servers, without Verse learning their accounts or keys. A gateway is just a
+// registry: { servers: Map(name -> { tools, call }) }. A server is registered by
+// whoever runs the process (the route hands one in as ctx.gateway); nothing here
+// fetches, dials or stores a credential, and a server's tools are namespaced as
+// "<server>__<tool>" so two servers can offer the same tool name. A tool whose
+// name would send, spend or forget is never listed or called, same as Verse's own.
+export const GATEWAY_SEP = '__';
+const GATEWAY_NAME = /^[a-z][a-z0-9-]{0,39}$/;
+const GATEWAY_TOOL = /^[a-z][a-z0-9_]{0,63}$/;
+export function createGateway() { return { servers: new Map() }; }
+export function registerGatewayServer(gw, name, server) {
+  if (!gw || !(gw.servers instanceof Map)) throw new Error('Give a gateway from createGateway().');
+  if (!GATEWAY_NAME.test(String(name || ''))) throw new Error('A server name is lowercase letters, digits and hyphens, starting with a letter.');
+  if (gw.servers.has(name)) throw new Error('A server called "' + name + '" is already registered.');
+  if (!server || !Array.isArray(server.tools) || typeof server.call !== 'function') throw new Error('A server gives tools (an array) and call (a function).');
+  for (const t of server.tools) {
+    if (!t || !GATEWAY_TOOL.test(String(t.name || '')) || typeof t.description !== 'string' || !t.description.trim()) throw new Error('Each tool gives a name and a description.');
+    if (blockedTool(t.name)) throw new Error('Verse does not send, spend or forget over MCP: "' + t.name + '" is not offered.');
+  }
+  gw.servers.set(name, { tools: server.tools.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema && typeof t.inputSchema === 'object' ? t.inputSchema : { type: 'object', properties: {} }, annotations: t.annotations && typeof t.annotations === 'object' ? t.annotations : {} })), call: server.call });
+  return server.tools.map((t) => name + GATEWAY_SEP + t.name);
+}
+export function gatewayServers(gw) { return gw && gw.servers instanceof Map ? [...gw.servers.keys()] : []; }
+export function gatewayTools(gw) {
+  const out = [...TOOLS];
+  if (!gw || !(gw.servers instanceof Map)) return out;
+  for (const [name, s] of gw.servers) for (const t of s.tools) {
+    if (blockedTool(t.name)) continue;
+    out.push({ name: name + GATEWAY_SEP + t.name, title: name + ': ' + t.name, annotations: { readOnlyHint: t.annotations.readOnlyHint !== false, destructiveHint: !!t.annotations.destructiveHint, idempotentHint: !!t.annotations.idempotentHint, openWorldHint: !!t.annotations.openWorldHint },
+      description: 'From the "' + name + '" server, through Verse: ' + t.description, inputSchema: t.inputSchema });
+  }
+  return out;
+}
+export async function callGateway(gw, namespaced, args) {
+  const [name, tool] = String(namespaced || '').split(GATEWAY_SEP);
+  if (!name || !tool || String(namespaced).split(GATEWAY_SEP).length !== 2) return toolError('Give a gateway tool as "server' + GATEWAY_SEP + 'tool".');
+  if (blockedTool(tool)) return toolError('Verse does not send, spend or forget over MCP.');
+  const s = gw && gw.servers instanceof Map ? gw.servers.get(name) : null;
+  if (!s) return toolError('No server "' + name.slice(0, 40) + '" is registered here.');
+  if (!s.tools.some((t) => t.name === tool)) return toolError('The "' + name + '" server has no tool "' + tool.slice(0, 40) + '".');
+  const a = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
+  try {
+    const r = await s.call(tool, a);
+    if (typeof r === 'string') return toolResult(r, { server: name, tool });
+    if (r && typeof r === 'object' && typeof r.text === 'string') return toolResult(r.text, { server: name, tool, ...(r.data && typeof r.data === 'object' ? { data: r.data } : {}) });
+    return toolError('The "' + name + '" server gave back nothing usable.');
+  } catch (_) { return toolError('The "' + name + '" server failed on that input.'); }
+}
+
 /** one JSON-RPC message in, its reply out (null for a notification, which gets none). ctx: what the route lends a tool (ctx.review) */
 export async function rpc(msg, ctx) {
   if (!msg || typeof msg !== 'object' || Array.isArray(msg) || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return err(msg && msg.id, -32600, 'Invalid request: one JSON-RPC 2.0 message');
@@ -324,9 +374,13 @@ export async function rpc(msg, ctx) {
   if (id === undefined) return null; // notifications (notifications/initialized, cancelled) need no reply
   if (method === 'initialize') return ok(id, { protocolVersion: PROTOCOL, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER, instructions: "Verse's read-only tools: ask Verse anything (ask_void, its answer engine), the instant code review, its SEO audit of a page (seo_audit), readability, colour contrast, the closer read (with a key in Authorization), the moon's phase, the meteor showers, a tool for each of its most proven read-only skills (skill_*, the skill's own code run on the server, no model), and skill_health (how far each skill is checked). ask_void and the closer read call a model; the skill tools do not. The paid_* tools (code review with the closer read, answers, automation fixes, translation, digests, appraisals, pictures) cost 0.05 USDC on Base per call, paid with x402 over MCP: call one without payment for the PaymentRequired terms, then again with the signed payment in params._meta[\"x402/payment\"]." });
   if (method === 'ping') return ok(id, {});
-  if (method === 'tools/list') return ok(id, { tools: TOOLS });
+  if (method === 'tools/list') return ok(id, { tools: ctx && ctx.gateway ? gatewayTools(ctx.gateway) : TOOLS });
   if (method === 'tools/call') {
     if (blockedTool(params.name)) return err(id, -32602, 'Verse does not send, spend or forget over MCP. These tools are read-only.');
+    if (ctx && ctx.gateway && String(params.name || '').includes(GATEWAY_SEP)) {
+      const args = params.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments) ? params.arguments : {};
+      try { return ok(id, shaped(await callGateway(ctx.gateway, params.name, args), args.response_type)); } catch (_) { return ok(id, toolError('The tool failed on that input.')); }
+    }
     const fn = Object.prototype.hasOwnProperty.call(RUN, params.name) ? RUN[params.name] : null;
     if (!fn) return err(id, -32602, 'Unknown tool: ' + String(params.name).slice(0, 60));
     const args = params.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments) ? params.arguments : {};
