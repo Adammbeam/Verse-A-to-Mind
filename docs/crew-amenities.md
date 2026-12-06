@@ -250,7 +250,11 @@ Failed. The store answered "Not found" because this computer has no crew key.
 
 `node tools/codestore.mjs status`
 
-Stops at once and asks for `VERSE_KEY` or a team key file. Neither is on this computer, so the code store could not be read or written from here.
+Stops at once and asks for `VERSE_KEY` or a team key file. Neither is on this computer, so the code store could not be read from here.
+
+`node tools/codestore.mjs push --to cr/new/crew-amenities-audit`
+
+Tried after this file was committed. It stopped the same way, with "No key", and sent nothing. The script also sends the branch named `main` unless `--ref` is added, so this exact command would not have sent this report's commit even with a key.
 
 `node tools/verse-runner.mjs --check-only`
 
