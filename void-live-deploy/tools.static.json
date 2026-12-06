@@ -11,6 +11,111 @@
     "protocolVersion": "2025-06-18",
     "tools": [
       {
+        "name": "verse_context",
+        "title": "Verse MCP context summary",
+        "description": "Compact overview of this Verse MCP server: server identity, protocol version, tool counts by category (gateway, core, skill, paid), and how to search and invoke read-only tools dynamically without loading the full catalog.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "response_type": {
+              "type": "string",
+              "enum": [
+                "text",
+                "raw_data",
+                "image"
+              ],
+              "description": "What to get back: 'text' (default) or 'raw_data' (the structured result as JSON). 'image' is not offered yet."
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "verse_search_tools",
+        "title": "Search Verse MCP tools",
+        "description": "Search Verse MCP tools by keyword and optional category (gateway, core, skill, paid, all). Returns matching tool names, titles, descriptions and input schemas so an agent can discover tools on demand.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Keywords to match against tool names, titles and descriptions (omit or empty to list top tools)."
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "all",
+                "gateway",
+                "core",
+                "skill",
+                "paid"
+              ],
+              "description": "Filter by tool category (default: all)."
+            },
+            "limit": {
+              "type": "number",
+              "description": "Max tools to return (1 to 25, default 10)."
+            },
+            "response_type": {
+              "type": "string",
+              "enum": [
+                "text",
+                "raw_data",
+                "image"
+              ],
+              "description": "What to get back: 'text' (default) or 'raw_data' (the structured result as JSON). 'image' is not offered yet."
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
+        "name": "verse_call_tool",
+        "title": "Call a read-only Verse MCP tool by name",
+        "description": "Dynamically invoke any read-only Verse MCP tool by name with its arguments object, using the same safety checks as tools/call. Refuses blocked names, recursive calls, and paid_* tools (call paid_* tools directly with x402 payment).",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "The exact tool name from verse_search_tools."
+            },
+            "arguments": {
+              "type": "object",
+              "description": "Arguments object to pass to the target tool."
+            },
+            "response_type": {
+              "type": "string",
+              "enum": [
+                "text",
+                "raw_data",
+                "image"
+              ],
+              "description": "What to get back: 'text' (default) or 'raw_data' (the structured result as JSON). 'image' is not offered yet."
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": true
+        }
+      },
+      {
         "name": "ask_void",
         "title": "Ask Verse anything",
         "description": "Ask Verse a question in plain words and get its answer: a short, direct answer from Verse's answer engine (a-to-mind.com), citing the Wikipedia pages it drew on when they match. Ask about Verse itself (\"what are you building?\") and it answers from its own live facts. Up to 12 model answers a minute per caller; a repeated question may come from the 7-day cache.",
@@ -5281,6 +5386,38 @@
       ]
     },
     {
+      "name": "electrical-panel-id",
+      "description": "the unanswered DIY question (Stack Exchange 328779): how to identify the maker and",
+      "examples": [
+        "How can I identify the manufacturer and model/date of this electrical panel?",
+        "how to tell what brand my electrical panel is with no label",
+        "find the model and date code of an old breaker box for a recall check",
+        "insurer wants the make and model of my electrical panel",
+        "who made this electrical panel"
+      ],
+      "try": [
+        "https://a-to-mind.com/?q=How%20can%20I%20identify%20the%20manufacturer%20and%20model%2Fdate%20of%20this%20electrical%20panel%3F",
+        "https://a-to-mind.com/?q=how%20to%20tell%20what%20brand%20my%20electrical%20panel%20is%20with%20no%20label",
+        "https://a-to-mind.com/?q=find%20the%20model%20and%20date%20code%20of%20an%20old%20breaker%20box%20for%20a%20recall%20check"
+      ]
+    },
+    {
+      "name": "faddeev-popov",
+      "description": "the unanswered physics question (Stack Exchange 221848): how the Faddeev-Popov method works",
+      "examples": [
+        "How to apply the Faddeev-Popov method to a simple integral",
+        "faddeev popov method toy example gaussian integral",
+        "what is the faddeev popov determinant in a simple example",
+        "faddeev popov ghosts explained with a simple integral",
+        "gauge fixing with a delta function in an integral"
+      ],
+      "try": [
+        "https://a-to-mind.com/?q=How%20to%20apply%20the%20Faddeev-Popov%20method%20to%20a%20simple%20integral",
+        "https://a-to-mind.com/?q=faddeev%20popov%20method%20toy%20example%20gaussian%20integral",
+        "https://a-to-mind.com/?q=what%20is%20the%20faddeev%20popov%20determinant%20in%20a%20simple%20example"
+      ]
+    },
+    {
       "name": "feelings",
       "description": "feelings",
       "examples": [
@@ -8977,7 +9114,12 @@
         "system design for client onboarding",
         "design the system for invoice reminders",
         "design systems for the support flow",
-        "design a system for weekly status reports"
+        "design a system for weekly status reports",
+        "Support is a mess",
+        "Unpaid bills slip my mind",
+        "Milestones slip and I only notice too late",
+        "Weekly updates for customers should write themselves",
+        "Client setup keeps stalling unless someone babysits it"
       ],
       "try": [
         "https://a-to-mind.com/?q=system%20design%20for%20client%20onboarding",
@@ -9043,21 +9185,6 @@
         "https://a-to-mind.com/?q=automation%20handoff%20for%20the%20email%20reminders",
         "https://a-to-mind.com/?q=handoff%20the%20running%20automations%20for%20onboarding",
         "https://a-to-mind.com/?q=package%20the%20running%20jobs%20for%20the%20client"
-      ]
-    },
-    {
-      "name": "delivery-pack",
-      "description": "capture a business idea and turn it into a structured handoff package",
-      "examples": [
-        "package this idea: automate client onboarding",
-        "handoff pack for my SaaS idea",
-        "delivery package: invoice reminders that run themselves",
-        "make a delivery pack for the support ticket router"
-      ],
-      "try": [
-        "https://a-to-mind.com/?q=package%20this%20idea%3A%20automate%20client%20onboarding",
-        "https://a-to-mind.com/?q=handoff%20pack%20for%20my%20SaaS%20idea",
-        "https://a-to-mind.com/?q=delivery%20package%3A%20invoice%20reminders%20that%20run%20themselves"
       ]
     },
     {
@@ -9351,6 +9478,22 @@
         "https://a-to-mind.com/?q=source%20to%20site%20for%20client%20status%20notes",
         "https://a-to-mind.com/?q=turn%20this%20csv%20into%20a%20dashboard",
         "https://a-to-mind.com/?q=build%20a%20page%20from%20the%20handoff%20notes"
+      ]
+    },
+    {
+      "name": "subscription-scanner",
+      "description": "\"scan my subscriptions\", \"find unused subscriptions\", \"subscription scanner\": helps a user",
+      "examples": [
+        "scan my subscriptions",
+        "find unused subscriptions",
+        "subscription scanner",
+        "audit my subscriptions",
+        "check my recurring charges"
+      ],
+      "try": [
+        "https://a-to-mind.com/?q=scan%20my%20subscriptions",
+        "https://a-to-mind.com/?q=find%20unused%20subscriptions",
+        "https://a-to-mind.com/?q=subscription%20scanner"
       ]
     }
   ]
