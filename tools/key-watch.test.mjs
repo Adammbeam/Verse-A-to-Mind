@@ -46,9 +46,9 @@ test('lostLine names the project and environment', () => {
   assert.match(lostLine(['SALT'], 0, { SALT: 'empty' }), /production environment of Pages project a-to-mind/);
 });
 
-test('answerRoute: Workers AI answers with no key; keyed tiers are failover; Gemini never', () => {
+test('answerRoute: Workers AI answers with no key; every live keyed tier is failover, Gemini included', () => {
   const rows = [{ id: 'workers-ai-chat', available: true }, { id: 'groq-free', available: false }, { id: 'gemini-free', available: true }];
-  assert.deepEqual(answerRoute(rows), { model: 'workers-ai-chat', keyless: true, failover: [] });
-  assert.deepEqual(answerRoute([{ id: 'workers-ai-chat', available: false }, { id: 'groq-free', available: true }]), { model: 'groq-free', keyless: false, failover: ['groq-free'] });
-  assert.equal(answerRoute([{ id: 'gemini-free', available: true }]).model, null);
+  assert.deepEqual(answerRoute(rows), { model: 'workers-ai-chat', keyless: true, failover: ['gemini-free'] });
+  assert.deepEqual(answerRoute([{ id: 'workers-ai-chat', available: false }, { id: 'groq-free', available: true }, { id: 'gemini-free', available: true }, { id: 'openrouter-free', available: true }]), { model: 'groq-free', keyless: false, failover: ['groq-free', 'gemini-free', 'openrouter-free'] });
+  assert.deepEqual(answerRoute([{ id: 'gemini-free', available: true }]), { model: 'gemini-free', keyless: false, failover: ['gemini-free'] });
 });

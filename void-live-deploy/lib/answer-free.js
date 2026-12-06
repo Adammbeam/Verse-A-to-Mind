@@ -6,8 +6,8 @@
 //   2. Free public APIs from resources/free.json through lib/free-router.js (its per-resource daily share and failover): a research ask
 //      ("papers on sea level rise") goes to OpenAlex (keyless). A failed or exhausted API falls through to the model.
 //   3. The model: the free Workers AI chat model (lib/models.js FREE_MODEL) stays the default and is called directly by answer.js as
-//      before. Only when it fails does freeLlm() try the other free LLM tiers in the registry that Atom has added a key for (one
-//      legitimate account each), via the router's quota-aware failover, before the second Workers AI model, paid, and the open web.
+//      before. Only when it fails does freeLlm() try the other free LLM tiers in the registry that have a key (one
+//      legitimate account each, Gemini included), via the router's quota-aware failover, before the second Workers AI model, paid, and the open web.
 // Every reply says which resource answered (`source`), so routing is visible on the card and in /api/answer's JSON.
 //   const plan = planOf(ask)                                 -> { kind: 'bot'|'api'|'llm', ... } (pure)
 //   const out  = await routeFree(ask, { env, registry })      -> null (go on to the model) or { answer, sources, source, route, ... }
@@ -17,6 +17,7 @@ import { families, check } from '../bots/families.js';
 import { fxCode } from '../bots/fx-pairs.js';
 import { holidayCode } from '../bots/holidays.js';
 import { runJob } from './free-router.js';
+import { GEMINI_MODELS } from './models.js';
 
 // research asks, in order: OpenAlex on Atom's free key, OpenAlex keyless (a tiny daily budget), then Crossref (keyless, generous)
 export const RESEARCH = ['openalex-key', 'openalex', 'crossref'];
@@ -215,10 +216,12 @@ export async function routeFree(ask, { env = {}, registry = null, adapters = ADA
   return null;
 }
 
-// the other free LLM tiers (resources/free.json, kind 'llm', each only once Atom has added its one key). OpenAI-compatible chat endpoints.
-// Gemini's free tier may train on prompts, so visitor asks never go there (its registry note); Workers AI is answer.js's own direct call.
+// the other free LLM tiers (resources/free.json, kind 'llm', each only once its one key is set). OpenAI-compatible chat endpoints.
+// Every live tier is in the chain for every visitor, Gemini included. A tier the registry marks ended is never called.
+// Workers AI is answer.js's own direct call. Gemini's model ids live in lib/models.js and are tried in order.
 export const LLM_ENDPOINTS = {
   'groq-free': { url: 'https://api.groq.com/openai/v1/chat/completions', key: 'GROQ_API_KEY', model: 'openai/gpt-oss-120b' },
+  'gemini-free': { url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', key: 'GEMINI_API_KEY', models: GEMINI_MODELS },
   'cerebras-free': { url: 'https://api.cerebras.ai/v1/chat/completions', key: 'CEREBRAS_API_KEY', model: 'llama-3.3-70b' },
   'openrouter-free': { url: 'https://openrouter.ai/api/v1/chat/completions', key: 'OPENROUTER_API_KEY', model: 'meta-llama/llama-3.3-70b-instruct:free' },
   'mistral-free': { url: 'https://api.mistral.ai/v1/chat/completions', key: 'MISTRAL_API_KEY', model: 'mistral-small-latest' },
@@ -227,11 +230,18 @@ export const LLM_ENDPOINTS = {
 export function llmAdapters() {
   const out = {};
   for (const [id, ep] of Object.entries(LLM_ENDPOINTS)) out[id] = async (job, r, env) => {
-    const res = await fetch(ep.url, { method: 'POST', headers: { authorization: 'Bearer ' + env[ep.key], 'content-type': 'application/json' }, body: JSON.stringify({ model: ep.model, messages: job.messages, max_tokens: 1500 }), signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined });
-    if (!res.ok) { const e = new Error(id + ' ' + res.status); e.status = res.status; throw e; }
-    const j = await res.json(); const text = String((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '').trim();
-    if (!text) throw new Error(id + ': empty');
-    return text;
+    const models = ep.models && ep.models.length ? ep.models : [ep.model];
+    let last = new Error(id + ': empty');
+    for (const model of models) {
+      try {
+        const res = await fetch(ep.url, { method: 'POST', headers: { authorization: 'Bearer ' + env[ep.key], 'content-type': 'application/json' }, body: JSON.stringify({ model, messages: job.messages, max_tokens: 1500 }), signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined });
+        if (!res.ok) { const e = new Error(id + ' ' + res.status); e.status = res.status; last = e; continue; }
+        const j = await res.json(); const text = String((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '').trim();
+        if (text) return text;
+        last = new Error(id + ': empty');
+      } catch (e) { last = e instanceof Error ? e : new Error(id + ': error'); }
+    }
+    throw last;
   };
   return out;
 }

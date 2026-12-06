@@ -4,7 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { planOf, runBot, routeFree, freeLlm, openalexAnswer, pubchemAnswer, trialAnswer, ADAPTERS, RESEARCH } from '../void-live-deploy/lib/answer-free.js';
+import { planOf, runBot, routeFree, freeLlm, openalexAnswer, pubchemAnswer, trialAnswer, ADAPTERS, RESEARCH, LLM_ENDPOINTS } from '../void-live-deploy/lib/answer-free.js';
+import { FAILOVER } from '../void-live-deploy/lib/answer-route.js';
+import { GEMINI_MODELS } from '../void-live-deploy/lib/models.js';
 import { fxPairs } from '../void-live-deploy/bots/fx-pairs.js';
 import { onRequestPost } from '../void-live-deploy/functions/api/answer.js';
 
@@ -99,13 +101,38 @@ test('answer-free: research fails over OpenAlex key -> OpenAlex keyless -> Cross
   } finally { globalThis.fetch = realFetch; }
 });
 
-test('answer-free: LLM failover only reaches keyed free tiers that still exist, in registry order, and never Gemini', async () => {
+test('answer-free: a visitor falls through every live keyed provider, in chain order, and never an ended tier', async () => {
   const db = fakeDb(); const calls = [];
-  const adapters = { 'groq-free': async () => { calls.push('groq'); const e = new Error('quota'); e.status = 429; throw e; }, 'cerebras-free': async () => { calls.push('cerebras'); return 'an ended tier must never answer'; }, 'openrouter-free': async (job) => { calls.push('openrouter'); return 'openrouter says ' + job.messages[0].content; }, 'gemini-free': async () => { calls.push('gemini'); return 'no'; } };
+  const adapters = {
+    'groq-free': async () => { calls.push('groq'); const e = new Error('quota'); e.status = 429; throw e; },
+    'gemini-free': async () => { calls.push('gemini'); const e = new Error('quota'); e.status = 429; throw e; },
+    'cerebras-free': async () => { calls.push('cerebras'); return 'an ended tier must never answer'; },
+    'openrouter-free': async (job) => { calls.push('openrouter'); return 'openrouter says ' + job.messages[0].content; },
+    'mistral-free': async () => { calls.push('mistral'); return 'ended'; },
+    'github-models': async () => { calls.push('github'); return 'ended'; },
+  };
+  assert.deepEqual(FAILOVER, Object.keys(LLM_ENDPOINTS));
   assert.equal(await freeLlm([{ role: 'user', content: 'hi' }], { env: { DB: db }, registry, adapters }), null, 'no keys: nothing to fail over to');
-  const out = await freeLlm([{ role: 'user', content: 'hi' }], { env: { DB: db, GROQ_API_KEY: 'k', CEREBRAS_API_KEY: 'k', OPENROUTER_API_KEY: 'k', GEMINI_API_KEY: 'k' }, registry, adapters });
-  assert.equal(out.source, 'free:openrouter-free'); assert.equal(out.answer, 'openrouter says hi'); assert.deepEqual(calls, ['groq', 'openrouter'], 'Cerebras ended its free tier (resources/free.json marks it) and is never called');
+  const out = await freeLlm([{ role: 'user', content: 'hi' }], { env: { DB: db, GROQ_API_KEY: 'k', GEMINI_API_KEY: 'k', CEREBRAS_API_KEY: 'k', OPENROUTER_API_KEY: 'k', MISTRAL_API_KEY: 'k', GITHUB_MODELS_TOKEN: 'k' }, registry, adapters });
+  assert.equal(out.source, 'free:openrouter-free'); assert.equal(out.answer, 'openrouter says hi');
+  assert.deepEqual(calls, ['groq', 'gemini', 'openrouter'], 'ended tiers are never called; Gemini is in the chain');
   assert.equal(out.tried[0].why, 'provider quota');
+});
+test('answer-free: the live adapter tries each Gemini model, then the next provider', async () => {
+  const realFetch = globalThis.fetch; const calls = [];
+  globalThis.fetch = async (url, opts) => {
+    const model = JSON.parse(opts.body).model; calls.push(new URL(url).host + ' ' + model);
+    if (String(url).includes('openrouter.ai')) return new Response(JSON.stringify({ choices: [{ message: { content: 'from openrouter' } }] }), { status: 200, headers: { 'content-type': 'application/json' } });
+    return new Response('quota', { status: 429 });
+  };
+  try {
+    const out = await freeLlm([{ role: 'user', content: 'hi' }], { env: { DB: fakeDb(), GROQ_API_KEY: 'k', GEMINI_API_KEY: 'k', OPENROUTER_API_KEY: 'k' }, registry });
+    assert.equal(out.source, 'free:openrouter-free'); assert.equal(out.answer, 'from openrouter');
+    assert.deepEqual(calls.filter((c) => c.startsWith('generativelanguage.googleapis.com')).map((c) => c.slice('generativelanguage.googleapis.com '.length)), [...GEMINI_MODELS]);
+    assert.equal(calls[0], 'api.groq.com openai/gpt-oss-120b');
+    assert.equal(calls.at(-1), 'openrouter.ai meta-llama/llama-3.3-70b-instruct:free');
+    assert.ok(!calls.some((c) => /cerebras|mistral|models\.github/.test(c)));
+  } finally { globalThis.fetch = realFetch; }
 });
 
 test('answer-free: a compound ask and a trial ask go to PubChem and ClinicalTrials.gov, with source links', async () => {
