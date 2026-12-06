@@ -28,7 +28,7 @@ test('only providers with a key are used, and a visitor gets every one of them',
 });
 test('every provider is a live entry in the free registry and Gemini takes its models from the one shared list', () => {
   const reg = JSON.parse(fs.readFileSync(new URL('../void-live-deploy/resources/free.json', import.meta.url), 'utf8')).resources;
-  for (const p of PROVIDERS) { const r = reg.find((x) => x.id === p.registry); assert.ok(r, p.id + ' is in the registry'); assert.ok(!r.ended, p.id + ' has not ended'); assert.equal(r.access, 'key:' + p.key); assert.equal(Boolean(r.note), p.private, p.id + ': a registry note about prompts stays on the provider and does not gate the chain'); }
+  for (const p of PROVIDERS) { const r = reg.find((x) => x.id === p.registry); assert.ok(r, p.id + ' is in the registry'); assert.ok(!r.ended, p.id + ' has not ended'); assert.equal(r.access, 'key:' + p.key); assert.equal(Boolean(r.note), p.private, p.id + ': a training note stays on the private tiers'); if (p.private) { assert.match(r.note, /AGENT_PRIVATE_FREE/); assert.match(r.note, /\boff\b/); } }
   assert.equal(PROVIDERS.find((p) => p.id === 'gemini').models, GEMINI_MODELS);
 });
 test('rotation: a 429 on one model moves to the next, a daily quota parks it for the day, and the next ask skips it', async () => {
@@ -64,6 +64,27 @@ test('a task is answered by the next provider when Workers AI says its day is sp
     assert.equal(await parked(env, 'workers-ai', ''), true, 'Workers AI is parked for the day');
     const cap = await capacityOf(env); assert.equal(cap.find((r) => r.id === 'groq').answeredToday, 1);
   } finally { globalThis.fetch = realFetch; }
+});
+test('AGENT_PRIVATE_FREE off keeps a visitor on Groq; the owner still gets Gemini and OpenRouter', async () => {
+  const keys = { GROQ_API_KEY: 'k', GEMINI_API_KEY: 'k', OPENROUTER_API_KEY: 'k' };
+  const ids = (extra, o) => usable({ ...keys, ...extra }, o).map((p) => p.id);
+  assert.deepEqual(ids({}), ['groq', 'gemini', 'openrouter'], 'unset: the full chain stays on');
+  assert.deepEqual(ids({ AGENT_PRIVATE_FREE: 'on' }), ['groq', 'gemini', 'openrouter']);
+  for (const v of ['off', 'false', '0', ' OFF ']) {
+    assert.deepEqual(ids({ AGENT_PRIVATE_FREE: v }), ['groq'], v);
+    assert.deepEqual(ids({ AGENT_PRIVATE_FREE: v }, { owner: true }), ['groq', 'gemini', 'openrouter'], 'owner ' + v);
+  }
+  const hosts = [];
+  const fetchFn = async (url) => { hosts.push(new URL(url).host); return new Response('requests per day (RPD)', { status: 429 }); };
+  await answerFree({ DB: d1(), ...keys, AGENT_PRIVATE_FREE: 'off' }, msgs, { fetchFn });
+  assert.deepEqual([...new Set(hosts)], ['api.groq.com']);
+  hosts.length = 0;
+  await answerFree({ DB: d1(), ...keys, AGENT_PRIVATE_FREE: 'false' }, msgs, { owner: true, fetchFn });
+  assert.deepEqual([...new Set(hosts)], ['api.groq.com', 'generativelanguage.googleapis.com', 'openrouter.ai']);
+  const cap = await capacityOf({ DB: d1(), AI: {}, ...keys, AGENT_PRIVATE_FREE: '0' });
+  assert.equal(cap.find((r) => r.id === 'groq').usable, true);
+  assert.equal(cap.find((r) => r.id === 'gemini').usable, false);
+  assert.equal(cap.find((r) => r.id === 'openrouter').usable, false);
 });
 test('a visitor with no owner key falls through every keyed provider', async () => {
   const env = { DB: d1(), AI: { run: async () => { throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); } }, GROQ_API_KEY: 'k', GEMINI_API_KEY: 'k', OPENROUTER_API_KEY: 'k' }, calls = [];

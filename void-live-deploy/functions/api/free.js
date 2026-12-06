@@ -8,5 +8,5 @@ export async function onRequestGet({ request, env }) {
   try { const r = env && env.ASSETS ? await env.ASSETS.fetch(new Request(new URL('/resources/free.json', request.url))) : null; registry = r && r.ok ? await r.json() : null; } catch (_) {}
   if (!registry) return new Response(JSON.stringify({ error: 'registry unavailable' }), { status: 503, headers: { 'content-type': 'application/json; charset=utf-8' } });
   const rows = await status(registry, env || {});
-  return new Response(JSON.stringify({ checked: registry.checked, rules: registry.rules, at: new Date().toISOString(), answers: answerRoute(rows), resources: rows }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' } });
+  return new Response(JSON.stringify({ checked: registry.checked, rules: registry.rules, at: new Date().toISOString(), answers: answerRoute(rows, { env: env || {} }), resources: rows }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' } });
 }

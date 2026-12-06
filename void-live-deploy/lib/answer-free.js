@@ -18,6 +18,7 @@ import { fxCode } from '../bots/fx-pairs.js';
 import { holidayCode } from '../bots/holidays.js';
 import { runJob } from './free-router.js';
 import { GEMINI_MODELS } from './models.js';
+import { privateFreeHeld, HELD_WHEN_OFF } from './agent-providers.js';
 
 // research asks, in order: OpenAlex on Atom's free key, OpenAlex keyless (a tiny daily budget), then Crossref (keyless, generous)
 export const RESEARCH = ['openalex-key', 'openalex', 'crossref'];
@@ -217,7 +218,8 @@ export async function routeFree(ask, { env = {}, registry = null, adapters = ADA
 }
 
 // the other free LLM tiers (resources/free.json, kind 'llm', each only once its one key is set). OpenAI-compatible chat endpoints.
-// Every live tier is in the chain for every visitor, Gemini included. A tier the registry marks ended is never called.
+// Every live tier is in the chain for every visitor, Gemini included, unless AGENT_PRIVATE_FREE is off, false, or 0.
+// That kill switch keeps Gemini and OpenRouter for owner and house traffic. A tier the registry marks ended is never called.
 // Workers AI is answer.js's own direct call. Gemini's model ids live in lib/models.js and are tried in order.
 export const LLM_ENDPOINTS = {
   'groq-free': { url: 'https://api.groq.com/openai/v1/chat/completions', key: 'GROQ_API_KEY', model: 'openai/gpt-oss-120b' },
@@ -246,9 +248,10 @@ export function llmAdapters() {
   return out;
 }
 /** the free LLM failover after Workers AI's own model fails: null when no other free tier is set up or all are out */
-export async function freeLlm(messages, { env = {}, registry = null, adapters = null, now = Date.now() } = {}) {
+export async function freeLlm(messages, { env = {}, registry = null, adapters = null, now = Date.now(), owner = false } = {}) {
   if (!registry) return null;
-  const ids = Object.keys(LLM_ENDPOINTS);
+  const held = !owner && privateFreeHeld(env);
+  const ids = Object.keys(LLM_ENDPOINTS).filter((id) => !(held && HELD_WHEN_OFF.has(id)));
   const out = await runJob(only(registry, ids), 'llm', { messages }, { env, adapters: adapters || llmAdapters(), now });
   return out.ok ? { answer: out.result, source: 'free:' + out.id, tried: out.tried } : null;
 }

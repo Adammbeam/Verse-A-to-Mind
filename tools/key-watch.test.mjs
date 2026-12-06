@@ -51,4 +51,10 @@ test('answerRoute: Workers AI answers with no key; every live keyed tier is fail
   assert.deepEqual(answerRoute(rows), { model: 'workers-ai-chat', keyless: true, failover: ['gemini-free'] });
   assert.deepEqual(answerRoute([{ id: 'workers-ai-chat', available: false }, { id: 'groq-free', available: true }, { id: 'gemini-free', available: true }, { id: 'openrouter-free', available: true }]), { model: 'groq-free', keyless: false, failover: ['groq-free', 'gemini-free', 'openrouter-free'] });
   assert.deepEqual(answerRoute([{ id: 'gemini-free', available: true }]), { model: 'gemini-free', keyless: false, failover: ['gemini-free'] });
+  const live = [{ id: 'workers-ai-chat', available: false }, { id: 'groq-free', available: true }, { id: 'gemini-free', available: true }, { id: 'openrouter-free', available: true }];
+  for (const v of ['off', 'false', '0']) {
+    assert.deepEqual(answerRoute(live, { env: { AGENT_PRIVATE_FREE: v } }), { model: 'groq-free', keyless: false, failover: ['groq-free'] }, v);
+    assert.deepEqual(answerRoute(live, { env: { AGENT_PRIVATE_FREE: v }, owner: true }).failover, ['groq-free', 'gemini-free', 'openrouter-free'], 'owner ' + v);
+  }
+  assert.equal(answerRoute([{ id: 'gemini-free', available: true }], { env: { AGENT_PRIVATE_FREE: 'off' } }).model, null);
 });

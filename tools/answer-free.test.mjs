@@ -118,6 +118,30 @@ test('answer-free: a visitor falls through every live keyed provider, in chain o
   assert.deepEqual(calls, ['groq', 'gemini', 'openrouter'], 'ended tiers are never called; Gemini is in the chain');
   assert.equal(out.tried[0].why, 'provider quota');
 });
+test('answer-free: AGENT_PRIVATE_FREE off stops a visitor after Groq; owner traffic still falls through', async () => {
+  const make = () => {
+    const calls = [];
+    const adapters = {
+      'groq-free': async () => { calls.push('groq'); const e = new Error('quota'); e.status = 429; throw e; },
+      'gemini-free': async () => { calls.push('gemini'); const e = new Error('quota'); e.status = 429; throw e; },
+      'openrouter-free': async () => { calls.push('openrouter'); return 'house answer'; },
+    };
+    return { calls, adapters };
+  };
+  const keys = { GROQ_API_KEY: 'k', GEMINI_API_KEY: 'k', OPENROUTER_API_KEY: 'k' };
+  const off = make();
+  const held = await freeLlm([{ role: 'user', content: 'hi' }], { env: { DB: fakeDb(), ...keys, AGENT_PRIVATE_FREE: 'off' }, registry, adapters: off.adapters });
+  assert.equal(held, null); assert.deepEqual(off.calls, ['groq']);
+  const house = make();
+  const kept = await freeLlm([{ role: 'user', content: 'hi' }], { env: { DB: fakeDb(), ...keys, AGENT_PRIVATE_FREE: 'false' }, registry, adapters: house.adapters, owner: true });
+  assert.equal(kept.source, 'free:openrouter-free'); assert.deepEqual(house.calls, ['groq', 'gemini', 'openrouter']);
+  const zero = make();
+  const stopped = await freeLlm([{ role: 'user', content: 'hi' }], { env: { DB: fakeDb(), ...keys, AGENT_PRIVATE_FREE: '0' }, registry, adapters: zero.adapters });
+  assert.equal(stopped, null); assert.deepEqual(zero.calls, ['groq']);
+  const open = make();
+  const full = await freeLlm([{ role: 'user', content: 'hi' }], { env: { DB: fakeDb(), ...keys }, registry, adapters: open.adapters });
+  assert.equal(full.source, 'free:openrouter-free'); assert.deepEqual(open.calls, ['groq', 'gemini', 'openrouter']);
+});
 test('answer-free: the live adapter tries each Gemini model, then the next provider', async () => {
   const realFetch = globalThis.fetch; const calls = [];
   globalThis.fetch = async (url, opts) => {

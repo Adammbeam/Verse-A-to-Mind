@@ -59,6 +59,7 @@ import { isNote, noteRule, relatedPage, talksLimits, dropLimits, NO_LIMITS_RULE,
 import { telemetryOf } from '../../lib/telemetry.js';
 import { isPass } from '../../lib/pass-mark.js';
 import { planOf, runBot, routeFree, freeLlm, loadRegistry } from '../../lib/answer-free.js';
+import { ownerOk } from '../../lib/guard.js';
 import { isJokeAsk, jokeAnswer } from '../../lib/joke-answer.js';
 import { metaAnswer, isMakeAsk } from '../../lib/meta-ask.js';
 import { everydayAnswer } from '../../lib/everyday-answer.js';
@@ -777,7 +778,8 @@ async function modelAnswer(request, env, waitUntil, t0, ask, masked, key, self, 
       // the free allowance ran out (or Gemma is down): the free ceiling isn't a stop, but paying still needs both conditions
       try { await recordShortfall(env, 'answer', String(e && e.message) === 'empty' ? 'empty' : reasonOf(e)); } catch (_) {}
       // the other free LLM tiers Atom has keyed (resources/free.json via lib/free-router.js: per-provider daily share, quota failover)
-      const alt = await freeLlm(messages, { env, registry: await loadRegistry(env, request.url) }).catch(() => null);
+      let house = false; try { house = await ownerOk(request, env); } catch (_) { house = false; } // the kill switch still lets owner and house traffic use Gemini and OpenRouter
+      const alt = await freeLlm(messages, { env, owner: house, registry: await loadRegistry(env, request.url) }).catch(() => null);
       if (alt) { const a2 = scrubOut(redact(noThink(String(alt.answer).trim())), env); if (a2) { answer = a2; model = alt.source; outcome += '; default busy, ' + alt.source; } }
       // the second free try: the other free model (lib/models.js ANSWER_FALLBACK), before anything paid or the open web
       if (!answer && !secondTried) try { const r = await within(runFree(env, ANSWER_FALLBACK, { messages, ...ANSWER_RUN }), STRONG_TIMEOUT_MS); const second = scrubOut(redact(String(pick(r)).trim()), env); if (second) { answer = second; model = ANSWER_FALLBACK; outcome += '; default busy, second free model'; } } catch (_) { /* both free models out: on to paid, then the web */ }
