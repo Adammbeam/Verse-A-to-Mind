@@ -809,10 +809,32 @@ export const LEARNED = [
   { rule: 'where-join-empty', from: 'closer read', pr: 273 },
   { rule: 'split-to-count', from: 'closer read', pr: 258 },
 ];
+const SAFE_FLAGS = /^[imsu]{0,4}$/;
+export function compileCustomRules(list) {
+  if (!Array.isArray(list) || !list.length) return [];
+  const out = [];
+  for (const item of list.slice(0, 50)) {
+    if (!item || typeof item !== 'object') continue;
+    const id = String(item.id || '').trim().slice(0, 60);
+    const kind = Object.prototype.hasOwnProperty.call(ORDER, item.kind) ? item.kind : 'risk';
+    const message = String(item.message || '').trim().slice(0, 240);
+    const pat = typeof item.pattern === 'string' ? item.pattern : '';
+    const flags = typeof item.flags === 'string' && SAFE_FLAGS.test(item.flags) ? item.flags : '';
+    if (!id || !message || !pat || pat.length > 240) continue;
+    let re; try { re = new RegExp(pat, flags); } catch (_) { continue; }
+    const langs = Array.isArray(item.langs) && item.langs.length ? item.langs.map((l) => String(l).toLowerCase()) : ['*'];
+    const useRaw = item.raw === true;
+    out.push([id, kind, langs, (m, r) => re.test(useRaw ? r : m), message]);
+  }
+  return out;
+}
+
 export function ruleReview(code, opts = {}) {
   const raw = String(code || '').replace(/\r\n?/g, '\n').slice(0, 60000), lang = opts.lang || langOf(raw);
   const as = lang === 'code' ? 'javascript' : lang; // a snippet with no clear language gets the C-style checks (JavaScript's are the broadest)
   const rawLines = raw.split('\n'), maskedLines = mask(raw, as).split('\n'), found = [], seen = new Set();
+  const extraRules = compileCustomRules(opts.customRules);
+  const allRules = extraRules.length ? [...RULES, ...extraRules] : RULES;
   for (let i = 0; i < rawLines.length; i++) {
     const r = rawLines[i], m = maskedLines[i] || '';
     if (!r.trim()) continue;
@@ -832,7 +854,7 @@ export function ruleReview(code, opts = {}) {
         for (let k = at - 1; k >= 0; k--) { const c = w[k]; if (c === '}') d++; else if (c === '{') { if (!d) { s = k; break; } d--; } }
         d = 0; for (let k = s + 1; k < w.length; k++) { const c = w[k]; if (c === '{') d++; else if (c === '}') { if (!d) { e = k + 1; break; } d--; } } return w.slice(s, e); },
     };
-    for (const [id, kind, langs, test, message] of RULES) {
+    for (const [id, kind, langs, test, message] of allRules) {
       if (!(langs.includes('*') || langs.includes(as))) continue;
       if (!test(m, r, ctx)) continue;
       const key = id + ':' + i; if (seen.has(key)) continue; seen.add(key);
@@ -894,4 +916,24 @@ export function findingsText(res) {
 }
 
 export const REVIEW_SYSTEM = 'You are Verse, doing a code review for the person who pasted this code. Be the reviewer a careful senior engineer would be: find what is actually wrong before anything cosmetic. In order: bugs (wrong results, crashes, off-by-one, unhandled cases, race conditions), security holes (injection, XSS, secrets, unsafe deserialisation, missing auth checks), data loss, then performance, then readability. For each point give the line number, what is wrong in one plain sentence, why it matters, and the fix as a short corrected code block. You are also given the results of quick pattern checks: confirm the real ones, drop any that are wrong in context, and add what they missed. Never invent problems: if the code is fine, say so plainly and stop. Do not rewrite the whole program unless asked; do not lecture; no headings beyond a short list. Plain language for someone who may be learning. Keys, tokens and passwords appear as [redacted]: never ask for them. Keep it under 450 words.';
+const SARIF_LEVEL = { bug: 'error', risk: 'warning', style: 'note', note: 'note' };
+export function toSarif(findings, { uri = 'input', toolName = 'Verse Code Review', version = '1.0.0' } = {}) {
+  const list = Array.isArray(findings) ? findings : [];
+  const ruleMap = new Map();
+  const results = list.map((f) => {
+    const id = String(f.rule || 'verse-rule');
+    if (!ruleMap.has(id)) ruleMap.set(id, { id, shortDescription: { text: String(f.message || id).slice(0, 200) }, defaultConfiguration: { level: SARIF_LEVEL[f.kind] || 'warning' } });
+    return {
+      ruleId: id,
+      level: SARIF_LEVEL[f.kind] || 'warning',
+      message: { text: String(f.message || id) },
+      locations: [{ physicalLocation: { artifactLocation: { uri: String(f.uri || uri) }, region: { startLine: Math.max(1, Number(f.line) || 1) } } }],
+    };
+  });
+  return {
+    $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+    version: '2.1.0',
+    runs: [{ tool: { driver: { name: toolName, version, rules: [...ruleMap.values()] } }, results }],
+  };
+}
 export { redact };
