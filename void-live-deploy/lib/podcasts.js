@@ -223,14 +223,33 @@ export function verseShow(j) {
 export function kindOfInput(text) { const t = String(text || '').trim(); if (/^https?:\/\//i.test(t) || /^(?:feed|itpc|pcast):\/\//i.test(t)) return { feed: t.replace(/^(?:feed|itpc|pcast):\/\//i, 'https://').replace(/^http:\/\//i, 'https://') }; if (/^[\w-]+(?:\.[\w-]+)+\/\S+$/.test(t) && !/\s/.test(t)) return { feed: 'https://' + t }; return t ? { q: t.slice(0, 100) } : {}; }
 
 const SHOW_STOP = new Set(['the', 'of', 'a', 'an', 'and']);
-/** "play the latest episode of radiolab" -> { show }, or null. Verse's own show stays with the verse-podcast asks. Pure. */
+/** "play the latest episode of radiolab" / "pon el último episodio de radiolab" -> { show }, or null. Verse's own show stays with the verse-podcast asks. Pure. */
 export function latestEpisodeOf(text) {
   const t = String(text || '').trim().replace(/[?!.]+$/, '').replace(/\s+/g, ' ');
-  const m = t.match(/^(?:please\s+)?(?:play|listen\s+to|put\s+on|hear)\s+(?:me\s+)?(?:the\s+)?(?:latest|newest|last|new)\s+episode\s+of\s+(.{2,80})$/i) || t.match(/^(?:please\s+)?(?:play|listen\s+to|put\s+on)\s+(?:the\s+)?podcast\s+(.{2,80})$/i);
+  const m = t.match(/^(?:please\s+)?(?:play|listen\s+to|put\s+on|hear)\s+(?:me\s+)?(?:the\s+)?(?:latest|newest|last|new)\s+episode\s+of\s+(.{2,80})$/i)
+    || t.match(/^(?:please\s+)?(?:play|listen\s+to|put\s+on)\s+(?:the\s+)?podcast\s+(.{2,80})$/i)
+    || t.match(/^(?:por\s+favor\s+)?(?:pon|ponme|reproduce|escucha)\s+(?:el\s+|la\s+)?(?:(?:[uú]ltimo|nuevo)\s+(?:episodio|cap[ií]tulo)|(?:episodio|cap[ií]tulo)\s+m[aá]s\s+reciente)\s+de\s+(.{2,80})$/i)
+    || t.match(/^(?:por\s+favor\s+)?(?:pon|ponme|reproduce|escucha)\s+(?:el\s+)?podcast\s+(?:de\s+)?(.{2,80})$/i);
   if (!m) return null;
   const show = m[1].trim();
   if (/^(?:the\s+)?(?:verse|v01d|void|a-?to-?mind|rss|feed)\b/i.test(show)) return null;
   return { show };
+}
+/** "play the episode before that" / "play the previous episode" / "pon el episodio anterior" -> true when asking for the episode prior to the one playing. Pure. */
+export function previousEpisodeOf(text) {
+  const t = String(text || '').trim().replace(/[?!.]+$/, '').replace(/\s+/g, ' ');
+  return /^(?:(?:please|por\s+favor)\s+)?(?:(?:play|listen\s+to|put\s+on|hear|pon|ponme|reproduce|escucha)\s+(?:me\s+)?)?(?:(?:the|el)\s+)?(?:(?:episode|episodio|cap[ií]tulo)\s+(?:before\s+that|prior\s+to\s+that|anterior)|(?:previous|prior|prev)\s+episode)$/i.test(t);
+}
+/** the playable episode immediately before `current` in a newest-first feed list, or null. Pure. */
+export function pickPreviousEpisode(episodes, current) {
+  const playable = (Array.isArray(episodes) ? episodes : []).filter((e) => e && /^https:\/\//.test(e.audio || '') && !e.video);
+  if (!playable.length) return null;
+  let idx = 0;
+  if (current) {
+    const hit = playable.findIndex((e) => (current.id && e.id === current.id) || (current.audio && e.audio === current.audio) || (current.title && e.title === current.title));
+    if (hit >= 0) idx = hit;
+  }
+  return playable[idx + 1] || null;
 }
 /** the directory row whose title holds every word of the asked show, the shortest title first, or null. Pure. */
 export function pickShow(shows, name) {

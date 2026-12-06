@@ -8,7 +8,7 @@
  * "play the latest episode of radiolab" plays that show's newest episode from its public RSS (the directory and the feed
  * are /api/podcasts, Apple's free search, no key). "podcasts about history" stays a search. "start a podcast" is not this.
  */
-import { latestEpisodeOf, pickShow, untracked } from '../lib/podcasts.js';
+import { latestEpisodeOf, previousEpisodeOf, pickPreviousEpisode, pickShow, untracked } from '../lib/podcasts.js';
 const WHOSE = "(?:(?:the\\s+)?(?:verse|v01d|void|your|a-?to-?mind)'?s?\\s+(?:own\\s+)?)";
 const POD = '(?:podcasts?|pod|show|episodes?)';
 const PLAY = '(?:(?:play|open|show|start|listen\\s+to|put\\s+on|hear)\\s+(?:me\\s+)?)?';
@@ -22,7 +22,7 @@ const RES = [
   /^(?:play\s+)?(?:podcast\s+|verse out loud\s+)?episode\s+(\d{1,3})$/,
 ];
 const norm = (s) => String(s || '').toLowerCase().replace(/[’]/g, "'").replace(/[?!.]+$/, '').replace(/\s+/g, ' ').trim();
-export const wantsPodcast = (lower) => { const t = norm(lower); return RES.some((r) => r.test(t)) || !!latestEpisodeOf(t); };
+export const wantsPodcast = (lower) => { const t = norm(lower); return RES.some((r) => r.test(t)) || !!latestEpisodeOf(t) || previousEpisodeOf(t); };
 export const episodeAsked = (lower) => { const m = norm(lower).match(/episode\s+(\d{1,3})$/); return m ? +m[1] : 0; };
 const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
@@ -52,13 +52,57 @@ export function sourceLine(source) {
   return 'Source: the show’s RSS, found through ' + dir + '. Verse does not rehost the episode.';
 }
 const escH = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let lastShow = null;
+/** render one show episode card and wire Play + feed fallback once. */
+function renderShowCard(el, show, ep, source) {
+  // the host's own file first (untracked): the chain in front of it (This American Life: pfx.vpixl.com → dts.podtrac.com → pdst.fm →
+  // prefix.up.audio) is what a browser can refuse, and the file behind it plays. The feed's own address stays as the one retry.
+  const direct = untracked(ep.audio);
+  el.innerHTML = '<h2>Podcast</h2>'
+    + '<p class="hear-title" style="font-size:1.1em;margin:0 0 2px;overflow-wrap:anywhere"><b>' + escH(ep.title) + '</b></p>'
+    + '<p class="hear-artist" style="margin:0 0 8px">' + escH(show.title) + (show.author ? ' · ' + escH(show.author) : '') + '</p>'
+    + '<audio class="hear-audio" controls preload="auto" src="' + escH(direct) + '" style="display:block;max-width:100%"></audio>'
+    + '<p><button type="button" class="hear-play">Play</button></p>'
+    + '<div class="src">' + sourceLine(source) + '</div>'; // void-review: ok (every interpolated value is escaped with escH; sourceLine returns fixed markup)
+  const audio = el.querySelector('.hear-audio'), btn = el.querySelector('.hear-play');
+  if (btn && audio) btn.addEventListener('click', () => { audio.play().catch(() => {}); });
+  // the host's file did not play: try the feed's own address once, in case it is that host's only working door
+  if (audio && direct !== ep.audio) audio.addEventListener('error', () => { if (!audio.dataset.feedAddress) { audio.dataset.feedAddress = '1'; audio.src = ep.audio; audio.play().catch(() => {}); } });
+}
+async function playPreviousShow(text, api) {
+  if (!previousEpisodeOf(text) || !lastShow || !lastShow.show || !lastShow.show.feed) return false;
+  const { showPage } = api, active = lastShow;
+  const el = showPage((p) => { p.dataset.cardKind = 'Podcast'; p.setAttribute('aria-busy', 'true'); p.innerHTML = '<h2>Podcast</h2><p class="sub">Finding the previous episode of ' + escH(active.show.title || '') + '…</p>'; }); // void-review: ok (escH escapes show title)
+  const done = () => el.removeAttribute('aria-busy');
+  let prev = null;
+  try {
+    if (!Array.isArray(active.episodes)) {
+      const res = await fetch('/api/podcasts?feed=' + encodeURIComponent(active.show.feed));
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const feed = await res.json();
+      active.episodes = (feed && feed.show && Array.isArray(feed.show.episodes)) ? feed.show.episodes : [];
+      if (feed && feed.show && feed.show.title) active.show = { ...active.show, title: feed.show.title };
+    }
+    prev = pickPreviousEpisode(active.episodes, active.ep);
+  } catch (_) { prev = null; }
+  if (api._pageStill && !api._pageStill(el)) { done(); return true; }
+  if (!prev) {
+    el.innerHTML = '<h2>Podcast</h2><p>No earlier episode turned up in the feed for “' + escH(active.show.title || '') + '”.</p><div class="src">' + sourceLine(active.source) + '</div>'; // void-review: ok (escH escapes show title; sourceLine returns fixed markup)
+    done();
+    return true;
+  }
+  active.ep = prev;
+  renderShowCard(el, active.show, prev, active.source);
+  done();
+  return true;
+}
 async function playShow(text, api) {
   const asked = latestEpisodeOf(text); if (!asked) return false;
   const { showPage } = api;
   const el = showPage((p) => { p.dataset.cardKind = 'Podcast'; p.setAttribute('aria-busy', 'true'); p.innerHTML = '<h2>Podcast</h2><p class="sub">Finding the latest episode of ' + escH(asked.show) + '…</p>'; });
   // aria-busy says the card is still being filled: a screen reader waits for the episode, and so does the outcome exam (tools/exam.mjs)
   const done = () => el.removeAttribute('aria-busy');
-  let ep = null, show = null, found = null, one = null;
+  let ep = null, show = null, found = null, one = null, episodes = null;
   try {
     // one ask first (/api/podcasts?latest=: the directory, the show and the newest episode together, cached on the edge); the older two-step
     // path (search, then the whole feed) runs only when that ask itself could not be read
@@ -70,7 +114,7 @@ async function playShow(text, api) {
     show = pickShow(found && found.shows, asked.show);
     if (show) {
       const feed = await fetch('/api/podcasts?feed=' + encodeURIComponent(show.feed)).then((r) => r.json());
-      const episodes = feed && feed.show && feed.show.episodes;
+      episodes = feed && feed.show && feed.show.episodes;
       ep = episodes && episodes.find((e) => e && /^https:\/\//.test(e.audio || '') && !e.video);
       if (feed && feed.show && feed.show.title) show = { ...show, title: feed.show.title };
     }
@@ -81,23 +125,13 @@ async function playShow(text, api) {
     done();
     return true;
   }
-  // the host's own file first (untracked): the chain in front of it (This American Life: pfx.vpixl.com → dts.podtrac.com → pdst.fm →
-  // prefix.up.audio) is what a browser can refuse, and the file behind it plays. The feed's own address stays as the one retry.
-  const direct = untracked(ep.audio);
-  el.innerHTML = '<h2>Podcast</h2>'
-    + '<p class="hear-title" style="font-size:1.1em;margin:0 0 2px;overflow-wrap:anywhere"><b>' + escH(ep.title) + '</b></p>'
-    + '<p class="hear-artist" style="margin:0 0 8px">' + escH(show.title) + (show.author ? ' · ' + escH(show.author) : '') + '</p>'
-    + '<audio class="hear-audio" controls preload="auto" src="' + escH(direct) + '" style="display:block;max-width:100%"></audio>'
-    + '<p><button type="button" class="hear-play">Play</button></p>'
-    + '<div class="src">' + sourceLine(found && found.source) + '</div>';
-  const audio = el.querySelector('.hear-audio'), btn = el.querySelector('.hear-play');
-  if (btn && audio) btn.addEventListener('click', () => { audio.play().catch(() => {}); });
-  // the host's file did not play: try the feed's own address once, in case it is that host's only working door
-  if (audio && direct !== ep.audio) audio.addEventListener('error', () => { if (!audio.dataset.feedAddress) { audio.dataset.feedAddress = '1'; audio.src = ep.audio; audio.play().catch(() => {}); } });
+  lastShow = { show, ep, episodes, source: found && found.source };
+  renderShowCard(el, show, ep, found && found.source);
   done();
   return true;
 }
 async function run(text, api) {
+  if (await playPreviousShow(text, api)) return 'podcast';
   if (await playShow(text, api)) return 'podcast';
   const { showPage, esc } = api, want = episodeAsked(text);
   const el = showPage((p) => { p.innerHTML = '<h2>Verse Out Loud</h2><div class="sub">\u2026</div>'; });
@@ -116,7 +150,8 @@ async function run(text, api) {
     audio.ontimeupdate = () => { let cur = null; el.querySelectorAll('.vpod-line[data-t]').forEach((p) => { if (+p.dataset.t <= audio.currentTime) cur = p; p.style.opacity = ''; }); if (cur) cur.style.opacity = '1'; el.querySelectorAll('.vpod-line[data-t]').forEach((p) => { if (p !== cur && !audio.paused) p.style.opacity = '.7'; }); };
     el.querySelectorAll('[data-ep]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); show(+a.dataset.ep); }; });
   };
-  show(want || all[all.length - 1].n);
+  const fallback = previousEpisodeOf(text) && all.length >= 2 ? all[all.length - 2].n : all[all.length - 1].n;
+  show(want || fallback);
   return 'podcast';
 }
 
