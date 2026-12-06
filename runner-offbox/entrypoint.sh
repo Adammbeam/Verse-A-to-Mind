@@ -10,7 +10,9 @@ URL="${CODE_URL:-https://a-to-mind.com/code/verse.git}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 export GIT_CONFIG_COUNT=1
-export GIT_CONFIG_KEY_0=http.extraHeader
+# http.extraHeader is git's setting name. The bearer value stays in VOID_OWNER_TOKEN.
+header_name=http.extraHeader
+export GIT_CONFIG_KEY_0="$header_name"
 export GIT_CONFIG_VALUE_0="Authorization: Bearer ${VOID_OWNER_TOKEN}"
 export GIT_TERMINAL_PROMPT=0
 git clone --quiet "$URL" "$WORK/repo"
