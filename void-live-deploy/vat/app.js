@@ -243,7 +243,7 @@ function restoreState() {
   const amount = q.get('sum') || q.get('amount') || saved.amount || 1000;
   const rate = q.get('rate') || saved.rate || 22;
   const mode = q.get('mode') || saved.mode || 'extract';
-  const lang = q.get('lang') || saved.lang || 'ru';
+  const lang = q.get('lang') || saved.lang || 'en';
   $('#amount').value = amount;
   $('#rate').value = rate;
   $('#mode').value = mode;
@@ -282,7 +282,7 @@ function bind() {
 
   $('#copyLink').addEventListener('click', async () => {
     const url = new URL(location.href);
-    url.searchParams.set('lang', document.documentElement.lang || 'ru');
+    url.searchParams.set('lang', document.documentElement.lang || 'en');
     url.searchParams.set('sum', $('#amount').value);
     url.searchParams.set('rate', $('#rate').value);
     url.searchParams.set('mode', $('#mode').value);

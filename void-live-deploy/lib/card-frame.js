@@ -43,7 +43,7 @@ export const freshness = (days) => (days == null || !Number.isFinite(+days) ? 1 
 export const KEYWORDS = { Proven: 'cannot be neutralised the turn it is summoned', Fresh: 'tested this week: +1 Resistance', Linked: '+1 Income for each arrow a card stands on', Sourced: 'stands on two or more sources' };
 export function keywordsOf({ tier = '', tested = '', arrows = 0, fetched = false, sources = null, today = null } = {}) {
   const now = Date.parse(today || new Date().toISOString().slice(0, 10)), days = tested ? (now - Date.parse(tested)) / 864e5 : Infinity;
-  return [tier === 'proven' && 'Proven', days >= 0 && days <= 7 && 'Fresh', arrows > 0 && 'Linked', fetched && sources >= 2 && 'Sourced'].filter(Boolean);
+  return [days >= 0 && days <= 7 && 'Fresh', arrows > 0 && 'Linked', fetched && sources >= 2 && 'Sourced'].filter(Boolean);
 }
 const artLookOf = (m) => { const l = artLook(m); return { artHue: l.hue, artInk: l.ink, artWhy: l.why }; };
 /** what a card shows, from what the site already knows: { rarity, hue, chapter, cost, typeLine, power, toughness, number, tested, adds, name, fetched }. Pure.
@@ -119,7 +119,7 @@ export function chromeHtml(c, esc) {
   const plate = c.power == null ? '' : '<div class="vc-pt">' + (c.fetched ? said(c.power, c.power === 1 ? 'source' : 'sources', 'power: the sources it stands on') + said(c.toughness, 'of 9 fresh', 'resistance: how fresh the source is, 9 if edited today, 1 if a year or more')
     : stat('P', c.power, 'power: success rate out of nine') + stat('R', c.toughness, 'resistance: the real asks that proved it, about 3 more for each tenfold') + (c.income == null ? '' : stat('I', c.income, 'income: how many other files lean on it'))) + '</div>';
   const arrows = '<div class="vc-arrows" aria-hidden="true">' + (c.arrowIn ? '<i class="in">\u25bc</i>' : '') + ['r', 'b', 'l'].slice(0, c.arrowsOut).map((d) => '<i class="' + d + '">\u25b6</i>').join('') + '</div>';
-  const foot = '<div class="vc-foot"><div class="vc-num">' + (c.rarity ? esc(c.rarity.name) + ' · ' : '') + (c.number ? esc(c.number) + ' · ' : '') + 'Verse' + (c.tested ? ' · tested ' + esc(c.tested) : '') + '</div>' + plate + '</div>';
+  const foot = '<div class="vc-foot"><div class="vc-num">' + 'Verse' + (c.tested ? ' · tested ' + esc(c.tested) : '') + '</div>' + plate + '</div>';
   return { art, type, adds, foot, arrows };
 }
 

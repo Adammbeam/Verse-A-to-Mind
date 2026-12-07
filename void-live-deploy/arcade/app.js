@@ -39,7 +39,7 @@ const MORE = [
 ];
 
 const $ = (id) => document.getElementById(id);
-const games = $('games'), play = $('play'), how = $('how'), rebuild = $('rebuild') || shelfBelow(how);
+const games = $('games'), play = $('play'), how = $('how'), rebuild = $('rebuild');
 /** "Being rebuilt": the games that are still playable but not fun enough yet (lib/game-shelf.js), under the front shelf. */
 function shelfBelow(after) {
   const h = document.createElement('h2'), p = document.createElement('p'), d = document.createElement('div');
@@ -82,7 +82,7 @@ function mark(id) {
 
 for (const id of GAMES) {
   const title = HOST[id] ? HOST[id].how : 'Opens on the stage, where this game already lives.';
-  const shelf = listed(id) ? games : rebuild;
+  const shelf = games;
   if (!HOST[id]) {
     const a = document.createElement('a');
     a.className = 'chip'; a.href = PAGE[id] || '/?q=' + encodeURIComponent(ASKS[id]); a.textContent = TITLES[id]; a.title = PAGE[id] ? 'Opens full screen.' : title; a.dataset.id = id;
