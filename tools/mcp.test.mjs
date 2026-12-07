@@ -265,6 +265,26 @@ test('mcp skills: through the real route, skill_quote runs the quote skill\'s ow
   } finally { globalThis.fetch = real; }
 });
 
+test('mcp skills: flights is the next proven skill offered inside TOP and runs via /api/mcp', async () => {
+  const offered = SKILL_TOOLS.map((s) => s.skill);
+  assert.ok(offered.includes('flights'), 'flights is offered as an MCP skill tool');
+  assert.ok(offered.length <= TOP, 'offered skills stay within TOP');
+  const fl = ratingOf('flights');
+  assert.equal(fl.tier, 'proven'); assert.equal(evidenceOf(fl.why).suite, true);
+  const res = await onRequestPost({ request: new Request('https://a-to-mind.com/api/mcp', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'skill_flights', arguments: { ask: 'flights to lisbon' } } }) }), env: {} });
+  const j = await res.json();
+  assert.equal(j.result.isError, false, JSON.stringify(j));
+  assert.match(j.result.content[0].text, /^Flights\nVerse has no live fares/);
+  assert.match(j.result.content[0].text, /The flights skill on its card: https:\/\/a-to-mind\.com\/\?q=flights%20to%20lisbon$/);
+  assert.deepEqual([j.result.structuredContent.skill, j.result.structuredContent.path], ['flights', 'skill_code']);
+  const miss = await onRequestPost({ request: new Request('https://a-to-mind.com/api/mcp', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'skill_flights', arguments: { ask: 'fly to tokyo' } } }) }), env: {} });
+  const mj = await miss.json();
+  assert.equal(mj.result.isError, true);
+  assert.match(mj.result.content[0].text, /not an ask the flights skill takes/);
+});
+
 test('mcp skills: skill_health gives the family health metrics from families.json, a family\'s skills one by one, and errors plainly', async () => {
   const ctx = { families: async () => FAMILIES };
   const call = (args, c = ctx) => rpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'skill_health', arguments: args } }, c);

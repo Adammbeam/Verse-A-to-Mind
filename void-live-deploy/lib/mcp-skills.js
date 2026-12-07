@@ -8,12 +8,13 @@ import s3 from '../skills/define.js';
 import s4 from '../skills/distance.js';
 import s5 from '../skills/eclipse.js';
 import s6 from '../skills/film-metadata.js';
-import s7 from '../skills/joke.js';
-import s8 from '../skills/quote.js';
-import s9 from '../skills/swaps.js';
-import s10 from '../skills/translate.js';
-import s11 from '../skills/words.js';
-import s12 from '../skills/worldtime.js';
+import s7 from '../skills/flights.js';
+import s8 from '../skills/joke.js';
+import s9 from '../skills/quote.js';
+import s10 from '../skills/swaps.js';
+import s11 from '../skills/translate.js';
+import s12 from '../skills/words.js';
+import s13 from '../skills/worldtime.js';
 export const SKILL_TOOLS = [
  {
   "skill": "book",
@@ -93,6 +94,17 @@ export const SKILL_TOOLS = [
   ]
  },
  {
+  "skill": "flights",
+  "tool": "skill_flights",
+  "family": "sky",
+  "familyName": "Sky and earth",
+  "examples": [
+   "flights to lisbon",
+   "cheap flights",
+   "flight time london new york"
+  ]
+ },
+ {
   "skill": "joke",
   "tool": "skill_joke",
   "family": "words",
@@ -159,4 +171,4 @@ export const SKILL_TOOLS = [
   ]
  }
 ];
-export const SKILL_MODULES = { "book": s0, "constellation": s1, "country": s2, "define": s3, "distance": s4, "eclipse": s5, "film-metadata": s6, "joke": s7, "quote": s8, "swaps": s9, "translate": s10, "words": s11, "worldtime": s12 };
+export const SKILL_MODULES = { "book": s0, "constellation": s1, "country": s2, "define": s3, "distance": s4, "eclipse": s5, "film-metadata": s6, "flights": s7, "joke": s8, "quote": s9, "swaps": s10, "translate": s11, "words": s12, "worldtime": s13 };
