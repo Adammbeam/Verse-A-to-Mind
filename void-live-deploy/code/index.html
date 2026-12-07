@@ -25,7 +25,7 @@
 <main>
   <h1>Code Runner, Site Builder &amp; Collections</h1>
   <div class="tabs" role="tablist">
-    <button type="button" class="active" data-tab="preview">HTML Preview</button>
+    <button type="button" class="active" data-tab="preview">Live Preview</button>
     <button type="button" data-tab="builder">Site Builder</button>
     <button type="button" data-tab="collections">Collections</button>
   </div>
@@ -35,7 +35,7 @@
       <div>
         <textarea id="src" rows="16" aria-label="HTML code">&lt;h2 style="font-family:system-ui"&gt;Hello from Verse&lt;/h2&gt;
 &lt;p style="font-family:system-ui"&gt;Edit this HTML and click Run Preview.&lt;/p&gt;</textarea>
-        <div class="bar"><button type="button" class="btn" id="run-preview">Run Preview</button><button type="button" class="btn" id="dl-preview">Download HTML</button></div>
+        <div class="bar"><button type="button" class="btn" id="run-preview">Run Preview</button><button type="button" class="btn" id="dl-preview">Download page</button></div>
       </div>
       <iframe id="frame" title="Live preview" sandbox="allow-scripts"></iframe>
     </div>
@@ -48,7 +48,7 @@
         <label>Hero heading <input id="sb-hero" value="Simple tools that work"></label>
         <label>Hero summary <input id="sb-sub" value="Built and exported as one clean HTML file."></label>
         <label>Button label <input id="sb-cta" value="Get started"></label>
-        <div class="bar"><button type="button" class="btn" id="sb-render">Build &amp; Preview</button><button type="button" class="btn" id="sb-dl">Download Site HTML</button></div>
+        <div class="bar"><button type="button" class="btn" id="sb-render">Build &amp; Preview</button><button type="button" class="btn" id="sb-dl">Download site</button></div>
       </div>
       <iframe id="sb-frame" title="Site builder preview" sandbox="allow-scripts"></iframe>
     </div>
