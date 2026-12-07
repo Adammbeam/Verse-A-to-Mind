@@ -6,10 +6,10 @@
     "verse-loop": "tools/verse-loop.mjs"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
+    "@anthropic-ai/sdk": "^1.17.0",
     "@tesseract.js-data/eng": "^1.0.0",
-    "iwer": "2.8.0",
-    "playwright-core": "^1.65.1",
+    "iwer": "2.9.2",
+    "playwright-core": "^1.65.2",
     "tesseract.js": "^7.0.0"
   }
 }
