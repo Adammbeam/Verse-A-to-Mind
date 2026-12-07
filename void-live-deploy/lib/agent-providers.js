@@ -10,6 +10,7 @@
 // Tests: tools/agent-providers.test.mjs.
 import { cap, peek, dayOf } from './daily-cap.js';
 import { GEMINI_MODELS } from './models.js';
+import { scrubMessages } from './prompt-guard.js';
 
 export const PROVIDERS = Object.freeze([
   { id: 'groq', name: 'Groq', key: 'GROQ_API_KEY', url: 'https://api.groq.com/openai/v1/chat/completions', models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'], perModelDay: 1000, private: false, registry: 'groq-free' },
@@ -39,7 +40,8 @@ export const mayUsePrivate = (opts = {}) => { const l = laneOf(opts); return !l.
 export const usable = (env, opts = {}) => PROVIDERS.filter((p) => env && env[p.key] && (!p.private || mayUsePrivate(opts)));
 /** one free model call on an OpenAI-style endpoint: the text, or an Error with .status and .kind. `fetchFn` is injectable. */
 export async function ask(p, model, env, messages, fetchFn = fetch) {
-  const res = await fetchFn(p.url, { method: 'POST', headers: { authorization: 'Bearer ' + env[p.key], 'content-type': 'application/json' }, body: JSON.stringify({ model, messages, max_tokens: 700, temperature: 0.3 }), signal: AbortSignal.timeout(30000) });
+  const safe = scrubMessages(messages).messages;
+  const res = await fetchFn(p.url, { method: 'POST', headers: { authorization: 'Bearer ' + env[p.key], 'content-type': 'application/json' }, body: JSON.stringify({ model, messages: safe, max_tokens: 700, temperature: 0.3 }), signal: AbortSignal.timeout(30000) });
   if (!res.ok) { const body = await res.text().catch(() => ''); const e = new Error(p.id + ' ' + res.status + ' ' + body.slice(0, 200)); e.status = res.status; e.kind = kindOf(res.status, body, Number(res.headers && res.headers.get && res.headers.get('retry-after')) || 0); throw e; }
   const j = await res.json().catch(() => ({})), text = String((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
   if (text.length < 2) { const e = new Error(p.id + ': empty'); e.kind = 'error'; throw e; }
