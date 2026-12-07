@@ -81,7 +81,20 @@ export const PAID_TOOLS = Object.entries(SERVICES).map(([id, s]) => ({ name: pai
   description: s.description + ' Costs ' + dollars(s.units) + ' USDC on Base (eip155:8453) per call, paid with x402 over MCP: call it without payment to get the PaymentRequired terms in structuredContent, then call it again with the signed PaymentPayload in params._meta["' + PAY_META + '"]. The settlement comes back in result._meta["' + PAY_RESPONSE_META + '"]. A call that cannot be done (bad input, the service busy) is never charged. The same service over HTTP: POST https://a-to-mind.com' + s.path + '.',
   inputSchema: paidSchema(s) }));
 
+export const GATEWAY_TOOLS = [
+  { name: 'verse_context', title: 'Verse MCP context summary', annotations: RO,
+    description: 'Compact overview of this Verse MCP server: server identity, protocol version, tool counts by category (gateway, core, skill, paid), and how to search and invoke read-only tools dynamically without loading the full catalog.',
+    inputSchema: { type: 'object', properties: { response_type: RESPONSE_TYPE } } },
+  { name: 'verse_search_tools', title: 'Search Verse MCP tools', annotations: RO,
+    description: 'Search Verse MCP tools by keyword and optional category (gateway, core, skill, paid, all). Returns matching tool names, titles, descriptions and input schemas so an agent can discover tools on demand.',
+    inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'Keywords to match against tool names, titles and descriptions (omit or empty to list top tools).' }, category: { type: 'string', enum: ['all', 'gateway', 'core', 'skill', 'paid'], description: 'Filter by tool category (default: all).' }, limit: { type: 'number', description: 'Max tools to return (1 to 25, default 10).' }, response_type: RESPONSE_TYPE } } },
+  { name: 'verse_call_tool', title: 'Call a read-only Verse MCP tool by name', annotations: { ...RO, idempotentHint: false, openWorldHint: true },
+    description: 'Dynamically invoke any read-only Verse MCP tool by name with its arguments object, using the same safety checks as tools/call. Refuses blocked names, recursive calls, and paid_* tools (call paid_* tools directly with x402 payment).',
+    inputSchema: { type: 'object', required: ['name'], properties: { name: { type: 'string', description: 'The exact tool name from verse_search_tools.' }, arguments: { type: 'object', description: 'Arguments object to pass to the target tool.' }, response_type: RESPONSE_TYPE } } },
+];
+
 export const TOOLS = [
+  ...GATEWAY_TOOLS,
   { name: 'ask_void', title: 'Ask Verse anything', annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     description: "Ask Verse a question in plain words and get its answer: a short, direct answer from Verse's answer engine (a-to-mind.com), citing the Wikipedia pages it drew on when they match. Ask about Verse itself (\"what are you building?\") and it answers from its own live facts. Up to 12 model answers a minute per caller; a repeated question may come from the 7-day cache.",
     inputSchema: { type: 'object', required: ['ask'], properties: { ask: { type: 'string', description: 'The question, in plain words (3 to 600 characters).' }, response_type: RESPONSE_TYPE } } },
@@ -260,7 +273,60 @@ async function paidCall(id, a, ctx, meta) {
   return paidResult(id, await ctx.paid(id, args, payment || null));
 }
 
+const GATEWAY_NAMES = new Set(GATEWAY_TOOLS.map((t) => t.name));
+const SKILL_TOOL_NAMES = new Set(SKILL_TOOLS.map((s) => s.tool));
+const PAID_TOOL_NAMES = new Set(PAID_TOOLS.map((t) => t.name));
+const toolCategory = (name) => (GATEWAY_NAMES.has(name) ? 'gateway' : SKILL_TOOL_NAMES.has(name) ? 'skill' : PAID_TOOL_NAMES.has(name) ? 'paid' : 'core');
+
+function verseContext() {
+  const counts = { total: TOOLS.length, gateway: GATEWAY_TOOLS.length, core: TOOLS.length - GATEWAY_TOOLS.length - SKILL_TOOLS.length - PAID_TOOLS.length, skill: SKILL_TOOLS.length, paid: PAID_TOOLS.length };
+  const data = { server: SERVER, protocol: PROTOCOL, endpoint: SITE + '/api/mcp', counts, gateway: GATEWAY_TOOLS.map((t) => t.name), compact_list: 'Call tools/list with { "compact": true } to fetch only the 3 gateway tools.' };
+  const text = SERVER.title + ' MCP v' + SERVER.version + ' (' + PROTOCOL + '): ' + counts.total + ' tools (' + counts.core + ' core, ' + counts.skill + ' skill, ' + counts.paid + ' paid, ' + counts.gateway + ' gateway). Use verse_search_tools to find tools and verse_call_tool to run any read-only tool dynamically.';
+  return toolResult(text, data);
+}
+
+function verseSearchTools(a) {
+  const raw = typeof a.query === 'string' ? a.query.trim().toLowerCase() : '';
+  const terms = raw ? raw.split(/\s+/).filter(Boolean).slice(0, 8) : [];
+  const cat = typeof a.category === 'string' ? a.category.trim().toLowerCase() : 'all';
+  if (!['all', 'gateway', 'core', 'skill', 'paid'].includes(cat)) return toolError('category must be one of: all, gateway, core, skill, paid.');
+  const lim = Math.max(1, Math.min(25, Number.isFinite(Number(a.limit)) && Number(a.limit) > 0 ? Math.floor(Number(a.limit)) : 10));
+  const scored = [];
+  for (const t of TOOLS) {
+    const c = toolCategory(t.name);
+    if (cat !== 'all' && c !== cat) continue;
+    const hayName = t.name.toLowerCase(), hayTitle = String(t.title || '').toLowerCase(), hayDesc = String(t.description || '').toLowerCase();
+    let score = terms.length ? 0 : 1;
+    for (const term of terms) {
+      if (hayName === term) score += 10;
+      else if (hayName.includes(term)) score += 5;
+      else if (hayTitle.includes(term)) score += 3;
+      else if (hayDesc.includes(term)) score += 1;
+    }
+    if (score > 0) scored.push({ score, category: c, tool: t });
+  }
+  scored.sort((x, y) => y.score - x.score || x.tool.name.localeCompare(y.tool.name));
+  const matches = scored.slice(0, lim).map(({ category, tool }) => ({ name: tool.name, title: tool.title, category, readOnly: !!(tool.annotations && tool.annotations.readOnlyHint), description: tool.description, inputSchema: tool.inputSchema }));
+  const text = matches.length ? matches.length + ' tool' + (matches.length === 1 ? '' : 's') + ' matched' + (raw ? ' "' + raw.slice(0, 60) + '"' : '') + ':\n' + matches.map((m) => '- ' + m.name + ' [' + m.category + ']: ' + m.title).join('\n') : 'No tools matched "' + raw.slice(0, 60) + '". Try broader words or omit query.';
+  return toolResult(text, { query: raw, category: cat, total_matches: scored.length, tools: matches });
+}
+
+async function verseCallTool(a, ctx, meta) {
+  const name = typeof a.name === 'string' ? a.name.trim() : '';
+  if (!name) return toolError('Give the tool name as "name". Use verse_search_tools to find tool names.');
+  if (blockedTool(name)) return toolError('Verse does not send, spend or forget over MCP. These tools are read-only.');
+  if (name === 'verse_call_tool') return toolError('Recursive verse_call_tool calls are not allowed.');
+  if (PAID_TOOL_NAMES.has(name)) return toolError(name + ' is a paid x402 tool: call it directly via tools/call with _meta["' + PAY_META + '"].');
+  const fn = Object.prototype.hasOwnProperty.call(RUN, name) ? RUN[name] : null;
+  if (!fn) return toolError('Unknown tool "' + name.slice(0, 60) + '". Use verse_search_tools to list available tools.');
+  const innerArgs = a.arguments && typeof a.arguments === 'object' && !Array.isArray(a.arguments) ? a.arguments : {};
+  try { return shaped(await fn(innerArgs, ctx, meta), innerArgs.response_type); } catch (_) { return toolError('The tool "' + name.slice(0, 60) + '" failed on that input.'); }
+}
+
 const RUN = {
+  verse_context: verseContext,
+  verse_search_tools: verseSearchTools,
+  verse_call_tool: verseCallTool,
   ask_void: askVoid,
   skill_health: health,
   skill_discovery: discovery,
@@ -324,7 +390,7 @@ export async function rpc(msg, ctx) {
   if (id === undefined) return null; // notifications (notifications/initialized, cancelled) need no reply
   if (method === 'initialize') return ok(id, { protocolVersion: PROTOCOL, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER, instructions: "Verse's read-only tools: ask Verse anything (ask_void, its answer engine), the instant code review, its SEO audit of a page (seo_audit), readability, colour contrast, the closer read (with a key in Authorization), the moon's phase, the meteor showers, a tool for each of its most proven read-only skills (skill_*, the skill's own code run on the server, no model), and skill_health (how far each skill is checked). ask_void and the closer read call a model; the skill tools do not. The paid_* tools (code review with the closer read, answers, automation fixes, translation, digests, appraisals, pictures) cost 0.05 USDC on Base per call, paid with x402 over MCP: call one without payment for the PaymentRequired terms, then again with the signed payment in params._meta[\"x402/payment\"]." });
   if (method === 'ping') return ok(id, {});
-  if (method === 'tools/list') return ok(id, { tools: TOOLS });
+  if (method === 'tools/list') return ok(id, { tools: (params.compact === true || params.mode === 'compact') ? GATEWAY_TOOLS : TOOLS });
   if (method === 'tools/call') {
     if (blockedTool(params.name)) return err(id, -32602, 'Verse does not send, spend or forget over MCP. These tools are read-only.');
     const fn = Object.prototype.hasOwnProperty.call(RUN, params.name) ? RUN[params.name] : null;
