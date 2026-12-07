@@ -157,13 +157,102 @@ test('Apple away: search and charts fall back to fyyd with a note naming it, the
 test('the latest episode of a named show is that show, not Verse\'s own', () => {
   assert.deepEqual(P.latestEpisodeOf('play the latest episode of radiolab'), { show: 'radiolab' });
   assert.deepEqual(P.latestEpisodeOf('play podcast The Daily'), { show: 'The Daily' });
+  assert.deepEqual(P.latestEpisodeOf('pon el último episodio de radiolab'), { show: 'radiolab' });
+  assert.deepEqual(P.latestEpisodeOf('reproduce el último episodio de serial'), { show: 'serial' });
+  assert.deepEqual(P.latestEpisodeOf('pon el podcast radiolab'), { show: 'radiolab' });
+  assert.equal(P.latestEpisodeOf('pon el último episodio de verse'), null);
   assert.equal(P.latestEpisodeOf('play podcast'), null);
   assert.equal(P.latestEpisodeOf('play the latest episode'), null);
   assert.equal(P.latestEpisodeOf('play the latest episode of verse'), null);
   assert.equal(P.latestEpisodeOf('podcasts about history'), null);
+  assert.equal(P.previousEpisodeOf('play the episode before that'), true);
+  assert.equal(P.previousEpisodeOf('play the previous episode'), true);
+  assert.equal(P.previousEpisodeOf('pon el episodio anterior'), true);
+  assert.equal(P.previousEpisodeOf('play the podcast'), false);
+  assert.equal(P.previousEpisodeOf('best podcasts about history'), false);
+  const eps = [
+    { id: '3', title: 'Ep 3', audio: 'https://cdn.example.org/3.mp3' },
+    { id: 'v', title: 'Video', audio: 'https://cdn.example.org/v.mp4', video: true },
+    { id: '2', title: 'Ep 2', audio: 'https://cdn.example.org/2.mp3' },
+    { id: '1', title: 'Ep 1', audio: 'https://cdn.example.org/1.mp3' },
+  ];
+  assert.equal(P.pickPreviousEpisode(eps, eps[0]).id, '2');
+  assert.equal(P.pickPreviousEpisode(eps, eps[2]).id, '1');
+  assert.equal(P.pickPreviousEpisode(eps, eps[3]), null);
   const shows = [{ title: 'Science Friday', feed: 'https://example.org/fri.xml' }, { title: 'Science Vs', feed: 'https://example.org/vs.xml' }];
   assert.equal(P.pickShow(shows, 'science vs').title, 'Science Vs');
   assert.equal(P.pickShow(shows, 'radiolab'), null);
+});
+
+test('the podcast skill handles Spanish latest-episode asks and "play the episode before that" follow-ups', async () => {
+  const { default: skill, wantsPodcast } = await import('../void-live-deploy/skills/podcast.js');
+  assert.equal(wantsPodcast('pon el último episodio de radiolab'), true);
+  assert.equal(wantsPodcast('play the episode before that'), true);
+  assert.equal(skill.match('pon el último episodio de radiolab', 'pon el último episodio de radiolab'), true);
+  assert.equal(skill.match('play the episode before that', 'play the episode before that'), true);
+  const calls = [];
+  const wasFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    if (String(url).startsWith('/api/podcasts?latest=')) {
+      return Response.json({
+        ok: true,
+        show: { title: 'Radiolab', author: 'WNYC', feed: 'https://feeds.example.org/radiolab.xml' },
+        episode: { id: 'ep-3', title: 'Newest Episode', audio: 'https://cdn.example.org/ep3.mp3' },
+      });
+    }
+    if (String(url).startsWith('/api/podcasts?feed=')) {
+      return Response.json({
+        ok: true,
+        show: {
+          title: 'Radiolab',
+          author: 'WNYC',
+          episodes: [
+            { id: 'ep-3', title: 'Newest Episode', audio: 'https://cdn.example.org/ep3.mp3' },
+            { id: 'ep-2', title: 'Episode Before That', audio: 'https://cdn.example.org/ep2.mp3' },
+            { id: 'ep-1', title: 'Oldest Episode', audio: 'https://cdn.example.org/ep1.mp3' },
+          ],
+        },
+      });
+    }
+    return new Response('', { status: 404 });
+  };
+  const makeStage = () => {
+    const el = {
+      dataset: {},
+      attrs: {},
+      _html: '',
+      setAttribute(k, v) { this.attrs[k] = v; },
+      removeAttribute(k) { delete this.attrs[k]; },
+      set innerHTML(v) { this._html = v; },
+      get innerHTML() { return this._html; },
+      querySelector() { return null; },
+    };
+    return { el, api: { showPage(fn) { fn(el); return el; }, esc: (s) => String(s || '') } };
+  };
+  try {
+    const s1 = makeStage();
+    assert.equal(await skill.run('pon el último episodio de radiolab', s1.api), 'podcast');
+    assert.match(s1.el.innerHTML, /Newest Episode/);
+    assert.match(s1.el.innerHTML, /Radiolab/);
+    assert.match(s1.el.innerHTML, /https:\/\/cdn\.example\.org\/ep3\.mp3/);
+    assert.equal(s1.el.attrs['aria-busy'], undefined);
+
+    const s2 = makeStage();
+    assert.equal(await skill.run('play the episode before that', s2.api), 'podcast');
+    assert.match(s2.el.innerHTML, /Episode Before That/);
+    assert.match(s2.el.innerHTML, /Radiolab/);
+    assert.match(s2.el.innerHTML, /https:\/\/cdn\.example\.org\/ep2\.mp3/);
+    assert.equal(s2.el.attrs['aria-busy'], undefined);
+
+    const s3 = makeStage();
+    assert.equal(await skill.run('play the episode before that', s3.api), 'podcast');
+    assert.match(s3.el.innerHTML, /Oldest Episode/);
+    assert.match(s3.el.innerHTML, /https:\/\/cdn\.example\.org\/ep1\.mp3/);
+    assert.equal(calls.filter((u) => u.startsWith('/api/podcasts?feed=')).length, 1, 'the feed is fetched once and reused');
+  } finally {
+    globalThis.fetch = wasFetch;
+  }
 });
 
 test('the newest episode of a named show in one ask: directory, the show whose title holds every word, its feed; a hung Apple is let go', async () => {
