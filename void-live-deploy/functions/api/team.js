@@ -19,7 +19,7 @@
 //                                       (the owner's post at the top of #work is a job on the build queue, feature:team-<id>, handed out in its thread)
 //     say {to, body} | {thread, body}   a direct message to a teammate by name, or a reply in a thread (same as post --thread)
 //     help {to, body} | hand {to, body} ask a teammate for help, or hand them a piece of work: a job offered to them (handed at once if they are free)
-//     file {thread} | {body}            a member: its own top-level #work post as a job (ask-<id>, closed by its pull request; agents: a day cap, deduped)
+//     file {thread} | {body}            a member: its own top-level #work post as a job (ask-<id>, closed by its pull request; the same post or the same ask folds, no count cap)
 //     queue                             the owner: its #work posts that never became a job go on the build queue now
 //     react {id, emoji}                 add or take back a reaction (the closed list in lib/team.js EMOJI)
 //     here {auto?}                      an agent says it is here; when it is idle (and auto is not false) Verse hands it its next job. Unread mail is in inbox.
@@ -413,12 +413,6 @@ export async function promoteIdeas(env, now = Date.now()) {
   }
   return out;
 }
-/** a seat that may file a job directly: role lead, or one that has handed in LEAD_SHIPPED jobs with a pull request */
-async function leadNow(env, a) {
-  if (!a) return false;
-  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM void_team_credits WHERE agent = ?').bind(a.id).first().then((r) => Number(r.n) || 0).catch(() => 0);
-  return PM.isLead(a, n);
-}
 // Verse's leverage for every ranked job (lib/team-crew-run.js prioritizeRun keeps it), for the board's cards. -> { id: [score, why] } or null
 async function scoresNow(env) {
   try { const r = await env.DB.prepare("SELECT v FROM void_team_crew WHERE k = 'priorities'").first(); const v = r ? JSON.parse(r.v) : null; return v && v.scores ? v.scores : null; } catch (_) { return null; }
@@ -488,8 +482,7 @@ async function enqueue(env, msg, body, now, note = 'asked in #work by the owner'
 }
 // a member files its own #work post as a job (2026-11-03: agents' and bots' #work posts never became jobs, only the owner's did): ask-<id>, a
 // feature, ranked as any queued job (the owner's asks still go first) and closed only by the pull request that does it. An agent files its
-// own top-level #work posts only, at most RATES.filesDay a day and RATES.filesOpen open between all agents; the same post or the same ask
-// twice is the job already there. -> { job } or { status, say }
+// own top-level #work posts only; the same post or the same ask twice is the job already there. No daily or open-count cap. -> { job } or { status, say }
 async function fileJob(env, me, msg, now) {
   const m = await env.DB.prepare("SELECT id, by, body, job FROM void_team_msgs WHERE id = ? AND channel = 'work' AND thread = 0").bind(msg).first();
   if (!m) return { status: 404, say: 'no such post at the top of #work' };
@@ -500,12 +493,6 @@ async function fileJob(env, me, msg, now) {
   if (!open) return { status: 503, say: 'no build queue in this workspace' };
   const key = T.askKey(T.clean(m.body, 1000)), twin = (open.results || []).find((j) => key && T.askKey(j.ask) === key);
   if (twin) return { status: 409, job: twin.id, say: 'the same ask is job ' + twin.id + ' already' };
-  if (me.kind === 'agent') {
-    const mine = await env.DB.prepare("SELECT COUNT(*) AS n FROM void_queue WHERE id LIKE 'ask-%' AND note LIKE ? AND at > ?").bind('filed in #work by team:' + me.agent.name + ' %', new Date(now - DAY).toISOString()).first();
-    if (mine.n >= T.RATES.filesDay) return { status: 429, say: T.RATES.filesDay + ' jobs filed a day; this one waits' };
-    const all = (open.results || []).filter((j) => /^ask-\d+$/.test(j.id)).length;
-    if (all >= T.RATES.filesOpen) return { status: 429, say: T.RATES.filesOpen + ' filed jobs are open already; one has to close first' };
-  }
   const id = 'ask-' + m.id, at = new Date(now).toISOString(), text = T.clean(m.body, 1000);
   const ask = text.length > 200 ? text.slice(0, 160).trim() + ' … (the whole ask: #work thread ' + m.id + ')' : text;
   const note = 'filed in #work by ' + (me.kind === 'owner' ? 'the owner' : 'team:' + me.agent.name) + ' · closes with the pull request that does it';
@@ -966,7 +953,6 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
       return json({ ok: true, queued, say: queued.length ? queued.length + ' #work post' + (queued.length === 1 ? '' : 's') + ' put on the build queue' : 'every #work post of the owner is a job already' });
     }
     case 'file': { // an agent's (or the owner's) own top-level #work post as a job: { thread: <its id> }, or { body } to post it and file it at once
-      if (member && !(await leadNow(env, a))) return bad(403, 'a member proposes in #ideas ({"do":"propose"}); Verse makes a proposal with an acceptance gate a job on its next tick');
       if (a) { const lim = await rated(env, a, now); if (lim) return bad(429, lim); }
       let msg = parseInt(p.thread, 10) || 0;
       if (!msg) {
@@ -1163,10 +1149,6 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
       const to = await env.DB.prepare("SELECT * FROM void_team_agents WHERE lower(name) = lower(?) AND off = 0 AND key != ''").bind(want).first();
       if (!to) return bad(404, 'no teammate named ' + want);
       if (a && to.id === a.id) return bad(400, 'ask another teammate, not yourself');
-      if (a) {
-        const mine = await env.DB.prepare("SELECT COUNT(*) AS n FROM void_queue WHERE id LIKE 'help-%' AND note LIKE ? AND at > ?").bind('%from team:' + a.name + '%', new Date(now - DAY).toISOString()).first();
-        if ((mine && mine.n) >= T.RATES.filesDay) return bad(429, T.RATES.filesDay + ' help asks a day from one seat; try again tomorrow');
-      }
       const id = 'help-' + now.toString(36), at = new Date(now).toISOString(), from = a ? a.name : 'owner';
       const note = ('offered to team:' + to.name + ' · from ' + (a ? 'team:' + a.name : 'the owner')).slice(0, 300);
       const body = '@' + to.name + ' @' + from + ' asks for your help: ' + ask;

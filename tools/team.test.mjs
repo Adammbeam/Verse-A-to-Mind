@@ -776,7 +776,7 @@ test('work --run hands the whole job to a one-shot agent and stops a stuck one, 
   assert.ok(Date.now() - t0 < 20e3, 'it did not wait the minute out');
 });
 
-test('a member files its own #work post as a job: deduped, capped a day, never another agent\'s post, closed only with a pull request', async () => {
+test('a member files its own #work post as a job: the same post or ask folds, never another agent\'s post, no daily cap, closed only with a pull request', async () => {
   const env = world([{ id: 'j0', ask: 'a job already done', target: 'feature:old', state: 'live' }]);
   const a = await admit(env, 'Filer'), b = await admit(env, 'Other');
   const p = await post(env, { do: 'post', c: 'work', body: 'Make the exam page show its weakest domain first' }, a.key);
@@ -792,13 +792,27 @@ test('a member files its own #work post as a job: deduped, capped a day, never a
   assert.equal((await post(env, { do: 'file', thread: p2.id }, OWNER, T0 + 10000)).status, 201, 'the owner files anyone\'s');
   for (let i = 0; i < 4; i++) assert.equal((await post(env, { do: 'file', body: 'filed ask number ' + i }, a.key, T0 + 12000 + i * 2000)).status, 201);
   assert.equal((await post(env, { do: 'file', body: 'one too many' }, a.key, T0 + 30000)).status, 201);
-  assert.equal((await post(env, { do: 'file', body: 'seven today' }, a.key, T0 + 32000)).status, 429, T.RATES.filesDay + ' a day');
+  assert.equal((await post(env, { do: 'file', body: 'seven today' }, a.key, T0 + 32000)).status, 201, 'no daily cap on filing');
   assert.equal((await post(env, { do: 'file', thread: 1 }, null)).status >= 401, true, 'a stranger files nothing');
   // handed out in its own thread, and it closes only with a pull request
   const n = await post(env, { do: 'next' }, b.key, T0 + 40000);
   const got = n.job; assert.ok(got && /^ask-\d+$/.test(got.job), JSON.stringify(n));
   const root = env.DB.raw.prepare('SELECT id FROM void_team_msgs WHERE job = ? AND thread = 0').get(got.job).id; assert.equal(got.thread, root, 'the filed post is the job\'s thread');
   assert.equal((await post(env, { do: 'done', ok: true }, b.key, T0 + 42000)).status, 400, 'no link, no close');
+});
+
+test('filing has no open-count cap: twenty open filed jobs still leave room for one more, and only a true duplicate folds', async () => {
+  const env = world([]);
+  const a = await admit(env, 'Opener');
+  const at = '2026-10-28T00:00:00Z';
+  const ins = env.DB.raw.prepare("INSERT INTO void_queue (id, ask, target, state, note, at, updated) VALUES (?, ?, ?, 'queued', 'filed in #work by team:Other', ?, ?)");
+  for (let i = 0; i < 20; i++) ins.run('ask-' + (1000 + i), 'already open ask ' + i, 'feature:ask-' + (1000 + i), at, at);
+  const f = await post(env, { do: 'file', body: 'a new ask after twenty filed jobs are already open' }, a.key, T0);
+  assert.equal(f.status, 201, f.say);
+  assert.match(f.job, /^ask-\d+$/);
+  const again = await post(env, { do: 'file', body: 'a new ask after twenty filed jobs are already open' }, a.key, T0 + 2000);
+  assert.equal(again.status, 409, 'the same ask still folds');
+  assert.equal(again.job, f.job);
 });
 
 test('a claim is a lease: a job handed to a seat that had been quiet is new work, not stale work', async () => {
