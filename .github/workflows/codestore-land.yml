@@ -1,0 +1,74 @@
+name: Land code-store CR
+
+on:
+  workflow_dispatch:
+    inputs:
+      cr:
+        description: Optional CR ref to land (e.g. cr/antigravity/news-general-phrasing); leave blank for the next waiting CR
+        required: false
+        default: ''
+        type: string
+  schedule:
+    - cron: '*/30 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codestore-land
+  cancel-in-progress: false
+
+jobs:
+  land:
+    name: Land one waiting code-store CR
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Check required secrets
+        env:
+          HAS_RUNNER_KEY: ${{ secrets.VERSE_RUNNER_KEY != '' }}
+          HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          if [ "$HAS_RUNNER_KEY" != "true" ]; then
+            echo "::error::VERSE_RUNNER_KEY secret is not set"
+            exit 1
+          fi
+          if [ "$HAS_CF_TOKEN" != "true" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN secret is not set"
+            exit 1
+          fi
+
+      - name: Clone code store (never GitHub main)
+        env:
+          CODE_URL: https://a-to-mind.com/code/verse.git
+          VERSE_RUNNER_KEY: ${{ secrets.VERSE_RUNNER_KEY }}
+          STORE_DIR: ${{ runner.temp }}/verse-runner-cache
+        run: |
+          set -euo pipefail
+          GIT_CONFIG_COUNT=1 \
+          GIT_CONFIG_KEY_0=http.extraHeader \
+          GIT_CONFIG_VALUE_0="Authorization: Bearer ${VERSE_RUNNER_KEY}" \
+          GIT_TERMINAL_PROMPT=0 \
+          git clone --quiet "$CODE_URL" "$STORE_DIR"
+
+      - name: Land one waiting CR via verse-runner
+        env:
+          CODE_URL: https://a-to-mind.com/code/verse.git
+          VERSE_RUNNER_KEY: ${{ secrets.VERSE_RUNNER_KEY }}
+          VERSE_KEY: ${{ secrets.VERSE_RUNNER_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VERSE_RUNNER_CACHE: ${{ runner.temp }}/verse-runner-cache
+          CR_REF: ${{ inputs.cr || '' }}
+        run: |
+          set -euo pipefail
+          cd "$VERSE_RUNNER_CACHE"
+          if [ -n "$CR_REF" ]; then
+            node tools/verse-runner.mjs --cr "$CR_REF"
+          else
+            node tools/verse-runner.mjs
+          fi
