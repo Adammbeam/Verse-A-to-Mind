@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Code Runner, Site Builder &amp; Collections — Verse</title>
+<meta name="description" content="Write and preview HTML, CSS, and JavaScript, compose a standalone website from blocks, and manage JSON collections in your browser.">
+<link rel="canonical" href="https://a-to-mind.com/code/">
+<style>
+  body{margin:0;font-family:system-ui,sans-serif;background:#0b0b0e;color:#eee;line-height:1.5}
+  main{max-width:1040px;margin:0 auto;padding:24px 18px}
+  .tabs{display:flex;gap:8px;margin:16px 0}
+  .tabs button{background:#181820;color:#ddd;border:1px solid #2f2f3d;border-radius:8px;padding:8px 14px;cursor:pointer}
+  .tabs button.active{background:#6d4aff;color:#fff;border-color:#6d4aff}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.split{grid-template-columns:1fr}}
+  textarea,input{width:100%;box-sizing:border-box;background:#13131a;color:#f3f3f7;border:1px solid #2f2f3d;border-radius:8px;padding:10px;font-family:ui-monospace,monospace}
+  iframe{width:100%;min-height:360px;background:#fff;border:1px solid #2f2f3d;border-radius:8px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .btn{background:#6d4aff;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+  .panel[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Code Runner, Site Builder &amp; Collections</h1>
+  <div class="tabs" role="tablist">
+    <button type="button" class="active" data-tab="preview">HTML Preview</button>
+    <button type="button" data-tab="builder">Site Builder</button>
+    <button type="button" data-tab="collections">Collections</button>
+  </div>
+
+  <section id="panel-preview" class="panel">
+    <div class="split">
+      <div>
+        <textarea id="src" rows="16" aria-label="HTML code">&lt;h2 style="font-family:system-ui"&gt;Hello from Verse&lt;/h2&gt;
+&lt;p style="font-family:system-ui"&gt;Edit this HTML and click Run Preview.&lt;/p&gt;</textarea>
+        <div class="bar"><button type="button" class="btn" id="run-preview">Run Preview</button><button type="button" class="btn" id="dl-preview">Download HTML</button></div>
+      </div>
+      <iframe id="frame" title="Live preview" sandbox="allow-scripts"></iframe>
+    </div>
+  </section>
+
+  <section id="panel-builder" class="panel" hidden>
+    <div class="split">
+      <div>
+        <label>Site title <input id="sb-title" value="My Studio"></label>
+        <label>Hero heading <input id="sb-hero" value="Simple tools that work"></label>
+        <label>Hero summary <input id="sb-sub" value="Built and exported as one clean HTML file."></label>
+        <label>Button label <input id="sb-cta" value="Get started"></label>
+        <div class="bar"><button type="button" class="btn" id="sb-render">Build &amp; Preview</button><button type="button" class="btn" id="sb-dl">Download Site HTML</button></div>
+      </div>
+      <iframe id="sb-frame" title="Site builder preview" sandbox="allow-scripts"></iframe>
+    </div>
+  </section>
+
+  <section id="panel-collections" class="panel" hidden>
+    <p>Store structured JSON items locally (ready for D1 collections via <code>lib/collections.js</code>).</p>
+    <div class="bar">
+      <input id="col-name" value="posts" aria-label="Collection name" style="max-width:180px">
+      <input id="col-id" value="welcome" aria-label="Item id" style="max-width:180px">
+      <button type="button" class="btn" id="col-save">Save Item</button>
+    </div>
+    <textarea id="col-json" rows="6" aria-label="Item JSON">{"title":"Hello World","published":true}</textarea>
+    <pre id="col-out"></pre>
+  </section>
+</main>
+<script type="module">
+  import { renderSiteHtml } from '../lib/collections.js';
+  const tabs = [...document.querySelectorAll('.tabs button')];
+  const show = (id) => {
+    tabs.forEach((b) => b.classList.toggle('active', b.dataset.tab === id));
+    document.querySelectorAll('.panel').forEach((p) => { p.hidden = p.id !== 'panel-' + id; });
+  };
+  tabs.forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
+  const qTab = new URLSearchParams(location.search).get('tab');
+  if (qTab && document.getElementById('panel-' + qTab)) show(qTab);
+
+  const download = (name, html) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  const src = document.getElementById('src'), frame = document.getElementById('frame');
+  const runPreview = () => { frame.srcdoc = src.value; };
+  document.getElementById('run-preview').addEventListener('click', runPreview);
+  document.getElementById('dl-preview').addEventListener('click', () => download('preview.html', src.value));
+  runPreview();
+
+  const sbFrame = document.getElementById('sb-frame');
+  const buildSite = () => renderSiteHtml({
+    title: document.getElementById('sb-title').value,
+    blocks: [{ type: 'hero', heading: document.getElementById('sb-hero').value, sub: document.getElementById('sb-sub').value, ctaText: document.getElementById('sb-cta').value, ctaHref: '#start' }],
+  });
+  document.getElementById('sb-render').addEventListener('click', () => { sbFrame.srcdoc = buildSite(); });
+  document.getElementById('sb-dl').addEventListener('click', () => download('site.html', buildSite()));
+  sbFrame.srcdoc = buildSite();
+
+  const store = {};
+  const colOut = document.getElementById('col-out');
+  document.getElementById('col-save').addEventListener('click', () => {
+    const c = document.getElementById('col-name').value.trim(), id = document.getElementById('col-id').value.trim();
+    try {
+      store[c] = store[c] || {};
+      store[c][id] = JSON.parse(document.getElementById('col-json').value);
+      colOut.textContent = JSON.stringify(store, null, 2);
+    } catch (e) { colOut.textContent = 'Invalid JSON: ' + e.message; }
+  });
+</script>
+</body>
+</html>
