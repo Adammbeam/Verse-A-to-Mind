@@ -1,0 +1,53 @@
+name: Land one code-store change request
+
+# Lands one waiting code-store change request at a time. It never deploys from
+# GitHub main: it runs Verse's runner (tools/verse-runner.mjs) against the code
+# store at https://a-to-mind.com/code/verse.git, which checks, moves the store's
+# main, deploys to Cloudflare Pages, health-checks and rolls back if needed.
+# GitHub main is only a mirror.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/30 * * * *'
+
+concurrency:
+  group: verse-land
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  land:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERSE_KEY: ${{ secrets.VERSE_RUNNER_KEY }}
+      CODE_URL: https://a-to-mind.com/code/verse.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Pick the oldest waiting change request
+        id: pick
+        run: |
+          node --input-type=module -e '
+          import * as CS from "./tools/codestore.mjs";
+          import { nextChange } from "./tools/verse-runner.mjs";
+          const key = process.env.VERSE_KEY;
+          const st = await CS.status(key);
+          const cr = nextChange(st);
+          const name = cr ? cr.name.replace(/^refs\/heads\//, "") : "";
+          if (name) console.error("picked " + name + " " + cr.sha.slice(0, 9));
+          else console.error("no waiting change request");
+          const fs = await import("node:fs");
+          fs.writeFileSync("/tmp/next-cr.txt", name);
+          ' 2>&1
+          NAME=$(cat /tmp/next-cr.txt)
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+      - name: Land it
+        if: steps.pick.outputs.name != ''
+        env:
+          CR: ${{ steps.pick.outputs.name }}
+        run: node tools/verse-runner.mjs --cr "$CR"
