@@ -416,3 +416,49 @@ test('mcp skills: skill_film_metadata looks films up at the site origin and retu
     assert.equal(down.result.isError, true); assert.match(down.result.content[0].text, /film-metadata skill failed/);
   } finally { globalThis.fetch = real; }
 });
+
+test('mcp skills: fact is the next proven skill offered, while flights, kanban-board, and scores are held back with reasons', () => {
+  const offered = SKILL_TOOLS.map((s) => s.skill);
+  assert.ok(offered.includes('fact'), 'the next proven read-only skill is offered');
+  assert.ok(offered.indexOf('fact') < SKILL_TOOLS.length, 'fact sits inside the cap');
+  for (const held of ['flights', 'kanban-board', 'scores']) {
+    const r = ratingOf(held);
+    assert.equal(r.tier, 'proven', held);
+    assert.equal(evidenceOf(r.why).suite, true, held);
+    assert.ok(!offered.includes(held), held + ' stays held back');
+    assert.ok(typeof HELD[held] === 'string' && HELD[held].length > 10, held + ' names its reason');
+  }
+  const registry = JSON.parse(readFileSync(new URL('../server.json', import.meta.url), 'utf8'));
+  const listing = JSON.parse(readFileSync(new URL('../listings/mcp-registry/server.json', import.meta.url), 'utf8'));
+  assert.equal(registry.version, '1.8.0');
+  assert.equal(listing.version, registry.version);
+});
+
+test('mcp skills: through the real route, skill_fact runs the fact skill\'s own code against Wikipedia and uselessfacts with Verse UA', async () => {
+  const real = globalThis.fetch, seen = [];
+  const lead = 'Octopuses have a complex nervous system and excellent sight, and are among the most intelligent invertebrates.';
+  globalThis.fetch = async (u, o = {}) => {
+    const url = String(u); seen.push({ url, ua: new Headers(o.headers || {}).get('user-agent') });
+    if (url.startsWith('https://en.wikipedia.org/w/api.php')) return Response.json({ query: { pages: { 22780: { pageid: 22780, title: 'Octopus', extract: lead } } } });
+    if (url === 'https://uselessfacts.jsph.pl/api/v2/facts/random') return Response.json({ text: 'A group of flamingos is called a flamboyance.', source_url: 'https://uselessfacts.jsph.pl/' });
+    return new Response('', { status: 404 });
+  };
+  const call = (ask) => onRequestPost({ request: new Request('https://a-to-mind.com/api/mcp', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'skill_fact', arguments: { ask } } }) }), env: {} });
+  try {
+    const topicRes = await (await call('tell me a fact about octopuses')).json();
+    assert.equal(topicRes.result.isError, false, JSON.stringify(topicRes));
+    assert.match(topicRes.result.content[0].text, /A fact about Octopus[\s\S]*Octopuses have a complex nervous system[\s\S]*Sources:\n- Wikipedia, Octopus: https:\/\/en\.wikipedia\.org\/wiki\/Octopus[\s\S]*The fact skill on its card: https:\/\/a-to-mind\.com\/\?q=tell%20me%20a%20fact%20about%20octopuses$/);
+    assert.deepEqual([topicRes.result.structuredContent.skill, topicRes.result.structuredContent.path], ['fact', 'skill_code']);
+
+    const randRes = await (await call('tell me a fact')).json();
+    assert.equal(randRes.result.isError, false, JSON.stringify(randRes));
+    assert.match(randRes.result.content[0].text, /A fact\nA group of flamingos is called a flamboyance\.[\s\S]*Sources:\n- uselessfacts: https:\/\/uselessfacts\.jsph\.pl\//);
+    assert.equal(seen.length, 2);
+    for (const x of seen) assert.match(x.ua, /^Verse\/1 \(https:\/\/a-to-mind\.com/);
+
+    const bad = await (await call('what is a fact')).json();
+    assert.equal(bad.result.isError, true);
+    assert.match(bad.result.content[0].text, /not an ask the fact skill takes/);
+  } finally { globalThis.fetch = real; }
+});

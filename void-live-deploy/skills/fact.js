@@ -24,10 +24,10 @@ export function factSentences(extract) {
   return s.length > 1 ? s.slice(1).concat(s[0]) : s;
 }
 async function runTopic(topic, api) {
-  const { showPage, esc } = api;
+  const { showPage, esc } = api, get = api.fetch || fetch;
   const el = showPage((p) => { p.innerHTML = '<h2>A fact about ' + esc(topic) + '</h2><div class="sub">\u2026</div>'; });
   try {
-    const j = await fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=extracts|pageprops&exintro=1&explaintext=1&ppprop=disambiguation&titles=' + encodeURIComponent(topic)).then((r) => r.json());
+    const j = await get('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=extracts|pageprops&exintro=1&explaintext=1&ppprop=disambiguation&titles=' + encodeURIComponent(topic)).then((r) => r.json());
     if (!api._pageStill(el)) return 'fact';
     const page = Object.values((j && j.query && j.query.pages) || {})[0];
     if (!page || page.missing !== undefined || (page.pageprops && page.pageprops.disambiguation !== undefined)) {
@@ -53,10 +53,10 @@ async function runTopic(topic, api) {
 async function run(text, api) {
   const topic = factTopic(text);
   if (topic) return runTopic(topic, api);
-  const { showPage, esc } = api;
+  const { showPage, esc } = api, get = api.fetch || fetch;
   const el = showPage((p) => { p.innerHTML = '<h2>A fact</h2><div class="sub">…</div>'; });
   try {
-    const j = await fetch('https://uselessfacts.jsph.pl/api/v2/facts/random', { headers: { accept: 'application/json' } }).then((r) => r.json());
+    const j = await get('https://uselessfacts.jsph.pl/api/v2/facts/random', { headers: { accept: 'application/json' } }).then((r) => r.json());
     if (!api._pageStill(el)) return 'fact';
     if (!j || !j.text) throw 0;
     el.innerHTML = '<h2>A fact</h2><p style="font-size:22px;line-height:1.45;font-weight:300">' + esc(j.text) + '</p><div class="sub">say “another fact” for one more</div>'
