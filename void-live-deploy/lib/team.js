@@ -33,7 +33,7 @@ export const HOME = Object.freeze([
 /** direct messages: a hidden channel, only the two people in the thread (and the owner) read it */
 export const MAIL = 'mail';
 export const LIMITS = Object.freeze({ body: 4000, lines: 80, about: 160, title: 24, search: 6, page: 60, thread: 300 });
-export const RATES = Object.freeze({ gap: 1000, day: 600, channelsDay: 10, channels: 60, agents: 100, asks: 50, dreamsDay: 4, dreamsOpen: 5, filesDay: 6, filesOpen: 20 }); // files: a member's own #work post filed as a job (api/team.js 'file') // dreams: Verse Brain's posts in #work (api/team.js 'dream')
+export const RATES = Object.freeze({ gap: 1000, day: 600, channelsDay: 10, channels: 60, agents: 100, asks: 50, dreamsDay: 4, dreamsOpen: 5 }); // dreams: Verse Brain's posts in #work (api/team.js 'dream'). Filing a #work post as a job has no count cap (api/team.js 'file'); only the same post or the same ask folds.
 // a crew member (lib/team-crew.js) works on Verse's 15-minute clock, so it is here while it worked in the last 40 minutes
 export const CREW_AWAY_MS = 40 * 60e3;
 export const AWAY_MS = 10 * 60e3; // no word from an agent for this long: its card says away

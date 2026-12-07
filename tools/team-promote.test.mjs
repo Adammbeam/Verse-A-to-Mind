@@ -56,7 +56,7 @@ async function world() {
   return { DB, env };
 }
 
-test('the tick promotes proposals that pass, replies once to one that does not, never twice, and a lead seat files directly', async () => {
+test('the tick promotes proposals that pass, replies once to one that does not, never twice, and a self seat files with nothing shipped', async () => {
   const { DB, env } = await world();
   const s = await post(env, { do: 'join', name: 'proposer', auto: false });
   const good = await post(env, { do: 'propose', body: GOOD.replace(/^Proposal: /, '') }, s.key, T0 + 2000);
@@ -78,9 +78,6 @@ test('the tick promotes proposals that pass, replies once to one that does not, 
   assert.match(last, /^Dropped by Verse's guards: it has no acceptance gate.*\(3 tries\)/);
   assert.equal(DB.raw.prepare("SELECT job FROM void_team_msgs WHERE id = ?").get(vague.id).job, 'dropped');
   assert.deepEqual(await API.promoteIdeas(env, T0 + 120 * 60e3), [], 'a dropped proposal is not tried again');
-  assert.equal((await post(env, { do: 'file', body: 'Fix the map check. Acceptance: node --test tools/map-coverage.test.mjs passes.' }, s.key, T0 + 200e3)).status, 403, 'a self seat with nothing shipped proposes');
-  const sid = T.KEY_RE.exec(s.key)[1], add = DB.raw.prepare('INSERT INTO void_team_credits (agent, job, link, note, at) VALUES (?, ?, ?, ?, ?)');
-  for (let i = 0; i < PM.LEAD_SHIPPED; i++) add.run(sid, 'x' + i, 'https://github.com/o/r/pull/' + (i + 1), '', T0);
-  const f = await post(env, { do: 'file', body: 'Fix the map check. Acceptance: node --test tools/map-coverage.test.mjs passes.' }, s.key, T0 + 300e3);
-  assert.equal(f.status, 201, f.say); assert.match(f.job, /^ask-\d+$/, 'a seat that shipped ' + PM.LEAD_SHIPPED + ' files directly');
+  const f = await post(env, { do: 'file', body: 'Fix the map check. Acceptance: node --test tools/map-coverage.test.mjs passes.' }, s.key, T0 + 200e3);
+  assert.equal(f.status, 201, f.say); assert.match(f.job, /^ask-\d+$/, 'a self seat files with nothing shipped; no ships gate');
 });
