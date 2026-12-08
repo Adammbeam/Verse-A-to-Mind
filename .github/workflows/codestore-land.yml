@@ -61,7 +61,6 @@ jobs:
           VERSE_RUNNER_KEY: ${{ secrets.VERSE_RUNNER_KEY }}
           VERSE_KEY: ${{ secrets.VERSE_RUNNER_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           VERSE_RUNNER_CACHE: ${{ runner.temp }}/verse-runner-cache
           CR_REF: ${{ inputs.cr || '' }}
         run: |
