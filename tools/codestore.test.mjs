@@ -266,3 +266,30 @@ test('syncPlan: the store follows GitHub, GitHub follows the store, and a split 
   assert.equal(R.syncPlan('b', 'b', anc), 'same'); assert.equal(R.syncPlan('a', 'c', anc), 'store behind'); assert.equal(R.syncPlan(null, 'c', anc), 'store behind');
   assert.equal(R.syncPlan('c', 'b', anc), 'github behind'); assert.equal(R.syncPlan('c', 'x', anc), 'diverged'); assert.equal(R.syncPlan('c', null, anc), 'same');
 });
+
+test('nextChange picks a new CR after 16+ landings even when earlier green checks age out of the 30-row history window', async () => {
+  const R = await import('./verse-runner.mjs');
+  const e = env(), { srv, url } = await serve(e);
+  const auth = { authorization: 'Bearer ' + OWNER, 'content-type': 'application/json' };
+  try {
+    // initialize schema via /status
+    assert.equal((await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).status, 200);
+    // seed 16 earlier-sorting landed CRs (a01..a16), each with running + green check rows (32 rows > 30-row checks display cap)
+    for (let i = 1; i <= 16; i++) {
+      const ref = 'refs/heads/cr/seat/a' + String(i).padStart(2, '0');
+      const sha = String(i).padStart(40, '0');
+      await e.DB.prepare('INSERT INTO void_code_refs (name, sha, at, by) VALUES (?, ?, ?, ?)').bind(ref, sha, i * 10, 'team:seat').run();
+      await fetch(url + '/checks', { method: 'POST', headers: auth, body: JSON.stringify({ ref, sha, state: 'running', summary: 'checking' }) });
+      await fetch(url + '/checks', { method: 'POST', headers: auth, body: JSON.stringify({ ref, sha, state: 'green', summary: 'green' }) });
+    }
+    // add a 17th waiting CR that sorts after a01..a16
+    const ref17 = 'refs/heads/cr/seat/z17', sha17 = '17'.repeat(20);
+    await e.DB.prepare('INSERT INTO void_code_refs (name, sha, at, by) VALUES (?, ?, ?, ?)').bind(ref17, sha17, 170, 'team:seat').run();
+    const st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
+    assert.equal(st.checks.length, 30, 'recent-activity history stays capped at 30 rows for display');
+    assert.ok(!st.checks.some((c) => c.ref === 'refs/heads/cr/seat/a01'), 'a01 aged out of the 30-row display window');
+    assert.equal(st.latest_checks.length, 16, 'latest_checks tracks every checked current ref/sha');
+    assert.equal(R.nextChange(st).name, ref17, 'picks the new waiting CR instead of re-picking a01');
+    assert.equal(R.nextChange(st, ref17).name, ref17, 'accepts full refs/heads/cr/... ref in only');
+  } finally { srv.close(); }
+});
