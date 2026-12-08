@@ -38,12 +38,14 @@ const tail = (s, n = 3) => String(s || '').trim().split('\n').slice(-n).join(' '
 /** the change request to run next: the oldest-named one whose latest check is not green or running. status: the store's /status. Pure. */
 export function nextChange(status, only = null) {
   const latest = new Map();
-  for (const c of status.checks || []) {
+  const rows = Array.isArray(status.latest_checks) ? status.latest_checks : (status.checks || []);
+  for (const c of rows) {
     const key = c.ref + ' ' + c.sha, old = latest.get(key);
     if (!old || c.at >= old.at) latest.set(key, c);
   }
   const done = new Set([...latest].filter(([, c]) => c.state === 'green' || c.state === 'running').map(([key]) => key));
-  return (status.changes || []).filter((r) => !only || r.name === 'refs/heads/' + only).filter((r) => !done.has(r.name + ' ' + r.sha)).sort((a, b) => (a.name < b.name ? -1 : 1))[0] || null;
+  const want = only ? 'refs/heads/' + String(only).replace(/^refs\/heads\//, '') : null;
+  return (status.changes || []).filter((r) => !want || r.name === want).filter((r) => !done.has(r.name + ' ' + r.sha)).sort((a, b) => (a.name < b.name ? -1 : 1))[0] || null;
 }
 /** what to do after a deploy, from the health answer: 'keep' | 'rollback' | 'nothing to roll back to'. Pure. */
 export function afterDeploy(health, good) { if (health && health.ok) return 'keep'; return good ? 'rollback' : 'nothing to roll back to'; }

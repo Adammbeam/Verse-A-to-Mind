@@ -62,9 +62,10 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
       // A missing lease condemns a running check only after the whole lease (3 minutes), not after 30 seconds. The renew runs on its own thread; a status read must not mark a check the runner is still inside.
       if (!lk) await env.DB.prepare("UPDATE void_code_checks SET state = 'red', summary = 'runner lease expired; retrying' WHERE state = 'running' AND at < ?").bind(now - (3 * 60 * 1000)).run().catch(() => null);
       const checks = (await env.DB.prepare('SELECT at, ref, sha, state, summary, by FROM void_code_checks ORDER BY id DESC LIMIT 30').all()).results || [];
+      const latestChecks = (await env.DB.prepare('SELECT c.at, c.ref, c.sha, c.state, c.summary, c.by FROM void_code_checks c JOIN void_code_refs r ON r.name = c.ref AND r.sha = c.sha WHERE c.id = (SELECT MAX(c2.id) FROM void_code_checks c2 WHERE c2.ref = c.ref AND c2.sha = c.sha)').all()).results || [];
       const deploys = (await env.DB.prepare('SELECT at, sha, deployment, state, url, by FROM void_code_deploys ORDER BY id DESC LIMIT 20').all()).results || [];
       const crs = (await env.DB.prepare('SELECT id, ref, title, author, job_id, proposal_id, head_sha, base_sha, state, check_state, check_summary, merge_sha, deploy_id, verdict, created_at, updated_at FROM void_code_cr ORDER BY updated_at DESC LIMIT 30').all()).results || [];
-      return json({ ok: true, main, github: gh, sync: C.syncOf(main, gh), refs, changes: refs.filter((r) => C.isCr(r.name)), crs, lock: lk || null, checks, deploys, packs: packs.length, bytes: packs.reduce((n, p) => n + p.bytes, 0), log: recent, clone: 'node tools/codestore.mjs clone <dir> (the key goes to git in its environment, never on a command line)' });
+      return json({ ok: true, main, github: gh, sync: C.syncOf(main, gh), refs, changes: refs.filter((r) => C.isCr(r.name)), crs, lock: lk || null, checks, latest_checks: latestChecks, deploys, packs: packs.length, bytes: packs.reduce((n, p) => n + p.bytes, 0), log: recent, clone: 'node tools/codestore.mjs clone <dir> (the key goes to git in its environment, never on a command line)' });
     }
     if (rest === 'crs') {
       const u = new URL(request.url);
