@@ -155,6 +155,21 @@ jobs:
           node --input-type=module -e '
             import { spawnSync } from "node:child_process";
             import { runOnce, cacheDirFromEnv } from "./tools/verse-runner.mjs";
+            const cfRes = await fetch(
+              "https://api.cloudflare.com/client/v4/accounts/" + process.env.CLOUDFLARE_ACCOUNT_ID + "/pages/projects/a-to-mind",
+              { headers: { authorization: "Bearer " + process.env.CLOUDFLARE_API_TOKEN } }
+            );
+            if (!cfRes.ok) {
+              console.error("::error::Failed to read Cloudflare Pages project settings (" + cfRes.status + "); refusing to deploy");
+              process.exit(1);
+            }
+            const cfData = await cfRes.json().catch(() => null);
+            const prodEnabled = cfData && cfData.result && cfData.result.source && cfData.result.source.config ? cfData.result.source.config.production_deployments_enabled : undefined;
+            if (!cfData || cfData.success === false || prodEnabled !== false) {
+              console.error("::error::Refusing to deploy: a-to-mind Pages project production_deployments_enabled is " + JSON.stringify(prodEnabled) + " (must be false while connected to GitHub main)");
+              process.exit(1);
+            }
+            console.log("Verified Cloudflare Pages guard: production_deployments_enabled === false");
             const expectedTree = process.env.EXPECTED_TREE_SHA;
             const GATE_SCRIPTS = new Set(["tools/secret-scan.mjs", "tools/review-pr.mjs", "tools/merge-gate.mjs"]);
             const run = (cmd, args, opts = {}) => {
