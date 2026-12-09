@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { noteStripeEvent } from '../void-live-deploy/lib/commerce-ledger.js';
+import { noteStripeEvent } from '../void-live-deploy/lib/layer/commerce-ledger.js';
 import { planRailFee, pickForReserve, railFeeView } from '../void-live-deploy/lib/layer/rail-fees.js';
 import { balances } from '../void-live-deploy/lib/treasury.js';
-import { reportOf } from '../void-live-deploy/lib/commerce-report.js';
+import { reportOf } from '../void-live-deploy/lib/layer/commerce-report.js';
 
 function mem() {
   const db = new DatabaseSync(':memory:');

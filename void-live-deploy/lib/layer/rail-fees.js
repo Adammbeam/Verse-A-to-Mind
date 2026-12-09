@@ -1,6 +1,6 @@
 // Rail fees are bookkeeping on Verse's existing treasury (void_treasury, lib/treasury.js).
 // Nothing here moves money or pays a rail. A row is status "booked", never a payout.
-import { REGISTRY } from './rails/payment-methods.js';
+import { REGISTRY } from '../rails/payment-methods.js';
 
 export const TREASURY_TABLE = 'CREATE TABLE IF NOT EXISTS void_treasury (id TEXT PRIMARY KEY, at TEXT NOT NULL, kind TEXT NOT NULL, bucket TEXT, cents INTEGER NOT NULL, purpose TEXT, expected TEXT, actual TEXT, status TEXT, needs TEXT, ref TEXT, data TEXT)';
 export const RAIL_FEES = 'rail-fees';
