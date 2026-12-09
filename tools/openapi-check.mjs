@@ -117,6 +117,7 @@ export const INTERNAL = {
   '/api/rehearsal': 'the sales rehearsal, owner',
   '/api/routes': "the page's router",
   '/api/routines': 'routines, signed-in',
+  '/api/whats-new': "the weekly recap (functions/api/whats-new.js, lib/whats-new.js). GET days=7 returns plain lines and a summary under 280 characters. No model.",
   '/api/share': 'shared Voids, for the page',
   '/api/share/{room}': 'a shared Verse room (WebSocket)',
   '/api/watch': 'watches, signed-in',
