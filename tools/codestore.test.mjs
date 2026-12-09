@@ -1,6 +1,6 @@
 // Verse's code store (lib/codestore.js, functions/code/[[path]].js, tools/codestore.mjs): with a FAKE R2 and D1, a real git repository is
 // pushed into the store, cloned back over git's own HTTP client, pushed again with only the new commits, and the clone fetches them.
-// A stranger gets 404 for everything; a bad pack and a stale ref update are refused; a team agent may only mirror GitHub's main.
+// A stranger can fetch main; a write without a member key is 401; a missing bucket is 503; a bad pack and a stale ref update are refused.
 // Run: node --test tools/codestore.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as C from '../void-live-deploy/lib/codestore.js';
 import { onRequest } from '../void-live-deploy/functions/code/[[path]].js';
-import { push, clone } from './codestore.mjs';
+import { push, clone, status as storeStatus, health as storeHealth, healthURL } from './codestore.mjs';
 
 const OWNER = 'test-owner-key'; // secret-scan: ok
 function d1() {
@@ -58,14 +58,56 @@ test('pure rules: pack names, headers, ref updates, the files git reads', () => 
   assert.equal(C.infoRefs([{ name: 'refs/heads/main', sha: 'b'.repeat(40) }]), 'b'.repeat(40) + '\trefs/heads/main\n');
   assert.equal(C.mainOf('001e# service=git-upload-pack\n0000' + '0155' + 'd'.repeat(40) + ' HEAD\0caps\n003f' + 'e'.repeat(40) + ' refs/heads/main\n'), 'e'.repeat(40));
   assert.equal(C.syncOf(null, 'x'), 'empty'); assert.equal(C.syncOf('x', 'x'), 'same'); assert.equal(C.syncOf('x', null), 'unknown');
+  assert.equal(C.storeKind({ CODE: {} }), 'code'); assert.equal(C.storeKind({ FILMS: {} }), 'films'); assert.equal(C.storeKind({}), 'unbound');
 });
 
-test('a stranger gets 404 for every file and every write', async () => {
+test('a stranger can read main, and a write names the missing piece', async () => {
   const e = env();
-  for (const [m, p] of [['GET', 'verse.git/info/refs'], ['GET', 'verse.git/status'], ['POST', 'verse.git/refs'], ['PUT', 'verse.git/objects/pack/pack-' + 'a'.repeat(40) + '.pack']]) {
-    const r = await onRequest({ request: new Request('http://x/code/' + p, { method: m, body: m === 'GET' ? undefined : 'x' }), env: e, params: { path: p.split('/') }, fetchFn: offline });
-    assert.equal(r.status, 404, m + ' ' + p);
-  }
+  const call = (m, p, headers) => onRequest({ request: new Request('http://x/code/' + p, { method: m, headers, body: m === 'GET' ? undefined : 'x' }), env: e, params: { path: p.split('/') }, fetchFn: offline });
+  assert.equal((await call('GET', 'verse.git/info/refs')).status, 200);
+  assert.equal((await call('GET', 'verse.git/HEAD')).status, 200);
+  const detail = await call('GET', 'verse.git/status');
+  assert.equal(detail.status, 401); assert.equal((await detail.json()).why, 'key-required');
+  const bad = await call('POST', 'verse.git/refs', { authorization: 'Bearer vt1.000000000000.00000000000000000000000000000000' }); // secret-scan: ok
+  assert.equal(bad.status, 401); assert.equal((await bad.json()).why, 'key-not-a-member');
+  const put = await call('PUT', 'verse.git/objects/pack/pack-' + 'a'.repeat(40) + '.pack');
+  assert.equal(put.status, 401); assert.equal((await put.json()).why, 'key-required');
+  const health = await (await onRequest({ request: new Request('http://x/code/status'), env: e, params: { path: ['status'] }, fetchFn: offline })).json();
+  assert.equal(health.ok, true); assert.equal(health.why, 'repo-empty'); assert.equal(health.store, 'code'); assert.equal(health.db, 'ok'); assert.equal(health.main, null);
+  const unbound = await (await onRequest({ request: new Request('http://x/code/status'), env: { DB: e.DB }, params: { path: ['status'] }, fetchFn: offline })).json();
+  assert.equal(unbound.ok, false); assert.equal(unbound.why, 'store-not-set-up'); assert.equal(unbound.store, 'unbound');
+  const nodb = await onRequest({ request: new Request('http://x/code/verse.git/info/refs'), env: { CODE: e.CODE }, params: { path: ['verse.git', 'info', 'refs'] }, fetchFn: offline });
+  assert.equal(nodb.status, 503); assert.match(await nodb.text(), /store not set up/);
+  const other = await onRequest({ request: new Request('http://x/code/other.git/info/refs'), env: e, params: { path: ['other.git', 'info', 'refs'] }, fetchFn: offline });
+  assert.equal(other.status, 404); assert.match(await other.text(), /repo not found/);
+});
+
+test('the client repeats the store\'s own reason, and health needs no key', async () => {
+  await assert.rejects(() => storeStatus('k', async () => Response.json({ why: 'key-not-a-member', say: 'this key is not a member\'s' }, { status: 401 })), /this key is not a member's/);
+  await assert.rejects(() => storeStatus('k', async () => Response.json({ why: 'store-not-set-up', say: 'the code store is not set up' }, { status: 503 })), /store not set up/);
+  await assert.rejects(() => storeStatus('k', async () => Response.json({ why: 'repo-not-found', say: 'repo not found' }, { status: 404 })), /repo not found/);
+  assert.equal(healthURL('https://a-to-mind.com/code/verse.git'), 'https://a-to-mind.com/code/status');
+  const h = await storeHealth(async () => Response.json({ ok: true, why: null, db: 'ok', store: 'films', tables: 'ok', main: 'a'.repeat(40), refs: 1, packs: 1, say: 'the store is up' }));
+  assert.equal(h.store, 'films'); assert.equal(h.why, null);
+});
+
+test('git fetch of main works with no key, and a change-request name is not advertised', async () => {
+  const e = env(), { srv, url } = await serve(e), src = repo(), out = mkdtempSync(join(tmpdir(), 'cs-anon-'));
+  const prev = process.env.CODE_URL; process.env.CODE_URL = url;
+  try {
+    const first = await push({ key: OWNER, cwd: src });
+    g(src, 'checkout', '-qb', 'feat'); writeFileSync(join(src, 'c.txt'), 'hid\n'); g(src, 'add', '.'); g(src, 'commit', '-qm', 'hid');
+    await push({ key: OWNER, cwd: src, ref: 'HEAD', to: 'cr/seat/hid' });
+    const pub = await (await fetch(url + '/info/refs')).text();
+    assert.match(pub, new RegExp(first.sha + '\\trefs/heads/main'));
+    assert.equal(pub.includes('cr/'), false, 'a stranger is not told change-request names');
+    const member = await (await fetch(url + '/info/refs', { headers: { authorization: 'Bearer ' + OWNER } })).text();
+    assert.match(member, /refs\/heads\/cr\/seat\/hid/);
+    await promisify(execFile)('git', ['clone', '--quiet', url, join(out, 'c')]);
+    assert.equal(g(join(out, 'c'), 'rev-parse', 'HEAD'), first.sha, 'a clone with no key is main');
+    const report = await (await fetch(url.replace(/\/verse\.git$/, '/status'))).json();
+    assert.equal(report.main, first.sha); assert.equal(report.why, null); assert.ok(report.packs >= 1);
+  } finally { process.env.CODE_URL = prev; srv.close(); rmSync(src, { recursive: true, force: true }); rmSync(out, { recursive: true, force: true }); }
 });
 
 test('push, clone over git\'s own HTTP client, push only the new commits, fetch them; a stale or bad push is refused', async () => {

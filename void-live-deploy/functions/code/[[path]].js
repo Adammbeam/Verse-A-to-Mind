@@ -5,7 +5,11 @@
 //   POST refs  { ref, old, new, packs }           moves a branch from `old` to `new` (compare and swap); every named pack must be stored
 //   POST checks { ref, sha, state, summary }      the runner's check result on a change request (owner key only)
 //   POST deploys { sha, deployment, state, url }  the runner's Pages deploy, live / failed / rolled back (owner key only)
-// WHAT A STRANGER COULD MAKE THIS DO: nothing. Every method answers 404 unless the owner's key or session or a team agent's key is sent.
+// A stranger may read main over dumb HTTP (info/refs lists only refs/heads/main; the pack files are readable because a clone of main
+// needs every historical pack and the store does not record which packs belong only to a change request). Writes, the full ref list,
+// checks and deploys need the owner's key or session or a team agent's key. A missing database or pack bucket is 503 "store not set up",
+// a key the team list does not know is 401 "this key is not a member's", and any other repo name is 404 "repo not found".
+// GET /code/status reports which of those pieces is missing and names no secret.
 // A team agent pushes change requests (refs/heads/cr/<name>) and may only move main to the commit GitHub's main is at now (it mirrors);
 // the owner's key (tools/verse-runner.mjs) moves main to a checked merge, and reports checks and deploys.
 // Git checks every object's hash on clone, so a bad pack fails loudly on the reader's side and cannot pass for other code.
@@ -14,8 +18,17 @@ import * as C from '../../lib/codestore.js';
 
 const H = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' };
 const json = (o, status = 200) => Response.json(o, { status, headers: H });
-const text = (s, type = 'text/plain; charset=utf-8') => new Response(s, { headers: { ...H, 'content-type': type } });
-const missing = () => new Response('Not found', { status: 404, headers: H });
+const text = (s, type = 'text/plain; charset=utf-8', status = 200) => new Response(s, { status, headers: { ...H, 'content-type': type } });
+const keyDenied = (request) => {
+  const h = request.headers.get('authorization') || '';
+  const present = h.startsWith('Bearer ') && h.slice(7).trim();
+  return json(present ? { ok: false, why: 'key-not-a-member', say: 'this key is not a member\'s' } : { ok: false, why: 'key-required', say: 'send a team key or the owner session' }, 401);
+};
+const notSetUp = (env, db, asJson) => {
+  const body = { ok: false, why: 'store-not-set-up', db, store: C.storeKind(env), say: 'the code store is not set up: the database or the pack bucket is missing' };
+  return asJson ? json(body, 503) : text('store not set up\n', 'text/plain; charset=utf-8', 503);
+};
+const repoMissing = (asJson) => asJson ? json({ ok: false, why: 'repo-not-found', say: 'repo not found' }, 404) : text('repo not found\n', 'text/plain; charset=utf-8', 404);
 
 async function ready(env) { for (const t of C.TABLES) await env.DB.prepare(t).run(); }
 const refsOf = async (env) => (await env.DB.prepare('SELECT name, sha FROM void_code_refs').all()).results || [];
@@ -27,20 +40,44 @@ export async function githubMain(fetchFn = fetch) {
 async function who(request, env) { const me = await whoIs(request, env).catch(() => null); return me && (me.kind === 'owner' || me.kind === 'agent') ? me : null; }
 const byOf = (me) => (me.kind === 'owner' ? 'owner' : 'team:' + me.agent.name);
 const pathOf = (params) => (Array.isArray(params && params.path) ? params.path : [params && params.path].filter(Boolean)).join('/');
+const isRepo = (path) => path === C.REPO || path.startsWith(C.REPO + '/');
+
+async function healthReport(env) {
+  const store = C.storeKind(env);
+  let db = 'unbound';
+  if (env && env.DB) { try { db = (await env.DB.prepare('SELECT 1 AS one').first()).one === 1 ? 'ok' : 'down'; } catch (_) { db = 'down'; } }
+  let refs = null, packs = null, bytes = null, main = null, tables = 'unchecked';
+  if (db === 'ok') {
+    try {
+      await ready(env);
+      const rs = await refsOf(env), ps = await packsOf(env);
+      refs = rs.length; packs = ps.length; bytes = ps.reduce((n, p) => n + (Number(p.bytes) || 0), 0);
+      main = (rs.find((r) => r.name === C.BRANCH) || {}).sha || null; tables = 'ok';
+    } catch (_) { tables = 'missing'; }
+  }
+  const up = db === 'ok' && store !== 'unbound' && tables === 'ok';
+  const why = !up ? 'store-not-set-up' : (main ? null : 'repo-empty');
+  const missingPiece = [db !== 'ok' ? 'database ' + db : '', store === 'unbound' ? 'pack bucket unbound' : '', tables === 'missing' ? 'tables missing' : ''].filter(Boolean).join(', ');
+  const say = !up ? 'the code store is not set up: ' + missingPiece : (main ? 'the store is up' : 'the store is up and refs/heads/main is empty');
+  return { ok: up, why, db, store, tables, repo: C.REPO, main, refs, packs, bytes, say };
+}
 
 export async function onRequest({ request, env, params, fetchFn = fetch, now = Date.now() }) {
-  const me = await who(request, env);
-  const store = C.bucketOf(env);
-  if (!me || !store || !env.DB) return missing();
   const path = pathOf(params);
-  if (!path.startsWith(C.REPO + '/') && path !== C.REPO) return missing();
-  const rest = path.slice(C.REPO.length + 1);
-  await ready(env);
   const m = request.method;
+  if ((m === 'GET' || m === 'HEAD') && path === 'status') return json(await healthReport(env));
+  const store = C.bucketOf(env);
+  const gitRead = (m === 'GET' || m === 'HEAD') && isRepo(path);
+  if (!store || !env.DB) return notSetUp(env, env && env.DB ? 'bound' : 'unbound', !gitRead);
+  if (!isRepo(path)) return repoMissing(!(m === 'GET' || m === 'HEAD'));
+  try { await ready(env); } catch (_) { return notSetUp(env, 'down', !gitRead); }
+  const rest = path === C.REPO ? '' : path.slice(C.REPO.length + 1);
+  const me = await who(request, env);
   if (m === 'GET' || m === 'HEAD') {
-    if (rest === 'info/refs') return text(C.infoRefs(await refsOf(env)));
+    if (rest === 'info/refs') { const refs = await refsOf(env); return text(C.infoRefs(me ? refs : refs.filter((r) => r.name === C.BRANCH))); }
     if (rest === 'HEAD') return text(C.headFile());
     if (rest === 'objects/info/packs') return text(C.infoPacks(await packsOf(env)));
+    if (rest === 'status' || rest === 'crs' || rest.startsWith('crs/')) { if (!me) return keyDenied(request); }
     if (rest === 'status') {
       const refs = await refsOf(env), packs = await packsOf(env), main = (refs.find((r) => r.name === C.BRANCH) || {}).sha || null, gh = await githubMain(fetchFn);
       const recent = (await env.DB.prepare('SELECT at, by, what, bytes FROM void_code_log ORDER BY id DESC LIMIT 30').all()).results || [];
@@ -67,14 +104,15 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
       return json({ ok: true, cr, checks, deploys });
     }
     const f = rest.startsWith('objects/pack/') ? C.packFile(rest.slice(13)) : null;
-    if (!f) return missing();
+    if (!f) return repoMissing(false);
     const obj = await store.get(C.keyOf(rest.slice(13)));
-    if (!obj) return missing();
+    if (!obj) return text('pack not in the store\n', 'text/plain; charset=utf-8', 404);
     return new Response(m === 'HEAD' ? null : obj.body, { headers: { ...H, 'content-type': 'application/octet-stream', 'content-length': String(obj.size) } });
   }
+  if (!me) return keyDenied(request);
   if (m === 'PUT') {
     const f = rest.startsWith('objects/pack/') ? C.packFile(rest.slice(13)) : null;
-    if (!f) return missing();
+    if (!f) return repoMissing(true);
     const len = Number(request.headers.get('content-length') || 0);
     if (!len || len > C.PACK_MAX) return json({ ok: false, say: 'send one pack or index with a Content-Length of at most ' + C.PACK_MAX + ' bytes' }, 400);
     const key = C.keyOf(rest.slice(13));
@@ -201,5 +239,5 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
     const res = await env.DB.prepare('DELETE FROM void_code_merge_lock WHERE branch = ? AND token = ?').bind(l.branch, l.token).run();
     return json({ ok: true, released: !!(res && res.meta && res.meta.changes) });
   }
-  return missing();
+  return json({ ok: false, why: 'repo-not-found', say: 'nothing at that path' }, 404);
 }

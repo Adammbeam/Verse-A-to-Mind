@@ -47,6 +47,12 @@ const PACK_FILE = /^pack-([0-9a-f]{40})\.(pack|idx)$/;
 export function packFile(file) { const m = PACK_FILE.exec(String(file || '')); return m ? { name: 'pack-' + m[1], kind: m[2] } : null; }
 export const keyOf = (file) => REPO + '/objects/pack/' + file;
 export const SHARED_PREFIX = 'verse-code/';
+/** which binding holds the packs: 'code' (its own bucket), 'films' (shared, under verse-code/), or 'unbound'. Pure. */
+export function storeKind(env) {
+  if (env && env.CODE) return 'code';
+  if (env && env.FILMS) return 'films';
+  return 'unbound';
+}
 /** where the packs live: the CODE bucket when it is bound, else the FILMS bucket under verse-code/ (no new bucket needed to start) */
 export function bucketOf(env) {
   if (env && env.CODE) return env.CODE;

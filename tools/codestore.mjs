@@ -14,6 +14,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const URL_ = () => process.env.CODE_URL || 'https://a-to-mind.com/code/verse.git';
+export const healthURL = (url = URL_()) => url.replace(/\/verse\.git\/?$/, '/status');
+const WHY = { 'store-not-set-up': 'store not set up', 'key-not-a-member': 'this key is not a member\'s', 'key-required': 'no key was accepted', 'repo-not-found': 'repo not found' };
 export function keyOf(env = process.env) {
   if (env.VERSE_KEY) return env.VERSE_KEY.trim();
   const f = join(env.HOME || homedir(), '.verse-team-key');
@@ -27,8 +29,19 @@ export const gitEnv = (key) => ({ ...process.env, GIT_CONFIG_COUNT: '1', GIT_CON
 
 export async function status(key, f = fetch) {
   const r = await f(URL_() + '/status', { headers: auth(key) });
-  if (!r.ok) throw new Error('the store answered ' + r.status + (r.status === 404 ? ' (not set up, or this key is not a member\'s)' : ''));
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    const why = WHY[j.why] || '';
+    throw new Error('the store answered ' + r.status + (why ? ': ' + why : '') + (j.say && j.say !== why ? ' (' + j.say + ')' : ''));
+  }
   return r.json();
+}
+/** GET /code/status with no key. -> { ok, why, db, store, tables, main, refs, packs, say } */
+export async function health(f = fetch) {
+  const r = await f(healthURL());
+  const j = await r.json().catch(() => null);
+  if (!j || typeof j !== 'object') throw new Error('the store health answer was not json (' + r.status + ')');
+  return j;
 }
 /** pack what `ref` has beyond the store's main, upload it, move main. -> { ok, sha, packs, already? } */
 // to: 'main', or a change request 'cr/<name>' (a seat's own work; the runner checks it and lands it). The pack carries what `ref` has
@@ -61,7 +74,14 @@ export async function push({ key, ref = 'main', to = 'main', cwd = process.cwd()
 export async function clone(key, dir) { await promisify(execFile)('git', ['clone', '--quiet', URL_(), dir], { env: gitEnv(key) }); return git(['rev-parse', 'HEAD'], { cwd: dir }); }
 
 async function main(argv) {
-  const [cmd, a1] = argv, key = keyOf();
+  const [cmd, a1] = argv;
+  if (cmd === 'health') {
+    const h = await health();
+    console.log(h.say || (h.ok ? 'the store is up' : 'the store is not set up'));
+    console.log('db ' + h.db + ' · store ' + h.store + ' · tables ' + h.tables + ' · main ' + (h.main || 'empty') + ' · ' + h.refs + ' refs · ' + h.packs + ' packs');
+    return h.ok && !h.why ? 0 : 1;
+  }
+  const key = keyOf();
   if (!key) { console.error('No key: set VERSE_KEY or put your team key in ~/.verse-team-key'); return 2; }
   if (cmd === 'status') { const s = await status(key); console.log('store main ' + (s.main || 'empty') + ' · GitHub main ' + (s.github || 'unreadable') + ' · ' + s.sync + ' · ' + s.packs + ' packs, ' + Math.round(s.bytes / 1e6) + ' MB'); return 0; }
   if (cmd === 'push') { const i = argv.indexOf('--ref'), t = argv.indexOf('--to'); const r = await push({ key, ref: i > 0 ? argv[i + 1] : 'main', to: t > 0 ? argv[t + 1] : 'main' }); console.log(r.already ? 'the store has ' + r.sha + ' already' : 'stored ' + r.sha + ' in ' + r.packs.length + ' pack(s)'); return 0; }
@@ -71,6 +91,6 @@ async function main(argv) {
     try { const sha = await clone(key, join(dir, 'r')); git(['push', 'https://github.com/Adammbeam/Verse-A-to-Mind.git', sha + ':refs/heads/main'], { cwd: join(dir, 'r'), stdio: 'inherit' }); console.log('GitHub main is ' + sha); return 0; }
     finally { rmSync(dir, { recursive: true, force: true }); }
   }
-  console.log('Usage: node tools/codestore.mjs status | push [--ref main] [--to cr/<name>] | clone <dir> | to-github'); return 2;
+  console.log('Usage: node tools/codestore.mjs health | status | push [--ref main] [--to cr/<name>] | clone <dir> | to-github'); return 2;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2)).then((c) => process.exit(c), (e) => { console.error(e.message); process.exit(1); });
