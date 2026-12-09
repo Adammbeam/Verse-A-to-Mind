@@ -3,11 +3,13 @@ import { aiY } from './ai.js';
 const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180;
 g.imageSmoothingEnabled = false;
 const score = document.getElementById('score'), best = document.getElementById('best'), rallyEl = document.getElementById('rally'), msg = document.getElementById('msg');
-const fit = () => { const s = Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H))); c.style.width = W * s + 'px'; c.style.height = H * s + 'px'; c.style.left = (innerWidth - W * s) / 2 + 'px'; c.style.top = (innerHeight - H * s) / 2 + 'px'; };
+const fit = () => { c.style.width = '100vw'; c.style.height = '100dvh'; c.style.left = '0'; c.style.top = '0'; };
 addEventListener('resize', fit); fit();
-let audio = null, muted = false;
+let audio = null, muted = true;
+try { muted = localStorage.getItem('a2m.void.arcade.sound.v1') !== '1'; } catch (_) {}
 const beep = (f, d = 0.05) => { if (muted) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), v = audio.createGain(); o.type = 'square'; o.frequency.value = f; v.gain.value = 0.04; o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime + d); } catch (_) {} };
-document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; beep(700); };
+document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; try { localStorage.setItem('a2m.void.arcade.sound.v1', muted ? '0' : '1'); } catch (_) {} if (!muted) beep(700); };
+document.getElementById('mute').textContent = muted ? 'Sound off' : 'Sound on';
 
 const KEY = 'a2m.pong.best.v1';
 const S = { you: 0, verse: 0, rally: 0, best: 0, paused: false, py: 70, ey: 70, by: 86, bx: 158, vx: 2.2, vy: 1.1, target: 70 };

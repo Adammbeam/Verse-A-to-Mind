@@ -299,6 +299,7 @@ export const pageLinkHtml = (name, esc, page = '') => { const p = pageOfCard(nam
 /** put the card's frame on a page, or refresh it: idempotent, and safe to call from a MutationObserver (it only writes when it changes). */
 export function keep(el, esc, stats) {
   if (!el || !el.classList) return;
+  if (el.dataset && el.dataset.noShare !== undefined) { el.classList.add('vcard-plain'); return; } // a game card: no copy-card row over the buttons
   if (el.dataset && el.dataset.cardPlain !== undefined) { plain(el); return; } // a utility card asks for no collectible frame (data-card-plain)
   if (!el.classList.contains('vcard')) el.classList.add('vcard');
   // a minted collectible (skills/collectible.js) stays the card of its subject, not of the skill that minted it

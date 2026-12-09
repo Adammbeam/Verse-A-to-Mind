@@ -5,9 +5,11 @@ g.imageSmoothingEnabled = false;
 const clearedEl = document.getElementById('cleared'), streakEl = document.getElementById('streak'), minesEl = document.getElementById('mines'), msg = document.getElementById('msg');
 const fit = () => { const s = Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H))); c.style.width = W * s + 'px'; c.style.height = H * s + 'px'; c.style.left = (innerWidth - W * s) / 2 + 'px'; c.style.top = (innerHeight - H * s) / 2 + 'px'; };
 addEventListener('resize', fit); fit();
-let audio = null, muted = false;
+let audio = null, muted = true;
+try { muted = localStorage.getItem('a2m.void.arcade.sound.v1') !== '1'; } catch (_) {}
 const beep = (f, d = 0.05) => { if (muted) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), v = audio.createGain(); o.type = 'square'; o.frequency.value = f; v.gain.value = 0.035; o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime + d); } catch (_) {} };
-document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; beep(700); };
+document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; try { localStorage.setItem('a2m.void.arcade.sound.v1', muted ? '0' : '1'); } catch (_) {} if (!muted) beep(700); };
+document.getElementById('mute').textContent = muted ? 'Sound off' : 'Sound on';
 
 const KEY = 'a2m.sweep.streak.v1', MINES = 12;
 const S = { grid: [], first: true, flags: 0, cleared: 0, streak: 0, flagMode: false, over: false };
