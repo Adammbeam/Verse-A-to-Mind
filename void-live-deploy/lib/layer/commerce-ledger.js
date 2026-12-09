@@ -4,6 +4,8 @@ export const LEDGER_TABLE = 'CREATE TABLE IF NOT EXISTS commerce_ledger (id TEXT
 export const ORDERS_TABLE = 'CREATE TABLE IF NOT EXISTS commerce_orders (id TEXT PRIMARY KEY, at TEXT NOT NULL, provider TEXT, ref TEXT, email_hash TEXT, items TEXT, cents INTEGER NOT NULL, status TEXT, pi TEXT, country TEXT, card_country TEXT, card_fp TEXT, ip_hash TEXT, risk INTEGER NOT NULL DEFAULT 0, experiment TEXT, variant TEXT, method TEXT, rail TEXT, tag TEXT)';
 export const OUTBOX_TABLE = 'CREATE TABLE IF NOT EXISTS commerce_outbox (id TEXT PRIMARY KEY, at TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT, body TEXT, status TEXT NOT NULL)';
 
+import { planRailFee, postRailFee } from './rail-fees.js';
+
 const slug = (s) => String(s || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
 const cc = (s) => /^[A-Z]{2}$/.test(String(s || '')) ? String(s) : '';
 const safeId = (s) => /^[a-z0-9-]{1,40}$/.test(String(s || '')) ? String(s) : '';
@@ -108,8 +110,12 @@ export async function noteStripeEvent(db, event, object, ctx = {}) {
     await db.prepare('INSERT OR IGNORE INTO commerce_orders (id, at, provider, ref, email_hash, items, cents, status, pi, country, card_country, card_fp, ip_hash, risk, experiment, variant, method, rail, tag) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .bind(orderId, at, 'stripe', ref, emailHash, String(md.items || '').slice(0, 200), cents, 'paid', String(o.payment_intent || ''), country, cardCountry, cardFp, '', risk, '', '', safeId(md.method) || 'card', 'stripe', '').run();
     await appendEntry(db, { kind: 'sale', debit: 'rail:stripe', credit: 'revenue', cents, order_id: orderId, ref: 'sale:' + ref, at, note: 'checkout.session.completed' });
-    const fee = cardFeeEstimate(cents);
-    if (fee) await appendEntry(db, { kind: 'fee', debit: 'expense:fee', credit: 'rail:stripe', cents: fee, order_id: orderId, ref: 'fee:' + ref, at, note: 'estimate at 2.9% + 30c, not a balance transaction' });
+    const plan = planRailFee(cents, 'stripe', ctx.env);
+    if (plan.fee) {
+      await appendEntry(db, { kind: 'fee', debit: 'rail-fees', credit: 'rail:stripe', cents: plan.fee, order_id: orderId, ref: 'fee:' + ref, at, note: 'estimate charged to treasury budget line rail-fees' });
+      await appendEntry(db, { kind: 'reserve', debit: 'rail-fees', credit: 'equity:reserve', cents: plan.reserve, order_id: orderId, ref: 'reserve:' + ref, at, note: 'set aside fee plus buffer' });
+      try { await postRailFee(db, plan, { at, orderId, ref: 'fee:' + ref }); } catch (_) { /* the treasury line is bookkeeping; a miss does not drop the sale */ }
+    }
     if (ctx.after) { try { await ctx.after({ orderId, emailHash, cents, ref }); } catch (_) { /* a receipt queue cannot change the record */ } }
     return { ok: true, orderId };
   }

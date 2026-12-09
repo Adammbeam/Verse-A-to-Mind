@@ -2,6 +2,7 @@
 import { flagOn } from '../layer/commerce-flags.js';
 import { priceForRail } from '../layer/commerce-coupons.js';
 import { adapterFor } from './adapters.js';
+import { pickForReserve } from '../layer/rail-fees.js';
 export const REGION = { US: 'US', CA: 'CA', MX: 'MX', BR: 'BR', AR: 'AR', CL: 'CL', CO: 'CO', PE: 'PE', GB: 'GB', DE: 'EU', FR: 'EU', NL: 'EU', BE: 'EU', IE: 'EU', ES: 'EU', IT: 'EU', PT: 'EU', AT: 'EU', PL: 'EU', SE: 'EU', NO: 'EU', DK: 'EU', FI: 'EU', IN: 'IN', CN: 'CN', JP: 'JP', KR: 'KR', SG: 'SEA', MY: 'SEA', TH: 'SEA', ID: 'SEA', PH: 'SEA', VN: 'SEA', AU: 'AU', NZ: 'NZ', KE: 'AF', NG: 'AF', ZA: 'AF', GH: 'AF', EG: 'AF', AE: 'AE', SA: 'SA', HK: 'HK', TR: 'TR' };
 
 export function fits(regions, customer) {
@@ -63,7 +64,8 @@ export function choose(reg, opts, env = {}, products = []) {
   if (!q.ok) return q;
   const rows = q.rows.map((r) => ({ ...r, healthy: isHealthy(r.id, r.kind, env, products) }));
   const usable = rows.filter((r) => r.healthy && (r.kind === 'adapter' || r.kind === 'manual'));
-  return { ...q, rows, chosen: usable[0] || null };
+  const picked = pickForReserve(usable, opts.reserveCents);
+  return { ...q, rows, chosen: picked.chosen, tight: picked.tight };
 }
 
 const ENABLE = {
@@ -89,7 +91,7 @@ export function methodsDoc(reg) {
 export async function createPayment(reg, ctx) {
   if (!flagOn(ctx.env, 'COMMERCE_RAILS')) return { ok: false, status: 'not enabled' };
   const priced = priceForRail(ctx.env, ctx.coupon, ctx.cents, ctx.now);
-  const q = choose(reg, { method: ctx.method, region: ctx.region, cents: priced.cents }, ctx.env, ctx.products || []);
+  const q = choose(reg, { method: ctx.method, region: ctx.region, cents: priced.cents, reserveCents: ctx.reserveCents }, ctx.env, ctx.products || []);
   if (!q.ok || !q.chosen) return { ok: false, status: 'not enabled', error: q.error || 'no healthy rail' };
   const out = await adapterFor(q.chosen.id).createPayment({ ...ctx, cents: priced.cents, rail: q.chosen.id, quote: q });
   return { ...out, rail: q.chosen.id, fee: q.chosen.fee, priced };

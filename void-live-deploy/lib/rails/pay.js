@@ -5,6 +5,7 @@ import { flagOn } from '../layer/commerce-flags.js';
 import { ensureCoupons } from '../layer/commerce-coupons.js';
 import { createPayment } from './registry.js';
 import { REGISTRY } from './payment-methods.js';
+import { railFeeView, TREASURY_TABLE } from '../rail-fees.js';
 
 export async function startPay(request, env) {
   const body = await request.json().catch(() => ({}));
@@ -19,6 +20,14 @@ export async function startPay(request, env) {
     await ensureCoupons(env.DB);
     coupon = await env.DB.prepare('SELECT * FROM commerce_coupons WHERE code=?').bind(String(body.code).toUpperCase()).first();
   }
-  const out = await createPayment(REGISTRY, { env, method, region, cents, items, products: STORE_PRODUCTS, coupon, origin: new URL(request.url).origin, fetchImpl: env.STRIPE_FETCH || fetch, db: env.DB, now: new Date().toISOString() });
+  let reserveCents = null;
+  if (env && env.DB) {
+    try {
+      await env.DB.prepare(TREASURY_TABLE).run();
+      const got = await env.DB.prepare("SELECT kind, bucket, cents, data FROM void_treasury WHERE bucket='rail-fees'").all();
+      reserveCents = railFeeView((got && got.results) || [], 0).reserve_cents;
+    } catch (_) { reserveCents = null; }
+  }
+  const out = await createPayment(REGISTRY, { env, method, region, cents, items, products: STORE_PRODUCTS, coupon, origin: new URL(request.url).origin, fetchImpl: env.STRIPE_FETCH || fetch, db: env.DB, now: new Date().toISOString(), reserveCents });
   return { status: out.ok ? 200 : 403, body: out };
 }

@@ -1,5 +1,6 @@
 // Owner sales report. Pure summaries over the ledger and orders. Nothing here charges.
 import { balancesOf, customersOf } from './commerce-ledger.js';
+import { railFeeView } from './rail-fees.js';
 
 const day = (at) => String(at || '').slice(0, 10);
 const month = (at) => day(at).slice(0, 7);
@@ -36,7 +37,17 @@ export function byProduct(orders) {
   return [...m.values()].sort((a, b) => b.cents - a.cents || (a.product < b.product ? -1 : 1));
 }
 
-export function reportOf(orders, entries) {
+function feeLines(entries, treasuryRows) {
+  if (treasuryRows && treasuryRows.length) return treasuryRows;
+  const rows = [];
+  for (const e of entries || []) {
+    if (e.kind === 'reserve') rows.push({ kind: 'alloc', bucket: 'rail-fees', cents: e.cents, data: '{}' });
+    if (e.kind === 'fee') rows.push({ kind: 'spend', bucket: 'rail-fees', cents: e.cents, data: JSON.stringify({ rail: String(e.credit || '').replace(/^rail:/, '') }) });
+  }
+  return rows;
+}
+
+export function reportOf(orders, entries, treasuryRows) {
   const list = entries || [];
   const sales = list.filter((e) => e.kind === 'sale').reduce((s, e) => s + e.cents, 0);
   const refunds = list.filter((e) => e.kind === 'refund').reduce((s, e) => s + e.cents, 0);
@@ -50,6 +61,7 @@ export function reportOf(orders, entries) {
     sales_by_month: bucket(list, 'sale', month),
     refunds_by_day: bucket(list, 'refund', day),
     treasury: balancesOf(list),
+    rail_fees: railFeeView(feeLines(list, treasuryRows), sales),
     customers: customersOf(orders).length,
     risks: (orders || []).filter((o) => Math.round(Number(o.risk) || 0) >= 30).map((o) => ({ id: o.id, risk: o.risk, country: o.country || '', card_country: o.card_country || '' })),
   };

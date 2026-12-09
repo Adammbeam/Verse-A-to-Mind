@@ -29,7 +29,7 @@ test('a paid session posts a sale and a fee estimate, once', async () => {
   assert.equal(a.ok, true);
   assert.equal(b.ok, true);
   const entries = db.raw.prepare('SELECT kind, debit, credit, cents, ref FROM commerce_ledger ORDER BY kind').all();
-  assert.equal(entries.length, 2);
+  assert.equal(entries.filter((e) => e.kind === 'sale' || e.kind === 'fee').length, 2);
   const sale = entries.find((e) => e.kind === 'sale');
   const fee = entries.find((e) => e.kind === 'fee');
   assert.equal(sale.cents, 10000);
