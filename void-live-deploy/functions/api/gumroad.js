@@ -1,31 +1,11 @@
-// Gumroad Ping for every product in Atom's store (plan item 12). Set the Ping URL in Gumroad (Settings -> Advanced -> Ping) to
-//   https://a-to-mind.com/api/gumroad?k=<GUMROAD_PING_KEY>
-// and subscribe the same URL to sale, refund, dispute, dispute_won, cancellation, subscription_ended, subscription_restarted.
-// Every ping is recorded in D1 void_sales (append-only: nothing is ever deleted; duplicates are recognised by resource + id).
-// Unlocks (lib/gumroad.js UNLOCKS, by Gumroad product id / permalink so a rename changes nothing; the paid membership -> the paid tier):
-//   sale                        -> set void_accounts.tier = 'paid' for the passkey account in url_params[void] (the page adds ?void=<id>)
-//                                  once the sale is trusted: with GUMROAD_ACCESS_TOKEN set, it's read back from Gumroad's API
-//                                  (view_sales); without a token, the ping itself is trusted only when it came with the right ?k=,
-//                                  carries Atom's seller_id (lib/gumroad.js SELLER_IDS) and is for
-//                                  the membership that unlocks paid Verse. A test ping counts here: Gumroad makes one only when
-//                                  the creator buys their own product (owner, 2026-10-30: "i joined and still got this page only"),
-//                                  so it unlocks the owner's own Verse; it is still never money (lib/earnings.js) or a job.
-//   later                       -> a recorded sale the rules above now trust is applied when its Verse next loads (relinkRecorded)
-//   refund, dispute, cancellation, subscription_ended          -> back to 'free' (found by subscription_id or sale_id)
-//   subscription_restarted, dispute_won                        -> 'paid' again, only for an account a verified sale already linked
-// Pings are unsigned, so the key in the URL is always required; one sale links to one Verse only (void_accounts.sale_id is unique).
-// After each ping the running total is recomputed (lib/earnings.js) and any milestone crossed is recorded once (void_milestones).
-import { sameSecret, ownerAccount } from '../../lib/guard.js';
+// Retired sale ping. POST /api/gumroad answers 410 { error: 'checkout unavailable' }.
+// Membership and receipts come from Stripe checkout. The helpers below only read sales already stored.
+import { ownerAccount } from '../../lib/guard.js';
 import { unlockFor, sellerMatches } from '../../lib/gumroad.js';
 import { ensureStoreTables } from '../../lib/store-db.js';
 import { ensureTables } from '../../lib/void-me.js';
-import { parsePing, readEarnings, recordMilestones } from '../../lib/earnings.js';
-import { saleToJob } from '../../lib/sale-jobs.js';
-import { fire } from '../../lib/automations-run.js';
-import { gumroadEvent } from '../../lib/automations.js';
+import { parsePing } from '../../lib/earnings.js';
 
-const DOWN = ['refund', 'dispute', 'cancellation', 'subscription_ended'];
-const UP_AGAIN = ['subscription_restarted', 'dispute_won'];
 const reply = (status, body) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
 export { parsePing };
@@ -48,62 +28,9 @@ async function verifySale(env, p, unlock) {
   return { ok: true, subscription_id: s.subscription_id || p.subscription_id || null };
 }
 
-export async function onRequestPost({ request, env, waitUntil }) {
-  const key = new URL(request.url).searchParams.get('k') || '';
-  if (!env.GUMROAD_PING_KEY) return reply(503, { ok: false, error: 'ping not configured' });
-  if (!(await sameSecret(key, env.GUMROAD_PING_KEY))) return reply(403, { ok: false, error: 'wrong key' });
-  const raw = (await request.text()).slice(0, 50000);
-  const p = parsePing(raw);
-  const resource = String(p.resource_name || 'sale');
-  const ref = p.sale_id || p.subscription_id || '';
-  if (!ref) return reply(400, { ok: false, error: 'no sale_id or subscription_id' });
-  const id = resource + ':' + ref + ':' + (p.sale_timestamp || p.cancelled_at || p.ended_at || p.updated_at || p.restarted_at || '');
-  const product = p.product_permalink || p.permalink || p.product_name || '';
-  const voidId = p.url_params && /^[A-Za-z0-9_-]{16,64}$/.test(p.url_params.void || '') ? p.url_params.void : null;
-  const now = new Date().toISOString();
-  try {
-    await ensureStoreTables(env); await ensureTables(env);
-    const ins = await env.DB.prepare('INSERT OR IGNORE INTO void_sales (id, resource, sale_id, subscription_id, product, void_id, verified, effect, raw, at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)')
-      .bind(id, resource, p.sale_id || null, p.subscription_id || null, String(product).slice(0, 200), voidId, 'recorded', raw, now).run();
-    if (!ins.meta || ins.meta.changes !== 1) return reply(200, { ok: true, note: 'already recorded' });
-    const unlock = unlockFor(p);
-    let effect = 'recorded', verified = 0;
-    if (unlock && resource === 'sale' && String(p.refunded) !== 'true') {
-      const v = await verifySale(env, p, unlock);
-      if (!v.ok) effect = v.why;
-      else if (voidId) {
-        verified = 1;
-        try {
-          await env.DB.prepare("INSERT INTO void_accounts (user_id, tier, sale_id, subscription_id, updated) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET tier = excluded.tier, sale_id = excluded.sale_id, subscription_id = excluded.subscription_id, updated = excluded.updated")
-            .bind(voidId, unlock.tier, p.sale_id, v.subscription_id, now).run();
-          effect = 'tier ' + unlock.tier;
-        } catch (e) { effect = /UNIQUE|constraint/i.test(String(e && e.message)) ? 'sale already linked to another Verse' : 'tier not set'; }
-      } else if (v.subscription_id) { // a renewal: the account this subscription already belongs to stays paid
-        verified = 1;
-        const u = await env.DB.prepare('UPDATE void_accounts SET tier = ?, updated = ? WHERE subscription_id = ? OR sale_id = ?').bind(unlock.tier, now, v.subscription_id, p.sale_id).run();
-        effect = u.meta && u.meta.changes ? 'tier ' + unlock.tier + ' (renewal)' : 'verified, no Verse id: link by hand';
-      } else { verified = 1; effect = 'verified, no Verse id: link by hand'; }
-    } else if (unlock && (DOWN.includes(resource) || (resource === 'sale' && String(p.refunded) === 'true'))) {
-      const u = await env.DB.prepare('UPDATE void_accounts SET tier = ?, updated = ? WHERE subscription_id = ? OR sale_id = ?').bind('free', now, p.subscription_id || '-', p.sale_id || '-').run();
-      effect = u.meta && u.meta.changes ? 'tier free (' + resource + ')' : resource + ': no linked Verse';
-    } else if (unlock && UP_AGAIN.includes(resource)) {
-      const u = await env.DB.prepare('UPDATE void_accounts SET tier = ?, updated = ? WHERE subscription_id = ? OR sale_id = ?').bind(unlock.tier, now, p.subscription_id || '-', p.sale_id || '-').run();
-      effect = u.meta && u.meta.changes ? 'tier ' + unlock.tier + ' (' + resource + ')' : resource + ': no linked Verse';
-    }
-    await env.DB.prepare('UPDATE void_sales SET verified = ?, effect = ?, void_id = ? WHERE id = ?').bind(verified, effect, voidId, id).run();
-    // a service sale becomes work on the board (lib/sale-jobs.js): one record, one job, keyed on the sale id. Its
-    // failure never breaks the ping (a 503 here would make Gumroad retry a sale that was recorded).
-    let service = '';
-    try { service = await saleToJob(env, p, resource); } catch (e) { service = 'job not queued: ' + ((e && e.message) || e); }
-    // the running total (all products, net of refunds); a milestone is recorded the first time it's crossed, never again
-    let crossed = [];
-    try { crossed = await recordMilestones(env, await readEarnings(env)); } catch (_) {}
-    // the owner's automations with when.on 'gumroad' (lib/automations.js): once per new record, after the answer when the platform can;
-    // what sold and for how much, never who bought it (gumroadEvent). A broken rule never fails the ping (fire never throws).
-    const fired = fire(env, 'gumroad', gumroadEvent(p, { resource, effect, at: now }));
-    if (typeof waitUntil === 'function') { try { waitUntil(fired); } catch (_) {} } else await fired;
-    return reply(200, { ok: true, effect, ...(service ? { service } : {}), ...(crossed.length ? { milestones: crossed } : {}) });
-  } catch (_) { return reply(503, { ok: false, error: 'not recorded, Gumroad will retry' }); }
+export async function onRequestPost() {
+  // Checkout is Stripe only. This route no longer records a sale, sets a tier, or queues work.
+  return reply(410, { ok: false, error: 'checkout unavailable' });
 }
 
 // A sale recorded for this Verse that was not trusted then (a ping from before a rule changed) is applied now, under today's rules.
