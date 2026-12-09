@@ -2,7 +2,7 @@
 // Buying and spending stay off unless COMMERCE_CREDITS=on. This is not a money-transmitter balance.
 import { flagOn } from './commerce-flags.js';
 import { ensureCommerce, appendEntry } from './commerce-ledger.js';
-import { signingKey } from './store.js';
+import { signingKey } from '../store.js';
 import { receiptOk } from './commerce-receipt.js';
 
 export const accountOf = (emailHash) => 'credits:buyer:' + String(emailHash || '');

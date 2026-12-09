@@ -1,9 +1,9 @@
 // /store/credits/  balance and Pay with Verse. The button does nothing while the flag is off.
-import { flagOn } from '../../../lib/commerce-flags.js';
+import { flagOn } from '../../../lib/layer/commerce-flags.js';
 import { signingKey } from '../../../lib/store.js';
-import { receiptOk, esc } from '../../../lib/commerce-receipt.js';
+import { receiptOk, esc } from '../../../lib/layer/commerce-receipt.js';
 import { accountOf, balanceOf } from '../../../lib/layer/commerce-credits.js';
-import { ensureCommerce } from '../../../lib/commerce-ledger.js';
+import { ensureCommerce } from '../../../lib/layer/commerce-ledger.js';
 
 async function balance(env, id, token) {
   if (!env.DB || !(await receiptOk(signingKey(env), id, token))) return null;

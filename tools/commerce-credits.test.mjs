@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { addCredits, spendCredits, cashOut, transfer, agentPay, agentAccount, creditsRequest } from '../void-live-deploy/lib/layer/commerce-credits.js';
 import { hostedButton, facilitator } from '../void-live-deploy/lib/rails/platform.js';
-import { ensureCommerce, noteStripeEvent } from '../void-live-deploy/lib/commerce-ledger.js';
-import { receiptToken } from '../void-live-deploy/lib/commerce-receipt.js';
+import { ensureCommerce, noteStripeEvent } from '../void-live-deploy/lib/layer/commerce-ledger.js';
+import { receiptToken } from '../void-live-deploy/lib/layer/commerce-receipt.js';
 import { onRequest as page } from '../void-live-deploy/functions/store/credits/index.js';
 import { onRequest as api } from '../void-live-deploy/functions/api/commerce/[[path]].js';
 
