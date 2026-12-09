@@ -19,6 +19,7 @@ import { specialRails, instructions, verifyUsdcTx, usdcUnits, railsOf, USDC_BASE
 import { sellerMatches } from '../../../lib/gumroad.js';
 import { gumroadUrl, STORE_PRODUCTS, productOf, publicCatalog, providerOf, signingKey, signToken, verifyToken, licenseKey, verifyStripe, ADAPTERS, ORDERS_TABLE, emailHash, orderCode } from '../../../lib/store.js';
 import { noteStripeEvent } from '../../../lib/layer/commerce-ledger.js';
+import { queueReceiptEmail } from '../../../lib/layer/commerce-receipt.js';
 
 const J = (b, s = 200, cache = 'no-store') => Response.json(b, { status: s, headers: { 'cache-control': cache } });
 const DAY = 24 * 3600e3;
@@ -88,7 +89,7 @@ export async function onRequest(ctx) {
       const ev = JSON.parse(body), o = ev.data && ev.data.object || {}, D = await db(env);
       if (!D) return J({ ok: false, error: 'no orders db' }, 503);
       const md = o.metadata || {};
-      const note = async () => { try { await noteStripeEvent(D, ev, o, { hash: (v) => emailHash(signingKey(env), String(v || '')) }); } catch (_) { /* a ledger write never changes this answer */ } };
+      const note = async () => { try { await noteStripeEvent(D, ev, o, { hash: (v) => emailHash(signingKey(env), String(v || '')), after: (info) => queueReceiptEmail(env, info) }); } catch (_) { /* a ledger write never changes this answer */ } };
       if (ev.type === 'checkout.session.completed' && o.payment_status === 'paid' && md.upgrade) { // a top-up: credit the order it names
         const base = await D.prepare("SELECT * FROM store_orders WHERE id=? AND status='paid'").bind(String(md.upgrade)).first();
         if (base && String(base.items) === String(md.items)) await D.prepare('INSERT OR IGNORE INTO store_credits (ref, order_id, cents, provider, at) VALUES (?,?,?,?,?)').bind(o.id, base.id, o.amount_total || 0, 'stripe', new Date().toISOString()).run();
