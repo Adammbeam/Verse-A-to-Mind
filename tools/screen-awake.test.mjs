@@ -2,7 +2,7 @@
 // Run: node --test tools/screen-awake.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { wantAwake, busyOf, shouldHold, readFlags, AWAKE_KEY } from '../void-live-deploy/lib/screen-awake.js';
+import { wantAwake, busyOf, shouldHold, readFlags, AWAKE_KEY } from '../void-live-deploy/screen-awake.js';
 import { mountScreenAwake } from '../void-live-deploy/keep-screen.js';
 
 test('the choice defaults on, and the lock is held only while busy and visible', () => {

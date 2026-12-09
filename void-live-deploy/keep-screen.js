@@ -1,6 +1,6 @@
 // Keep the screen awake while Verse is generating, running a task, or playing a game.
 // Screen Wake Lock only. A manual lock or sleep still works. The choice is a2m.void.awake.v1.
-import { AWAKE_KEY, wantAwake, busyOf, shouldHold, readFlags } from './lib/screen-awake.js';
+import { AWAKE_KEY, wantAwake, busyOf, shouldHold, readFlags } from './screen-awake.js';
 
 export function mountScreenAwake(doc, nav = navigator) {
   const supported = !!(nav && nav.wakeLock && typeof nav.wakeLock.request === 'function');
