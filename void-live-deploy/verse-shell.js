@@ -162,9 +162,13 @@ const PHONE_NAV_CSS = `
   -webkit-mask-image: linear-gradient(to right, transparent 0, transparent var(--vs-cut-left), #000 calc(var(--vs-cut-left) + var(--vs-soft-left)), #000 calc(100% - var(--vs-cut-right) - var(--vs-soft-right)), transparent calc(100% - var(--vs-cut-right)), transparent 100%);
   mask-image: linear-gradient(to right, transparent 0, transparent var(--vs-cut-left), #000 calc(var(--vs-cut-left) + var(--vs-soft-left)), #000 calc(100% - var(--vs-cut-right) - var(--vs-soft-right)), transparent calc(100% - var(--vs-cut-right)), transparent 100%);
 }
+#verse-nav .vs-menu { display: none; }
 @media (max-width: 720px) {
-  #verse-nav.vs-app { gap: 12px; }
-  #verse-nav .vs-links { gap: 10px; }
+  #verse-nav.vs-app { position: relative; gap: 8px; flex-wrap: wrap; min-height: 48px; }
+  #verse-nav .vs-menu { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.24); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  #verse-nav .vs-links { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 40; margin: 0; padding: 8px; background: #0c0c14; flex-wrap: wrap; gap: 8px; max-height: 70vh; overflow: auto; }
+  #verse-nav .vs-links.vs-open { display: flex; }
+  #verse-nav .vs-links a { min-height: 44px; min-width: 44px; padding: 0 14px; }
 }
 @media (max-width: 720px) and (prefers-reduced-motion: reduce) {
   #verse-nav .vs-links { scroll-behavior: auto; }
@@ -196,9 +200,10 @@ function ensureChrome() {
   brand.href = '/';
   brand.textContent = 'Verse';
   const links = document.createElement('div');
+  links.id = 'verse-links';
   links.className = 'vs-links';
   // the bar scrolls sideways on its own even before /verse.css has loaded, so a phone page never gets wider than the screen
-  links.style.cssText = 'display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;scroll-snap-type:none';
+  links.style.cssText = 'flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;scroll-snap-type:none';
   for (const item of NAV) {
     const a = document.createElement('a');
     a.href = item.href;
@@ -214,7 +219,18 @@ function ensureChrome() {
   shown.setAttribute('aria-hidden', 'true');
   shown.textContent = '⌘K';
   k.append(shown);
-  nav.append(brand, links, k);
+  const menu = document.createElement('button');
+  menu.type = 'button';
+  menu.className = 'vs-menu';
+  menu.textContent = 'Menu';
+  menu.setAttribute('aria-expanded', 'false');
+  menu.setAttribute('aria-controls', 'verse-links');
+  menu.addEventListener('click', () => {
+    const open = links.classList.toggle('vs-open');
+    menu.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menu.textContent = open ? 'Close' : 'Menu';
+  });
+  nav.append(brand, menu, links, k);
   header.append(nav);
   document.body.prepend(header);
   // the one quiet link to Verse's own log (/log/): what it did and when lives there and nowhere else
