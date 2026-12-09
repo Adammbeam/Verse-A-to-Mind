@@ -1,7 +1,7 @@
 // POST /api/services  save a service intake before checkout. GET is the owner's list.
 // Payment is not taken here. The page calls POST /api/store/checkout itself.
 import { ownerOk } from '../../lib/guard.js';
-import { cleanIntake } from '../../lib/service-intake.js';
+import { cleanIntake } from '../../lib/layer/service-intake.js';
 
 const TABLE = 'CREATE TABLE IF NOT EXISTS void_service_intake (id TEXT PRIMARY KEY, service TEXT NOT NULL, email TEXT NOT NULL, answers TEXT NOT NULL, status TEXT NOT NULL, at TEXT NOT NULL)';
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });

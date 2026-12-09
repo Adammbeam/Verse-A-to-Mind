@@ -1,5 +1,5 @@
 // The intake form. Checkout is only POST /api/store/checkout. A non-Stripe answer is not opened.
-import { checkoutNext } from '/lib/service-intake.js';
+import { checkoutNext } from '/lib/layer/service-intake.js';
 
 const form = document.querySelector('#intake');
 const msg = document.querySelector('#msg');

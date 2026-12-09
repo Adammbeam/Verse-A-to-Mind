@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { intakeServices, dollars, cleanIntake, checkoutNext } from '../void-live-deploy/lib/service-intake.js';
+import { intakeServices, dollars, cleanIntake, checkoutNext } from '../void-live-deploy/lib/layer/service-intake.js';
 import catalog from '../void-live-deploy/lib/store-products.js';
 import { onRequestPost, onRequestGet } from '../void-live-deploy/functions/api/services.js';
 
