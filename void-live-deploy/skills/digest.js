@@ -4,11 +4,16 @@
  * or "what did it say about X?". Server: /api/digest (lib/digest.js). The transcript stays in this tab's memory only.
  * Contract: { name, examples, nearMisses, match(lower, text), run(text, api) }
  */
+import { stepsFromText, routineNameFromText, readRecordingLocally } from '../lib/steps-from-text.js';
+import { saveSteps } from '../lib/routines.js';
+
 let last = null; // { text } or { url }: the one video being discussed, this tab only, never saved
 const LINK = /(https:\/\/(?:archive\.org\/(?:details|embed)\/[^\s]+|[a-z0-9.-]+\.[a-z]{2,}\/(?:w|videos\/watch)\/[A-Za-z0-9-]{8,40}))/i;
 export function digestAsk(text) {
   const t = String(text || '').trim();
-  let m = t.match(/^(?:summari[sz]e|digest|tl;?dr)\s+(?:this\s+|the\s+)?(?:transcript|captions|video transcript)\s*[:\-]?\s*([\s\S]{80,})$/i)
+  let m = t.match(/^(?:turn\s+(?:this|these|the)\s+(?:(?:recording|video|captions|transcript)\s+)?into\s+steps|steps\s+from\s+(?:this\s+|the\s+)?(?:recording|video|captions|transcript)|learn\s+(?:a\s+task|steps)\s+(?:from|by\s+watching)\s+(?:a\s+|this\s+)?(?:recording|video))\s*[:\-]?\s*([\s\S]*)$/i);
+  if (m) return { kind: 'steps', text: m[1].trim() };
+  m = t.match(/^(?:summari[sz]e|digest|tl;?dr)\s+(?:this\s+|the\s+)?(?:transcript|captions|video transcript)\s*[:\-]?\s*([\s\S]{80,})$/i)
     || t.match(/^(?:transcript|captions)\s*:\s*([\s\S]{80,})$/i);
   if (m) return { kind: 'text', text: m[1] };
   m = t.match(/^(?:summari[sz]e|digest|tl;?dr|what\s+did|what\s+does)\b[^\n]*?/i) && t.match(LINK);
@@ -17,9 +22,53 @@ export function digestAsk(text) {
   if (m) return { kind: 'ask', ask: t };
   return null;
 }
+function renderStepsCard(el, initialText, api) {
+  el.textContent = '';
+  const h = document.createElement('h2'); h.textContent = 'Steps from recording';
+  const note = document.createElement('p'); note.className = 'sub'; note.textContent = 'Read in this browser — nothing is uploaded or saved unless you save it as a routine.';
+  const fileIn = document.createElement('input'); fileIn.type = 'file'; fileIn.accept = 'video/*,.vtt,.srt,.txt'; fileIn.className = 'dg-file';
+  const box = document.createElement('textarea'); box.className = 'dg-cap'; box.rows = 4; box.placeholder = 'Paste captions or transcript here…'; box.value = initialText || '';
+  const extractBtn = document.createElement('button'); extractBtn.type = 'button'; extractBtn.className = 'dg-make'; extractBtn.textContent = 'Turn into steps';
+  const list = document.createElement('ol'); list.className = 'dg-steps';
+  const row = document.createElement('div'); row.className = 'dg-save-row';
+  const nameIn = document.createElement('input'); nameIn.type = 'text'; nameIn.className = 'dg-rname'; nameIn.placeholder = 'Routine name (e.g. recording)'; nameIn.value = routineNameFromText(initialText);
+  const saveBtn = document.createElement('button'); saveBtn.type = 'button'; saveBtn.className = 'dg-save'; saveBtn.textContent = 'Save as my routine';
+  const msg = document.createElement('div'); msg.className = 'src dg-msg';
+  row.append(nameIn, saveBtn);
+  el.append(h, note, fileIn, box, extractBtn, list, row, msg);
+
+  let current = [];
+  const draw = (srcText) => {
+    const out = stepsFromText(srcText);
+    current = out.steps;
+    list.textContent = '';
+    for (const s of current) { const li = document.createElement('li'); li.textContent = s; list.appendChild(li); }
+    saveBtn.disabled = !current.length;
+    msg.textContent = current.length ? current.length + ' steps ready (3 to 12 per recording).' : 'Drop a video/caption file or paste its captions to build steps.';
+  };
+  draw(initialText);
+  extractBtn.addEventListener('click', () => draw(box.value));
+  fileIn.addEventListener('change', async () => {
+    const f = fileIn.files && fileIn.files[0]; if (!f) return;
+    const res = await readRecordingLocally(f);
+    if (res.ok) { box.value = res.text; draw(res.text); } else { msg.textContent = res.note; }
+  });
+  saveBtn.addEventListener('click', () => {
+    if (!current.length) return;
+    const saved = saveSteps(typeof localStorage !== 'undefined' ? localStorage : null, nameIn.value || 'recording', current, new Date().toISOString().slice(0, 10));
+    if (saved) { msg.textContent = 'Saved as my ' + saved.name + '. Say "my ' + saved.name + '" to run it.'; api.say('Saved as my ' + saved.name); }
+  });
+}
 async function run(text, api) {
   const { showPage, esc } = api, d = digestAsk(text);
   if (!d) return 'none';
+  if (d.kind === 'steps') {
+    const el = showPage((p) => { p.textContent = ''; });
+    renderStepsCard(el, d.text, api);
+    const out = stepsFromText(d.text);
+    api.say(out.steps.length ? 'Turned into ' + out.steps.length + ' steps' : 'Drop a recording or paste its captions');
+    return 'digest';
+  }
   // no video yet: a card that says how, with a sample to try (issue #766: a whisper alone read as "nothing appeared")
   if (d.kind === 'ask' && !last) {
     const sample = 'summarize https://makertube.net/w/02f54689-5640-4be7-b51c-bcbb6587a07f';

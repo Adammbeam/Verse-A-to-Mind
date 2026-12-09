@@ -3,7 +3,7 @@
 // more than typing them would. Nothing leaves the browser: no account, no server, no tracking; the list of recent asks is the
 // one the ask box already keeps for its hints (a2m.void.asks.v1).
 export const KEY = 'a2m.void.routines.v1', ASKS_KEY = 'a2m.void.asks.v1';
-export const MAX_ASKS = 4, MAX_ROUTINES = 20, DEFAULT_COUNT = 3;
+export const MAX_ASKS = 4, MAX_STEPS = 12, MAX_ROUTINES = 20, DEFAULT_COUNT = 3;
 
 const clean = (t) => String(t || '').trim().toLowerCase().replace(/[?!.]+$/, '').replace(/\s+/g, ' ');
 const nameOf = (n) => n.replace(/\s+routine$/, '').trim();
@@ -40,6 +40,15 @@ export function save(ls, name, asks, day) {
   const names = Object.keys(all); if (names.length > MAX_ROUTINES) delete all[names[0]];
   try { ls.setItem(KEY, JSON.stringify(all)); } catch (_) {}
   return all[name];
+}
+export function saveSteps(ls, name, steps, day) {
+  const cleanSteps = (Array.isArray(steps) ? steps : []).map((s) => String(s || '').trim().slice(0, 240)).filter(Boolean).slice(0, MAX_STEPS);
+  if (!cleanSteps.length) return null;
+  const key = nameOf(clean(name)) || 'recording';
+  const all = load(ls); all[key] = { asks: cleanSteps, steps: cleanSteps, kind: 'steps', saved: day };
+  const names = Object.keys(all); if (names.length > MAX_ROUTINES) delete all[names[0]];
+  try { ls.setItem(KEY, JSON.stringify(all)); } catch (_) {}
+  return { name: key, ...all[key] };
 }
 export function remove(ls, name) {
   const all = load(ls); delete all[name];
