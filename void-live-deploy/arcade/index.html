@@ -24,7 +24,11 @@
   .lead { font-size: 1.15rem; max-width: 40rem; }
   a { color: #4fe3e3; }
   #games, #more { display: flex; flex-wrap: wrap; gap: 8px; }
-  button, .chip { font: inherit; color: #f2eeff; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.2); border-radius: 999px; padding: 10px 16px; min-height: 44px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+  button, .chip { font: inherit; color: #f2eeff; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.2); border-radius: 16px; padding: 8px 14px; min-height: 44px; min-width: 44px; cursor: pointer; text-decoration: none; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; max-width: 100%; }
+  .blurb { font-size: 13px; font-weight: 450; line-height: 1.35; color: #c9c0ea; }
+  .find { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 12px; }
+  .find input { font: inherit; color: #f2eeff; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.2); border-radius: 10px; min-height: 44px; padding: 8px 12px; min-width: min(100%, 240px); }
+  html, body { overflow-x: clip; }
   button:focus-visible, a:focus-visible { outline: 2px solid #4fe3e3; outline-offset: 2px; }
   button[aria-pressed="true"] { border-color: #4fe3e3; background: rgba(79,227,227,.14); }
   #play:not(:empty) { width: 100vw; margin: -20px 0 0 calc(50% - 50vw); }
@@ -64,13 +68,12 @@
   <h1>Verse Arcade</h1>
   <p class="lead">This is every game you can play against Verse, gathered in one cabinet, with a round a friend can open from a link.</p>
   <p><a href="/?q=arcade%20games">Open the 3D cabinet on the stage</a>. The cabinet and the stage cards are the same games.</p>
-  <h2>In the cabinet</h2>
+  <h2>Games</h2>
+  <label class="find">Find a game <input id="find" type="search" placeholder="pong, solo, chess" aria-label="Find a game"></label>
   <div id="games"></div>
   <p id="how"></p>
   <h2>Also on the stage</h2>
   <div id="more"></div>
-  <h2>Full-screen editions</h2>
-  <p class="tk-row"><a href="/games/adventure/">Verse Adventure</a> <a href="/games/dim-void/">Dim the Verse</a> <a href="/games/jrpg/">Verse JRPG</a> <a href="/games/merge-void/">Merge Verse</a> <a href="/games/null-sweep/">Null Sweep</a> <a href="/games/pong/">Verse Pong</a> <a href="/games/roguelike/">Voidspire Descent</a> <a href="/games/snake/">Verse Snake</a> <a href="/games/void-breaker/">Verse Breaker</a></p>
   <!-- asks -->
 <nav id="asks" class="tk-row" aria-label="Common asks"><span class="tk-label">Common asks</span><a href="/arcade/?play=debris-field">Debris Field</a><a href="/arcade/?play=debris-field&amp;daily=1">Daily Debris Field</a><a href="/arcade/?play=debris-field&amp;seed=4">Debris Field, seed 4</a><a href="/arcade/?play=debris-field&amp;seed=9">Debris Field, seed 9</a><a href="/arcade/?play=debris-field&amp;seed=2">Debris Field, seed 2</a></nav>
 <!-- /asks -->

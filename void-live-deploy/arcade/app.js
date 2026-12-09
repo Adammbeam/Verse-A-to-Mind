@@ -1,51 +1,9 @@
-import { GAMES, TITLES, ASKS } from '/lib/ladder.js';
 import { drive } from '/lib/studio-play.js';
 import { HOST } from '/arcade/host.js';
-import { listed } from '/lib/game-shelf.js';
-const PAGE = { 'void-breaker': '/games/void-breaker/' }; // rebuilt games open full screen
-const MORE = [
-  ['Chess', 'play chess', 'You play white. Verse plays black.'],
-  ['Checkers', 'play checkers', 'You take the light pieces. Verse takes the dark ones.'],
-  ['Go', 'play go', 'You and Verse place stones in turn.'],
-  ['Reversi', 'play othello', 'You and Verse flip discs. The arena record stays on the card.'],
-  ['Four in a Row', 'play connect 4', 'You drop a disc. Verse answers.'],
-  ['Tic-tac-toe', 'play tic tac toe', 'You take a square. Verse takes the next.'],
-  ['Mancala', 'play mancala', 'You sow one side. Verse sows the other.'],
-  ['Sea Battle', 'play battleship', 'You place a fleet and fire. Verse fires back.'],
-  ['The Landlord’s Game', 'play monopoly', 'You roll and buy. Verse plays the other seat.'],
-  ['VoidQuest', 'play voidquest', 'A property game on Verse’s own board.'],
-  ['Poker', 'play poker', 'A hand against Verse.'],
-  ['Fireworks', 'play fireworks', 'A card game you play with Verse.'],
-  ['Star Marbles', 'play aggravation', 'You race one set of marbles. Verse races the other.'],
-  ['Ringer', 'play marbles', 'Flick a marble on the ring.'],
-  ['Back to Start', 'play sorry', 'A race that can send a piece home. Verse plays the other set.'],
-  ['Quiz', 'quiz me', 'Questions from a card already on the stage.'],
-  ['Math quiz', 'math quiz', 'Ten sums, checked as you answer.'],
-  ['Rock paper scissors', 'rock paper scissors', 'You pick one. Verse picks one.'],
-  ['Reaction time', 'reaction time test', 'Wait for the signal, then tap. Five tries.'],
-  ['Typing', 'typing speed test', 'Type the passage. The card gives words a minute and accuracy.'],
-  ['Zorbleflux', 'zorbleflux', 'Steer a glowing zorb and collect motes.'],
-  ['Verse Pong', 'play pong', 'You are the left paddle. First to 7.'],
-  ['Verse Snake', 'play snake', 'You are the green snake. Verse is the violet one.'],
-  ['Null Sweep', 'null sweep', 'Find the bad commits. Verse clears the same board.'],
-  ['Merge Verse', 'merge verse', 'Slide and fuse tiles. Verse plays the same seed.'],
-  ['Dim the Verse', 'dim the verse', 'Turn the lamps off. Verse shows how few presses it takes.'],
-  ['Verse Breaker', 'verse breaker', 'You hold the bottom paddle. Verse holds the top.'],
-  ['Game box', 'game box', 'Dice, a coin, a deck, an answer orb, a timer and every game.'],
-  ['Learn to draw', '/learn-to-draw/', 'Eight drawing drills, scored from what you draw.'],
-  ['Random', '/random/', 'A number, a coin, a wheel of names, or made-up people.'],
-  ['Fantasy tools', '/fantasy/', 'Compare players from a sheet you paste.'],
-  ['Paint', '/paint/', 'A colouring book that keeps your progress on this device.'],
-];
+import { GAMES, MORE, labelOf } from '/lib/arcade-list.js';
 
 const $ = (id) => document.getElementById(id);
-const games = $('games'), play = $('play'), how = $('how'), rebuild = $('rebuild') || shelfBelow(how);
-/** "Being rebuilt": the games that are still playable but not fun enough yet (lib/game-shelf.js), under the front shelf. */
-function shelfBelow(after) {
-  const h = document.createElement('h2'), p = document.createElement('p'), d = document.createElement('div');
-  h.textContent = 'Being rebuilt'; p.textContent = 'Still playable, but not fun enough yet. Each one moves back up once an update makes it fun.';
-  d.id = 'rebuild'; d.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px'; after.after(h, p, d); return d;
-}
+const games = $('games'), play = $('play'), how = $('how');
 let round = 0;
 
 function paint(id) {
@@ -80,34 +38,43 @@ function mark(id) {
   for (const b of games.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.id === id ? 'true' : 'false');
 }
 
-for (const id of GAMES) {
-  const title = HOST[id] ? HOST[id].how : 'Opens on the stage, where this game already lives.';
-  const shelf = listed(id) ? games : rebuild;
-  if (!HOST[id]) {
-    const a = document.createElement('a');
-    a.className = 'chip'; a.href = PAGE[id] || '/?q=' + encodeURIComponent(ASKS[id]); a.textContent = TITLES[id]; a.title = PAGE[id] ? 'Opens full screen.' : title; a.dataset.id = id;
-    shelf.append(a);
-    continue;
+function chip(row, box) {
+  const label = labelOf(row);
+  const fill = (el) => {
+    el.dataset.id = row.id; el.title = row.line;
+    const name = document.createElement('span'); name.textContent = label;
+    const blurb = document.createElement('span'); blurb.className = 'blurb'; blurb.textContent = row.line;
+    el.append(name, blurb);
+  };
+  if (row.where === 'here' && HOST[row.id]) {
+    const b = document.createElement('button');
+    b.type = 'button'; fill(b);
+    b.addEventListener('click', () => {
+      how.textContent = row.line; mark(row.id);
+      const q = new URLSearchParams(location.search);
+      if (q.get('play') !== row.id) history.replaceState(null, '', '/arcade/?play=' + encodeURIComponent(row.id));
+      paint(row.id);
+    });
+    box.append(b);
+    return;
   }
-  const b = document.createElement('button');
-  b.type = 'button'; b.dataset.id = id; b.textContent = TITLES[id]; b.title = title;
-  b.addEventListener('click', () => {
-    how.textContent = HOST[id].stick ? '' : title; mark(id);
-    const q = new URLSearchParams(location.search);
-    if (q.get('play') !== id) history.replaceState(null, '', '/arcade/?play=' + encodeURIComponent(id));
-    paint(id);
-  });
-  shelf.append(b);
-}
-
-for (const [label, ask, line] of MORE) {
   const a = document.createElement('a');
-  a.className = 'chip'; a.textContent = label; a.title = line;
-  a.href = ask.startsWith('/') ? ask : '/?q=' + encodeURIComponent(ask);
-  moreAppend(a);
+  a.className = 'chip'; a.href = row.where; fill(a);
+  box.append(a);
 }
-function moreAppend(a) { $('more').append(a); }
+for (const row of GAMES) chip(row, games);
+const more = $('more');
+if (more) for (const row of MORE) chip(row, more);
 
 const open = new URLSearchParams(location.search).get('play');
-if (HOST[open]) { how.textContent = HOST[open].stick ? '' : HOST[open].how; mark(open); paint(open); }
-else if (GAMES[0]) how.textContent = 'Verse Breaker opens full screen. The games being rebuilt are below: Debris Field and Gap Glide play on this page, the others open on the stage.';
+const opened = GAMES.find((row) => row.id === open && row.where === 'here' && HOST[row.id]);
+if (opened) { how.textContent = opened.line; mark(open); paint(open); }
+else how.textContent = 'Each game is listed once. vs Verse means Verse plays the other side. solo means it is just you.';
+const find = $('find');
+if (find) find.addEventListener('input', () => {
+  const q = find.value.trim().toLowerCase();
+  for (const el of document.querySelectorAll('#games button, #games a, #more a')) {
+    const hay = ((el.textContent || '') + ' ' + (el.title || '')).toLowerCase();
+    el.hidden = q.length > 0 && !hay.includes(q);
+  }
+});
