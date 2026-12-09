@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" class="vs-tool"><link rel="stylesheet" href="/verse.css" media="screen">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Routine results · Verse</title>
+<meta name="description" content="The latest results of Verse's scheduled routines: when each ran, its name, and whether it finished.">
+<link rel="canonical" href="https://a-to-mind.com/routines/inbox/">
+<meta property="og:title" content="Routine results · Verse">
+<meta property="og:description" content="A short inbox of the latest scheduled routine results.">
+<meta property="og:url" content="https://a-to-mind.com/routines/inbox/">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: dark; --ink: #eceaf6; --soft: #a7a3bb; --accent: #b9a6ff; }
+  body { margin: 0; background: #0b0a10; color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 12px 0 8px; }
+  a { color: var(--accent); } .sub { color: var(--soft); }
+  ul { padding-left: 1.2em; } li { margin: 6px 0; }
+</style>
+<script src="/visit.js" defer></script>
+<script type="module" src="/routines/inbox/app.js"></script>
+</head>
+<body>
+<main>
+<p><a href="/">Verse</a></p>
+<h1>Routine results</h1>
+<p class="sub">Scheduled work leaves a line here when it finishes. Each line is the time, the routine's name, whether it finished, and that it was a schedule. The step-by-step log stays off this page.</p>
+<p>Verse already runs rules on a clock: a check that is due, a note, a job added to the queue. Those runs are kept. This inbox is the latest thirty scheduled ones, newest first. A routine that has not run on a schedule yet does not appear. A manual run and a webhook run stay in the owner's own list, not here, because those can carry a message meant for one person.</p>
+<p>Nothing on this page starts a routine, merges code, or spends money. It only reads the result that was already written. If the database is quiet, the list says so in one sentence and that is the whole answer.</p>
+<ul id="results"><li>No routine has reported yet.</li></ul>
+</main>
+</body>
+</html>
