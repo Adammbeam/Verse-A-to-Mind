@@ -69,7 +69,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}
 <section class="lookup" id="delivery"><h2 style="font-size:20px;margin:0 0 6px">How a Verse order arrives</h2><p class="note">Everything sold here is digital: <b>nothing ships</b>. Your receipt, found any time by your email and the 8-letter order code, marks each step:</p><ol id="steps" class="note" style="padding-left:18px"></ol><p class="note">Downloads are signed links that last 24 hours — open your receipt any time for fresh ones. The license key is checked on this page, not only in an email.</p></section>
 <footer>Checkout runs on a hosted payment page (<span id="prov">Gumroad</span>): Verse never sees your card. Downloads are signed links that expire after 24 hours; open your receipt any time for fresh ones. Like what Verse makes? <a href="https://moonbeam846.gumroad.com/l/join-the-team?utm_source=a-to-mind&amp;utm_medium=store-footer&amp;utm_campaign=v01d-store" target="_blank" rel="noopener">Tip the crew $1</a>. Ask Verse "what can I buy" on the <a href="/">home page</a>. No ads, no trackers, no account: your cart and orders are kept on this device, the cart is shared as a link, and this page works offline after your first visit.</footer>
 </main>
-<aside id="cart" hidden><b>Your cart</b><ul id="items"></ul><div class="row"><span>Subtotal</span><b id="subtotal">$0</b></div><div class="row"><span>Total</span><span class="price" id="total">$0</span></div><p class="note">The payment page shows the final total, with any tax, before you confirm. No account needed here; the cart is kept on this device.</p><p class="note"><a id="cartlink" href="/store/">Share this cart</a> — a link that carries exactly what is in it.</p>
+<aside id="cart" hidden><div class="row"><b>Your cart</b><button type="button" id="cartx" class="ghost" aria-label="Close cart" style="min-height:44px;min-width:44px">×</button></div><ul id="items"></ul><div class="row"><span>Subtotal</span><b id="subtotal">$0</b></div><div class="row"><span>Total</span><span class="price" id="total">$0</span></div><p class="note">The payment page shows the final total, with any tax, before you confirm. No account needed here; the cart is kept on this device.</p><p class="note"><a id="cartlink" href="/store/">Share this cart</a> — a link that carries exactly what is in it.</p>
 <input id="email" type="email" placeholder="email for your receipt (optional)" style="width:100%;margin:10px 0">
 <button id="pay" style="width:100%">Checkout</button><p class="note" id="paynote"></p></aside>
 <script type="module">
@@ -104,6 +104,7 @@ function draw() {
   $('#subtotal').textContent = usdCents(t.subtotal); $('#total').textContent = usdCents(t.total);
   $('#cartlink').href = cartUrl(lines); $('#cartlink').textContent = lines.length ? 'Share this cart (' + n + ' item' + (n > 1 ? 's' : '') + ')' : 'Share this cart';
   $('#pay').disabled = !lines.length;
+  $('#pay').hidden = !lines.length;
   $('#pay').textContent = provider === 'stripe' ? 'Checkout securely' : lines.length > 1 ? 'Checkout on Gumroad (' + lines.length + ' tabs)' : 'Checkout on Gumroad';
 }
 async function load() {
@@ -155,6 +156,7 @@ document.addEventListener('click', async (e) => {
   if (t.dataset.free) { t.disabled = true; const r = await fetch('/api/store/free', { method: 'POST', body: JSON.stringify({ id: t.dataset.free }) }).then((r) => r.json()); showReceipt(r); t.disabled = false; }
 });
 $('#cartbtn').onclick = () => { $('#cart').hidden = !$('#cart').hidden; };
+$('#cartx').onclick = () => { $('#cart').hidden = true; };
 $('#pay').onclick = async () => {
   $('#paynote').textContent = 'Opening the checkout…';
   const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: cart.map((c) => c.id), email: $('#email').value }) }).then((r) => r.json()).catch(() => null);
