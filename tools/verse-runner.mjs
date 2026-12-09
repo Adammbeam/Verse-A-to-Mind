@@ -43,7 +43,10 @@ export function nextChange(status, only = null) {
     const key = c.ref + ' ' + c.sha, old = latest.get(key);
     if (!old || c.at >= old.at) latest.set(key, c);
   }
-  const done = new Set([...latest].filter(([, c]) => c.state === 'green' || c.state === 'running').map(([key]) => key));
+  // a red check at the same sha is a rejection: skip it until the CR is re-pushed (new sha) or re-queued (a newer check that says "retrying").
+  // reds the store or a runner writes to ask for another try ("runner lease expired; retrying", "runner died mid-clone; retrying") still wait.
+  const settled = (c) => c.state === 'green' || c.state === 'running' || (c.state === 'red' && !/retrying/i.test(String(c.summary || '')));
+  const done = new Set([...latest].filter(([, c]) => settled(c)).map(([key]) => key));
   const want = only ? 'refs/heads/' + String(only).replace(/^refs\/heads\//, '') : null;
   return (status.changes || []).filter((r) => !want || r.name === want).filter((r) => !done.has(r.name + ' ' + r.sha)).sort((a, b) => (a.name < b.name ? -1 : 1))[0] || null;
 }
@@ -60,10 +63,18 @@ export function check(dir, cr, { run = sh } = {}) {
   const wipe = wipeRefusal({ deleted: deletedNames(del.ok ? del.out : '').length, treeSize: tree.ok ? tree.out.split('\n').filter(Boolean).length : 0, allow: allowWipe() });
   if (wipe) return { ok: false, why: wipe, gates };
   for (const [name, cmd, args] of GATES) {
-    const r = run(cmd, args, { cwd: dir }); gates.push({ name, ok: r.ok, why: r.ok ? '' : tail(r.out) });
+    const r = run(cmd, args, { cwd: dir }); gates.push({ name, ok: r.ok, why: r.ok ? '' : (name === 'review' && reviewWhy(r.out)) || tail(r.out) });
     if (!r.ok) return { ok: false, why: name + ': ' + gates[gates.length - 1].why, gates };
   }
   const sha = g(['rev-parse', 'HEAD']); return { ok: true, why: 'green', sha: sha.out.trim(), gates };
+}
+
+/** why Verse's review refused a change, from its report: the blocking bugs and risks by file:line, not the footer's line count. '' when none is named. Pure. */
+export function reviewWhy(out) {
+  const found = String(out || '').split('\n').map((l) => /^- \*\*(bug|risk)\*\* `([^`]+)`: (.*)$/.exec(l.trim())).filter(Boolean);
+  if (!found.length) return '';
+  const one = (m) => m[1] + ' ' + m[2] + ': ' + m[3].replace(/\s+/g, ' ').trim();
+  return ('Verse\'s review found ' + found.length + ' blocking ' + (found.length > 1 ? 'bugs and risks' : 'bug or risk') + ': ' + one(found[0]) + (found.length > 1 ? ' (+' + (found.length - 1) + ' more)' : '')).slice(0, 400);
 }
 
 export const GITHUB_URL = () => process.env.GITHUB_REPO_URL || 'https://github.com/Adammbeam/Verse-A-to-Mind.git';
@@ -147,7 +158,8 @@ export async function runOnce({ checkOnly = false, cacheDir = null, only = null,
         const why = (d.deployed ? 'deployed, not proven: ' : 'not deployed: ') + (d.why || '') + (back ? (back.ok ? ' · rolled back to main ' + st.main.slice(0, 9) + ' (' + back.deployment + ')' : ' · ROLLBACK NOT PROVEN: ' + back.why) : '');
         if (d.deployed) await report(key, 'deploys', { sha: c.sha, deployment: String(d.deployment || 'unknown-0').slice(0, 64), state: back ? 'rolled back' : 'failed', url: d.url || '' }, f).catch(() => null);
         if (back && back.ok) await report(key, 'deploys', { sha: st.main, deployment: back.deployment, state: 'live', url: back.url || '' }, f).catch(() => null);
-        await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: why.slice(0, 480) }, f);
+        // the deploy or its proof failed, not the change: say "retrying" so the next pass tries it again
+        await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: (why.slice(0, 460) + '; retrying') }, f);
         await crPatch(key, cr.name, { state: back ? 'rolled_back' : 'red', verdict: why.slice(0, 480) }, f);
         say('red: ' + why);
         return { ok: false, check: c, deployed: !!d.deployed, rolledBack: back && back.ok ? back.deployment : null, why };
@@ -158,7 +170,7 @@ export async function runOnce({ checkOnly = false, cacheDir = null, only = null,
     catch (e) {
       const why = 'main move failed: ' + String(e && e.message || e);
       if (d && d.deployed && st.main) await deployAt(r, st.main, deployFn, run).catch(() => null); // the live site goes back to what main holds
-      await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: why }, f);
+      await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: why + '; retrying' }, f); // main moved under it: the next pass tries again
       say('red: ' + why);
       return { ok: false, check: c, why };
     }

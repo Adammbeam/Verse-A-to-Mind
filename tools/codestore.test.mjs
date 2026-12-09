@@ -164,7 +164,7 @@ test('GitHub-free landing: a change request is merged onto main, checked, lands 
     assert.equal(c.ok, false); assert.match(c.check.why, /does not merge onto main/);
     st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
     assert.equal(st.main, main0, 'main did not move'); assert.equal(st.checks[0].state, 'red');
-    assert.equal(R.nextChange(st).name, 'refs/heads/cr/seat/zclash', 'a red check is retried, not skipped');
+    assert.equal(R.nextChange(st), null, 'a red check at the same sha is skipped, not retried every pass');
   } finally { for (const k of ['CODE_URL']) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; } srv.close(); rmSync(src, { recursive: true, force: true }); }
 });
 
@@ -292,4 +292,25 @@ test('nextChange picks a new CR after 16+ landings even when earlier green check
     assert.equal(R.nextChange(st).name, ref17, 'picks the new waiting CR instead of re-picking a01');
     assert.equal(R.nextChange(st, ref17).name, ref17, 'accepts full refs/heads/cr/... ref in only');
   } finally { srv.close(); }
+});
+
+test('nextChange: a rejected CR is skipped until it is re-pushed or re-queued, and a red that asks for a retry still waits', async () => {
+  const R = await import('./verse-runner.mjs');
+  const A = 'refs/heads/cr/a/rejected', B = 'refs/heads/cr/b/waiting', C2 = 'refs/heads/cr/c/lease';
+  const sha = (n) => String(n).repeat(40).slice(0, 40);
+  const changes = [{ name: A, sha: sha('a') }, { name: B, sha: sha('b') }, { name: C2, sha: sha('c') }];
+  const red = { at: 1, ref: A, sha: sha('a'), state: 'red', summary: 'review: Verse\'s review found 1 blocking bug or risk: bug x.js:1: ...' };
+  const lease = { at: 1, ref: C2, sha: sha('c'), state: 'red', summary: 'runner lease expired; retrying' };
+  assert.equal(R.nextChange({ changes, latest_checks: [red, lease] }).name, B, 'the rejected CR is passed over for the next waiting one');
+  assert.equal(R.nextChange({ changes, latest_checks: [{ ...red, at: 2, summary: 're-queued; retrying' }, lease] }).name, A, 'a newer check that says retrying re-queues it');
+  assert.equal(R.nextChange({ changes, latest_checks: [lease] }).name, A, 'a CR with no check waits');
+  assert.equal(R.nextChange({ changes: [{ name: C2, sha: sha('c') }], latest_checks: [lease] }).name, C2, 'a lease-expired red still waits');
+  assert.equal(R.nextChange({ changes: [{ name: A, sha: sha('d') }], latest_checks: [red] }).name, A, 'a re-push (new sha) waits again');
+});
+
+test('reviewWhy names the blocking bug or risk instead of the footer line count', async () => {
+  const R = await import('./verse-runner.mjs');
+  const out = ['### Verse\'s review', '', '- **bug** `lib/g.js:203`: decimal numbers are stored in binary.', '', '**Blocking:** 1 bug or risk to fix first.', '', '<sub>Reviewed 999 added lines in 199 ms.</sub>'].join('\n');
+  assert.equal(R.reviewWhy(out), 'Verse\'s review found 1 blocking bug or risk: bug lib/g.js:203: decimal numbers are stored in binary.');
+  assert.equal(R.reviewWhy('<sub>Reviewed 12 added lines</sub>'), '');
 });

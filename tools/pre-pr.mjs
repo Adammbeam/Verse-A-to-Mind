@@ -6,9 +6,9 @@
 //   node tools/pre-pr.mjs                 the refusals below, then the fast checks for what changed
 //   node tools/pre-pr.mjs --check-only    only the refusals (helper-pr.yml runs this before it opens a PR)
 //   --pr <n>                              this pull request: left out, and a newer overlap does not hold it
-// Refusals: behind main; a build output in the diff (tools/generated.mjs); a file a live older open pull request also changes;
-// a lockfile edit outside a dependency lane. There is no size limit: a change is as big as the work needs, and the tests,
-// the key-leak scan, the wipe guard and the live check after deploy are what keep it safe.
+// Refusals: behind main; a build output in the diff (tools/generated.mjs); more than MAX_LINES changed lines (added + removed, not
+// counting build outputs, the append-only records and binary files); a file a live older open pull request also changes;
+// a lockfile edit outside a dependency lane. A bigger change is split into changes that each land alone.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -25,8 +25,8 @@ const BASE = process.env.PRE_PR_BASE || 'origin/main';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const git = (args) => spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20, timeout: 120e3 });
 
-/** no cap on how many lines one pull request may change; kept as a named value so callers and the size report still work. */
-export const MAX_LINES = Infinity;
+/** the most changed lines one change may carry (owner, 2026-12-08: "make the limit 1000"). */
+export const MAX_LINES = 1000;
 // written by a run, one small file each, or appended by every bot: never what makes a PR hard to review or land
 const NOT_COUNTED = [/^growth\/entries\//, /^void-live-deploy\/incidents\/entries\//, /^void-live-deploy\/tower-evidence\//, /^void-live-deploy\/skills\/order\//, /(^|\/)package-lock\.json$/];
 /** files every PR may share with another open PR: the shared ledgers, the records tools/merge-main.mjs merges by keeping both sides, the map, and the skill-family list (one added skill; merge-main.mjs and the merge gate settle it). */
