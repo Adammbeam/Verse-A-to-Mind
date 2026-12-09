@@ -88,8 +88,11 @@ function draw() {
   g.fillStyle = '#0a0f22'; g.fillRect(0, 0, W, H);
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const t = S.grid[y][x]; g.fillStyle = t === '#' ? '#2b3a6b' : '#141a35'; g.fillRect(x * T, y * T, T, T); }
   for (const e of S.enemies) if (e.hp > 0) { if (e.intent) { g.strokeStyle = '#ff6b7e'; g.lineWidth = 2; g.strokeRect(e.intent[0] * T + 2, e.intent[1] * T + 2, T - 4, T - 4); } g.fillStyle = e.boss ? '#ff6b7e' : '#a58bff'; g.fillRect(e.x * T + 4, e.y * T + 4, T - 8, T - 8); g.fillStyle = '#0a0f22'; g.fillRect(e.x * T + 6, e.y * T + 6, T - 12, 2); }
-  g.fillStyle = '#f4d58d'; g.fillRect(S.p.x * T + 5, S.p.y * T + 5, T - 10, T - 10);
-  g.fillStyle = '#e8e6f5'; g.font = '11px monospace'; g.fillText('Relics: ' + (S.relics.length ? S.relics.join(', ') : 'none'), 4, 12);
+  g.fillStyle = '#f4d58d'; g.fillRect(S.p.x * T + 3, S.p.y * T + 3, T - 6, T - 6);
+  g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(S.p.x * T + 1, S.p.y * T + 1, T - 2, T - 2);
+  g.fillStyle = '#141028'; g.font = 'bold 8px monospace'; g.fillText('YOU', S.p.x * T + 2, S.p.y * T + 13);
+  g.fillStyle = '#e8e6f5'; g.font = '11px monospace'; g.fillText('Gold YOU  ·  purple enemy  ·  red box = incoming', 4, H - 6);
+  g.fillText('Move: arrows or WASD. Bump to strike. 1 spark  2 frost  3 mend', 4, 12);
 }
 addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   if (k === 'arrowup' || k === 'w') move(0, -1); if (k === 'arrowdown' || k === 's') move(0, 1); if (k === 'arrowleft' || k === 'a') move(-1, 0); if (k === 'arrowright' || k === 'd') move(1, 0);
