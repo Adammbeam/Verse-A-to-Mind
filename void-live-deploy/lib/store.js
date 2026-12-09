@@ -1,19 +1,20 @@
-// Verse's own store (docs/store.md). Phase 1: our catalog, our cart, our receipts, signed downloads and license keys,
-// with the payment provider behind an adapter. Gumroad is the primary checkout today (owner, 2026-10-15); Stripe Checkout
-// switches on later by setting Pages secrets, no rebuild. We never see or touch a card number: every provider is hosted.
-//   STORE_PROVIDER      'gumroad' (default) | 'stripe'   which adapter checkout uses
-//   STRIPE_SECRET_KEY   + STRIPE_WEBHOOK_SECRET          needed before 'stripe' is used; without them checkout stays on Gumroad
+// Verse's own store (docs/store.md). Catalog, cart, receipts, signed downloads and license keys.
+// Checkout is Stripe Checkout only. We never see or touch a card number: Stripe hosts the payment page.
+//   STRIPE_SECRET_KEY   + STRIPE_WEBHOOK_SECRET   both required; without them checkout answers 503 and sells nothing
 //   CASHAPP_CASHTAG / CRYPTO_USDC_BASE_ADDR   special items: Cash App and USDC-on-Base rails, manual or on-chain verified (lib/alt-pay.js)
 //   STORE_SIGNING_KEY   HMAC key for download tokens and license keys (falls back to SALT)
 // The catalog lives in domains/store.products.json (tools/store-publish.mjs adds products and regenerates ./store-products.js).
-// status: live | soon | needs-gumroad (paid, not listed on Gumroad yet: shown as coming soon; nothing is held for it, the rest of the store stays live) | unpublished (hidden).
+// status: live | soon | needs-gumroad (older rows still marked this way: shown as coming soon) | unpublished (hidden).
+// A live product's price is its cents. Stripe price_data is built from those cents at checkout.
 import CATALOG from './store-products.js';
 import { isShareProduct, publicShare } from './pay-share.js';
 export { railsOf, specialRails, instructions as specialInstructions, verifyUsdcTx, usdcUnits } from './alt-pay.js';
 export const ALL_PRODUCTS = CATALOG;
 export const STORE_PRODUCTS = CATALOG.filter((p) => p.status !== 'unpublished').map((p) => ({ ...p, soon: p.status === 'soon' || p.status === 'needs-gumroad' }));
 export const productOf = (id) => STORE_PRODUCTS.find((p) => p.id === id) || null;
-// UTM on every link we hand out, so Gumroad's analytics show which Verse surface sold it
+// On-site product page. Checkout is POST /api/store/checkout, which opens Stripe from cents.
+export const storeUrl = (p) => '/store/#' + p.id;
+// Kept so older callers still import. Checkout, the catalog and buy answers do not use it.
 export const gumroadUrl = (p, medium = 'store') => 'https://moonbeam846.gumroad.com/l/' + p.gumroad + '?utm_source=a-to-mind&utm_medium=' + medium + '&utm_campaign=v01d-store';
 // what a product costs, in words: the fixed price (every price is fixed now, 2026-11-21), a subscription's period, or Free. A
 // pay-what-you-want product from before the fixed prices still reads honestly, so an old catalog entry cannot print a blank price.
@@ -23,13 +24,12 @@ export const price = (p) => {
   if (p.pwyw) return 'Free · pay what you want';
   return 'Free';
 };
-export const publicCatalog = () => STORE_PRODUCTS.map(({ files, ...p }) => ({ ...p, price: price(p), buy: p.gumroad ? gumroadUrl(p) : null, files: files ? files.length : 0, ...(isShareProduct(p) ? { share: publicShare(p) } : {}) }));
+export const publicCatalog = () => STORE_PRODUCTS.map(({ files, gumroad, alt, ...p }) => ({ ...p, price: price(p), buy: !p.soon && p.cents > 0 ? storeUrl(p) : null, files: files ? files.length : 0, ...(isShareProduct(p) ? { share: publicShare(p) } : {}) }));
 
-// which provider is live, without ever reading a secret's value out
+// Stripe is the only checkout. Missing either key means checkout is off. The secret values are never read out.
 export function providerOf(env = {}) {
-  const want = String(env.STORE_PROVIDER || 'gumroad').toLowerCase();
   const stripeReady = !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET);
-  return { provider: want === 'stripe' && stripeReady ? 'stripe' : 'gumroad', stripeReady, wanted: want, signing: !!signingKey(env) };
+  return { provider: stripeReady ? 'stripe' : 'unavailable', stripeReady, wanted: 'stripe', signing: !!signingKey(env) };
 }
 export const signingKey = (env = {}) => env.STORE_SIGNING_KEY || env.SALT || '';
 
@@ -63,9 +63,9 @@ export async function verifyStripe(secret, header, body, now = Date.now()) {
   return String(header).split(',').some((kv) => { const [k, v] = kv.split('='); return k.trim() === 'v1' && same(v.trim(), want); });
 }
 
-// The adapters. checkout(items, ctx) -> { mode, url?, urls? }. Gumroad has no multi-item cart, so it opens one link per item.
+// The only adapter. checkout(items, ctx) -> { mode:'stripe', url } or { unavailable:true, status:502 }.
+// Line amounts are price_data built from catalog cents (or a server-clamped share amount), never a stored third-party price id.
 export const ADAPTERS = {
-  gumroad: { async checkout(items) { return { mode: 'gumroad', urls: items.filter((p) => p.gumroad).map((p) => gumroadUrl(p, 'checkout')) }; } },
   stripe: {
     async checkout(items, { env, origin, email, amounts = {}, meta = {}, fetchImpl = fetch }) {
       const f = new URLSearchParams({ mode: items.some((p) => p.every) ? 'subscription' : 'payment', success_url: origin + '/store/receipt/?session={CHECKOUT_SESSION_ID}', cancel_url: origin + '/store/', 'automatic_tax[enabled]': env.STRIPE_TAX === 'on' ? 'true' : 'false' });
@@ -78,9 +78,12 @@ export const ADAPTERS = {
         f.set(`line_items[${i}][price_data][unit_amount]`, String(amounts[p.id] ?? p.cents)); f.set(`line_items[${i}][price_data][product_data][name]`, p.name);
         if (p.every) f.set(`line_items[${i}][price_data][recurring][interval]`, p.every);
       });
-      const r = await fetchImpl('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body: f.toString() });
+      let r;
+      try {
+        r = await fetchImpl('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body: f.toString() });
+      } catch (_) { return { unavailable: true, status: 502 }; }
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.url) return { mode: 'gumroad', urls: items.filter((p) => p.gumroad).map((p) => gumroadUrl(p, 'checkout')), note: 'Stripe did not answer; Gumroad instead' };
+      if (!r.ok || !j.url || !/^https:\/\/checkout\.stripe\.com\//.test(j.url)) return { unavailable: true, status: 502 };
       return { mode: 'stripe', url: j.url };
     },
   },
@@ -90,11 +93,11 @@ export const ORDERS_TABLE = 'CREATE TABLE IF NOT EXISTS store_orders (id TEXT PR
 export async function emailHash(key, email) { return hex(await hmac(key, 'email:' + String(email || '').trim().toLowerCase())); }
 export const orderCode = (id) => String(id).slice(-8).toUpperCase();
 
-// "what can I buy": Verse's answer, from the catalog
+// "what can I buy": Verse's answer, from the catalog. Every row opens the on-site store.
 export function buyAnswer() {
-  const live = STORE_PRODUCTS.filter((p) => p.gumroad && !p.soon);
-  const made = STORE_PRODUCTS.filter((p) => !p.gumroad && !p.soon && p.files).map((p) => ({ id: p.id, name: p.name, price: price(p), blurb: p.blurb, url: '/store/#' + p.id }));
-  return { lead: 'What Verse sells · support Verse', rows: live.map((p) => ({ id: p.id, name: p.tip ? p.name + ' (tip jar)' : p.name, price: price(p), blurb: p.blurb, url: gumroadUrl(p, 'void-card') })), made, more: 'Everything is at a-to-mind.com/store.' };
+  const live = STORE_PRODUCTS.filter((p) => p.cents > 0 && !p.soon);
+  const made = STORE_PRODUCTS.filter((p) => !(p.cents > 0) && !p.soon && p.files).map((p) => ({ id: p.id, name: p.name, price: price(p), blurb: p.blurb, url: storeUrl(p) }));
+  return { lead: 'What Verse sells · support Verse', rows: live.map((p) => ({ id: p.id, name: p.tip ? p.name + ' (tip jar)' : p.name, price: price(p), blurb: p.blurb, url: storeUrl(p) })), made, more: 'Everything is at a-to-mind.com/store.' };
 }
 
 // ---- the store as the shopping floor (owner, 2026-10-26: "need a /store page that beats amazons"): a cart a person can
@@ -115,7 +118,7 @@ export function cartLines(products, spec = '') {
   return out;
 }
 
-// the money in one place, whole cents in and out. The payment page (Gumroad or Stripe) is the final word before anyone
+// the money in one place, whole cents in and out. Stripe's payment page is the final word before anyone
 // pays: it adds whatever tax applies where the buyer is, and the page says so instead of guessing a tax here
 export function cartTotals(lines) { const subtotal = lines.reduce((a, l) => a + l.cents * l.qty, 0); return { subtotal, total: subtotal }; }
 export const usdCents = (c) => '$' + (c / 100).toFixed(2);
@@ -141,11 +144,11 @@ export function catalogCsv(products) {
 }
 
 // how a digital order travels, told in advance and marked on the receipt; these are digital goods, nothing ships
-export const DELIVERY_STEPS = ['Ordered', 'Paid (on Gumroad or Stripe)', 'Signed downloads ready: links last 24 hours, re-open them any time', 'License key issued', 'Support window opens'];
+export const DELIVERY_STEPS = ['Ordered', 'Paid on Stripe', 'Signed downloads ready: links last 24 hours, re-open them any time', 'License key issued', 'Support window opens'];
 export function deliveryDone(order) {
   const items = (order && order.items) || [];
   const placed = !!(order && order.code) && items.length > 0;
   const keys = placed && items.every((i) => i.license);
   const files = placed && items.some((i) => (i.downloads || []).length);
-  return { 'Ordered': placed, 'Paid (on Gumroad or Stripe)': !!(order && order.status && order.status !== 'pending'), 'Signed downloads ready: links last 24 hours, re-open them any time': files, 'License key issued': keys, 'Support window opens': keys };
+  return { 'Ordered': placed, 'Paid on Stripe': !!(order && order.status && order.status !== 'pending'), 'Signed downloads ready: links last 24 hours, re-open them any time': files, 'License key issued': keys, 'Support window opens': keys };
 }

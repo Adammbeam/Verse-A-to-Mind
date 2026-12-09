@@ -1,5 +1,5 @@
 // Pay a percentage, get that percentage (Adam 2026-10-15, lib/pay-share.js, docs/store.md): the amount-to-items mapping,
-// forged client amounts ignored (Stripe body, signed webhook metadata, download tokens, Gumroad claims), and the upgrade path.
+// forged client amounts ignored (Stripe body, signed webhook metadata, download tokens), and the upgrade path.
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -72,22 +72,9 @@ try {
   x = await call('order?session=cs_test_share_0001'); assert.equal(x.j.items[0].share.got, 10); assert.equal(x.j.items[0].share.upgrade, null); assert.equal(x.j.items[0].share.paid, 1000);
   assert.equal(zipNames((await call('download' + new URL(x.j.items[0].downloads[0].url).search)).j).length, 11);
   assert.equal((await post('checkout', { items: [P.id], upgrade: x.j.code, email: 'b@x.co' })).s, 400, 'nothing left to pay');
-  // Gumroad: the amount comes from the keyed ping gumroad.js stored, never from the claim body
-  const raw = new URLSearchParams({ sale_id: 'grSALE001', product_permalink: 'testshare', price: '300', email: 'g@x.co', seller_id: 'I1O8RSqkcoRWcew39cQx7A==' }).toString();
-  db.prepare("INSERT INTO void_sales VALUES ('sale:grSALE001:1','sale','grSALE001',NULL,'testshare',NULL,0,'recorded',?,'2026-10-15')").run(raw);
-  assert.equal((await post('share/claim', { sale_id: 'grSALE001', email: 'nope@x.co' })).s, 404, 'email must match the sale');
-  x = await post('share/claim', { sale_id: 'grSALE001', email: 'g@x.co', price: 1000, cents: 1000 });
-  assert.equal(x.j.items[0].share.got, 3, 'Gumroad $3 of $10 = 3 of 10'); assert.equal(x.j.items[0].share.paid, 300);
-  const testRaw = new URLSearchParams({ sale_id: 'grTEST002', product_permalink: 'testshare', price: '1000', email: 't@x.co', seller_id: 'I1O8RSqkcoRWcew39cQx7A==', test: 'true' }).toString();
-  db.prepare("INSERT INTO void_sales VALUES ('sale:grTEST002:1','sale','grTEST002',NULL,'testshare',NULL,0,'recorded',?,'2026-10-15')").run(testRaw);
-  assert.equal((await post('share/claim', { sale_id: 'grTEST002', email: 't@x.co' })).s, 403, 'test pings are not trusted');
-  // Gumroad upgrade: the order code in url_params is credited
-  const upRaw = new URLSearchParams({ sale_id: 'grSALE003', product_permalink: 'testshare', price: '700', email: 'g@x.co', seller_id: 'I1O8RSqkcoRWcew39cQx7A==', 'url_params[upgrade]': x.j.code }).toString();
-  db.prepare("INSERT INTO void_sales VALUES ('sale:grSALE003:1','sale','grSALE003',NULL,'testshare',NULL,0,'recorded',?,'2026-10-15')").run(upRaw);
-  x = await post('share/claim', { sale_id: 'grSALE003', email: 'g@x.co' }); assert.equal(x.j.items[0].share.got, 10);
-  // a Gumroad refund ping kills the links
-  db.prepare("INSERT INTO void_sales VALUES ('refund:grSALE001:2','refund','grSALE001',NULL,'testshare',NULL,0,'recorded','refunded=true','2026-10-15')").run();
-  assert.equal((await call('download' + new URL(x.j.items[0].downloads[0].url).search)).s, 403);
+  // a third-party sale claim is not a checkout: it never creates an order or a download
+  assert.equal((await post('share/claim', { sale_id: 'grSALE001', email: 'g@x.co', price: 1000, cents: 1000 })).s, 503);
+  assert.equal((await post('share/claim', { sale_id: 'grSALE001', email: 'g@x.co', price: 1000, cents: 1000 })).j.error, 'checkout unavailable');
 } finally { STORE_PRODUCTS.pop(); globalThis.fetch = realFetch; }
 assert.ok(STORE_PRODUCTS.filter((p) => p.pwyw && !p.cents).every((p) => !isShareProduct(p)), 'the live free packs stay fully free');
-console.log('pay-share: ok (mapping, forged amounts ignored, Stripe + Gumroad, upgrade credited by order id, refunds)');
+console.log('pay-share: ok (mapping, forged amounts ignored, Stripe checkout, upgrade credited by order id)');

@@ -1,34 +1,27 @@
-// /api/store/*: Verse's own store (docs/store.md, lib/store.js). Gumroad is the checkout today; Stripe behind the same adapter.
-//   GET  catalog            products, prices, previews, and the Gumroad fallback link for each
+// /api/store/*: Verse's own store (docs/store.md, lib/store.js). Checkout is Stripe only.
+//   GET  catalog            products, prices, previews, and the on-site product link for each
 //   GET  status             which provider is live and which keys are set (true/false only, never a value)
-//   POST checkout {items, email?}   -> { mode: 'gumroad', urls } | { mode: 'stripe', url }   (hosted checkout; no card data here)
+//   POST checkout {items, email?}   -> { mode: 'stripe', url } | 503/502 { error: 'checkout unavailable' }   (hosted checkout; no card data here)
 //   POST webhook/stripe     Stripe-Signature verified; checkout.session.completed -> order; charge.refunded -> revoked
 //   GET  order?session=cs_  the receipt: items, license keys, fresh signed download links (24 h)
 //   POST lookup {email, code}  the same receipt again, by the buyer's email and the 8-letter order code
 //   POST free {id}          a free download (no order saved): signed links straight away
 //   GET  download?t=        verifies the token (and that the order isn't refunded), then serves the file (a share: a zip of the unlocked items)
-//   POST share/claim {sale_id, email}  a Gumroad pay-a-share sale -> order, from the keyed ping already in void_sales (lib/pay-share.js)
+//   POST share/claim        removed: answers 503. A pay-a-share sale is a Stripe checkout, same as every other product.
 //   POST checkout {items:[id], pay?, upgrade?}  pay: the buyer's chosen amount for ONE pay-a-share product (clamped $1..price);
 //        upgrade: an order code + email; the server charges exactly the difference. The share itself is always decided from the
-//        provider-verified amount (Stripe amount_total, Gumroad ping price), never from these fields.
+//        Stripe amount_total, never from these fields.
 import { isShareProduct, shareFor, itemKey, paidTotal, CREDITS_TABLE, zipStore } from '../../../lib/pay-share.js';
 import { keyStates } from '../../../lib/key-state.js';
-import { parsePing } from '../../../lib/earnings.js';
 import { ownerOk } from '../../../lib/guard.js';
 import { specialRails, instructions, verifyUsdcTx, usdcUnits, railsOf, USDC_BASE } from '../../../lib/alt-pay.js';
-import { sellerMatches } from '../../../lib/gumroad.js';
-import { gumroadUrl, STORE_PRODUCTS, productOf, publicCatalog, providerOf, signingKey, signToken, verifyToken, licenseKey, verifyStripe, ADAPTERS, ORDERS_TABLE, emailHash, orderCode } from '../../../lib/store.js';
+import { STORE_PRODUCTS, productOf, publicCatalog, providerOf, signingKey, signToken, verifyToken, licenseKey, verifyStripe, ADAPTERS, ORDERS_TABLE, emailHash, orderCode } from '../../../lib/store.js';
 
 const J = (b, s = 200, cache = 'no-store') => Response.json(b, { status: s, headers: { 'cache-control': cache } });
 const DAY = 24 * 3600e3;
 const db = async (env) => { if (!env.DB) return null; await env.DB.prepare(ORDERS_TABLE).run(); await env.DB.prepare(CREDITS_TABLE).run(); return env.DB; };
 const usd = (c) => '$' + (c % 100 ? (c / 100).toFixed(2) : String(c / 100));
-// a Gumroad order is live while no refund/dispute ping for its sale has landed (gumroad.js records every ping in void_sales)
-async function gumroadLive(D, ref) {
-  const sid = String(ref || '').replace(/^gumroad:/, ''); if (!sid) return false;
-  const r = await D.prepare("SELECT COUNT(*) AS n FROM void_sales WHERE sale_id=? AND (resource IN ('refund','dispute') OR raw LIKE '%refunded=true%' OR raw LIKE '%chargebacked=true%')").bind(sid).first().catch(() => null);
-  return !(r && r.n > 0);
-}
+const checkoutDown = (status) => J({ ok: false, error: 'checkout unavailable' }, status);
 
 async function receipt(env, order, origin) {
   const key = signingKey(env), items = String(order.items || '').split(',').map(productOf).filter(Boolean), e = Date.now() + DAY;
@@ -62,6 +55,7 @@ export async function onRequest(ctx) {
       if (!items.length) return J({ ok: false, error: 'nothing to buy in the cart' }, 400);
       const email = /^[^@\s]{1,64}@[^@\s]{1,190}$/.test(String(b.email || '')) ? String(b.email) : '';
       const s = providerOf(env), amounts = {}, meta = {}, share = items.filter(isShareProduct);
+      if (!s.stripeReady) return checkoutDown(503);
       if (share.length) { // a pay-a-share product checks out alone, so Stripe's amount_total is that product's verified amount
         if (items.length > 1) return J({ ok: false, error: 'a pay-what-you-want pack checks out on its own' }, 400);
         const p = share[0];
@@ -73,13 +67,14 @@ export async function onRequest(ctx) {
           const left = shareFor(p, await paidTotal(D, o)).upgradeCents;
           if (!left) return J({ ok: false, error: 'that order already has everything' }, 400);
           amounts[p.id] = left; meta.upgrade = o.id;
-          if (s.provider !== 'stripe') return J({ ok: true, mode: 'gumroad', urls: p.gumroad ? [gumroadUrl(p, 'upgrade') + '&upgrade=' + orderCode(o.id)] : [], pay: left, note: 'On Gumroad, pay ' + usd(left) + '; your order code is passed along and credited.' });
         } else {
           const pay = Math.round(Number(b.pay) * 1) || p.cents; amounts[p.id] = Math.max(100, Math.min(p.cents, pay)); // the buyer's choice, clamped
         }
         meta.share = p.id;
       }
-      return J({ ok: true, ...(await ADAPTERS[s.provider].checkout(items, { env, origin, email, amounts, meta })) });
+      const out = await ADAPTERS.stripe.checkout(items, { env, origin, email, amounts, meta, fetchImpl: env.STRIPE_FETCH || fetch });
+      if (!out.url) return checkoutDown(out.status || 502);
+      return J({ ok: true, mode: out.mode, url: out.url });
     }
     if (path === 'webhook/stripe' && m === 'POST') {
       const body = await request.text();
@@ -180,38 +175,12 @@ export async function onRequest(ctx) {
       await D.prepare('INSERT INTO store_orders (id, provider, ref, email_hash, items, cents, status, created, pi) VALUES (?,?,?,?,?,?,?,?,?)').bind(id, 'usdc-base', 'pending:' + id, '', p.id, p.cents, 'awaiting', new Date().toISOString(), 'x402').run();
       return J({ x402Version: 1, error: 'payment required', accepts: [{ scheme: 'exact-onchain', network: 'base', asset: USDC_BASE, payTo: to, maxAmountRequired: usdcUnits(p.cents, id).toString(), resource: origin + '/api/store/x402/' + p.id, description: p.name, extra: { order: id, retryHeader: 'X-PAYMENT: {"order":"' + id + '","tx":"0x..."}', confirmations: 5 } }] }, 402);
     }
-    if (path === 'share/claim' && m === 'POST') { // a Gumroad pay-a-share sale, from the keyed ping gumroad.js already stored
-      const b = await request.json().catch(() => ({})), D = await db(env), sid = String(b.sale_id || '').trim();
-      if (!D || !/^[A-Za-z0-9=_-]{6,80}$/.test(sid) || !b.email || !signingKey(env)) return J({ ok: false, error: 'give the Gumroad sale id from your receipt and the email you paid with' }, 400);
-      const row = await D.prepare("SELECT raw FROM void_sales WHERE sale_id=? AND resource='sale' ORDER BY at LIMIT 1").bind(sid).first();
-      const pg = row ? parsePing(row.raw) : null;
-      const p = pg && STORE_PRODUCTS.find((x) => isShareProduct(x) && x.gumroad && [pg.product_permalink, pg.permalink].some((v) => v && (v === x.gumroad || String(v).endsWith('/' + x.gumroad))));
-      if (!p || String(pg.email || '').trim().toLowerCase() !== String(b.email).trim().toLowerCase()) return J({ ok: false, error: 'no pay-what-you-want sale with that id and email yet: Gumroad pings take a few seconds' }, 404);
-      let cents = Math.floor(Number(pg.price)) || 0; // Gumroad's ping: price in cents, from the keyed URL only Gumroad knows
-      if (env.GUMROAD_ACCESS_TOKEN) { // with a token, the amount is read back from Gumroad itself
-        const j = await (env.GUMROAD_FETCH || fetch)('https://api.gumroad.com/v2/sales/' + encodeURIComponent(sid), { headers: { authorization: 'Bearer ' + env.GUMROAD_ACCESS_TOKEN } }).then((r) => r.json()).catch(() => null);
-        const sale = j && j.success && j.sale;
-        if (!sale || sale.id !== sid || sale.refunded || sale.chargedback || sale.disputed) return J({ ok: false, error: 'Gumroad could not confirm that sale' }, 403);
-        cents = Math.floor(Number(sale.price)) || 0;
-      } else if (String(pg.test) === 'true' || !sellerMatches(pg, env.GUMROAD_SELLER_ID) || String(pg.refunded) === 'true' || String(pg.disputed) === 'true' || String(pg.chargebacked) === 'true') {
-        return J({ ok: false, error: 'that sale is not trusted (test, refunded or another seller)' }, 403);
-      }
-      if (!(cents > 0) || !(await gumroadLive(D, sid))) return J({ ok: false, error: 'that sale is not active' }, 403);
-      const eh = await emailHash(signingKey(env), b.email), up = String((pg.url_params && pg.url_params.upgrade) || '').toUpperCase();
-      if (up) { // pay the difference later on Gumroad: the order code rides in url_params and the sale is credited to that order
-        const rows = (await D.prepare('SELECT * FROM store_orders WHERE email_hash=? ORDER BY created DESC LIMIT 50').bind(eh).all()).results || [];
-        const base = rows.find((r) => orderCode(r.id) === up && r.status === 'paid' && String(r.items) === p.id);
-        if (base) { await D.prepare('INSERT OR IGNORE INTO store_credits (ref, order_id, cents, provider, at) VALUES (?,?,?,?,?)').bind('gumroad:' + sid, base.id, cents, 'gumroad', new Date().toISOString()).run(); return J(await receipt(env, base, origin)); }
-      }
-      await D.prepare('INSERT OR IGNORE INTO store_orders (id, provider, ref, email_hash, items, cents, status, created, pi) VALUES (?,?,?,?,?,?,?,?,?)')
-        .bind('ord_' + crypto.randomUUID().replace(/-/g, ''), 'gumroad', 'gumroad:' + sid, eh, p.id, cents, 'paid', new Date().toISOString(), '').run();
-      return J(await receipt(env, await D.prepare('SELECT * FROM store_orders WHERE ref=?').bind('gumroad:' + sid).first(), origin));
-    }
+    if (path === 'share/claim' && m === 'POST') return checkoutDown(503);
     if (path === 'download' && m === 'GET' && String(url.searchParams.get('t') || '').length) {
       const t0 = await verifyToken(signingKey(env), url.searchParams.get('t')), sp = t0 && t0.z && productOf(t0.p);
       if (sp && isShareProduct(sp)) { // the zip of what the verified total unlocks; the token says which order, never how much
         const D = await db(env), o = D && await D.prepare('SELECT * FROM store_orders WHERE id=?').bind(t0.o).first();
-        if (!o || o.status !== 'paid' || String(o.items) !== sp.id || (o.provider === 'gumroad' && !(await gumroadLive(D, o.ref)))) return J({ ok: false, error: 'this order is not active (refunded or unknown)' }, 403);
+        if (!o || o.status !== 'paid' || String(o.items) !== sp.id) return J({ ok: false, error: 'this order is not active (refunded or unknown)' }, 403);
         const sh = shareFor(sp, await paidTotal(D, o)), files = [];
         for (const name of sh.unlocked) { const obj = env.FILMS && await env.FILMS.get(itemKey(sp, name)); if (!obj) return J({ ok: false, error: 'file not uploaded yet' }, 404); files.push({ name, data: new Uint8Array(await obj.arrayBuffer()) }); }
         const fn = sp.id + (sh.locked.length ? '-' + sh.k + '-of-' + sh.n : '') + '.zip';
@@ -231,7 +200,7 @@ export async function onRequest(ctx) {
       const obj = env.FILMS && await env.FILMS.get(f.key); // R2: paid files live under store/ in the existing bucket (10 GB free)
       return obj ? new Response(obj.body, { headers: { ...headers, 'content-type': 'application/octet-stream' } }) : J({ ok: false, error: 'file not uploaded yet' }, 404);
     }
-    return J({ ok: false, error: 'unknown store route', routes: ['catalog', 'status', 'checkout', 'webhook/stripe', 'order', 'lookup', 'free', 'download', 'share/claim', 'special/start', 'special/confirm', 'special/queue', 'special/approve'] }, 404);
+    return J({ ok: false, error: 'unknown store route', routes: ['catalog', 'status', 'checkout', 'webhook/stripe', 'order', 'lookup', 'free', 'download', 'special/start', 'special/confirm', 'special/queue', 'special/approve'] }, 404);
   } catch (e) { return J({ ok: false, error: 'store error' }, 500); }
 }
 export { STORE_PRODUCTS };
