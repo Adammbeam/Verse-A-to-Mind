@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" class="vs-tool"><link rel="stylesheet" href="/verse.css" media="screen">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Agentic payments · Verse</title>
+<meta name="description" content="How an agent finds a price and pays inside a limit, and where Verse's own agent catalog and shared payment token stand.">
+<link rel="canonical" href="https://a-to-mind.com/agentic-payments/">
+<meta property="og:title" content="Agentic payments · Verse">
+<meta property="og:description" content="Agents buy inside a permission and a spending limit. Verse lists prices as JSON and leaves shared payment tokens off.">
+<meta property="og:url" content="https://a-to-mind.com/agentic-payments/">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: dark; --ink: #eceaf6; --soft: #a7a3bb; --accent: #b9a6ff; }
+  body { margin: 0; background: #0b0a10; color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 12px 0 8px; }
+  h2 { font-size: 22px; margin: 28px 0 8px; color: var(--accent); }
+  a { color: var(--accent); } .sub { color: var(--soft); }
+  ol { padding-left: 1.2em; } li { margin: 8px 0; }
+  code { font-size: 14px; }
+</style>
+<script src="/visit.js" defer></script>
+</head>
+<body>
+<main>
+<p><a href="/">Verse</a></p>
+<h1>Agentic payments</h1>
+<p class="sub">Infrastructure that lets an AI agent find something, buy it and pay for it on a person's behalf, inside permissions and a spending limit.</p>
+<p>Five efforts are usually ranked this way, from the broad card networks down to the checkout a merchant can turn on with one integration:</p>
+<ol>
+  <li><b>5. Mastercard Agent Pay</b>, and Agent Pay for Machines (AP4M) for machine-to-machine payments.</li>
+  <li><b>4. Visa Intelligent Commerce</b> with the Trusted Agent Protocol (TAP): cryptographic proof to a merchant that the agent is allowed to act.</li>
+  <li><b>3. Google Agent Payments Protocol (AP2)</b>: verifiable intent. It was donated to the FIDO alliance in 2026.</li>
+  <li><b>2. Coinbase agentic wallets</b>, which can hold USDC and send funds, and the x402 payment protocol. Verse already charges a willing agent per call with x402. The person's free pages stay free.</li>
+  <li><b>1. Stripe Agentic Commerce Suite</b>: one integration for discovery and checkout. Shared payment tokens stand in for the customer so the agent never sees the card.</li>
+</ol>
+<h2>What Verse answers today</h2>
+<p>An agent can read products and prices as JSON from <code>GET /api/agent/catalog</code>. Each row is an id, a short description, and a price in US dollars per call. That list is the x402 table. It does not start a checkout, and it does not touch the store.</p>
+<p>A shared payment token, the Stripe-shaped stand-in for a card, lives at <code>/api/agent/pay-token</code>. It stays off. Until the flag <code>AGENT_PAY_TOKENS</code> is set to 1, both GET and POST answer 503 with <span data-honest>not enabled</span>. No charge is made, no card number is read, and the existing checkout is left as it is. Turning the flag on still does not mint a token and still does not call Stripe. It only admits that the switch is open.</p>
+</main>
+</body>
+</html>
