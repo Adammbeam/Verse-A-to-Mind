@@ -78,3 +78,35 @@ export function ruleDraft(p) {
   return 'Hi [name],\n\nThanks for this.' + (first ? ' On "' + first.slice(0, 160) + (first.length > 160 ? '…' : '') + '": [your answer in a sentence or two].' : ' [your answer in a sentence or two about ' + where + '].')
     + (p.note ? '\n\n' + p.note : '') + '\n\nBest,\n[you]';
 }
+
+// ---- email and post drafts from plain words (ask-19600): "draft an email to sam@example.com about Friday"
+// gives an editable draft the person sends themselves; Verse never sends as anyone. Pure. ----
+const takeCcBcc = (rest) => {
+  let cc = '', bcc = '';
+  const clean = String(rest || '').replace(/(?:^|\s)(cc|bcc)\s+([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/gi, (_, k, v) => {
+    if (k.toLowerCase() === 'cc' && !cc) cc = v;
+    if (k.toLowerCase() === 'bcc' && !bcc) bcc = v;
+    return ' ';
+  });
+  return { cc, bcc, rest: clean.replace(/\s+/g, ' ').trim() };
+};
+
+/** one plain-words draft ask -> { kind:'email', to, cc, bcc, subject, body } or { kind:'post', body }, or null. Pure. */
+export function parseDraftAsk(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  let m = /^draft\s+(?:an?\s+)?email\s+to\s+([\w.+-]+@[\w-]+(?:\.[\w-]+)+)\b(.*)$/i.exec(t);
+  if (m) {
+    const { cc, bcc, rest } = takeCcBcc(m[2] || '');
+    const about = /\babout\s+(.+)$/i.exec(rest);
+    const subject = about ? about[1].trim().replace(/[.!?]+$/, '') : '';
+    return { kind: 'email', to: m[1], cc, bcc, subject, body: subject ? 'Hi,\n\nAbout ' + subject + ': [write your message here]\n\nBest,' : '' };
+  }
+  m = /^draft\s+(?:a\s+)?(?:social\s+)?(?:post|tweet)(?:\s+(?:about|saying|that)\s+(.+))?$/i.exec(t);
+  if (m) return { kind: 'post', body: (m[1] || '').trim().replace(/[.!?]+$/, '') };
+  return null;
+}
+
+/** a batch: several draft asks in one sentence ("draft an email to a@b.c about Friday; draft a post about the launch") -> every draft parsed, in order. Pure. */
+export function parseDraftAsks(text) {
+  return String(text || '').split(/\s*;\s*|\s+and\s+(?=draft\s)/i).map((s) => s.trim()).filter(Boolean).map(parseDraftAsk).filter(Boolean);
+}
