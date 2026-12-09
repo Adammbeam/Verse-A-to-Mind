@@ -26,6 +26,7 @@ const KEPT = [
   ['/cheat-codes/', 'weekly', '0.8', [D + 'cheat-codes/index.html']],
   ['/store/', 'weekly', '0.9', [D + 'store/index.html']],
   ['/creed/', 'monthly', '0.7', [D + 'creed/index.html']], // what Verse believes and practices (2026-11-06)
+  ['/services/', 'weekly', '0.7', [D + 'services/index.html', D + 'services/app.js']], // service intake, then Stripe checkout
   ['/creed/give/', 'weekly', '0.7', [D + 'creed/give/index.html']],
   ['/code-review/', 'weekly', '0.9', [D + 'code-review/index.html']],
   ['/autopilot/', 'daily', '0.7', [D + 'autopilot/index.html', D + 'autopilot/app.js']], // what Verse did on its own (2026-10-30)

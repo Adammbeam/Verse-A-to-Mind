@@ -129,6 +129,7 @@ export const INTERNAL = {
       '/api/x402/sponsor/{plan}': "sponsor plan, Verse's own",
       '/api/sitebench': "sitebench, measured live (lib/sitebench.js)",
   '/api/apibot': "the /bots/ page's relay for the few free APIs that send no CORS header: an id from a closed list, that API's own host only",
+  '/api/services': "service intake (functions/api/services.js). POST saves the questionnaire. GET is the owner's list. Payment is POST /api/store/checkout.",
 };
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
