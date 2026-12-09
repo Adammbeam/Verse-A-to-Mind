@@ -1,8 +1,8 @@
 // The new pay path. Live POST /api/store/checkout does not call this.
 // Prices come from the catalog. A client amount is ignored. The rail flag defaults off.
 import { productOf, STORE_PRODUCTS } from '../store.js';
-import { flagOn } from '../commerce-flags.js';
-import { ensureCoupons } from '../commerce-coupons.js';
+import { flagOn } from '../layer/commerce-flags.js';
+import { ensureCoupons } from '../layer/commerce-coupons.js';
 import { createPayment } from './registry.js';
 import { REGISTRY } from './payment-methods.js';
 

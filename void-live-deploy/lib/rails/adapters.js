@@ -2,8 +2,8 @@
 // manual (awaiting payment), and x402 / USDC on Base. Every other provider is the same stub.
 import { ADAPTERS, verifyStripe } from '../store.js';
 import { USDC_BASE, usdcUnits, verifyUsdcTx, railsOf } from '../alt-pay.js';
-import { flagOn } from '../commerce-flags.js';
-import { ensureCommerce, appendEntry } from '../commerce-ledger.js';
+import { flagOn } from '../layer/commerce-flags.js';
+import { ensureCommerce, appendEntry } from '../layer/commerce-ledger.js';
 
 const off = (rail) => ({ ok: false, status: 'not enabled', rail });
 
