@@ -1,4 +1,5 @@
 // Verse Pong, full-viewport edition. Free of third-party assets; sound is synthesized here.
+import { aiY } from './ai.js';
 const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180;
 g.imageSmoothingEnabled = false;
 const score = document.getElementById('score'), best = document.getElementById('best'), rallyEl = document.getElementById('rally'), msg = document.getElementById('msg');
@@ -18,13 +19,12 @@ function tick() {
   if (S.paused) return;
   S.py += Math.max(-4, Math.min(4, S.target - S.py));
   S.py = Math.max(6, Math.min(H - 22, S.py));
-  const speed = 1 + Math.min(1.8, S.rally * 0.05);
-  S.ey += Math.max(-2.6, Math.min(2.6, (S.by - S.ey - 6) * 0.09 * speed));
-  S.ey = Math.max(6, Math.min(H - 22, S.ey));
+  const speed = 1 + Math.min(1.2, S.rally * 0.04);
+  S.ey = aiY(S.ey, { x: S.bx, y: S.by, vx: S.vx * speed, vy: S.vy * speed }, H, S.rally);
   S.bx += S.vx * speed; S.by += S.vy * speed;
   if (S.by < 4 || S.by > H - 8) { S.vy *= -1; beep(330); }
-  if (S.vx < 0 && S.bx < 16 && S.bx > 6 && S.by + 4 > S.py && S.by + 4 < S.py + 20) { S.vx *= -1; S.vy += (S.by - S.py - 8) * 0.06; S.rally++; beep(520); if (S.rally > S.best) { S.best = S.rally; try { localStorage.setItem(KEY, String(S.best)); } catch (_) {} } hud(); }
-  if (S.vx > 0 && S.bx > 302 && S.bx < 314 && S.by + 4 > S.ey && S.by + 4 < S.ey + 20) { S.vx *= -1; S.vy += (S.by - S.ey - 8) * 0.06; beep(430); }
+  if (S.vx < 0 && S.bx < 16 && S.bx > 6 && S.by + 4 > S.py && S.by + 4 < S.py + 20) { S.vx *= -1; S.vy = Math.max(-3.1, Math.min(3.1, S.vy + (S.by - S.py - 8) * 0.06)); S.rally++; beep(520); if (S.rally > S.best) { S.best = S.rally; try { localStorage.setItem(KEY, String(S.best)); } catch (_) {} } hud(); }
+  if (S.vx > 0 && S.bx > 302 && S.bx < 314 && S.by + 4 > S.ey && S.by + 4 < S.ey + 20) { S.vx *= -1; S.vy = Math.max(-3.1, Math.min(3.1, S.vy + (S.by - S.ey - 8) * 0.05)); beep(430); }
   if (S.bx < -4) point('verse'); if (S.bx > W + 4) point('you');
 }
 function draw() {
