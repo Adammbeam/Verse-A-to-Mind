@@ -28,7 +28,7 @@
     {
       "@type": "Offer",
       "name": "First Automation Setup",
-      "url": "https://moonbeam846.gumroad.com/l/first-automation-setup",
+      "url": "/store/?cart=first-automation-setup",
       "priceCurrency": "USD",
       "price": "100"
     }
@@ -65,7 +65,7 @@
     <h2 style="margin:0 0 4px">First Automation Setup</h2>
     <div class="price" id="price">$100</div>
     <p class="note">built, tested and handed over</p>
-    <a class="buy" id="buy" href="https://moonbeam846.gumroad.com/l/first-automation-setup" rel="noopener">Buy &mdash; First Automation Setup</a>
+    <a class="buy" id="buy" href="/store/?cart=first-automation-setup" rel="noopener">Buy &mdash; First Automation Setup</a>
     <p class="muted" id="unavailable" hidden>Not on sale right now &mdash; email <a href="mailto:atom@a-to-mind.com">atom@a-to-mind.com</a>.</p>
   </div>
 
@@ -99,7 +99,6 @@
     if (!row) return; // the page's own price and link stand
     if (row.price_cents) document.getElementById('price').textContent = money(row);
     if (row.available === false) { document.getElementById('buy').hidden = true; document.getElementById('unavailable').hidden = false; return; }
-    if (/^https:\/\//.test(row.url || '')) document.getElementById('buy').href = row.url;
   }).catch(function (e) { console.warn('['+'first-automation-setup'+'] the live price could not load; the page\'s own price and link stand', e); });
 })();
 </script>

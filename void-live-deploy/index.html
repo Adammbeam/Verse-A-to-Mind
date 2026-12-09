@@ -37,9 +37,8 @@
     // Empty = off; browsers with WebMCP turned on (flag or trial) still get Verse's tools, everyone else uses /tools.json.
     var WEBMCP_TRIAL_TOKEN = '';
     if (WEBMCP_TRIAL_TOKEN) { var ot = document.createElement('meta'); ot.httpEquiv = 'origin-trial'; ot.content = WEBMCP_TRIAL_TOKEN; document.head.appendChild(ot); }
-    // Paid Verse (plan item 12): the paid membership's checkout on Atom's Gumroad store (https only). Empty = the ask links to /store/ instead (owner, 2026-10-15: buy and tip links shown where relevant).
-    // Only ever shown when someone asks, signed in; never on the surface.
-    var GUMROAD_URL = 'https://moonbeam846.gumroad.com/l/yinmj';
+    // Paid Verse (plan item 12): the paid membership checks out on the store. Only ever shown when someone asks, signed in; never on the surface.
+    var PAID_CHECKOUT = '/store/?cart=void-monthly';
   </script>
   <script>
     // First frame: your saved look is painted before anything draws.
@@ -6127,10 +6126,8 @@ say('nothing selected to remove');
     ];
     const PAID_RE = new RegExp('^' + PAID_LEAD + '(?:' + PAID_CORE.join('|') + ')$');
     function isPaidAsk(lower) { return PAID_RE.test(String(lower || '').toLowerCase().trim().replace(/\s+/g, ' ').replace(/[\s?.!]+$/, '')); }
-    function paidUrl() { // the paid membership's checkout, carrying this Verse's account id (Gumroad hands url_params to the Ping); '' = not open
-      const g = typeof GUMROAD_URL === 'string' ? GUMROAD_URL.trim() : '';
-      if (!/^https:\/\//i.test(g) || !me || !me.userId) return '';
-      try { const u = new URL(g); u.searchParams.set('void', me.userId); return u.href; } catch (_) { return ''; }
+    function paidUrl() { // the paid membership's on-site checkout; '' when signed out
+      return me && me.userId ? PAID_CHECKOUT : '';
     }
     async function meTier() { // 'paid' only when the server says so; anything else (offline, 503, no table) is free
       if (!me || !me.token) return 'free';
@@ -6163,10 +6160,10 @@ say('nothing selected to remove');
       const line = vm && vm.available !== false ? 'MultiVerse is ' + g.priceText(vm) + ': ' + PAID_ADDS : 'MultiVerse adds ' + PAID_ADDS;
       if (!url) { whisper.innerHTML = esc(line) + ' · <a class="vc" href="/store/">see the Verse store</a>'; }
       else {
-        whisper.innerHTML = esc(line) + ' · <a class="vc" data-vpay="1" href="' + esc(url) + '" target="_blank" rel="noopener">buy it on Gumroad</a>';
+        whisper.innerHTML = esc(line) + ' · <a class="vc" data-vpay="1" href="' + esc(url) + '">buy it in the store</a>';
         const shown = whisper.innerHTML; setTimeout(() => { if (whisper.innerHTML === shown) whisper.textContent = ''; }, 30000);
       }
-      if (logIt) loopLog({ domain: 'void.paid', ask: lower, score: 'pass', note: url ? 'gumroad link' : 'not open' });
+      if (logIt) loopLog({ domain: 'void.paid', ask: lower, score: 'pass', note: url ? 'store link' : 'not open' });
       return true;
     }
     // A price question shows everything for sale: handlePaidAsk said the membership sentence (it stays first), and the

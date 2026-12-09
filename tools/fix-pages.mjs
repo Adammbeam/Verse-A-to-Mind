@@ -14,7 +14,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://a-to-mind.com';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fix = productById('one-time-fix');
-const BUY = 'https://moonbeam846.gumroad.com/l/' + fix.gumroad.slug;
+const BUY = '/store/?cart=one-time-fix';
 
 /** what a person would type into Verse about this error; must be something Verse's fixer takes. Pure. */
 export function askOf(p) {
@@ -54,7 +54,6 @@ const PRICE_JS = `<script>
     const price = document.getElementById('fix-price'), buy = document.getElementById('fix-buy');
     if (row.price_cents && price) price.textContent = money(row);
     if (row.available === false && buy) { buy.href = '/fix/one-time/'; return; }
-    if (/^https:\\/\\//.test(row.url || '') && buy) buy.href = row.url;
   }).catch(function (e) { console.warn('[fix] the live price could not load; the page\\'s own price and link stand', e); });
 })();
 </script>`;

@@ -28,7 +28,7 @@
     {
       "@type": "Offer",
       "name": "Keep-It-Running Plan",
-      "url": "https://moonbeam846.gumroad.com/l/keep-it-running-membership",
+      "url": "/store/?cart=keep-it-running",
       "priceCurrency": "USD",
       "price": "49"
     }
@@ -65,7 +65,7 @@
     <h2 style="margin:0 0 4px">Keep-It-Running Plan</h2>
     <div class="price" id="price">$49 a month</div>
     <p class="note">cancel anytime, no lock-in</p>
-    <a class="buy" id="buy" href="https://moonbeam846.gumroad.com/l/keep-it-running-membership" rel="noopener">Buy &mdash; Keep-It-Running Plan</a>
+    <a class="buy" id="buy" href="/store/?cart=keep-it-running" rel="noopener">Buy &mdash; Keep-It-Running Plan</a>
     <p class="muted" id="unavailable" hidden>Not on sale right now &mdash; email <a href="mailto:atom@a-to-mind.com">atom@a-to-mind.com</a>.</p>
   </div>
 
@@ -99,7 +99,6 @@
     if (!row) return; // the page's own price and link stand
     if (row.price_cents) document.getElementById('price').textContent = money(row);
     if (row.available === false) { document.getElementById('buy').hidden = true; document.getElementById('unavailable').hidden = false; return; }
-    if (/^https:\/\//.test(row.url || '')) document.getElementById('buy').href = row.url;
   }).catch(function (e) { console.warn('['+'keep-it-running'+'] the live price could not load; the page\'s own price and link stand', e); });
 })();
 </script>

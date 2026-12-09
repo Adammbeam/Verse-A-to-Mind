@@ -47,7 +47,7 @@ test('visitors see the perks with no sign-in; helping build Verse is always list
   const DB = d1();
   const j = await (await onRequestGet({ request: new Request('https://a-to-mind.com/api/members'), env: { DB } })).json();
   assert.equal(j.signedIn, false); assert.equal(j.live, LIVE);
-  assert.ok(j.perks.length >= 4); assert.match(j.buy, /^https:\/\/moonbeam846\.gumroad\.com\/l\/yinmj$/);
+  assert.ok(j.perks.length >= 4); assert.equal(j.buy, '/store/?cart=void-monthly');
   assert.equal(perks(true).length, perks(false).length);
   assert.match(perks(false).find((p) => p.id === 'build').title, /help build verse/i);
   assert.match(perks(false).find((p) => p.id === 'build').text, /^Not open yet\. /);
@@ -58,7 +58,7 @@ test('only a signed-in paid member can send; a free account gets 402 with the wa
   const DB = d1();
   assert.equal((await post(DB, IDEA)).status, 401);
   await signIn(DB, null);
-  const r = await post(DB, IDEA); assert.equal(r.status, 402); assert.match((await r.json()).buy, /gumroad/);
+  const r = await post(DB, IDEA); assert.equal(r.status, 402); assert.equal((await r.json()).buy, '/store/?cart=void-monthly');
   assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM void_queue').get().n, 0, 'nothing queued for a free account');
 });
 

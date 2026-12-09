@@ -28,7 +28,7 @@
     {
       "@type": "Offer",
       "name": "Full Stack Audit",
-      "url": "https://moonbeam846.gumroad.com/l/full-stack-audit",
+      "url": "/store/?cart=full-stack-audit",
       "priceCurrency": "USD",
       "price": "325"
     }
@@ -68,7 +68,7 @@
     <h2 style="margin:0 0 4px">Full Stack Audit</h2>
     <div class="price" id="price">$325</div>
     <p class="note">the whole price, in writing</p>
-    <a class="buy" id="buy" href="https://moonbeam846.gumroad.com/l/full-stack-audit" rel="noopener">Buy &mdash; Full Stack Audit</a>
+    <a class="buy" id="buy" href="/store/?cart=full-stack-audit" rel="noopener">Buy &mdash; Full Stack Audit</a>
     <p class="muted" id="unavailable" hidden>Not on sale right now &mdash; email <a href="mailto:atom@a-to-mind.com">atom@a-to-mind.com</a>.</p>
   </div>
 
@@ -102,7 +102,6 @@
     if (!row) return; // the page's own price and link stand
     if (row.price_cents) document.getElementById('price').textContent = money(row);
     if (row.available === false) { document.getElementById('buy').hidden = true; document.getElementById('unavailable').hidden = false; return; }
-    if (/^https:\/\//.test(row.url || '')) document.getElementById('buy').href = row.url;
   }).catch(function (e) { console.warn('['+'full-stack-audit'+'] the live price could not load; the page\'s own price and link stand', e); });
 })();
 </script>

@@ -12,7 +12,7 @@ export const LIVE = false;
 export const DAILY = 3; // ideas a member may send a day
 export const MONTHLY = 30; // and a month
 export const MIN_CHARS = 20, MAX_CHARS = 1200, MAX_LINKS = 2;
-export const BUY = 'https://moonbeam846.gumroad.com/l/yinmj'; // the paid Verse membership (lib/gumroad.js UNLOCKS)
+export const BUY = '/store/?cart=void-monthly'; // on-site Stripe checkout for the paid membership
 
 // What paid Verse gives, in the order the page lists it. The member lab's rows (lab: true) are always listed, so the page says members
 // help build Verse (owner, 2026-10-30: "also needs to mention the build feature that allows members to help build features to verse");

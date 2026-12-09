@@ -8012,19 +8012,19 @@ try {
 
   // Every service has its page (/fix/one-time/ and friends, the way Code Review Pro has /code-review/): it loads,
   // shows the live price from /api/catalog (the fix is stubbed at $26 to prove the live read, not the fallback), and
-  // links its Gumroad product.
-  if (want("Every service has its page (/fix/one-time/ and friends, the way Code Review Pro has /code-")) { const SVC = [['one-time-fix', 'eozcma', 2600, null, '$26'], ['keep-it-running', 'keep-it-running-membership', 4900, 'monthly', '$49 a month'], ['full-stack-audit', 'full-stack-audit', 32500, null, '$325'], ['first-automation-setup', 'first-automation-setup', 10000, null, '$100']];
+  // links the on-site store checkout.
+  if (want("Every service has its page (/fix/one-time/ and friends, the way Code Review Pro has /code-")) { const SVC = [['one-time-fix', 'eozcma', 2600, null, '$26', '/store/?cart=one-time-fix'], ['keep-it-running', 'keep-it-running-membership', 4900, 'monthly', '$49 a month', '/store/?cart=keep-it-running'], ['full-stack-audit', 'full-stack-audit', 32500, null, '$325', '/store/?cart=full-stack-audit'], ['first-automation-setup', 'first-automation-setup', 10000, null, '$100', '/store/?cart=first-automation-setup']];
     const cat = { products: SVC.map(([, slug, cents, rec]) => ({ slug, price_cents: cents, recurrence: rec, url: 'https://moonbeam846.gumroad.com/l/' + slug, available: true })) };
     const V = await fresh(); const got = [];
     await V.ctx.route(/\/api\/catalog(?:\?|$)/, (rt) => rt.fulfill(json(cat)));
-    for (const [id, slug, , , want] of SVC) {
+    for (const [id, , , , wantPrice, cart] of SVC) {
       await V.p.goto(base + id + '/');
-      const price = await until(async () => { const t = await V.p.$eval('#price', (e) => e.textContent).catch(() => ''); return t === want ? t : ''; }, 4000) || await V.p.$eval('#price', (e) => e.textContent).catch(() => '');
-      const buy = await V.p.$eval('#buy', (e) => ({ href: e.href, hidden: e.hidden, rel: e.rel })).catch(() => null);
+      const price = await until(async () => { const t = await V.p.$eval('#price', (e) => e.textContent).catch(() => ''); return t === wantPrice ? t : ''; }, 4000) || await V.p.$eval('#price', (e) => e.textContent).catch(() => '');
+      const buy = await V.p.$eval('#buy', (e) => ({ href: e.getAttribute('href'), hidden: e.hidden, rel: e.rel })).catch(() => null);
       const h1 = await V.p.$eval('h1', (e) => e.textContent).catch(() => '');
-      got.push({ id, price, ok: price === want && !!buy && buy.href === 'https://moonbeam846.gumroad.com/l/' + slug && !buy.hidden && /noopener/.test(buy.rel) && h1.length > 10 });
+      got.push({ id, price, ok: price === wantPrice && !!buy && buy.href === cart && !buy.hidden && h1.length > 10 });
     }
-    check('every service has its page: it loads, shows the live price from /api/catalog, and links its Gumroad product', got.every((g) => g.ok) && !V.errors.length, JSON.stringify(got) + ' ' + V.errors.join(' | '));
+    check('every service has its page: it loads, shows the live price from /api/catalog, and links the on-site checkout', got.every((g) => g.ok) && !V.errors.length, JSON.stringify(got) + ' ' + V.errors.join(' | '));
     await V.ctx.close(); }
   // The fix pages (/fix/, tools/fix-pages.mjs): the hub lists every error page; each page loads with its steps and sources,
   // shows the One-Time Fix's live price (stubbed at $26 to prove the live read) and its Gumroad link, fits a phone with no
@@ -8043,7 +8043,7 @@ try {
       const info = await V.p.evaluate(() => ({ h1: (document.querySelector('h1') || {}).textContent || '', steps: document.querySelectorAll('ol li').length,
         sources: document.querySelectorAll('ul.muted a[href^="https://"]').length, buy: (document.getElementById('fix-buy') || {}).href || '',
         wide: document.documentElement.scrollWidth - window.innerWidth > 2, ask: (document.querySelector('[data-fix="ask"]') || {}).href || '' }));
-      got.push({ slug: p.slug, ok: !!price && info.h1 === p.title && info.steps === p.steps.length && info.sources === p.sources.length && /\/l\/eozcma$/.test(info.buy) && !info.wide && /\?q=/.test(info.ask), info: price ? '' : info });
+      got.push({ slug: p.slug, ok: !!price && info.h1 === p.title && info.steps === p.steps.length && info.sources === p.sources.length && /\/store\/\?cart=one-time-fix$/.test(info.buy) && !info.wide && /\?q=/.test(info.ask), info: price ? '' : info });
     }
     // follow one page's "Ask Verse" link: Verse takes it as a broken-automation ask and shows the fix
     await V.p.goto(base + 'fix/zapier-401-unauthorized/');
@@ -8051,7 +8051,7 @@ try {
     await V.p.click('[data-fix="ask"]');
     const shown = await until(async () => { const t = await V.p.$eval('.vpage', (e) => e.textContent).catch(() => ''); return /Reconnect the app/.test(t) ? t : ''; }, 8000);
     const fixAsk = asked.find((b) => b.mode === 'fix' && /401/.test(b.ask || ''));
-    check('the fix pages: the hub lists every error page; each loads with its steps, sources, live price and Gumroad link, fits a phone, and "Ask Verse" lands on the fixer',
+    check('the fix pages: the hub lists every error page; each loads with its steps, sources, live price and on-site buy link, fits a phone, and "Ask Verse" lands on the fixer',
       hubOk && got.every((g) => g.ok) && !!shown && !!fixAsk && !V.errors.length, JSON.stringify({ hubOk, bad: got.filter((g) => !g.ok), shown: !!shown, asked, errors: V.errors }));
     await V.ctx.close(); }
   // Verse's review catches an undefined constant (ESLint's no-undef for UPPER_CASE names; the bug #250 shipped): a visitor's pasted
@@ -10350,14 +10350,14 @@ try {
     [inB, bState.map((x) => x.kind).join(','), bBg, await B.whisper()].join(' | '));
   const tierB = await pk(meEnv, { step: 'tier' }, (await meOf(B)).token);
   check('cross-device look works from the passkey alone, on the free tier (no payment)', inB && bBg === '#07020f' && (await lookOf(B)).bg === '#07020f' && tierB.status === 200 && tierB.body.tier === 'free' && db().accounts.size === 0, [inB, bBg, tierB.status, JSON.stringify(tierB.body), db().accounts.size].join(' | '));
-  // Plan item 12, signed in with a passkey: $49 a month (live from the store), what it adds, and Verse Monthly's link carrying the account id.
-  const GUM = 'https://moonbeam846.gumroad.com/l/yinmj';
-  const IN_LINK = 'MultiVerse is $49 a month: more model answers, Pro code review, private skills and a higher cap on actions you confirm · buy it on Gumroad';
+  // Plan item 12, signed in with a passkey: $49 a month (live from the store), what it adds, and the on-site checkout.
+  const STORE_CHECKOUT = '/store/?cart=void-monthly';
+  const IN_LINK = 'MultiVerse is $49 a month: more model answers, Pro code review, private skills and a higher cap on actions you confirm · buy it in the store';
   const inAsks = ['upgrade', 'pay', 'more answers', 'make a private skill', 'higher confirm cap', 'how do I pay'];
   const inGot = [];
   for (const a of inAsks) { await A.ask(a, 0); inGot.push(await until(async () => { const w = await A.whisper(); return /MultiVerse|your Verse is paid/.test(w) ? w : ''; }, 5000) || await A.whisper()); }
   const aLink = await A.p.$eval('#whisper a', (a) => ({ href: a.href, target: a.target, rel: a.rel })).catch(() => null);
-  check('paid: signed in, paid asks give $49 a month, what it adds and the Verse Monthly link with the account id (never opened by itself)', inGot.every((w) => w === IN_LINK) && aLink && aLink.href === GUM + '?void=' + encodeURIComponent(meA.userId) && aLink.target === '_blank' && /noopener/.test(aLink.rel) && !(await A.page()) && A.ctx.pages().length === 1 && db().accounts.size === 0,
+  check('paid: signed in, paid asks give $49 a month, what it adds and the on-site store checkout (never opened by itself)', inGot.every((w) => w === IN_LINK) && aLink && aLink.href.endsWith(STORE_CHECKOUT) && !aLink.target && !(await A.page()) && A.ctx.pages().length === 1 && db().accounts.size === 0,
     inGot.map((w, i) => inAsks[i] + '=' + w).join(' | ') + ' ' + JSON.stringify(aLink));
   await A.ask('pricing', 0);
   const inPriceW = await until(async () => { const w = await A.whisper(); return /MultiVerse/.test(w) ? w : ''; }, 6000) || await A.whisper();
@@ -10392,18 +10392,15 @@ try {
   const cDone = await until(async () => /welcome back|remembered/.test(await C.whisper()) && (await C.whisper()), 10000);
   check('remember me on a device that already has your passkey signs in (no second Verse)', !immediate || (/welcome back/.test(cDone) && db().passkeys.size === 1 && (await C.state()).some((x) => x.kind === 'clock')), [immediate, cDone, db().passkeys.size].join(' | '));
   await C.ctx.close();
-  // GUMROAD_URL empty (test override): the ask links to /store/ instead. Then the tier the server reports.
+  // Signed in, the paid ask stays on the on-site checkout. Then the tier the server reports.
   const D = await fresh({ base: localBase });
-  await D.ctx.route(/^http:\/\/localhost:\d+\/(index\.html)?(\?.*)?$/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace("var GUMROAD_URL = 'https://moonbeam846.gumroad.com/l/yinmj';", "var GUMROAD_URL = '';") }));
-  await D.p.reload(); await D.p.waitForTimeout(700);
-  const dUrl = await D.p.evaluate(() => (typeof GUMROAD_URL === 'string' ? GUMROAD_URL : 'missing'));
   await authenticator(D, credsA.map((c) => ({ ...c, signCount: 300 })));
   await D.ask('sign in', 0); await until(async () => /welcome back/.test(await D.whisper()), 10000);
   const meD = await meOf(D);
   await D.ask('upgrade', 0);
   const dIn = await until(async () => /MultiVerse/.test(await D.whisper()) && (await D.whisper()), 5000);
-  check('paid: with GUMROAD_URL empty, signed-in asks link to the Verse store instead (owner, 2026-10-15; no checkout, no page)', dUrl === '' && !!meD && dIn === "MultiVerse is $49 a month: more model answers, Pro code review, private skills and a higher cap on actions you confirm · see the Verse store" && (await D.p.$$eval('#whisper a', (d) => d.map((a) => a.getAttribute('href')).join(','))) === '/store/' && !(await D.page()) && D.ctx.pages().length === 1,
-    [dUrl, dIn].join(' | '));
+  check('paid: a signed-in ask links to the on-site store checkout and opens no other page', !!meD && dIn === IN_LINK && (await D.p.$$eval('#whisper a', (d) => d.map((a) => a.getAttribute('href')).join(','))) === STORE_CHECKOUT && !(await D.page()) && D.ctx.pages().length === 1,
+    [dIn].join(' | '));
   db().accounts.set(meD.userId, { tier: 'paid' });
   await D.ask('pay', 0); const dPaid = await until(async () => /your Verse is paid/.test(await D.whisper()) && (await D.whisper()), 8000);
   db().accounts.set(meD.userId, { tier: 'gold' });

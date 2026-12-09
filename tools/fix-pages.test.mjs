@@ -1,5 +1,5 @@
 // The fix pages (/fix/, tools/fix-pages.mjs): generated files and sitemap stay in sync with the generator,
-// and the hub/page structure carries the required title, steps, sources, price hook, Gumroad buy link, and
+// and the hub/page structure carries the required title, steps, sources, price hook, on-site buy link, and
 // Ask Verse link. Cheap deterministic guard for the browser flake (flake:the-fix-pages-the-hub-lists-every).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,7 +25,7 @@ test('fix pages hub lists every error page', () => {
   }
 });
 
-test('each fix page has title, steps, sources, price hook, Gumroad buy link, and Ask Verse link', () => {
+test('each fix page has title, steps, sources, price hook, on-site buy link, and Ask Verse link', () => {
   for (const p of FP) {
     const html = read(path.join('fix', p.slug, 'index.html'));
     assert.ok(html.includes('<h1>' + esc(p.title) + '</h1>'), p.slug + ': missing title');
@@ -36,7 +36,7 @@ test('each fix page has title, steps, sources, price hook, Gumroad buy link, and
     const srcLinks = (srcs.match(/<a href="https:\/\//g) || []).length;
     assert.equal(srcLinks, p.sources.length, p.slug + ': sources count');
     assert.ok(html.includes('id="fix-price"'), p.slug + ': missing price hook');
-    assert.match(html, /id="fix-buy"[^>]*href="https:\/\/moonbeam846\.gumroad\.com\/l\/eozcma"/, p.slug + ': missing Gumroad buy link');
+    assert.match(html, /id="fix-buy"[^>]*href="\/store\/\?cart=one-time-fix"/, p.slug + ': missing on-site buy link');
     assert.match(html, /data-fix="ask"[^>]*href="\/\?q=/, p.slug + ': missing Ask Verse link');
   }
 });

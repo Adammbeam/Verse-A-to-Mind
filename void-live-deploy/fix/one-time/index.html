@@ -28,7 +28,7 @@
     {
       "@type": "Offer",
       "name": "One-Time Fix",
-      "url": "https://moonbeam846.gumroad.com/l/eozcma",
+      "url": "/store/?cart=one-time-fix",
       "priceCurrency": "USD",
       "price": "25"
     }
@@ -68,7 +68,7 @@
     <h2 style="margin:0 0 4px">One-Time Fix</h2>
     <div class="price" id="price">$25</div>
     <p class="note">flat, the whole price</p>
-    <a class="buy" id="buy" href="https://moonbeam846.gumroad.com/l/eozcma" rel="noopener">Buy &mdash; One-Time Fix</a>
+    <a class="buy" id="buy" href="/store/?cart=one-time-fix" rel="noopener">Buy &mdash; One-Time Fix</a>
     <p class="muted" id="unavailable" hidden>Not on sale right now &mdash; email <a href="mailto:atom@a-to-mind.com">atom@a-to-mind.com</a>.</p>
   </div>
 
@@ -103,7 +103,6 @@
     if (!row) return; // the page's own price and link stand
     if (row.price_cents) document.getElementById('price').textContent = money(row);
     if (row.available === false) { document.getElementById('buy').hidden = true; document.getElementById('unavailable').hidden = false; return; }
-    if (/^https:\/\//.test(row.url || '')) document.getElementById('buy').href = row.url;
   }).catch(function (e) { console.warn('['+'one-time-fix'+'] the live price could not load; the page\'s own price and link stand', e); });
 })();
 </script>
