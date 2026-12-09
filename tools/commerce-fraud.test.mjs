@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { score, decision, scoreOrder } from '../void-live-deploy/lib/layer/commerce-fraud.js';
-import { ensureCommerce, noteStripeEvent } from '../void-live-deploy/lib/commerce-ledger.js';
-import { reportOf } from '../void-live-deploy/lib/commerce-report.js';
+import { ensureCommerce, noteStripeEvent } from '../void-live-deploy/lib/layer/commerce-ledger.js';
+import { reportOf } from '../void-live-deploy/lib/layer/commerce-report.js';
 import { onRequest } from '../void-live-deploy/functions/api/store/[[path]].js';
 
 function mem() {

@@ -1,6 +1,6 @@
 // GET or POST /store/subscription/<id>?t=<token>  status, and a cancel that does not charge.
 import { signingKey } from '../../../lib/store.js';
-import { receiptOk, esc } from '../../../lib/commerce-receipt.js';
+import { receiptOk, esc } from '../../../lib/layer/commerce-receipt.js';
 import { ensureSubs, cancelSub } from '../../../lib/layer/commerce-subs.js';
 
 const ID = /^sub_[A-Za-z0-9_-]{8,80}$/;

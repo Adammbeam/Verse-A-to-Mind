@@ -5,7 +5,7 @@ import { flagOn } from '../layer/commerce-flags.js';
 import { ensureCoupons } from '../layer/commerce-coupons.js';
 import { createPayment } from './registry.js';
 import { REGISTRY } from './payment-methods.js';
-import { railFeeView, TREASURY_TABLE } from '../rail-fees.js';
+import { railFeeView, TREASURY_TABLE } from '../layer/rail-fees.js';
 
 export async function startPay(request, env) {
   const body = await request.json().catch(() => ({}));

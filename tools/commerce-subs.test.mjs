@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { savePlan, openSub, cancelSub, nextRetry, scheduleRetry, renewSub, queueWinback, RETRY_DAYS } from '../void-live-deploy/lib/layer/commerce-subs.js';
-import { receiptToken } from '../void-live-deploy/lib/commerce-receipt.js';
+import { receiptToken } from '../void-live-deploy/lib/layer/commerce-receipt.js';
 import { onRequest } from '../void-live-deploy/functions/store/subscription/[id].js';
 
 function mem() {
