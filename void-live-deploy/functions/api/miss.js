@@ -14,6 +14,7 @@ import { learnFromMiss, noteAgentMiss, agentCount } from '../../lib/learn.js';
 import { isLab, noteUse } from '../../lib/used.js';
 import { recordGap } from '../../lib/product-gap.js';
 import { loadCatalog } from '../../lib/store-db.js';
+import { isVote, noteFeedback } from '../../lib/answer-feedback.js';
 const MAX_LEN = 200;
 const RL_MAX = 20; // writes per connection per minute
 
@@ -29,6 +30,7 @@ export async function onRequestPost({ request: req, env, waitUntil }) {
   let body = {};
   try { body = JSON.parse((await req.text()).slice(0, 1000)); } catch (_) { return new Response('bad', { status: 400 }); }
   if (body && body.kind === 'used') return used(req, env, body.id);
+  if (body && body.kind === 'feedback') return feedback(req, env, body, waitUntil);
   if (body && body.kind === 'gap') { // no product matched a buy/hire ask: count its topic (stems only), never its words
     const a = redactPersonal(norm(body.ask));
     if (!a || isNoise(a)) return new Response(null, { status: 204 });
@@ -88,5 +90,51 @@ async function used(req, env, id) {
     await cache.put(dupReq, new Response('1', { headers: { 'cache-control': 'max-age=86400' } }));
   } catch (_) {}
   try { await noteUse(env, id, day); } catch (_) { return new Response('use count unavailable', { status: 503 }); }
+  return new Response(null, { status: 204 });
+}
+
+// helpful / not_helpful vote on an answer: normalized ask + vote only, no personal data or IPs;
+// not_helpful also increments void_misses so builders see weak answers on the miss board.
+async function feedback(req, env, body, waitUntil) {
+  const vote = body && body.vote;
+  if (!isVote(vote)) return new Response('bad vote', { status: 400 });
+  const ask = redactPersonal(norm(body.ask));
+  if (!ask || ask.length < 2) return new Response('empty', { status: 400 });
+  if (isNoise(ask) || body.origin === 'robot') return new Response(null, { status: 204 });
+  const id = await sha(ask);
+  const day = new Date().toISOString().slice(0, 10);
+  try {
+    const conn = await sha((req.headers.get('cf-connecting-ip') || '') + (env.SALT || ''));
+    const cache = caches.default, base = new URL(req.url).origin + '/__void-feedback/';
+    const rlReq = new Request(base + 'rl/' + conn);
+    const n = parseInt((await (await cache.match(rlReq))?.text()) || '0', 10);
+    if (n >= RL_MAX) return new Response('slow down', { status: 429 });
+    await cache.put(rlReq, new Response(String(n + 1), { headers: { 'cache-control': 'max-age=60' } }));
+    const dupReq = new Request(base + 'd/' + day + '/' + conn + '/' + id + '/' + vote);
+    if (await cache.match(dupReq)) return new Response(null, { status: 204 });
+    await cache.put(dupReq, new Response('1', { headers: { 'cache-control': 'max-age=86400' } }));
+  } catch (_) {}
+  const now = new Date().toISOString();
+  try {
+    await noteFeedback(env, id, ask, vote, now);
+    if (vote === 'not_helpful') {
+      await env.DB.prepare(
+        `INSERT INTO void_misses (id, ask, count, first, last, fallback) VALUES (?, ?, 1, ?, ?, 'not-helpful')
+         ON CONFLICT(id) DO UPDATE SET count = count + 1, last = excluded.last, fallback = COALESCE(NULLIF(excluded.fallback, ''), fallback)`
+      ).bind(id, ask, now, now).run();
+    }
+  } catch (_) {
+    return new Response('feedback unavailable', { status: 503 });
+  }
+  if (vote === 'not_helpful') {
+    if (body.origin === 'agent') await noteAgentMiss(env, id);
+    const learn = (async () => {
+      try {
+        const row = await env.DB.prepare('SELECT ask, count, first, last, fallback FROM void_misses WHERE id = ?').bind(id).first();
+        if (row) await learnFromMiss(env, { ...row, agent: await agentCount(env, id) });
+      } catch (_) {}
+    })();
+    if (typeof waitUntil === 'function') waitUntil(learn);
+  }
   return new Response(null, { status: 204 });
 }
