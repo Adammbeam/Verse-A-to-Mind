@@ -142,3 +142,16 @@ export function lockReqOf(b) {
   const ttlMs = Number.isFinite(rawTtl) && rawTtl > 0 ? Math.min(LOCK_MAX_MS, Math.max(5000, Math.round(rawTtl))) : LOCK_DEFAULT_MS;
   return { ok: true, action, branch, holder, token, ttlMs };
 }
+
+/** A builder seat (role 'builder', issued by the owner's session) may push only refs/heads/cr/<its name>/<slug>.
+ *  Owners and ordinary team agents are not affected. -> null when allowed, else { ok:false, why, say }. Pure. */
+export function builderBlocked(me, ref) {
+  if (!me || me.kind !== 'agent' || !me.agent || me.agent.role !== 'builder') return null;
+  const seat = String(me.agent.name || '');
+  const id = crIdOf(ref);
+  const slug = id.startsWith(seat + '/') ? id.slice(seat.length + 1) : '';
+  if (!seat || !isCr(ref) || !/^[\w.-]{1,40}$/.test(slug)) {
+    return { ok: false, why: 'builder-scope', say: 'a builder seat pushes refs/heads/cr/' + (seat || '<seat>') + '/<slug> only, never main' };
+  }
+  return null;
+}

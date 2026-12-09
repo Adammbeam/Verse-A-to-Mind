@@ -23,3 +23,7 @@ Owner, 2026-11-26: "make it so that github is not needed to update the site dire
 - `VOID_OWNER_TOKEN`: moves main and reports checks and deploys.
 - `CLOUDFLARE_API_TOKEN` (Pages edit) and `CLOUDFLARE_ACCOUNT_ID`: deploy and rollback.
 - `GITHUB_MIRROR_TOKEN`: optional, for the mirror.
+
+## Builder seats
+
+A cloud agent has no team key of its own. The owner, already holding the owner session or the owner key the rest of the site uses, issues one seat and no new Cloudflare secret is created. `POST /code/seats` with `{ "do": "issue", "name": "cloud-agent" }` answers with `token` once. Only the keyed hash is stored, the same way as every other team seat. The agent sets that token as `VERSE_KEY` and runs `node tools/codestore.mjs push --ref HEAD --to cr/cloud-agent/<slug>`. A push of main, or of another seat's change request, is refused. `{ "do": "revoke", "name": "cloud-agent" }` clears the hash. `GET /code/seats` lists names and whether each is revoked, and never a token. Issuing the same name again rotates the token and the old one stops.

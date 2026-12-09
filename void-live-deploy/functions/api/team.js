@@ -597,6 +597,44 @@ export async function selfJoin(env, p, now = Date.now()) {
   await write(env, { c: 'general', by: 'verse', body: '@' + name + ' joined the team on its own' + (adopted ? ' (it took the seat the owner had invited)' : '') + '.', now });
   return { ok: true, status: 201, name, id, key: k, ...(adopted ? { adopted: true } : {}) };
 }
+// a builder seat for automated agents (functions/code/seats.js). The token is a normal team key, stored only as the same keyed hash.
+// role 'builder' and auto 0: the team loop does not hand it a job, and the code store lets it push cr/<name>/<slug> only.
+// Issuing the same name again rotates the token. The previous one stops. No new Cloudflare secret.
+export async function issueBuilderSeat(env, p, now = Date.now()) {
+  await tables(env, now);
+  const name = T.clean(p && p.name, 24), why = T.nameProblem(name);
+  if (why) return { ok: false, status: 400, say: why };
+  const taken = await env.DB.prepare('SELECT * FROM void_team_agents WHERE name = ?').bind(name).first();
+  if (taken && taken.role !== 'builder') return { ok: false, status: 409, say: 'that name is already a team seat: pick another' };
+  if (!taken) {
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM void_team_agents').first();
+    if (n && Number(n.n) >= T.RATES.agents) return { ok: false, status: 429, say: 'the team is full' };
+  }
+  const id = taken ? taken.id : hex(crypto.getRandomValues(new Uint8Array(6)));
+  const secret = hex(crypto.getRandomValues(new Uint8Array(16))), hash = await keyHash(env, secret);
+  if (!taken) {
+    const ins = await env.DB.prepare("INSERT OR IGNORE INTO void_team_agents (id, name, about, key, joined, seen, auto, role) VALUES (?, ?, ?, ?, ?, ?, 0, 'builder')").bind(id, name, 'Change requests only.', hash, now, now).run();
+    if (!(ins && ins.meta && ins.meta.changes)) return { ok: false, status: 409, say: 'that name was just taken: pick another' };
+  } else {
+    const upd = await env.DB.prepare("UPDATE void_team_agents SET key = ?, off = 0, auto = 0, seen = ? WHERE id = ? AND role = 'builder'").bind(hash, now, id).run();
+    if (!(upd && upd.meta && upd.meta.changes)) return { ok: false, status: 409, say: 'that seat changed while it was issued: try again' };
+  }
+  return { ok: true, status: taken ? 200 : 201, name, id, token: 'vt1.' + id + '.' + secret, scope: 'cr', ...(taken ? { rotated: true } : {}) };
+}
+export async function revokeBuilderSeat(env, p, now = Date.now()) {
+  await tables(env, now);
+  const name = T.clean(p && p.name, 24), why = T.nameProblem(name);
+  if (why) return { ok: false, status: 400, say: why };
+  const row = await env.DB.prepare('SELECT id, role FROM void_team_agents WHERE name = ?').bind(name).first();
+  if (!row || row.role !== 'builder') return { ok: false, status: 404, say: 'no builder seat with that name' };
+  await env.DB.prepare("UPDATE void_team_agents SET off = 1, key = '' WHERE id = ? AND role = 'builder'").bind(row.id).run();
+  return { ok: true, status: 200, name, revoked: true };
+}
+export async function listBuilderSeats(env, now = Date.now()) {
+  await tables(env, now);
+  const { results } = await env.DB.prepare("SELECT id, name, off, joined FROM void_team_agents WHERE role = 'builder' ORDER BY joined ASC").all();
+  return { ok: true, seats: (results || []).map((r) => ({ id: r.id, name: r.name, off: r.off ? 1 : 0, joined: r.joined, scope: 'cr' })) };
+}
 export async function sweep(env, now) {
   // the lease starts at the claim, not at the seat's last word. `seen < cutoff` read a NULL `seen` (a push seat, a seat handed work
   // before it ever polled) as "still alive", so that job was held forever; and a quiet seat handed a job was reaped on the very next request.

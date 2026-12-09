@@ -88,6 +88,7 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
   if (m === 'POST' && rest === 'refs') {
     let b = null; try { b = await request.json(); } catch (_) {}
     const u = C.refUpdate(b); if (!u.ok) return json(u, 400);
+    const scope = C.builderBlocked(me, u.ref); if (scope) return json(scope, 403); // a builder seat pushes only cr/<its name>/<slug>, never main
     if (me.kind === 'agent' && !C.isCr(u.ref)) { // a seat's own change request goes anywhere; main moves only as GitHub's mirror
       if (u.ref !== C.BRANCH) return json({ ok: false, say: 'a team agent pushes change requests (refs/heads/cr/<name>) and mirrors main only' }, 403);
       const gh = await githubMain(fetchFn);

@@ -732,6 +732,7 @@ Every tool in `tools/` (tests aside) and every workflow in `.github/workflows/`,
 - **Subscription scanner (2026-12-01):** `subscription-scanner` (`void-live-deploy/skills/subscription-scanner.js`, "scan my subscriptions", "find unused subscriptions"): lists recurring charges, totals monthly spend, flags duplicates and unused ones for cancellation. Opens `/budget/`. Test: `tools/subscription-scanner.test.mjs` (to be added).
 
 - **Verse Git + CRs (2026-12-01):** `docs/verse-git-cr.md` — architecture spec for Verse becoming its own Git host (code store, change requests, checks, auto-merge). Layer 1 (native push + CR submit) is doable now via `tools/codestore.mjs` + `lib/codestore.js`. GitHub becomes a read-only mirror.
+- **Builder seats (2026-12-09):** `POST /code/seats` (`functions/code/seats.js`, `issueBuilderSeat` in `functions/api/team.js`) issues a revocable team seat from the owner's session. The token is stored only as the existing keyed hash. `builderBlocked` in `lib/codestore.js` lets that seat push `cr/<name>/<slug>` only. Test: `tools/codestore-seat.test.mjs`.
 
 - **Verse sovereign deploy (2026-12-01):** `docs/verse-sovereign-deploy.md` — Stage 1 spec for Verse becoming its own Git host (code store, change requests, checks, auto-merge). Kills GitHub as gatekeeper. Layer 1 doable now via `tools/codestore.mjs` + `lib/codestore.js`.
 
