@@ -10,7 +10,10 @@
  */
 import { track, deferred } from './actions.js';
 import { validate, steps, matches, due, MAX_EVENT, RUN_CAP_DAY, QUEUE_DEDUPE_MS, CAPPED, EVENT_TRIGGERS } from './automations.js';
-import { evaluate, pageText, checkText, describe, slowDown, waitAfter, waiting, limitText, skipText, answerOf } from './watch.js';
+import {
+  evaluate, pageText, checkText, describe, waiting, limitText, skipText, answerOf, MAX_TEXT, MAX_FETCH_PAGES,
+  isRetryableStatus, isBlockedStatus, retryWaitAfter, blockedProgress, nextPageUrl, queueCooldownChange, flushCooldownChange,
+} from './watch.js';
 import { sameSecret } from './guard.js';
 import { verseSays } from '../functions/api/team.js';
 
@@ -93,7 +96,7 @@ export async function remove(env, id, scope) {
 // ---- the watch (lib/watch.js): fetch one thing, judge it, keep the check as its record ----
 const UA = { 'user-agent': 'Verse/1.0 (https://a-to-mind.com; a standing watch asked for by a person)' };
 /** what one check looks at: a temperature, a page's text, or the clock */
-export async function sampleFor(w, { fetcher = fetch, now = Date.now } = {}) {
+export async function sampleFor(w, { fetcher = fetch, now = Date.now, maxPages = MAX_FETCH_PAGES } = {}) {
   if (w.kind === 'time') return { now: typeof now === 'function' ? now() : now };
   if (w.kind === 'weather') {
     const g = await (await fetcher('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(w.place), { headers: UA })).json().catch(() => null);
@@ -102,40 +105,87 @@ export async function sampleFor(w, { fetcher = fetch, now = Date.now } = {}) {
     const f = await (await fetcher('https://api.open-meteo.com/v1/forecast?latitude=' + loc.latitude + '&longitude=' + loc.longitude + '&current=temperature_2m', { headers: UA })).json().catch(() => null);
     return { temperature: f && f.current ? f.current.temperature_2m : null };
   }
-  const r = await fetcher(w.url, { headers: UA, redirect: 'follow' }); // one request, never retried here: a refusal waits for the next run
-  if (!r.ok) {
+  const limit = Math.max(1, Math.min(Number(maxPages) || MAX_FETCH_PAGES, MAX_FETCH_PAGES));
+  const seenUrls = new Set();
+  const chunks = [];
+  let url = w.url;
+  for (let pageNo = 0; pageNo < limit && url && !seenUrls.has(url); pageNo++) {
+    seenUrls.add(url);
+    const r = await fetcher(url, { headers: UA, redirect: 'follow' });
     const get = (k) => (r.headers && typeof r.headers.get === 'function' ? r.headers.get(k) : '') || '';
-    const e = new Error(answerOf(r.status, get, await r.text().catch(() => ''))); // who answered, so the record can say where a 429 came from
-    e.status = r.status; e.retryAfter = get('retry-after');
-    throw e;
+    if (!r.ok) {
+      if (pageNo === 0) {
+        const e = new Error(answerOf(r.status, get, await r.text().catch(() => '')));
+        e.status = r.status; e.retryAfter = get('retry-after');
+        throw e;
+      }
+      break;
+    }
+    const html = await r.text();
+    const txt = pageText(html);
+    if (txt) chunks.push(txt);
+    if (chunks.join('\n').length >= MAX_TEXT) break;
+    url = nextPageUrl(html, get, url);
   }
-  return { text: pageText(await r.text()) };
+  return { text: chunks.join('\n').slice(0, MAX_TEXT) };
 }
 const keep = (env, id, state, fresh) => env.DB.prepare('INSERT INTO void_watch_state (rule_id, state, at, matched_at) VALUES (?, ?, ?, ?) ON CONFLICT(rule_id) DO UPDATE SET state = excluded.state, at = excluded.at, matched_at = COALESCE(excluded.matched_at, void_watch_state.matched_at)')
   .bind(id, JSON.stringify(state || null), now(), fresh ? now() : null).run();
-/** one check of a watch rule: evidence as a watch.check record (owner = the asker's scope), a fresh match told once. A site that
- * asks Verse to slow down (lib/watch.js slowDown) ends the record `deferred` with the next try, kept in the watch's state as `wait`;
- * until then a run sends no request and writes no record (nothing was done), and the next good answer forgets the wait. */
+/** one check of a watch rule: evidence as a watch.check record, with 1/5/30 min backoff on 429/5xx, 3-day blocked pause, 5-page pagination, and cooldown queueing. */
 export async function watchCheck(env, rule, step, opts = {}) {
   const w = step.watch, who = rule.scope || 'owner', at = typeof opts.now === 'function' ? opts.now() : Number(opts.now) || Date.now();
   const row = await env.DB.prepare('SELECT state FROM void_watch_state WHERE rule_id = ?').bind(rule.id).first();
   let prev = null; try { prev = row && row.state ? JSON.parse(row.state) : null; } catch (_) {}
-  const wait = prev && prev.wait; if (wait) { prev = { ...prev }; delete prev.wait; if (!Object.keys(prev).length) prev = null; }
+  const wait = prev && prev.wait, blocked = prev && prev.blocked;
+  const cleanPrev = prev ? { ...prev } : null;
+  if (cleanPrev) { delete cleanPrev.wait; delete cleanPrev.blocked; if (!Object.keys(cleanPrev).length) prev = null; }
   if (waiting(wait, at)) return skipText(w, wait);
   const out = await track(env, { owner: who, kind: 'watch.check', ref: rule.id }, async () => {
     let sample;
     try { sample = await sampleFor(w, opts); }
     catch (e) {
-      if (!e || !slowDown(e.status, e.retryAfter)) throw e;
-      const next = waitAfter(e.status, e.retryAfter, wait, at);
-      await keep(env, rule.id, { ...(prev || {}), wait: next }, false); // the last look is kept, so "changes" still compares with it
-      throw deferred(limitText(w, next, e.message));
+      if (e && isRetryableStatus(e.status)) {
+        const next = retryWaitAfter(e.status, e.retryAfter, wait, at);
+        await keep(env, rule.id, { ...(cleanPrev || {}), wait: next }, false);
+        throw deferred(limitText(w, next, e.message));
+      }
+      if (e && isBlockedStatus(e.status)) {
+        const blk = blockedProgress(e.status, blocked, at, w.url);
+        const blockedState = { since: blk.since, count: blk.count, status: blk.status };
+        if (blk.shouldPause) {
+          await env.DB.prepare('UPDATE void_automations SET enabled = 0, updated = ? WHERE id = ?').bind(new Date(at).toISOString(), String(rule.id)).run().catch(() => {});
+          await keep(env, rule.id, { ...(cleanPrev || {}), blocked: blockedState, pausedNote: blk.pauseNote }, false);
+          return blk.pauseNote;
+        }
+        await keep(env, rule.id, { ...(cleanPrev || {}), blocked: blockedState }, false);
+        throw deferred('blocked (' + e.status + '), retrying next run · ' + blk.count + ' blocked check(s) since ' + blk.since.slice(0, 16).replace('T', ' ') + ' UTC');
+      }
+      throw e;
     }
     const r = evaluate(w, sample, prev);
-    const fresh = r.matched && !(prev && prev.matched); // a new match; the same one is not told again every tick
+    const pendingQueued = queueCooldownChange(cleanPrev, r, at);
+    const flushed = flushCooldownChange(cleanPrev, at);
+    let fresh = r.matched && !(prev && prev.matched);
+    const nextState = { ...(r.state || {}) };
+    if (pendingQueued) {
+      fresh = false;
+      nextState.cooldownUntil = cleanPrev.cooldownUntil;
+      nextState.pendingChange = pendingQueued;
+    } else if (flushed) {
+      fresh = true;
+      r.matched = true;
+      r.seen = flushed.seen + ' (after cooldown)';
+    } else if (cleanPrev && cleanPrev.cooldownUntil && Date.parse(cleanPrev.cooldownUntil) > at) {
+      nextState.cooldownUntil = cleanPrev.cooldownUntil;
+      if (cleanPrev.pendingChange) nextState.pendingChange = cleanPrev.pendingChange;
+    }
+    if (!pendingQueued && step.cooldownMs > 0 && fresh) {
+      nextState.cooldownUntil = new Date(at + Number(step.cooldownMs)).toISOString();
+    }
     const team = step.tell === 'team' && !rule.scope; // only the owner's rules speak in the team chat
-    const told = fresh ? (step.tell === 'send' ? 'send stubbed (the confirm line would ask first)' : team ? 'told the team chat (#general)' : 'told on the stage') : '';
-    await keep(env, rule.id, r.state, fresh);
+    const told = pendingQueued ? 'change queued until cooldown ends'
+      : fresh ? (step.tell === 'send' ? 'send stubbed (the confirm line would ask first)' : team ? 'told the team chat (#general)' : 'told on the stage') : '';
+    await keep(env, rule.id, nextState, fresh);
     if (fresh && team) await verseSays(env, { c: 'general', body: '⚠ ' + (rule.name || rule.id) + ': ' + checkText(w, r, '') + '. (Verse automation ' + rule.id + ')', now: at });
     if (fresh && step.tell === 'send') await track(env, { owner: who, kind: 'watch.send', ref: rule.id }, async () => {}, { stub: 'would have sent: ' + checkText(w, r, '') + '. Sending is not connected; the confirm line would ask first.' });
     return checkText(w, r, told);
