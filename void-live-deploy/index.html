@@ -1505,6 +1505,7 @@ Object.values(things).forEach((th) => {
       tuckApply(); // anything tucked away while a game was open stays in the tray across redraws
       syncFigures();
       announceNew();
+      placeArcadeBack();
       requestAnimationFrame(() => layoutStage()); // after any centring the summoner asked for
       if (vpageEl) requestAnimationFrame(() => clearUnderPage(false)); // things drawn again while a card is up stay clear of it
     }
@@ -1802,8 +1803,41 @@ Object.values(things).forEach((th) => {
 
     // a figure thrown off the screen in the 3D layer (figures3d.js) is gone from the stage too, like any thrown thing
     document.addEventListener('void:figure-thrown', (e) => { const id = e && e.detail && e.detail.id; if (id && things[id] && things[id].kind === 'figure') { takeUndoSnapshot(); delete things[id]; save(); render(); } });
+    // A stage game replaces the one already open. The stage is kept on this device, so a link to a different game used to
+    // redraw the saved board (Dim stayed up, and Four in a Row never appeared).
+    const GAME_KINDS = new Set(['pong', 'snake', 'null-sweep', 'merge-void', 'dim-void', 'void-breaker', 'debris-field', 'gap-glide', 'tictactoe', 'connect4', 'chess', 'checkers', 'go', 'othello', 'mancala', 'aggravation', 'sorry', 'ringer', 'battleship', 'poker', 'fireworks', 'monopoly', 'zorbleflux', 'trivia']);
+    const gameAsk = (text) => {
+      const t = String(text || '').trim();
+      if (!t || t.length > 90 || /^(?:what|who|why|how|when|where)\b/i.test(t)) return false;
+      return /\b(?:dim the (?:verse|void)|tic[- ]tac|noughts and crosses|connect\s*(?:4|four)|four in a row|lights?[- ]out|null sweep|merge verse|verse breaker|void breaker|gap glide|debris field|pong|snake|chess|checkers|othello|reversi|mancala|battleship|sea battle|poker|rock paper|zorbleflux|play go|game of go)\b/i.test(t);
+    };
+    function dropStageGames(bag = things) {
+      let n = 0;
+      for (const id of Object.keys(bag)) if (bag[id] && GAME_KINDS.has(bag[id].kind)) { delete bag[id]; n++; }
+      return n;
+    }
+    function showGameBoot() {
+      if (document.getElementById('game-boot')) return;
+      const el = document.createElement('div');
+      el.id = 'game-boot'; el.setAttribute('role', 'status'); el.textContent = 'Loading the game…';
+      el.style.cssText = 'position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;background:#07060f;color:#f4f1ea;font:600 22px system-ui,sans-serif';
+      document.body.appendChild(el);
+    }
+    function hideGameBoot() { const el = document.getElementById('game-boot'); if (el) el.remove(); }
+    function placeArcadeBack() {
+      const on = Object.values(things).some((t) => t && GAME_KINDS.has(t.kind));
+      let a = document.getElementById('arcade-back');
+      if (!on) { if (a) a.hidden = true; return; }
+      if (!a) {
+        a = document.createElement('a'); a.id = 'arcade-back'; a.href = '/arcade/'; a.textContent = '← Arcade';
+        a.style.cssText = 'position:fixed;z-index:40;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:#141028;color:#f4f1ea;border:1px solid #4fe3e3;text-decoration:none;font:600 15px system-ui,sans-serif';
+        document.body.appendChild(a);
+      }
+      a.hidden = false;
+    }
+    let openedGameAsk = '';
     function summonThing(kind, opts = {}) {
-      
+      if (GAME_KINDS.has(kind)) dropStageGames();
       if (kind === 'figure') {
         const figs = Object.values(things).filter((t) => t.kind === 'figure');
         if (opts.hide) { for (const f of figs) delete things[f.id]; if (figs.length) { save(); render(); } return figs.length; }
@@ -7379,8 +7413,9 @@ say('nothing selected to remove');
     // From the Verse extension (?q=…&ctx=1 in its side panel): the page you were on arrives by postMessage from the panel, only from
     // our own parent and only when that parent is an extension; then the ask is answered about that page. No page in 4 s = the plain ask.
     { const sp0 = new URLSearchParams(location.search), q0 = sp0.get('q') || sp0.get('ask'), ctx0 = sp0.get('ctx') === '1' && window.parent !== window;
-      if (q0) { warmAskLibs(); history.replaceState(null, '', location.pathname + (/[?&]open=all(?:&|$)/.test(location.search) ? '?open=all' : '')); /* the shared self card link keeps every block open (lib/card-share.js openAll) */ approvalReady().then(async (core) => { if (!core || core.parseGatedAsk(String(q0).trim())) { input.value = String(q0).slice(0, 4000); return; } await skillsReady; // a send, booking or spend is only typed in: that needs the confirm line's rules, not every skill, so it no longer waits for 300+ skill files
-        if (!ctx0) { handle(q0); return; }
+      if (q0 && gameAsk(q0)) openedGameAsk = q0;
+      if (q0) { warmAskLibs(); history.replaceState(null, '', location.pathname + (/[?&]open=all(?:&|$)/.test(location.search) ? '?open=all' : '')); /* the shared self card link keeps every block open (lib/card-share.js openAll) */ approvalReady().then(async (core) => { if (core && core.parseGatedAsk(String(q0).trim())) { input.value = String(q0).slice(0, 4000); hideGameBoot(); return; } if (!core && !openedGameAsk) { input.value = String(q0).slice(0, 4000); return; } await skillsReady; // a send, booking or spend is only typed in: that needs the confirm line's rules, not every skill, so it no longer waits for 300+ skill files
+        if (!ctx0) { try { await handle(q0); } finally { hideGameBoot(); } return; }
         let done = false;
         const onCtx = (e) => {
           if (done || e.source !== window.parent || e.origin !== EXT_ORIGIN || !e.data || e.data.type !== 'void.ctx') return; // only this extension's panel (its id is pinned)
@@ -7390,7 +7425,7 @@ say('nothing selected to remove');
         };
         addEventListener('message', onCtx);
         window.parent.postMessage({ type: 'void.ctx.ready' }, '*'); // carries nothing; the page itself only comes back from an extension
-        setTimeout(() => { if (!done) { done = true; removeEventListener('message', onCtx); handle(q0); } }, 4000);
+        setTimeout(() => { if (!done) { done = true; removeEventListener('message', onCtx); handle(q0).finally(hideGameBoot); } }, 4000);
       }); } }
 
     // --- Verse everywhere (plan item 4): share to Verse, installable app, address bar (opensearch.xml), voice ---
@@ -7624,7 +7659,13 @@ say('nothing selected to remove');
 
     let awayMs = 0; try { const t = +localStorage.getItem(AWAY_KEY); awayMs = t > 0 ? Date.now() - t : 0; } catch (_) {} // read before this visit saves anything
     load();
+    if (openedGameAsk) { dropStageGames(); save(); showGameBoot(); } // the saved board is not this ask; drop it before the first draw
     render();
+    addEventListener('pageshow', (ev) => {
+      if (!ev.persisted || !openedGameAsk) return;
+      dropStageGames(); save(); showGameBoot();
+      handle(openedGameAsk).finally(hideGameBoot);
+    });
     // the world lives on while you are away: what has conditions (a cloud, ice, a flower) and what reacts to something near
     // (a zombie and a brain, a cat and a mouse) moves forward by the time since the stage was last left, the same way for
     // everyone (advance in skills/scripts.js), from where each figure last stood; one line says what happened
