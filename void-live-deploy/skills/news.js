@@ -10,6 +10,7 @@
  */
 import { keepLive } from './live.js';
 import { weekUrl, weekItems } from '../lib/news-week.js';
+import { fetchWithRetry, renderFailureCard } from '../lib/empty-state.js';
 /** the News page for a stage card: the topic searched (or, with no topic, the Technology section) as a plain query the card frame
  *  takes (lib/card-frame.js pageOfCard), or '' when the topic does not fit one. Pure. */
 export function pageOfNews(topic) {
@@ -31,7 +32,7 @@ export function isTechNews(text) {
 async function liveCard(api, el, name, every, draw) {
   try { await draw(); } catch (_) {
     if (!api._pageStill(el)) return 'none';
-    el.innerHTML = '<h2>' + api.esc(el._title || 'News') + '</h2><p>The ' + api.esc(el._feed || 'news feed') + ' didn\'t answer just now. Ask again in a moment.</p>';
+    renderFailureCard(el, { title: el._title || 'News', what: 'the ' + (el._feed || 'news feed'), esc: api.esc, onRetry: () => liveCard(api, el, name, every, draw) });
     return 'none';
   }
   if (!api._pageStill(el)) return name;
@@ -43,7 +44,7 @@ async function runTech(api) {
   const el = showPage((p) => { p.innerHTML = '<h2>Tech news</h2><div class="sub">…</div>'; if (p.dataset) p.dataset.page = pageOfNews(null); });
   el._title = 'Tech news'; el._feed = 'tech news feed';
   return liveCard(api, el, 'news', 10 * 60e3, async () => {
-    const j = await fetch('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=10').then((r) => r.json());
+    const j = await fetchWithRetry('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=10', undefined, { fetchFn: api.fetch || fetch }).then((r) => r.json());
     if (!api._pageStill(el)) return;
     const items = ((j && j.hits) || []).filter((h) => h.title).slice(0, 10);
     if (!items.length) throw 0;
@@ -68,7 +69,7 @@ async function runTopic(topic, api) {
   const el = showPage((p) => { p.innerHTML = '<h2>News about ' + esc(topic) + '</h2><div class="sub">…</div>'; const page = pageOfNews(topic); if (page && p.dataset) p.dataset.page = page; });
   el._title = 'News about ' + topic; el._feed = 'news search';
   return liveCard(api, el, 'news', 30 * 60e3, async () => {
-    const j = await fetch(weekUrl(topic)).then((r) => r.json());
+    const j = await fetchWithRetry(weekUrl(topic), undefined, { fetchFn: api.fetch || fetch }).then((r) => r.json());
     if (!api._pageStill(el)) return;
     const items = weekItems(j, topic);
     if (!items.length) { el.innerHTML = '<h2>News about ' + esc(topic) + '</h2><p>No Hacker News stories mention “' + esc(topic) + '” this past week. For general headlines, ask “news today”.</p><div class="src">Source: <a href="https://news.ycombinator.com/" target="_blank" rel="noopener">Hacker News</a></div>'; return; }
@@ -84,7 +85,7 @@ async function runSection(sec, api) {
   const el = showPage((p) => { p.innerHTML = '<h2>' + esc(title) + '</h2><div class="sub">…</div>'; if (p.dataset) p.dataset.page = '/news/?sec=' + sec; });
   el._title = title; el._feed = 'news feeds';
   return liveCard(api, el, 'news', 30 * 60e3, async () => {
-    const j = await fetch('/api/news?sec=' + encodeURIComponent(sec)).then((r) => r.json());
+    const j = await fetchWithRetry('/api/news?sec=' + encodeURIComponent(sec), undefined, { fetchFn: api.fetch || fetch }).then((r) => r.json());
     if (!api._pageStill(el)) return;
     const items = ((j && j.stories) || []).filter((s) => s && s.title && /^https:\/\//.test(s.link || '')).slice(0, 8);
     if (!items.length) throw 0;
@@ -105,7 +106,7 @@ async function run(text, api) {
   const strip = (h) => { const d = document.createElement('div'); d.innerHTML = h || ''; return d.textContent.replace(/\s+/g, ' ').trim(); };
   return liveCard(api, el, 'news', 30 * 60e3, async () => {
     const d = new Date(), path = d.getUTCFullYear() + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + String(d.getUTCDate()).padStart(2, '0');
-    const j = await fetch('https://en.wikipedia.org/api/rest_v1/feed/featured/' + path).then((r) => r.json());
+    const j = await fetchWithRetry('https://en.wikipedia.org/api/rest_v1/feed/featured/' + path, undefined, { fetchFn: api.fetch || fetch }).then((r) => r.json());
     if (!api._pageStill(el)) return;
     const items = ((j && j.news) || []).map((n) => ({ text: strip(n.story), link: (n.links && n.links[0] && n.links[0].content_urls && n.links[0].content_urls.desktop && n.links[0].content_urls.desktop.page) || '' })).filter((n) => n.text).slice(0, 8);
     if (!items.length) throw 0;

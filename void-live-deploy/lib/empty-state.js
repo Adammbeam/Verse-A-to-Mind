@@ -63,3 +63,57 @@ export function mayAutofocus({ finePointer, activeTag = '', activeEditable = fal
 export function lum([r, g, b]) { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); }
 export function contrast(a, b) { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
 export function over(fg, alpha, bg) { return fg.map((c, i) => c * alpha + bg[i] * (1 - alpha)); }
+
+// ---- plain failure cards & one-retry transient helper (ask-19596) ----
+export const RETRY_DELAY_MS = 400;
+
+/** True only for 5xx responses or thrown network errors (never 2xx-4xx). Pure. */
+export function isTransientFailure(resOrErr) {
+  if (!resOrErr) return true;
+  if (resOrErr instanceof Error) return true;
+  const s = Number(resOrErr.status);
+  return Number.isFinite(s) && s >= 500 && s <= 599;
+}
+
+/** Fetch once, and retry once after delayMs (400ms default) only on 5xx or network error. */
+export async function fetchWithRetry(url, init, { fetchFn = fetch, retries = 1, delayMs = RETRY_DELAY_MS, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  let attempt = 0;
+  while (true) {
+    try {
+      const res = await fetchFn(url, init);
+      if (attempt < retries && res && isTransientFailure(res)) {
+        attempt++;
+        if (delayMs > 0) await sleep(delayMs);
+        continue;
+      }
+      return res;
+    } catch (err) {
+      if (attempt < retries) {
+        attempt++;
+        if (delayMs > 0) await sleep(delayMs);
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
+const defaultEsc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/** Escaped HTML for a plain failure state with a Try again button. Pure. */
+export function failureCardHtml(title, what, esc = defaultEsc) {
+  const e = typeof esc === 'function' ? esc : defaultEsc;
+  return '<h2>' + e(title) + '</h2>'
+    + '<p data-fail-msg>Could not load ' + e(what || 'this') + ' (didn\'t answer just now).</p>'
+    + '<p><button type="button" data-try-again>Try again</button></p>';
+}
+
+/** Render failureCardHtml into `el` and wire `[data-try-again]` to invoke `onRetry`. */
+export function renderFailureCard(el, { title = 'Error', what = 'this', esc = defaultEsc, onRetry } = {}) {
+  if (!el) return;
+  el.innerHTML = failureCardHtml(title, what, esc); // void-review: ok: title and what pass through esc/defaultEsc
+  const btn = el.querySelector && el.querySelector('[data-try-again]');
+  if (btn && typeof btn.addEventListener === 'function' && typeof onRetry === 'function') {
+    btn.addEventListener('click', () => onRetry(), { once: true });
+  }
+}
