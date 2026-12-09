@@ -15,12 +15,17 @@ export function mountScreenAwake(doc, nav = navigator) {
   paint();
   doc.body.appendChild(btn);
   let lock = null;
-  const flags = () => readFlags({
-    className: doc.documentElement.className,
-    path: (typeof location !== 'undefined' && location.pathname) || '',
-    working: !!doc.querySelector('.vc-working'),
-    task: !!doc.querySelector('.st.running, .st.queued'),
-  });
+  const flags = () => {
+    const base = readFlags({
+      className: doc.documentElement.className,
+      path: (typeof location !== 'undefined' && location.pathname) || '',
+      working: !!doc.querySelector('.vc-working'),
+      task: !!doc.querySelector('.st.running, .st.queued'),
+    });
+    // a game on the stage counts as busy without editing the home page
+    if (doc.querySelector('.side-card, .thing canvas')) base.playing = true;
+    return base;
+  };
   const sync = async () => {
     const hold = shouldHold({ supported: true, want, busy: busyOf(flags()), hidden: doc.hidden });
     if (!hold) {
