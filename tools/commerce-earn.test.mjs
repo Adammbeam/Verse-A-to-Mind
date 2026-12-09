@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { adReward, earnStub, refundPromo, grantPromo, arcadeGrant, DAILY_CAP, AD_NETWORKS } from '../void-live-deploy/lib/layer/commerce-earn.js';
-import { reportOf } from '../void-live-deploy/lib/commerce-report.js';
+import { reportOf } from '../void-live-deploy/lib/layer/commerce-report.js';
 
 function mem() {
   const db = new DatabaseSync(':memory:');

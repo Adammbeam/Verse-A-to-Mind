@@ -2,7 +2,7 @@
 // unless the matching flag is exactly "on". Cancelling does not charge anyone. No mail is sent.
 import { flagOn } from './commerce-flags.js';
 import { ensureCommerce } from './commerce-ledger.js';
-import { adapterFor } from './rails/adapters.js';
+import { adapterFor } from '../rails/adapters.js';
 
 export const PLANS_TABLE = 'CREATE TABLE IF NOT EXISTS commerce_plans (id TEXT PRIMARY KEY, name TEXT NOT NULL, cents INTEGER NOT NULL, every TEXT NOT NULL, trial_days INTEGER NOT NULL DEFAULT 0)';
 export const SUBS_TABLE = 'CREATE TABLE IF NOT EXISTS commerce_subs (id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, account TEXT NOT NULL, status TEXT NOT NULL, trial_end TEXT, renew_at TEXT, cancel_at TEXT, retries INTEGER NOT NULL DEFAULT 0, cents INTEGER NOT NULL, every TEXT NOT NULL, rail TEXT NOT NULL, customer TEXT, payment_method TEXT)';
