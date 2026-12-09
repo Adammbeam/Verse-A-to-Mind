@@ -7,9 +7,11 @@ const fit = () => { const s = Math.max(1, Math.floor(Math.min(innerWidth / W, in
 addEventListener('resize', fit); fit();
 if (matchMedia('(pointer:coarse)').matches || innerWidth < 720) document.getElementById('pad').style.display = 'grid';
 
-let audio = null, muted = false;
+let audio = null, muted = true;
+try { muted = localStorage.getItem('a2m.void.arcade.sound.v1') !== '1'; } catch (_) {}
 const beep = (f = 440, d = 0.08) => { if (muted) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), v = audio.createGain(); o.type = 'square'; o.frequency.value = f; v.gain.value = 0.05; o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime + d); } catch (_) {} };
-document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; beep(660); };
+document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; try { localStorage.setItem('a2m.void.arcade.sound.v1', muted ? '0' : '1'); } catch (_) {} if (!muted) beep(660); };
+document.getElementById('mute').textContent = muted ? 'Sound off' : 'Sound on';
 
 const S = { chapters: [], chapter: null, ci: 0, map: 'town', x: 2, y: 1, party: [], enemy: null, mode: 'world', lines: [], line: 0, pops: [], flags: {}, step: 0, menu: 0, holding: false };
 function loadChapter(i) { S.ci = i; S.chapter = S.chapters[i] || S.chapters[0]; const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; place.textContent = S.map; say('Chapter ' + S.chapter.id + ' — ' + S.chapter.title + '.'); }

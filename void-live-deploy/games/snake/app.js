@@ -1,12 +1,15 @@
 // Verse Snake, full-viewport edition. Verse's own rules: the edges wrap and golden fruit is worth three.
-const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180, T = 10, GW = 32, GH = 18;
+const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 192, T = 16, GW = 20, GH = 12;
+c.width = W; c.height = H;
 g.imageSmoothingEnabled = false;
 const scoreEl = document.getElementById('score'), bestEl = document.getElementById('best'), lenEl = document.getElementById('len'), msg = document.getElementById('msg');
-const fit = () => { const s = Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H))); c.style.width = W * s + 'px'; c.style.height = H * s + 'px'; c.style.left = (innerWidth - W * s) / 2 + 'px'; c.style.top = (innerHeight - H * s) / 2 + 'px'; };
+const fit = () => { c.style.width = '100vw'; c.style.height = '100dvh'; c.style.left = '0'; c.style.top = '0'; };
 addEventListener('resize', fit); fit();
-let audio = null, muted = false;
+let audio = null, muted = true;
+try { muted = localStorage.getItem('a2m.void.arcade.sound.v1') !== '1'; } catch (_) {}
 const beep = (f, d = 0.05) => { if (muted) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), v = audio.createGain(); o.type = 'square'; o.frequency.value = f; v.gain.value = 0.04; o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime + d); } catch (_) {} };
-document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; beep(720); };
+document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; try { localStorage.setItem('a2m.void.arcade.sound.v1', muted ? '0' : '1'); } catch (_) {} if (!muted) beep(720); };
+document.getElementById('mute').textContent = muted ? 'Sound off' : 'Sound on';
 
 const KEY = 'a2m.snake.best.v1';
 const S = { body: [], dir: [1, 0], next: [1, 0], food: null, golden: false, score: 0, best: 0, paused: false, tick: 0 };
@@ -31,7 +34,7 @@ function draw() {
   if (S.paused) { g.fillStyle = '#e8e6f5'; g.font = '16px monospace'; g.fillText('PAUSED', 138, 90); }
 }
 let last = 0;
-function loop(now) { if (!S.paused && now - last > Math.max(70, 140 - S.score * 2)) { last = now; step(); } draw(); requestAnimationFrame(loop); }
+function loop(now) { if (!S.paused && now - last > Math.max(48, 88 - S.score * 2)) { last = now; step(); } draw(); requestAnimationFrame(loop); }
 addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (k === 'arrowup' || k === 'w') turn(0, -1); if (k === 'arrowdown' || k === 's') turn(0, 1); if (k === 'arrowleft' || k === 'a') turn(-1, 0); if (k === 'arrowright' || k === 'd') turn(1, 0); });
 let start = null;

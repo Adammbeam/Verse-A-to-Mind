@@ -15,7 +15,7 @@ const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} } };
 const BEST = 'a2m.breaker.best.v1', DBEST = 'a2m.breaker.daily.v1';
 // ---- sound: tiny synth, a pentatonic scale for combos ----
-let ac = null, muted = !!store.get('a2m.breaker.mute', false), sounds = 0;
+let ac = null, muted = store.get('a2m.breaker.mute', true) !== false, sounds = 0;
 const SCALE = [0, 2, 4, 7, 9];
 const note = (i) => 261.63 * Math.pow(2, (SCALE[i % 5] + 12 * Math.floor(i / 5)) / 12);
 function tone(f, d = 0.08, type = 'square', vol = 0.05, slide = 0, at = 0) {
