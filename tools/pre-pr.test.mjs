@@ -31,10 +31,11 @@ test('a branch opens only when it is on main and shares no file with another ope
   const { refusals, MAX_LINES } = await import('./pre-pr.mjs');
   const prs = [{ number: 7, title: 'team crew', check: 'green', files: ['void-live-deploy/functions/api/team.js', 'domains/handoff.md'] }, { number: 9, title: 'mine', files: ['tools/x.mjs'] }];
   assert.deepEqual(refusals({ behind: 0, files: ['tools/x.mjs', 'domains/handoff.md'], numstat: '5\t1\ttools/x.mjs', prs, self: 9 }), []);
-  assert.equal(MAX_LINES, Infinity, 'no size limit');
+  assert.equal(MAX_LINES, 1000, 'the size limit is 1000 changed lines');
   const [behind] = refusals({ behind: 2, files: ['tools/x.mjs'], numstat: '1\t0\ttools/x.mjs', prs: [] });
   assert.match(behind, /2 commit\(s\) behind main/);
-  assert.deepEqual(refusals({ behind: 0, files: ['tools/x.mjs'], numstat: '50000\t3000\ttools/x.mjs', prs: [] }), [], 'a large change is not refused for its size');
+  assert.deepEqual(refusals({ behind: 0, files: ['tools/x.mjs'], numstat: '999\t0\ttools/x.mjs', prs: [] }), [], 'a change of up to 1000 changed lines is not refused for its size');
+  assert.match(refusals({ behind: 0, files: ['tools/x.mjs'], numstat: '50000\t3000\ttools/x.mjs', prs: [] }).join('\n'), /53000 changed lines, more than 1000/, 'a change over 1000 changed lines is refused');
   const [hot] = refusals({ behind: 0, files: ['void-live-deploy/functions/api/team.js'], numstat: '3\t1\tvoid-live-deploy/functions/api/team.js', prs });
   assert.match(hot, /open PR #7 .* also changes void-live-deploy\/functions\/api\/team\.js/);
   assert.deepEqual(refusals({ behind: 0, files: ['tools/families.mjs'], numstat: '1\t1\ttools/families.mjs', prs: [{ number: 5, title: 'other skill', files: ['tools/families.mjs'] }] }), [], 'a one-line family addition is settled on merge, so two skill PRs may both touch it');

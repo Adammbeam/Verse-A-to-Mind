@@ -119,7 +119,7 @@ jobs:
           const cap = /pre-pr:[^\n]*?(\d[\d,]*) changed lines, more than (\d+)/.exec(log);
           // A labelled pull request wakes this job before Verse check has written a failure log: count the diff itself.
           const lines = cap ? Number(cap[1].replace(/,/g, '')) : files.reduce((sum, f) => sum + f.lines, 0);
-          const limit = cap ? Number(cap[2]) : 400;
+          const limit = cap ? Number(cap[2]) : 1000;
           const failed = [...log.matchAll(/^\s*FAIL\s+(\S+)/gim)].map((m) => m[1]);
           const dirty = String(pull.mergeable_state).toUpperCase() === 'DIRTY' || /CONFLICT \(content\)/i.test(log);
           const kind = lines > limit ? 'scope-bloat' : dirty ? 'conflict' : failed.length ? 'tooling'

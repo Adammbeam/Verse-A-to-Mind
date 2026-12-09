@@ -18,7 +18,7 @@ test('the diff checks: a git diff, small, inside the repo, no workflow, no secre
   assert.match(PA.patchProblem(DIFF.replace(/docs\/hello\.md/g, '../etc/x')), /leaves the repository/);
   assert.match(PA.patchProblem(DIFF.replace(/docs\/hello\.md/g, '.github/workflows/x.yml')), /workflows stay parked/);
   assert.match(PA.patchProblem(DIFF.replace('+hello from a seat', '+token: ghp_' + 'b'.repeat(36))), /secret/); // secret-scan: ok
-  assert.match(PA.patchProblem(DIFF + Array.from({ length: 401 }, (_, i) => '+l' + i).join('\n')), /changed lines/);
+  assert.match(PA.patchProblem(DIFF + Array.from({ length: 1001 }, (_, i) => '+l' + i).join('\n')), /changed lines/);
   const wipe = Array.from({ length: 51 }, (_, i) => 'diff --git a/f' + i + ' b/f' + i + '\ndeleted file mode 100644\n').join('');
   assert.match(PA.patchProblem(wipe), /more than 40 files|wipe guard/);
 });
@@ -84,5 +84,5 @@ test('a seat can hand in a thirteenth diff in the same day; only the size and pe
   }
   assert.equal(DB.raw.prepare("SELECT COUNT(*) AS n FROM void_proposals WHERE author = 'team:many'").get().n, 13);
   // the size check still works after thirteen legal hand-ins
-  assert.equal((await post(env, { do: 'patch', diff: DIFF + Array.from({ length: 401 }, (_, i) => '+l' + i).join('\n') }, me.key, T0 + 20000)).status, 400);
+  assert.equal((await post(env, { do: 'patch', diff: DIFF + Array.from({ length: 1001 }, (_, i) => '+l' + i).join('\n') }, me.key, T0 + 20000)).status, 400);
 });
