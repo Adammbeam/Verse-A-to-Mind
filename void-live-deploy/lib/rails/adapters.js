@@ -44,6 +44,15 @@ const stripeAdapter = {
     const r = await (ctx.fetchImpl || fetch)('https://api.stripe.com/v1/refunds', { method: 'POST', headers: { authorization: 'Bearer ' + ctx.env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body });
     return { ok: !!r.ok, status: r.ok ? 'refunded' : 'not enabled', rail: 'stripe' };
   },
+  supportsSavedMethod: true,
+  async chargeSaved(ctx) {
+    if (!flagOn(ctx.env, 'COMMERCE_SUBS_RENEW')) return off('stripe');
+    if (!ctx.customer || !ctx.paymentMethod) return off('stripe');
+    const body = new URLSearchParams({ amount: String(Math.round(ctx.cents || 0)), currency: 'usd', customer: String(ctx.customer), payment_method: String(ctx.paymentMethod), off_session: 'true', confirm: 'true' });
+    const r = await (ctx.fetchImpl || fetch)('https://api.stripe.com/v1/payment_intents', { method: 'POST', headers: { authorization: 'Bearer ' + ctx.env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body });
+    const j = await r.json().catch(() => ({}));
+    return r.ok && j.id ? { ok: true, status: 'paid', rail: 'stripe' } : off('stripe');
+  },
 };
 
 const gumroadAdapter = {
