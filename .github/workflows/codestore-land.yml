@@ -9,10 +9,11 @@ on:
         default: ''
         type: string
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '*/10 * * * *'
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: codestore-land
@@ -20,9 +21,19 @@ concurrency:
 
 jobs:
   land:
-    name: Land one waiting code-store CR
+    name: Land waiting code-store CRs (${{ matrix.pass }}/3)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        pass: [1, 2, 3]
+    env:
+      CODE_URL: https://a-to-mind.com/code/verse.git
+      STORE_DIR: ${{ runner.temp }}/verse-runner-cache
+      VERSE_RUNNER_CACHE: ${{ runner.temp }}/verse-runner-cache
+      STATE_DIR: ${{ github.workspace }}/land-state
     steps:
       - uses: actions/setup-node@v7
         with:
@@ -47,33 +58,109 @@ jobs:
             exit 1
           fi
 
-      - name: Clone code store and pick next waiting CR
-        id: pick
+      - name: Load earlier passes in this run
+        id: prior
+        if: matrix.pass != 1
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: codestore-land-state
+          path: ${{ github.workspace }}/land-state
+
+      - name: Read pass state
+        id: state
+        run: |
+          set -euo pipefail
+          mkdir -p "$STATE_DIR"
+          if [ ! -f "$STATE_DIR/skip.txt" ]; then : > "$STATE_DIR/skip.txt"; fi
+          stop=0
+          if [ -f "$STATE_DIR/stop.txt" ]; then stop=$(tr -d '[:space:]' < "$STATE_DIR/stop.txt"); fi
+          if [ "$stop" != "1" ]; then stop=0; fi
+          echo "stop=$stop" >> "$GITHUB_OUTPUT"
+          if [ "$stop" = "1" ]; then echo "No further change request this run."; fi
+
+      - name: Read store main
+        id: sha
+        if: steps.state.outputs.stop != '1'
         env:
-          CODE_URL: https://a-to-mind.com/code/verse.git
+          VERSE_RUNNER_KEY: ${{ secrets.VERSE_RUNNER_KEY }}
+        run: |
+          set -euo pipefail
+          node --input-type=module -e '
+            import { appendFileSync, writeFileSync } from "node:fs";
+            const r = await fetch(process.env.CODE_URL + "/status", { headers: { authorization: "Bearer " + process.env.VERSE_RUNNER_KEY } });
+            if (r.status === 409) { console.log("merge lock returned 409; skipping this pass"); writeFileSync(process.env.STATE_DIR + "/stop.txt", "1"); appendFileSync(process.env.GITHUB_OUTPUT, "main=\nlocked=true\n"); process.exit(0); }
+            if (!r.ok) { console.error("store status " + r.status); process.exit(1); }
+            const j = await r.json();
+            const main = j.main || "empty";
+            console.log("Store main " + String(main).slice(0, 12));
+            appendFileSync(process.env.GITHUB_OUTPUT, "main=" + main + "\nlocked=false\n");
+          '
+
+      - name: Restore code-store cache
+        id: cache
+        if: steps.state.outputs.stop != '1' && steps.sha.outputs.locked != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/verse-runner-cache
+          key: codestore-main-${{ steps.sha.outputs.main }}
+          restore-keys: |
+            codestore-main-
+
+      - name: Fetch or clone the code store
+        id: sync
+        if: steps.state.outputs.stop != '1' && steps.sha.outputs.locked != 'true'
+        env:
+          VERSE_RUNNER_KEY: ${{ secrets.VERSE_RUNNER_KEY }}
+        run: |
+          set -euo pipefail
+          /usr/bin/git config --global core.hooksPath /dev/null
+          /usr/bin/git config --global --add safe.directory '*'
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader GIT_TERMINAL_PROMPT=0
+          export GIT_CONFIG_VALUE_0="Authorization: Bearer ${VERSE_RUNNER_KEY}"
+          if [ -d "$STORE_DIR/.git" ]; then
+            echo "Cached code store; fetching"
+            /usr/bin/git -C "$STORE_DIR" remote set-url origin "$CODE_URL"
+            /usr/bin/git -C "$STORE_DIR" fetch --prune origin
+          else
+            echo "No code-store cache; cloning"
+            rm -rf "$STORE_DIR"
+            /usr/bin/git clone --quiet "$CODE_URL" "$STORE_DIR"
+          fi
+          /usr/bin/git -C "$STORE_DIR" checkout -q -f --detach origin/main
+          /usr/bin/git -C "$STORE_DIR" reset -q --hard origin/main
+          /usr/bin/git -C "$STORE_DIR" clean -fdxq
+          rm -rf "$STORE_DIR/.git/hooks"
+          mkdir -p "$STORE_DIR/.git/hooks"
+          echo "Checked out $(/usr/bin/git -C "$STORE_DIR" rev-parse --short=12 HEAD)"
+
+      - name: Pick next waiting CR
+        id: pick
+        if: steps.sync.conclusion == 'success'
+        env:
           VERSE_RUNNER_KEY: ${{ secrets.VERSE_RUNNER_KEY }}
           VERSE_KEY: ${{ secrets.VERSE_RUNNER_KEY }}
-          STORE_DIR: ${{ runner.temp }}/verse-runner-cache
           CR_REF: ${{ inputs.cr || '' }}
         run: |
           set -euo pipefail
-          GIT_CONFIG_COUNT=1 \
-          GIT_CONFIG_KEY_0=http.extraHeader \
-          GIT_CONFIG_VALUE_0="Authorization: Bearer ${VERSE_RUNNER_KEY}" \
-          GIT_TERMINAL_PROMPT=0 \
-          git clone --quiet "$CODE_URL" "$STORE_DIR"
-
           CR_CLEAN="${CR_REF#refs/heads/}"
           cd "$STORE_DIR"
           CR_CLEAN="$CR_CLEAN" node --input-type=module -e '
-            import { appendFileSync } from "node:fs";
+            import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
             import * as CS from "./tools/codestore.mjs";
             import { nextChange } from "./tools/verse-runner.mjs";
-            const st = await CS.status(process.env.VERSE_RUNNER_KEY);
-            const cr = nextChange(st, process.env.CR_CLEAN || null);
+            const skip = new Set(readFileSync(process.env.STATE_DIR + "/skip.txt", "utf8").split("\n").map((s) => s.trim()).filter(Boolean));
+            let st = await CS.status(process.env.VERSE_RUNNER_KEY);
+            let cr = nextChange(st, process.env.CR_CLEAN || null);
+            while (cr && skip.has(cr.name + " " + cr.sha)) {
+              const name = cr.name, sha = cr.sha;
+              st = { ...st, changes: (st.changes || []).filter((r) => !(r.name === name && r.sha === sha)) };
+              cr = nextChange(st, process.env.CR_CLEAN || null);
+            }
             const out = process.env.GITHUB_OUTPUT;
             if (!cr) {
               console.log("No change request waits for a check.");
+              writeFileSync(process.env.STATE_DIR + "/stop.txt", "1");
               appendFileSync(out, "cr_name=\ncr_short=\ncr_sha=\n");
             } else {
               const shortRef = cr.name.replace(/^refs\/heads\//, "");
@@ -84,9 +171,8 @@ jobs:
 
       - name: Run gates and checks (no secrets)
         id: gate
-        if: steps.pick.outputs.cr_short != ''
+        if: steps.pick.conclusion == 'success' && steps.pick.outputs.cr_short != ''
         env:
-          STORE_DIR: ${{ runner.temp }}/verse-runner-cache
           CR_NAME: ${{ steps.pick.outputs.cr_name }}
           CR_SHA: ${{ steps.pick.outputs.cr_sha }}
         run: |
@@ -94,7 +180,7 @@ jobs:
           cd "$STORE_DIR"
           node --input-type=module -e '
             import { execFileSync } from "node:child_process";
-            import { appendFileSync } from "node:fs";
+            import { appendFileSync, writeFileSync } from "node:fs";
             import { check } from "./tools/verse-runner.mjs";
             const dir = process.env.STORE_DIR;
             const cr = { name: process.env.CR_NAME, sha: process.env.CR_SHA };
@@ -102,6 +188,13 @@ jobs:
             const out = process.env.GITHUB_OUTPUT;
             const why = String(res.why || "").replace(/[\r\n]+/g, " ").slice(0, 480);
             if (!res.ok) {
+              let files = Array.isArray(res.files) ? res.files.filter(Boolean) : [];
+              if (res.conflict && !files.length) {
+                try { execFileSync("git", ["merge", "--no-commit", "--no-ff", cr.sha], { cwd: dir }); } catch (_) {}
+                try { files = execFileSync("git", ["diff", "--name-only", "--diff-filter=U"], { cwd: dir, encoding: "utf8" }).split("\n").map((s) => s.trim()).filter(Boolean); } catch (_) { files = []; }
+                try { execFileSync("git", ["merge", "--abort"], { cwd: dir }); } catch (_) {}
+              }
+              if (res.conflict) writeFileSync(process.env.STATE_DIR + "/verdict.txt", "conflicts with main in " + (files.join(", ") || "the overlapping files") + "; rebase and re-push");
               console.error("Gate failed: " + why);
               appendFileSync(out, "ok=false\nconflict=" + (res.conflict ? "true" : "false") + "\ntree_sha=\nwhy=" + why + "\n");
             } else {
@@ -112,9 +205,9 @@ jobs:
           '
 
       - name: Report gate failure
-        if: steps.pick.outputs.cr_short != '' && steps.gate.outputs.ok != 'true'
+        if: steps.gate.conclusion == 'success' && steps.gate.outputs.ok != 'true'
+        continue-on-error: true
         env:
-          CODE_URL: https://a-to-mind.com/code/verse.git
           VERSE_RUNNER_KEY: ${{ secrets.VERSE_RUNNER_KEY }}
           CR_NAME: ${{ steps.pick.outputs.cr_name }}
           CR_SHORT: ${{ steps.pick.outputs.cr_short }}
@@ -124,48 +217,81 @@ jobs:
         run: |
           set -euo pipefail
           node --input-type=module -e '
+            import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
             const base = process.env.CODE_URL;
             const headers = { authorization: "Bearer " + process.env.VERSE_RUNNER_KEY, "content-type": "application/json" };
             const why = process.env.GATE_WHY || "gate failed";
-            await fetch(base + "/checks", { method: "POST", headers, body: JSON.stringify({ ref: process.env.CR_NAME, sha: process.env.CR_SHA, state: "red", summary: why }) });
+            const conflict = process.env.GATE_CONFLICT === "true";
+            let verdict = why;
+            if (conflict) { try { const t = readFileSync(process.env.STATE_DIR + "/verdict.txt", "utf8").trim(); if (t) verdict = t; } catch (_) {} }
+            const chk = await fetch(base + "/checks", { method: "POST", headers, body: JSON.stringify({ ref: process.env.CR_NAME, sha: process.env.CR_SHA, state: "red", summary: conflict ? verdict : why }) });
+            if (!chk.ok && chk.status !== 409) { console.error("reporting checks: " + chk.status); process.exit(1); }
             const id = process.env.CR_SHORT.replace(/^cr\//, "");
-            await fetch(base + "/crs/" + encodeURIComponent(id), { method: "PATCH", headers, body: JSON.stringify({ state: process.env.GATE_CONFLICT === "true" ? "needs_rebase" : "red", verdict: why }) }).catch(() => null);
+            await fetch(base + "/crs/" + encodeURIComponent(id), { method: "PATCH", headers, body: JSON.stringify({ state: conflict ? "needs_rebase" : "red", verdict }) }).catch(() => null);
+            appendFileSync(process.env.STATE_DIR + "/skip.txt", process.env.CR_NAME + " " + process.env.CR_SHA + "\n");
+            if (chk.status === 409) { console.log("merge lock returned 409; skipping this pass"); writeFileSync(process.env.STATE_DIR + "/stop.txt", "1"); process.exit(0); }
           '
+          status=$?
+          if [ "$status" != 0 ]; then exit "$status"; fi
+          if [ -f "$STATE_DIR/stop.txt" ] && [ "$(tr -d '[:space:]' < "$STATE_DIR/stop.txt")" = "1" ]; then exit 0; fi
           echo "::error::Gate check failed for ${CR_SHORT}: ${GATE_WHY}"
           exit 1
 
       - name: Deploy and land checked CR
-        if: steps.pick.outputs.cr_short != '' && steps.gate.outputs.ok == 'true'
+        if: steps.gate.conclusion == 'success' && steps.gate.outputs.ok == 'true'
         env:
-          CODE_URL: https://a-to-mind.com/code/verse.git
           VERSE_RUNNER_KEY: ${{ secrets.VERSE_RUNNER_KEY }}
           VERSE_KEY: ${{ secrets.VERSE_RUNNER_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: '95745fedbea06314e24c27233033a37d'
-          VERSE_RUNNER_CACHE: ${{ runner.temp }}/verse-runner-cache
           CR_SHORT: ${{ steps.pick.outputs.cr_short }}
+          CR_NAME: ${{ steps.pick.outputs.cr_name }}
+          CR_SHA: ${{ steps.pick.outputs.cr_sha }}
           EXPECTED_TREE_SHA: ${{ steps.gate.outputs.tree_sha }}
         run: |
           set -euo pipefail
+          /usr/bin/git config --global core.hooksPath /dev/null
+          /usr/bin/git config --global --add safe.directory '*'
+          shim="${RUNNER_TEMP}/git-shim"
+          mkdir -p "$shim"
+          cat > "$shim/git" << 'EOF'
+          #!/bin/bash
+          if [ "$1" = "clone" ] && [ -n "${VERSE_RUNNER_CACHE:-}" ] && [ -d "${VERSE_RUNNER_CACHE}/.git" ]; then
+            dest="${!#}"
+            /usr/bin/git clone --quiet --local "$VERSE_RUNNER_CACHE" "$dest"
+            /usr/bin/git -C "$dest" remote set-url origin "$CODE_URL"
+            exit $?
+          fi
+          exec /usr/bin/git "$@"
+          EOF
+          chmod +x "$shim/git"
+          export PATH="$shim:$PATH"
           cd "$VERSE_RUNNER_CACHE"
-          # Ensure only trusted code-store main is on disk before importing runner modules with secrets loaded
-          git checkout -q -f --detach origin/main
-          git reset -q --hard origin/main
-          git clean -fdxq
+          # Trusted store main only, before any module runs with secrets loaded. Drop hooks a gate script could have planted.
+          rm -rf .git/hooks
+          mkdir -p .git/hooks
+          /usr/bin/git checkout -q -f --detach origin/main
+          /usr/bin/git reset -q --hard origin/main
+          /usr/bin/git clean -fdxq
+          set +e
           node --input-type=module -e '
             import { spawnSync } from "node:child_process";
-            import { runOnce, cacheDirFromEnv } from "./tools/verse-runner.mjs";
+            import { appendFileSync, writeFileSync } from "node:fs";
+            const vr = await import("./tools/verse-runner.mjs");
+            const halt = () => { try { writeFileSync(process.env.STATE_DIR + "/stop.txt", "1"); } catch (_) {} };
             const cfRes = await fetch(
               "https://api.cloudflare.com/client/v4/accounts/" + process.env.CLOUDFLARE_ACCOUNT_ID + "/pages/projects/a-to-mind",
               { headers: { authorization: "Bearer " + process.env.CLOUDFLARE_API_TOKEN } }
             );
             if (!cfRes.ok) {
+              halt();
               console.error("::error::Failed to read Cloudflare Pages project settings (" + cfRes.status + "); refusing to deploy");
               process.exit(1);
             }
             const cfData = await cfRes.json().catch(() => null);
             const prodEnabled = cfData && cfData.result && cfData.result.source && cfData.result.source.config ? cfData.result.source.config.production_deployments_enabled : undefined;
             if (!cfData || cfData.success === false || prodEnabled !== false) {
+              halt();
               console.error("::error::Refusing to deploy: a-to-mind Pages project production_deployments_enabled is " + JSON.stringify(prodEnabled) + " (must be false while connected to GitHub main)");
               process.exit(1);
             }
@@ -187,6 +313,35 @@ jobs:
               const r = spawnSync(cmd, args, { encoding: "utf8", maxBuffer: 1 << 26, ...opts });
               return { ok: r.status === 0, out: String(r.stdout || "") + String(r.stderr || "") };
             };
-            const res = await runOnce({ only: process.env.CR_SHORT, key: process.env.VERSE_RUNNER_KEY, cacheDir: cacheDirFromEnv(), run });
-            if (!res.ok) process.exit(1);
+            const cacheDir = typeof vr.cacheDirFromEnv === "function" ? vr.cacheDirFromEnv() : "";
+            const res = await vr.runOnce({ only: process.env.CR_SHORT, key: process.env.VERSE_RUNNER_KEY, cacheDir, run });
+            if (res.contended || res.idle) {
+              console.log(res.contended ? "merge lock returned 409; skipping this pass" : "No change request waits for a check.");
+              halt();
+              process.exit(0);
+            }
+            if (!res.ok) {
+              appendFileSync(process.env.STATE_DIR + "/skip.txt", process.env.CR_NAME + " " + process.env.CR_SHA + "\n");
+              process.exit(1);
+            }
           '
+          code=$?
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader GIT_TERMINAL_PROMPT=0
+          export GIT_CONFIG_VALUE_0="Authorization: Bearer ${VERSE_RUNNER_KEY}"
+          /usr/bin/git fetch --prune origin || echo "::warning::re-sync after this pass failed"
+          /usr/bin/git checkout -q -f --detach origin/main || true
+          /usr/bin/git reset -q --hard origin/main || true
+          /usr/bin/git clean -fdxq || true
+          rm -rf .git/hooks
+          mkdir -p .git/hooks
+          exit "$code"
+
+      - name: Save pass state
+        if: (success() || failure()) && steps.state.outputs.stop != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: codestore-land-state
+          path: ${{ github.workspace }}/land-state
+          retention-days: 1
+          overwrite: true
+          include-hidden-files: true
