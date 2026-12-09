@@ -9,6 +9,7 @@
  * QUEUE_DEDUPE_MS. A leaked or looping hook secret costs at most a day's cap, not the build queue.
  */
 import { track, deferred } from './actions.js';
+import { canRetry, retryWait } from './runner-durability.js';
 import { validate, steps, matches, due, MAX_EVENT, RUN_CAP_DAY, QUEUE_DEDUPE_MS, CAPPED, EVENT_TRIGGERS } from './automations.js';
 import { evaluate, pageText, checkText, describe, slowDown, waitAfter, waiting, limitText, skipText, answerOf } from './watch.js';
 import { sameSecret } from './guard.js';
@@ -217,11 +218,25 @@ export async function run(env, rule, event, trigger, opts = {}) {
   if (CAPPED.includes(trigger) && (await runsToday(env, rule.id)) >= runCap(env)) return { ok: false, skipped: 'this rule has run its ' + runCap(env) + ' times a day from ' + (trigger === 'webhook' ? 'webhooks' : trigger + ' events') };
   if (!matches(rule, ev)) return { ok: true, skipped: 'the event does not match' };
   const log = []; let ok = true;
+  const pause = typeof opts.sleep === 'function' ? opts.sleep : (ms) => new Promise((res) => setTimeout(res, ms));
   for (const s of steps(rule, ev)) {
     // every step is an action with its execution record (lib/actions.js): written before the step runs, settled after;
-    // a watch writes its own (watch.check, in the asker's scope), so it is not wrapped twice
-    try { log.push({ action: s.action, ok: true, said: String(s.action === 'watch' ? await watchCheck(env, rule, s, opts) : (await track(env, { owner: 'owner', kind: 'automation.' + s.action, ref: rule.id + ' ' + trigger }, () => act(env, s, opts))).value).slice(0, 300) }); }
-    catch (e) { ok = false; log.push({ action: s.action, ok: false, said: String((e && e.message) || e).slice(0, 300) }); break; }
+    // a watch writes its own (watch.check, in the asker's scope), so it is not wrapped twice.
+    // a 429 or 5xx on a step that is safe to repeat waits and tries again; a post or a pull request does not
+    let attempt = 0;
+    for (;;) {
+      try {
+        const said = typeof opts.act === 'function'
+          ? await opts.act(s, attempt)
+          : (s.action === 'watch' ? await watchCheck(env, rule, s, opts) : (await track(env, { owner: 'owner', kind: 'automation.' + s.action, ref: rule.id + ' ' + trigger }, () => act(env, s, opts))).value);
+        log.push({ action: s.action, ok: true, said: String(said).slice(0, 300) });
+        break;
+      } catch (e) {
+        if (canRetry(s.action, e, attempt)) { await pause(retryWait(attempt)); attempt += 1; continue; }
+        ok = false; log.push({ action: s.action, ok: false, said: String((e && e.message) || e).slice(0, 300) }); break;
+      }
+    }
+    if (!ok) break;
   }
   await ensure(env);
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
