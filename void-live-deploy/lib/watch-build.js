@@ -87,10 +87,10 @@ export function categoryOf(n, pages = []) {
 
 // how a build earns: the store's own products (void-live-deploy/lib/members.js BUY is MultiVerse, the $49 a month membership)
 export const PRODUCTS = Object.freeze({
-  fix: { name: 'One-Time Automation Fix ($25)', url: 'https://moonbeam846.gumroad.com/l/eozcma', re: /\b(automat|zap|workflow|integration|script)/ },
-  audit: { name: 'Full-Stack Audit', url: 'https://moonbeam846.gumroad.com/l/full-stack-audit', re: /\b(website|code|security|app store|developer|software)/ },
-  keep: { name: 'Keep-It-Running ($49 a month)', url: 'https://moonbeam846.gumroad.com/l/keep-it-running-membership', re: /\b(monitor|uptime|outage|silent)/ },
-  multiverse: { name: 'MultiVerse ($49 a month): your own Verse, and members ask Verse to build the next tool they need', url: 'https://moonbeam846.gumroad.com/l/yinmj', re: /./ },
+  fix: { name: 'One-Time Automation Fix ($25)', url: '/store/?cart=one-time-fix', re: /\b(automat|zap|workflow|integration|script)/ },
+  audit: { name: 'Full-Stack Audit', url: '/store/?cart=full-stack-audit', re: /\b(website|code|security|app store|developer|software)/ },
+  keep: { name: 'Keep-It-Running ($49 a month)', url: '/store/?cart=keep-it-running', re: /\b(monitor|uptime|outage|silent)/ },
+  multiverse: { name: 'MultiVerse ($49 a month): your own Verse, and members ask Verse to build the next tool they need', url: '/store/?cart=void-monthly', re: /./ },
 });
 /** the product a build links to, by what the idea is about; MultiVerse when nothing narrower fits. Pure. */
 export function productFor(n) {

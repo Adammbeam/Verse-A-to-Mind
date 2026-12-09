@@ -360,7 +360,7 @@ export const MEMBER_PRODUCTS = Object.freeze([
   { slug: 'eozcma', id: 'aCzu9KIryaJcwxqWcnRAdg==', name: 'Automation Cleanup' },
   { slug: 'gqsgib', id: 'GTQsNJR9Nsd66O5QVhI4MA==', name: 'The Big Board' },
 ]);
-export const JOIN_PRODUCT = 'https://moonbeam846.gumroad.com/l/join-the-team';
+export const JOIN_PRODUCT = '/store/?cart=join-the-team';
 /** the store product a buyer names: its permalink, its id, its link or its name -> the row, or null. Pure. */
 export function memberProduct(x) {
   const s = String(x == null ? '' : x).trim(), m = /\/l\/([^/?#\s]+)/.exec(s), k = (m ? m[1] : s).toLowerCase();

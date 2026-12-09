@@ -199,10 +199,9 @@ export function mergeCatalog(old, fresh, now = new Date().toISOString()) {
   }
   return { products: [...bySlug.values()], changed: [...changed] };
 }
-// The products Verse sells itself on /store/ (a fixed price, so no Gumroad listing is needed). Asking for one of these
-// opens the store with that item in the cart, not a Gumroad page (owner, 2026-11-21: "join the team" answered with a
-// Gumroad link while the Stripe checkout on /store/ was already live).
-export const SELF_SOLD = new Set(['join-the-team']);
-export const checkoutUrl = (p) => SELF_SOLD.has(String(p.slug || p.id || '')) ? '/store/?cart=' + encodeURIComponent(String(p.slug || p.id)) : (p.url || STORE + '/l/' + p.slug);
+// The products Verse sells itself. Every one checks out on /store/.
+const CART_OF = { yinmj: 'void-monthly', eozcma: 'one-time-fix', dkmcjk: 'code-review-pro', 'void-code-review': 'code-review-pro', gqsgib: 'big-board', 'keep-it-running-membership': 'keep-it-running' };
+export const SELF_SOLD = new Set(['join-the-team', ...Object.keys(CART_OF), ...Object.values(CART_OF)]);
+export const checkoutUrl = (p) => { const slug = String((p && (p.slug || p.id)) || '').trim(); const id = CART_OF[slug] || slug; return id ? '/store/?cart=' + encodeURIComponent(id) : '/store/'; };
 // What the page gets: live fields only (no history).
 export const publicProduct = (p) => ({ slug: p.slug, id: p.id || null, name: shortName(p.name), description: String(p.description || '').slice(0, 800), price_cents: p.price_cents, currency: p.currency || 'usd', recurrence: p.recurrence || null, url: checkoutUrl(p), available: p.available !== false });

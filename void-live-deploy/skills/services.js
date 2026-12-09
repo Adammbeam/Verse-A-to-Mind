@@ -2,9 +2,9 @@
  * services skill — what Verse sells, with prices, and a Buy link for what is on sale.
  * "pricing", "what do you sell", "hire you", "fix my automation", "what does void cost".
  * The rows come from lib/products.js (the ones with a price: the hands-on services). The card reads the live store
- * (/api/catalog) for each row it can match by slug, so the shown price and link are Gumroad's own and never drift;
- * the row's price is the fallback when the catalog is unreachable. A row with no slug and no live match is not on
- * sale yet and gives the email. Prices stay manual: Adam sets them on Gumroad.
+ * (/api/catalog) for each row it can match by slug, so the shown price is the catalog's and never drifts.
+ * The Buy link is always the on-site cart. A row with no slug and no live match is not on
+ * sale yet and gives the email. Prices are the catalog's cents.
  */
 import { PRODUCTS, forSale, buyUrl } from '../lib/products.js';
 import { priceText } from '../lib/gumroad.js';
@@ -35,9 +35,9 @@ export function liveRowFor(p, products) {
 // esc is the page's own escaper (api.esc).
 export function rowHtml(p, esc, live) {
   const price = live ? priceText(live) : p.price;
-  const url = live && live.available !== false && live.url ? live.url : (!live && forSale(p) ? buyUrl(p) : '');
+  const url = (live && live.available === false) || !forSale(p) ? '' : buyUrl(p);
   const base = '<b>' + esc(p.name) + '</b> · ' + esc(price) + ' — ' + esc(p.adds);
-  if (url) return base + ' · <a href="' + esc(url) + '" target="_blank" rel="noopener">Buy</a>';
+  if (url) return base + ' · <a href="' + esc(url) + '">Buy</a>';
   return base + ' · not on sale yet, email <a href="mailto:' + CONTACT + '">' + CONTACT + '</a>';
 }
 

@@ -11,13 +11,13 @@ import { carrySince, staleExperiments } from './families.mjs';
 import { summarize } from './tester-log.mjs';
 import { STORE_PRODUCTS } from '../void-live-deploy/lib/store.js';
 
-test('store-preview: routed from store asks, newest first, buy links only for live Gumroad products', () => {
+test('store-preview: routed from store asks, newest first, buy links only for live priced products', () => {
   for (const a of ["what's new in the store", 'whats new in the store?', 'store', 'store preview', 'new products', 'latest products in the store', "What’s new in your shop"]) assert.ok(previewAsk(a), a);
   for (const a of ['store this note', 'grocery store near me', "what's new", 'what can i buy', 'new york']) assert.ok(!previewAsk(a), a);
   const s = slides();
   assert.ok(s.length > 0 && s.length <= 8);
   for (let i = 1; i < s.length; i++) assert.ok(s[i - 1].published >= s[i].published, 'newest first');
-  for (const x of s) { const p = STORE_PRODUCTS.find((q) => q.id === x.id); assert.ok(!p.soon); assert.equal(!!x.buy, !!p.gumroad); if (x.buy) assert.match(x.buy, /^https:\/\/moonbeam846\.gumroad\.com\/l\/.+utm_medium=store-preview/); }
+  for (const x of s) { const p = STORE_PRODUCTS.find((q) => q.id === x.id); assert.ok(!p.soon); assert.equal(!!x.buy, p.cents > 0); if (x.buy) assert.equal(x.buy, '/store/#' + x.id); }
   assert.deepEqual(slides([{ id: 'a', name: 'A', soon: true }, { id: 'b', name: 'B', status: 'unpublished' }]), []);
   assert.ok(preview.suite().ok && preview.match('', 'store preview') && preview.match('', 'what can i buy'));
 });

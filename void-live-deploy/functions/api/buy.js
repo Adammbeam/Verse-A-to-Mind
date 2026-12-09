@@ -1,6 +1,6 @@
 // Offer clicks, the revenue lane's measure (tools/revenue-lane.mjs, docs/money-playbook.md).
 //   GET /api/buy?id=<product>&from=<slot.exp.variant>[&direct=1]   counts one click, then 302 to that product's hosted checkout
-//                                                    (direct: straight to its payment form, Gumroad's documented ?wanted=true)
+//                                                    (the server picks the URL; `from` is never a URL)
 //   POST /api/buy?seen=<slot.exp.variant>                 counts one showing of an offer (the page's beacon)
 //   POST /api/buy?go=gate&from=gate.base.a  (form: back)   the UniVerse gate's Subscribe button: counts one click, then starts the same Stripe
 //                                                    Checkout /api/page-pass starts and answers 303 to it (the revenue lane's "gate" slot)
@@ -13,7 +13,7 @@
 // steer which honest offer copy the lane keeps, never a price, a payment or money.
 import { bump } from '../../lib/guard.js';
 import { classify } from '../../lib/visits.js';
-import { productOf, gumroadUrl } from '../../lib/store.js';
+import { productOf } from '../../lib/store.js';
 import { tablesReady } from '../../lib/db.js';
 import { startCheckout, backPath } from '../../lib/page-pass.js';
 
@@ -23,11 +23,13 @@ const ready = tablesReady(['CREATE TABLE IF NOT EXISTS void_buy (day TEXT NOT NU
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const day = () => new Date().toISOString().slice(0, 10);
 
-/** the checkout a click goes to: the catalog's own link for a live, buyable product; null otherwise. Pure. */
-export function checkoutFor(id, src, direct = false) {
+/** the checkout a click goes to: the on-site cart for a live, priced product; null otherwise. Pure. */
+export function checkoutFor(id, src) {
   const p = productOf(String(id || ''));
-  if (!p || p.soon || !p.gumroad || !p.cents) return null;
-  return gumroadUrl(p, 'offer') + (SRC.test(src || '') ? '&utm_content=' + encodeURIComponent(src) : '') + (direct ? '&wanted=true' : '');
+  if (!p || p.soon || !(p.cents > 0)) return null;
+  const q = new URLSearchParams({ cart: p.id });
+  if (SRC.test(src || '')) q.set('from', src);
+  return '/store/?' + q.toString();
 }
 
 async function count(env, request, kind, id, src) {
@@ -55,7 +57,7 @@ export async function onRequestGet({ request, env }) {
       return json({ ok: true, since, rows: (results || []).map((r) => ({ kind: r.kind, id: r.id, src: r.src, n: Number(r.n) || 0 })) });
     } catch (_) { return json({ ok: false, error: 'the count is off for now' }, 503); }
   }
-  const id = q.get('id'), src = q.get('from') || '', to = checkoutFor(id, src, q.get('direct') === '1');
+  const id = q.get('id'), src = q.get('from') || '', to = checkoutFor(id, src);
   if (!to) return Response.redirect(u.origin + '/store/', 302);
   await count(env, request, 'click', id, src);
   return new Response(null, { status: 302, headers: { location: to, 'cache-control': 'no-store' } });

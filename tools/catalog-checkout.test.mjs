@@ -9,11 +9,11 @@ test('a product Verse sells itself points at the store cart, everything else kee
   const join = publicProduct({ slug: 'join-the-team', name: 'Join the Team', price_cents: 100, url: 'https://moonbeam846.gumroad.com/l/join-the-team' });
   assert.equal(join.url, '/store/?cart=join-the-team');
   const other = publicProduct({ slug: 'site-tester', name: 'Site Tester', price_cents: 2400, url: 'https://moonbeam846.gumroad.com/l/site-tester' });
-  assert.equal(other.url, 'https://moonbeam846.gumroad.com/l/site-tester');
+  assert.equal(other.url, '/store/?cart=site-tester');
 });
 
 test('a product with no page at all still gets one', () => {
-  assert.equal(checkoutUrl({ slug: 'remix-kit' }), 'https://moonbeam846.gumroad.com/l/remix-kit');
+  assert.equal(checkoutUrl({ slug: 'remix-kit' }), '/store/?cart=remix-kit');
 });
 
 test('the store reads the cart a link carries, so the item really is in it', () => {

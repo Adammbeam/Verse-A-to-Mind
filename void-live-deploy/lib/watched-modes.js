@@ -5,7 +5,7 @@
 // /weather/?mode=hvac        the heat to set from the temperature on the page
 // Nothing is uploaded. A paid product is linked once, in one honest line.
 
-export const PRODUCT = { name: 'MultiVerse ($49 a month)', url: 'https://moonbeam846.gumroad.com/l/yinmj' }; // One honest line for the buyer
+export const PRODUCT = { name: 'MultiVerse ($49 a month)', url: '/store/?cart=void-monthly' }; // One honest line for the buyer
 const KEY = { relationship: 'a2m.void.rel-log', devotion: 'a2m.void.devotion', provenance: 'a2m.void.provenance', hvac: 'a2m.void.hvac-set' };
 
 /** which mode this address is, or ''. Pure. */

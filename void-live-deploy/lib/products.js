@@ -87,7 +87,7 @@ export async function resolveProductId(p, env, now = Date.now()) {
   if (v) idCache.set(p.id, { v, at: now });
   return v;
 }
-export const buyUrl = (p) => 'https://moonbeam846.gumroad.com/l/' + p.gumroad.slug;
+export const buyUrl = (p) => '/store/?cart=' + (p.id === 'code-review' ? 'code-review-pro' : p.id);
 
 // A Gumroad license key: four groups of eight hex digits.
 export const LICENSE_RE = /^[A-F0-9]{8}-[A-F0-9]{8}-[A-F0-9]{8}-[A-F0-9]{8}$/i;

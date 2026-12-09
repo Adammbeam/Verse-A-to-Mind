@@ -24,14 +24,14 @@ test('the four services are rows in the product list, priced, and every one is o
     assert.ok(p, id);
     assert.equal(p.price, price, id);
     assert.ok(forSale(p), id);
-    assert.equal(buyUrl(p), 'https://moonbeam846.gumroad.com/l/' + slug, id);
+    assert.equal(buyUrl(p), '/store/?cart=' + id, id);
   }
 });
 
 test('a row shows name, price and one plain line; Buy only when on sale, the email otherwise', () => {
   const fix = rowHtml(productById('one-time-fix'), esc);
   assert.match(fix, /One-Time Fix/); assert.match(fix, /\$25/);
-  assert.match(fix, /href="https:\/\/moonbeam846\.gumroad\.com\/l\/eozcma"[^>]*>Buy<\/a>$/);
+  assert.match(fix, /href="\/store\/\?cart=one-time-fix"[^>]*>Buy<\/a>$/);
   assert.ok(!fix.includes(CONTACT), 'a product on sale does not ask for email');
   for (const id of ['keep-it-running', 'full-stack-audit', 'first-automation-setup']) {
     const row = rowHtml(productById(id), esc);
@@ -59,7 +59,7 @@ test('the card reads the live store: a matched row shows the catalog price and l
   const row = rowHtml(withSlug, esc, live);
   assert.match(row, /\$325/);
   assert.ok(!rowHtml({ ...withSlug, price: '$300' }, esc, live).includes('$300'), 'the live price replaces a stale fallback');
-  assert.match(row, /href="https:\/\/moonbeam846\.gumroad\.com\/l\/full-stack-audit"/);
+  assert.match(row, /href="\/store\/\?cart=full-stack-audit"/);
   const off = rowHtml(withSlug, esc, { ...live, available: false });
   assert.match(off, /not on sale yet/); assert.ok(off.includes('mailto:' + CONTACT));
   // url matching: a catalog row known only by its /l/ url still matches

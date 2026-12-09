@@ -6187,8 +6187,9 @@ say('nothing selected to remove');
     }
     // The optional product line: only when the ask clearly matches a live product (lib/gumroad.js productFor), after Verse's own answer (or fix). Never on self/menu/identity asks; at most one line.
     function productLine(g, p) {
-      const link = String(p.url || '').replace(/^https:\/\//, '');
-      return 'From A-to-Mind: <b>' + esc(p.name) + '</b> · ' + esc(g.priceText(p)) + ' · <a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(link) + '</a>';
+      const href = String(p.url || '/store/');
+      const link = href.replace(/^https:\/\//, '');
+      return 'From A-to-Mind: <b>' + esc(p.name) + '</b> · ' + esc(g.priceText(p)) + ' · <a href="' + esc(href) + '">' + esc(link) + '</a>';
     }
     async function attachProductTail(text, opt = {}) {
       const lower = String(text || '').toLowerCase().trim().replace(/\s+/g, ' ').replace(/[\s?.!]+$/, '');

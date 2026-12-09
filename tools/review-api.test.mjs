@@ -106,7 +106,7 @@ test('Verse Code Review Pro on its own: a Gumroad license key, checked with Gumr
   assert.equal(after.tier, 'free'); assert.match(after.note, /refunded/); assert.ok(after.findings.length, 'the free checks still run');
   assert.equal((await call(api.onRequestPost, env, { code: BUGGY }, 'FFFFFFFF-FFFFFFFF-FFFFFFFF-FFFFFFFF')).status, 401);
   const offer = await (await api.onRequestGet({ request: new Request('https://a-to-mind.com/api/review?offer'), env })).json();
-  assert.equal(offer.standalone.url, 'https://moonbeam846.gumroad.com/l/dkmcjk'); assert.match(offer.included.url, /yinmj/);
+  assert.equal(offer.standalone.url, '/store/?cart=code-review-pro'); assert.equal(offer.included.url, '/store/?cart=void-monthly');
 });
 
 test('before the catalog has seen the product, the license is checked by its permalink instead', async () => {

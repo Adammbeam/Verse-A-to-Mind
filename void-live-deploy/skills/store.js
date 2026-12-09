@@ -2,10 +2,10 @@
  * store skill: what you can buy from Verse, from the same catalog as the store page (lib/store.js, /api/store).
  * Contract: { name, examples, nearMisses, match(lower, text), run(text, api) }
  */
-import { buyAnswer, STORE_PRODUCTS, gumroadUrl, price } from '../lib/store.js';
+import { buyAnswer, STORE_PRODUCTS, storeUrl, price } from '../lib/store.js';
 
-// The store preview, folded into this card (asked by Verse, ask-20261015-0619-1; owner: "most skills can be combined"): "what's new in
-// the store" shows a carousel of the newest products; a buy link only for a live product with a Gumroad listing; soon stays off.
+// The store preview, folded into this card (asked by Verse, ask-20261015-0619-1): "what's new in
+// the store" shows a carousel of the newest products; a buy link only for a live priced product; soon stays off.
 const PREVIEW_ASK = /^(?:so\s+)?(?:what'?s|what is|whats|anything)\s+new\s+(?:in|at|on)\s+(?:the|your|(?:verse|v01d)'?s|(?:verse|void)'?s)\s+(?:store|shop)\??$|^(?:show\s+(?:me\s+)?)?(?:the\s+)?(?:store|shop)\s+(?:preview|carousel)$|^(?:show\s+(?:me\s+)?)?(?:the\s+)?(?:new|newest|latest)\s+(?:store\s+)?products?(?:\s+in\s+(?:the|your)\s+store)?\??$|^(?:new|newest|latest)\s+(?:in|from)\s+(?:the|your)\s+store\??$|^preview\s+(?:the|your)\s+store$|^store$/;
 export const previewAsk = (text) => PREVIEW_ASK.test(String(text || '').toLowerCase().trim().replace(/[’']/g, "'").replace(/\s+/g, ' ').replace(/[.!]+$/, ''));
 
@@ -14,7 +14,7 @@ export function slides(products = STORE_PRODUCTS, n = 8) {
   return products.filter((p) => !p.soon && p.status !== 'unpublished')
     .slice().sort((a, b) => String(b.published || '').localeCompare(String(a.published || '')))
     .slice(0, n).map((p) => ({ id: p.id, name: p.name, price: price(p), blurb: p.blurb || '', published: p.published || '',
-      buy: p.gumroad ? gumroadUrl(p, 'store-preview') : null, url: '/store/#' + p.id, preview: p.preview || null }));
+      buy: !p.soon && p.cents > 0 ? storeUrl(p) : null, url: '/store/#' + p.id, preview: p.preview || null }));
 }
 
 function runPreview(text, api) {
@@ -45,7 +45,7 @@ function run(text, api) {
   showPage((el) => {
     el.innerHTML = '<h2>' + esc(a.lead) + '</h2><ul style="padding-left:18px">' +
       a.rows.map((r) => '<li style="margin:6px 0"><a href="' + esc(r.url) + '" target="_blank" rel="noopener"><b>' + esc(r.name) + '</b></a> · ' + esc(r.price) + '<br><span class="sub">' + esc(r.blurb) + '</span></li>').join('') +
-      '</ul>' + (a.made && a.made.length ? '<h3>Made by Verse</h3><ul style="padding-left:18px">' + a.made.map((r) => '<li style="margin:6px 0"><a href="' + esc(r.url) + '"><b>' + esc(r.name) + '</b></a> · ' + esc(r.price) + '<br><span class="sub">' + esc(r.blurb) + '</span></li>').join('') + '</ul>' : '') + '<p><a href="/store/">Open the Verse store</a>: 3D previews, a cart and signed downloads.</p><div class="src">Source: Verse\u2019s own catalog (domains/store.products.json) \u00b7 checkout on Gumroad today</div>';
+      '</ul>' + (a.made && a.made.length ? '<h3>Made by Verse</h3><ul style="padding-left:18px">' + a.made.map((r) => '<li style="margin:6px 0"><a href="' + esc(r.url) + '"><b>' + esc(r.name) + '</b></a> · ' + esc(r.price) + '<br><span class="sub">' + esc(r.blurb) + '</span></li>').join('') + '</ul>' : '') + '<p><a href="/store/">Open the Verse store</a>: 3D previews, a cart and signed downloads.</p><div class="src">Source: Verse\u2019s own catalog (domains/store.products.json) \u00b7 checkout on the store</div>';
   });
   return 'store';
 }
@@ -56,5 +56,5 @@ export default {
   nearMisses: ['what can i buy with bitcoin', 'what can i buy for $20 at costco', 'store this note', 'grocery store near me', 'what do you sell', '20% tip on 45', 'buy milk', 'pricing for aws lambda', 'join the avengers', 'subscribe to pewdiepie'],
   match(lower, text) { return storeAsk(text) || previewAsk(text); },
   run,
-  suite() { return { ok: previewAsk("what's new in the store") && slides().every((x) => !x.buy || /^https:\/\/moonbeam846\.gumroad\.com\//.test(x.buy)) && storeAsk('what can i buy') && storeAsk('open the store') && !storeAsk('store this note') && !storeAsk('what can i buy with bitcoin') }; },
+  suite() { return { ok: previewAsk("what's new in the store") && slides().every((x) => !x.buy || x.buy === '/store/#' + x.id) && storeAsk('what can i buy') && storeAsk('open the store') && !storeAsk('store this note') && !storeAsk('what can i buy with bitcoin') }; },
 };

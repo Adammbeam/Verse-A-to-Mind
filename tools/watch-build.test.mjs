@@ -20,7 +20,7 @@ test('a useful idea that can earn scores high; hardware and a passed holiday sin
 test('the plan picks the best idea not built yet, and a new page when none matches', () => {
   const p = planCycle([snack, vr, fake], { pages: [{ route: '/video/', title: 'Video player' }], today: '2026-11-03' });
   assert.equal(p.slug, 'ai-authenticity-checker'); assert.equal(p.action, 'new'); assert.equal(p.page, '/ai-authenticity-checker/');
-  assert.equal(p.product.url, 'https://moonbeam846.gumroad.com/l/yinmj');
+  assert.equal(p.product.url, '/store/?cart=void-monthly');
   assert.equal(planCycle([fake], { built: ['ai-authenticity-checker'] }), null, 'a built idea is not built twice');
   assert.equal(planCycle([{ ...vr }], { today: '2026-11-03' }), null, 'nothing worth building is no plan, not a list');
   assert.equal(planCycle([{ ...fake, kind: 'fact' }]), null, 'only idea notes become builds');
@@ -49,9 +49,9 @@ test('one page per category: an idea with no page of its own folds into its cate
 });
 
 test('each build names a store product', () => {
-  assert.match(productFor({ topic: 'uptime monitor', note: 'tell me about an outage' }).url, /keep-it-running/);
-  assert.match(productFor({ topic: 'Zap fixer', note: 'fix a broken automation workflow' }).url, /eozcma/);
-  assert.match(productFor(fake).url, /yinmj/);
+  assert.match(productFor({ topic: 'uptime monitor', note: 'tell me about an outage' }).url, /\/store\/\?cart=keep-it-running/);
+  assert.match(productFor({ topic: 'Zap fixer', note: 'fix a broken automation workflow' }).url, /\/store\/\?cart=one-time-fix/);
+  assert.match(productFor(fake).url, /\/store\/\?cart=void-monthly/);
 });
 
 test('the job fits the queue and carries its source; the spec rebuilds from the ask', () => {
@@ -59,7 +59,7 @@ test('the job fits the queue and carries its source; the spec rebuilds from the 
   assert.equal(j.target, 'tv:ai-authenticity-checker'); assert.ok(j.target.length <= 40 && j.ask.length <= 200);
   assert.match(j.ask, /^Build \/ai-authenticity-checker\/: AI authenticity checker \(heard on WFTV/);
   const spec = tvSpec({ id: 'j9', ...j });
-  assert.match(spec, /build \/ai-authenticity-checker\//); assert.match(spec, /yinmj/); assert.match(spec, /tools\/real-pages\.mjs/); assert.match(spec, /domains\/tv-built\/ai-authenticity-checker\.json/); assert.match(spec, /"j9"/);
+  assert.match(spec, /build \/ai-authenticity-checker\//); assert.match(spec, /\/store\/\?cart=void-monthly/); assert.match(spec, /tools\/real-pages\.mjs/); assert.match(spec, /domains\/tv-built\/ai-authenticity-checker\.json/); assert.match(spec, /"j9"/);
   assert.match(tvSpec({ target: 'tv:x', ask: 'Improve /healthy-snacks/: snacks (heard on WXYZ)' }), /as a mode .*do not add a second page/);
   assert.match(briefOf({ id: 'j9', ...j }, 'tv'), /never an idea list/);
 });

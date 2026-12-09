@@ -14,8 +14,6 @@ export const STORE_PRODUCTS = CATALOG.filter((p) => p.status !== 'unpublished').
 export const productOf = (id) => STORE_PRODUCTS.find((p) => p.id === id) || null;
 // On-site product page. Checkout is POST /api/store/checkout, which opens Stripe from cents.
 export const storeUrl = (p) => '/store/#' + p.id;
-// Kept so older callers still import. Checkout, the catalog and buy answers do not use it.
-export const gumroadUrl = (p, medium = 'store') => 'https://moonbeam846.gumroad.com/l/' + p.gumroad + '?utm_source=a-to-mind&utm_medium=' + medium + '&utm_campaign=v01d-store';
 // what a product costs, in words: the fixed price (every price is fixed now, 2026-11-21), a subscription's period, or Free. A
 // pay-what-you-want product from before the fixed prices still reads honestly, so an old catalog entry cannot print a blank price.
 export const price = (p) => {

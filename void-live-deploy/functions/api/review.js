@@ -62,7 +62,7 @@ export async function reviewWith(b, a, env) {
 
 export async function onRequestGet({ request, env }) {
   if (new URL(request.url).searchParams.has('offer')) {
-    return Response.json({ product: PRODUCT.name, adds: PRODUCT.adds, included: { in: 'MultiVerse', url: 'https://moonbeam846.gumroad.com/l/yinmj' }, standalone: forSale(PRODUCT) ? { url: buyUrl(PRODUCT) } : null }, { headers: { 'cache-control': 'public, max-age=300' } });
+    return Response.json({ product: PRODUCT.name, adds: PRODUCT.adds, included: { in: 'MultiVerse', url: '/store/?cart=void-monthly' }, standalone: forSale(PRODUCT) ? { url: buyUrl(PRODUCT) } : null }, { headers: { 'cache-control': 'public, max-age=300' } });
   }
   try {
     await ready(env);

@@ -10162,8 +10162,8 @@ try {
     const line = await until(async () => { const pg = await P.page(); return /blue light scatters|region of spacetime/.test(pg) && (await P.p.$eval('.vpage.on .vtail', (e) => e.textContent).catch(() => '')); }, 6000) || '';
     const link = await P.p.$eval('.vpage.on .vtail a', (e) => ({ href: e.href, target: e.target, rel: e.rel })).catch(() => null);
     const after = await P.p.$eval('.vpage.on', (e) => e.lastElementChild && e.lastElementChild.classList.contains('vtail') && e.children.length > 1).catch(() => false);
-    const want = 'From A-to-Mind: ' + name + ' · ' + price + ' · moonbeam846.gumroad.com/l/' + slug;
-    prodGot.push({ a, ok: line === want && after && link && link.href === 'https://moonbeam846.gumroad.com/l/' + slug && link.target === '_blank' && /noopener/.test(link.rel), line });
+    const want = 'From A-to-Mind: ' + name + ' · ' + price + ' · /store/?cart=' + ({ gqsgib: 'big-board' }[slug] || slug);
+    prodGot.push({ a, ok: line === want && after && link && link.href.endsWith('/store/?cart=' + ({ gqsgib: 'big-board' }[slug] || slug)) && !link.target, line });
   }
   check('store: an ask a product covers gets Verse\'s answer first, then one line (product, live price, link) from the live catalog; new store products are found', prodGot.every((x) => x.ok) && P.ctx.pages().length === 1 && catalogHits.length > hits0, prodGot.filter((x) => !x.ok).map((x) => x.a + '=' + x.line).join(' | '));
   await P.ask('make a clock'); await P.ask('what is a black hole', 300); await until(async () => /region of spacetime/.test(await P.page()), 5000);
@@ -10236,7 +10236,7 @@ try {
   const l2 = await until(async () => /Likely cause/.test(await R2.page()) && R2.p.$eval('.vpage.on .vtail', (e) => e.textContent).catch(() => ''), 7000) || '';
   await R2.ctx.close();
   uiStore.list = was; storeEnv.DB.meta.set('refreshed', new Date(Date.now() - 7 * 3600e3).toISOString());
-  check('store: renaming a product in the store changes the line after the fix, with no code change', l1 === 'From A-to-Mind: Automation Cleanup · $25 · moonbeam846.gumroad.com/l/eozcma' && l2 === 'From A-to-Mind: Zap Rescue · $25 · moonbeam846.gumroad.com/l/eozcma', l1 + ' | ' + l2);
+  check('store: renaming a product in the store changes the line after the fix, with no code change', l1 === 'From A-to-Mind: Automation Cleanup · $25 · /store/?cart=one-time-fix' && l2 === 'From A-to-Mind: Zap Rescue · $25 · /store/?cart=one-time-fix', l1 + ' | ' + l2);
   const NAMES = /Verse Monthly|Full Stack Audit|Big Board|Join the Team|First Automation Setup|Keep-It-Running|Automation Cleanup|Zap Health Check|\$49\b|\b4900\b|\$25\b|\$300\b/;
   const files = ['../void.html', '../void-live-deploy/lib/gumroad.js', '../void-live-deploy/lib/automation-fix.js', '../void-live-deploy/lib/earnings.js', '../void-live-deploy/lib/store-db.js', '../void-live-deploy/functions/api/answer.js', '../void-live-deploy/functions/api/catalog.js', '../void-live-deploy/functions/api/gumroad.js', '../void-live-deploy/functions/api/will.js'];
   const named = files.filter((f) => NAMES.test(fs.readFileSync(new URL(f, import.meta.url), 'utf8')));

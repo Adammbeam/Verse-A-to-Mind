@@ -53,9 +53,9 @@ export const KEY_PAGES = Object.freeze(['/', '/team/', '/store/', '/calculator/'
 export const LINK_PAGES = Object.freeze(['/', '/store/', '/team/', '/fix/']);
 export const LINKS_PER_RUN = 14;
 export const PRODUCTS = Object.freeze([
-  { name: 'Void Monthly', url: 'https://moonbeam846.gumroad.com/l/yinmj' },
-  { name: 'One-Time Fix', url: 'https://moonbeam846.gumroad.com/l/eozcma' },
-  { name: 'Full-Stack Audit', url: 'https://moonbeam846.gumroad.com/l/full-stack-audit' },
+  { name: 'Void Monthly', url: '/store/?cart=void-monthly' },
+  { name: 'One-Time Fix', url: '/store/?cart=one-time-fix' },
+  { name: 'Full-Stack Audit', url: '/store/?cart=full-stack-audit' },
 ]);
 
 const s = (x, n = 160) => String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);

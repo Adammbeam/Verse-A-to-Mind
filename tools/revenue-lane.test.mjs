@@ -48,9 +48,9 @@ test('a lap starts parallel experiments, scores the playbook, copies a winner an
   assert.ok(three.changes.some((c) => /undid/.test(c)));
 });
 test('the click route only ever sends a buyer to the catalog\'s own checkout', () => {
-  assert.match(checkoutFor('void-monthly', 'team.e1.a'), /^https:\/\/moonbeam846\.gumroad\.com\/l\/yinmj\?.*utm_content=team\.e1\.a$/);
-  assert.match(checkoutFor('void-monthly', 'team.e1.a', true), /&wanted=true$/);
-  for (const id of ['', 'nope', 'voidquest-minis', 'chess-set-glb']) assert.equal(checkoutFor(id, 'x'), null, id);
+  assert.equal(checkoutFor('void-monthly', 'team.e1.a'), '/store/?cart=void-monthly&from=team.e1.a');
+  assert.equal(checkoutFor('chess-set-glb', 'x'), '/store/?cart=chess-set-glb&from=x');
+  for (const id of ['', 'nope', 'voidquest-minis']) assert.equal(checkoutFor(id, 'x'), null, id);
   assert.ok(!SRC.test('https://evil.example') && !SRC.test('a'.repeat(80)) && SRC.test('team.e261120tea.b'));
 });
 
