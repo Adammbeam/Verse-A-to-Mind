@@ -4,6 +4,7 @@ import { ownerOk } from '../../../lib/guard.js';
 import { ensureCommerce } from '../../../lib/commerce-ledger.js';
 import { reportOf, byProduct } from '../../../lib/commerce-report.js';
 import { customersOf } from '../../../lib/commerce-ledger.js';
+import { startPay } from '../../../lib/rails/pay.js';
 
 const json = (b, s = 200) => Response.json(b, { status: s, headers: { 'cache-control': 'no-store' } });
 
@@ -15,6 +16,7 @@ async function rows(db, sql) {
 export async function onRequest(ctx) {
   const { request, env, params } = ctx;
   const path = [].concat(params.path || []).join('/');
+  if (path === 'pay' && request.method === 'POST') { const out = await startPay(request, env); return json(out.body, out.status); }
   if (request.method !== 'GET') return json({ ok: false, error: 'method' }, 405);
   if (!(await ownerOk(request, env))) return json({ ok: false, error: 'only the owner' }, 403);
   if (!env.DB) return json({ ok: false, error: 'no orders db' }, 503);
