@@ -1,5 +1,6 @@
 // Verse Pong, full-viewport edition. Free of third-party assets; sound is synthesized here.
 import { aiY } from './ai.js';
+import { howToStart, playing } from '/lib/how-to-start.js';
 const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180;
 g.imageSmoothingEnabled = false;
 const score = document.getElementById('score'), best = document.getElementById('best'), rallyEl = document.getElementById('rally'), msg = document.getElementById('msg');
@@ -18,7 +19,7 @@ const hud = () => { score.textContent = 'You ' + S.you + ' · Verse ' + S.verse;
 const serve = (dir) => { S.bx = 158; S.by = 86; S.vx = 2.2 * dir; S.vy = (Math.random() * 2 - 1) * 1.4; S.rally = 0; };
 function point(who) { S[who]++; beep(who === 'you' ? 880 : 180, 0.16); serve(who === 'you' ? 1 : -1); if (S.you >= 7 || S.verse >= 7) { msg.textContent = (S.you > S.verse ? 'You win' : 'Verse wins') + ' — press New round to play again.'; S.you = 0; S.verse = 0; } hud(); }
 function tick() {
-  if (S.paused) return;
+  if (!playing() || S.paused) return;
   S.py += Math.max(-4, Math.min(4, S.target - S.py));
   S.py = Math.max(6, Math.min(H - 22, S.py));
   const speed = 1 + Math.min(1.2, S.rally * 0.04);
@@ -43,4 +44,5 @@ addEventListener('keydown', (e) => { if (['ArrowUp', 'ArrowDown', ' '].includes(
 c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(); S.target = (e.clientY - r.top) / r.height * H - 10; });
 document.getElementById('pause').onclick = (e) => { S.paused = !S.paused; e.target.textContent = S.paused ? 'Resume' : 'Pause'; };
 document.getElementById('again').onclick = () => { S.you = 0; S.verse = 0; S.paused = false; document.getElementById('pause').textContent = 'Pause'; serve(Math.random() < 0.5 ? 1 : -1); hud(); msg.textContent = 'First to 7. The ball speeds up every rally.'; };
+howToStart('pong');
 serve(-1); hud(); loop();

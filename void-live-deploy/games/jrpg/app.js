@@ -1,4 +1,5 @@
 // Verse JRPG: a small, full-screen 16-bit style role-playing game. No third-party IP, no network assets.
+import { howToStart, playing } from '/lib/how-to-start.js';
 // Chapter data is served from /data/jrpg-chapters.json so #work can append acts without changing this engine.
 const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180, T = 16;
 g.imageSmoothingEnabled = false;
@@ -90,6 +91,7 @@ function step(dx, dy) {
   if (S.map !== S.chapter.spawn.map && Math.random() < 0.06) { const e = S.chapter.enemies[Math.floor(Math.random() * S.chapter.enemies.length)]; battle(e); }
 }
 addEventListener('keydown', (e) => {
+  if (!playing()) return;
   const k = e.key; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(k)) e.preventDefault();
   if (S.mode === 'battle') { if (k === 'ArrowLeft') S.menu = (S.menu + 3) % 4; if (k === 'ArrowRight') S.menu = (S.menu + 1) % 4; if (k === 'Enter' || k === ' ') command(); return; }
   if (S.lines.length) { if (k === 'Enter' || k === ' ') { S.line++; if (S.line >= S.lines.length) { S.lines = []; say('Move on. Arrows to walk, Enter to talk.'); } else say(S.lines[S.line]); } return; }
@@ -98,6 +100,7 @@ addEventListener('keydown', (e) => {
 });
 for (const b of document.querySelectorAll('#pad button')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); dispatchEvent(new KeyboardEvent('keydown', { key: b.dataset.k })); });
 
+howToStart('jrpg');
 fetch('/data/jrpg-chapters.json').then((r) => r.json()).then((d) => {
   S.chapters = d.chapters; fresh(); loadChapter(0); frame(); say('Chapter 1 — ' + S.chapter.title + '. Arrows to move, Enter to talk. Load brings back a saved party and chapter.');
 }).catch(() => { say('The chapter file could not be read. Reload to try again.'); });

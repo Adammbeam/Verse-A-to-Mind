@@ -1,5 +1,6 @@
 // Voidspire Descent — Verse's own turn-based tactical roguelike. Seeded rooms, telegraphed intents, stackable relics.
 import { runSummary, summarySvg } from '/lib/verse-world-bridge.js';
+import { howToStart, playing } from '/lib/how-to-start.js';
 const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180, GW = 16, GH = 9, T = 20;
 g.imageSmoothingEnabled = false;
 const hpEl = document.getElementById('hp'), depthEl = document.getElementById('depth'), roomEl = document.getElementById('room'), seedEl = document.getElementById('seed'), msg = document.getElementById('msg'), draftEl = document.getElementById('draft');
@@ -96,11 +97,12 @@ function draw() {
   g.fillStyle = '#e8e6f5'; g.font = '11px monospace'; g.fillText('Gold YOU  ·  purple enemy  ·  red box = incoming', 4, H - 6);
   g.fillText('Move: arrows or WASD. Bump to strike. 1 spark  2 frost  3 mend', 4, 12);
 }
-addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
+addEventListener('keydown', (e) => { if (!playing()) return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   if (k === 'arrowup' || k === 'w') move(0, -1); if (k === 'arrowdown' || k === 's') move(0, 1); if (k === 'arrowleft' || k === 'a') move(-1, 0); if (k === 'arrowright' || k === 'd') move(1, 0);
   if (k === '1' || k === '2' || k === '3') skill(Number(k)); });
-c.addEventListener('pointerdown', (e) => { if (S.phase !== 'play') return; const r = c.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * W / T), y = Math.floor((e.clientY - r.top) / r.height * H / T); const dx = x - S.p.x, dy = y - S.p.y; if (Math.abs(dx) + Math.abs(dy) === 1) move(dx, dy); });
+c.addEventListener('pointerdown', (e) => { if (!playing() || S.phase !== 'play') return; const r = c.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * W / T), y = Math.floor((e.clientY - r.top) / r.height * H / T); const dx = x - S.p.x, dy = y - S.p.y; if (Math.abs(dx) + Math.abs(dy) === 1) move(dx, dy); });
 document.getElementById('new').onclick = () => { newRun(); };
+howToStart('roguelike');
 document.getElementById('runcard').onclick = async () => {
   const svg = summarySvg(runSummary('Voidspire Descent', { depth: S.depth, relics: S.relics, seed: S.seed, note: 'Relics found: ' + S.codex.length + '/' + RELICS.length }));
   try { await navigator.clipboard.writeText(svg); msg.textContent = 'Run card copied — ' + svg.length + ' chars of VERSE-CARD SVG.'; }

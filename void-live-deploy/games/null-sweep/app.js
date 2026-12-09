@@ -1,5 +1,6 @@
 // Null Sweep, full-viewport edition. Verse's own rules: the first reveal is always safe and there is no timer.
 import { clearedCount } from './count.js';
+import { howToStart, playing } from '/lib/how-to-start.js';
 const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180, GW = 12, GH = 8, T = 20, OX = (W - GW * T) / 2, OY = 12;
 g.imageSmoothingEnabled = false;
 const clearedEl = document.getElementById('cleared'), streakEl = document.getElementById('streak'), minesEl = document.getElementById('mines'), msg = document.getElementById('msg');
@@ -41,8 +42,9 @@ function draw() {
   }
 }
 const at = (e) => { const r = c.getBoundingClientRect(); return [Math.floor(((e.clientX - r.left) / r.width * W - OX) / T), Math.floor(((e.clientY - r.top) / r.height * H - OY) / T)]; };
-c.addEventListener('pointerdown', (e) => { const [x, y] = at(e); if (e.button === 2 || S.flagMode) flag(x, y); else open(x, y); });
+c.addEventListener('pointerdown', (e) => { if (!playing()) return; const [x, y] = at(e); if (e.button === 2 || S.flagMode) flag(x, y); else open(x, y); });
 c.addEventListener('contextmenu', (e) => e.preventDefault());
 document.getElementById('flag').onclick = (e) => { S.flagMode = !S.flagMode; e.target.textContent = S.flagMode ? 'Flag: on' : 'Flag: off'; msg.textContent = S.flagMode ? 'Flag mode: tap to mark a mine.' : 'Reveal mode: tap to open a cell.'; };
 document.getElementById('new').onclick = () => { reset(); msg.textContent = 'A fresh board. The first tap is always safe.'; };
+howToStart('null-sweep');
 reset();

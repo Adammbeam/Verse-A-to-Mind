@@ -1,6 +1,7 @@
 // Dim the Verse, full-viewport edition. Verse's own lights-out: tap a lamp to dim it and its four neighbours.
 // Every puzzle is made by scrambling a solved board, so a solution always exists.
 import { bestText } from './best.js';
+import { howToStart, playing } from '/lib/how-to-start.js';
 const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180, N = 5, T = 24, OX = (W - N * T) / 2, OY = (H - N * T) / 2 - 6;
 g.imageSmoothingEnabled = false;
 const levelEl = document.getElementById('level'), movesEl = document.getElementById('moves'), bestEl = document.getElementById('best'), msg = document.getElementById('msg');
@@ -28,7 +29,8 @@ function draw() {
   if (S.hint) { g.strokeStyle = '#7aa7ff'; g.lineWidth = 2; g.strokeRect(OX + S.hint[0] * T, OY + S.hint[1] * T, T, T); }
 }
 const cell = (e) => { const r = c.getBoundingClientRect(); return [Math.floor(((e.clientX - r.left) / r.width * W - OX) / T), Math.floor(((e.clientY - r.top) / r.height * H - OY) / T)]; };
-c.addEventListener('pointerdown', (e) => { const [x, y] = cell(e); tap(x, y); });
+c.addEventListener('pointerdown', (e) => { if (!playing()) return; const [x, y] = cell(e); tap(x, y); });
 document.getElementById('new').onclick = () => { puzzle(); msg.textContent = 'A fresh puzzle. Tap a lamp to dim it and its neighbours.'; };
-document.getElementById('solve').onclick = () => { S.hint = [Math.floor(Math.random() * N), Math.floor(Math.random() * N)]; beep(400); draw(); msg.textContent = 'Try the outlined lamp — or any lamp you prefer. Every puzzle has a solution.'; };
+document.getElementById('solve').onclick = () => { if (!playing()) return; S.hint = [Math.floor(Math.random() * N), Math.floor(Math.random() * N)]; beep(400); draw(); msg.textContent = 'Try the outlined lamp — or any lamp you prefer. Every puzzle has a solution.'; };
+howToStart('dim-void');
 puzzle();

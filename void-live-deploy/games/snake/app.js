@@ -1,4 +1,5 @@
 // Verse Snake, full-viewport edition. Verse's own rules: the edges wrap and golden fruit is worth three.
+import { howToStart, playing } from '/lib/how-to-start.js';
 const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 192, T = 16, GW = 20, GH = 12;
 c.width = W; c.height = H;
 g.imageSmoothingEnabled = false;
@@ -34,7 +35,7 @@ function draw() {
   if (S.paused) { g.fillStyle = '#e8e6f5'; g.font = '16px monospace'; g.fillText('PAUSED', 138, 90); }
 }
 let last = 0;
-function loop(now) { if (!S.paused && now - last > Math.max(48, 88 - S.score * 2)) { last = now; step(); } draw(); requestAnimationFrame(loop); }
+function loop(now) { if (playing() && !S.paused && now - last > Math.max(48, 88 - S.score * 2)) { last = now; step(); } draw(); requestAnimationFrame(loop); }
 addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (k === 'arrowup' || k === 'w') turn(0, -1); if (k === 'arrowdown' || k === 's') turn(0, 1); if (k === 'arrowleft' || k === 'a') turn(-1, 0); if (k === 'arrowright' || k === 'd') turn(1, 0); });
 let start = null;
@@ -42,4 +43,5 @@ c.addEventListener('pointerdown', (e) => { start = { x: e.clientX, y: e.clientY 
 c.addEventListener('pointerup', (e) => { if (!start) return; const dx = e.clientX - start.x, dy = e.clientY - start.y; start = null; if (Math.abs(dx) > Math.abs(dy)) turn(dx > 0 ? 1 : -1, 0); else turn(0, dy > 0 ? 1 : -1); });
 document.getElementById('pause').onclick = (e) => { S.paused = !S.paused; e.target.textContent = S.paused ? 'Resume' : 'Pause'; };
 document.getElementById('again').onclick = () => { reset(); msg.textContent = 'Arrows or WASD to turn, or swipe. Edges wrap. Golden fruit is worth three.'; };
+howToStart('snake');
 reset(); requestAnimationFrame(loop);

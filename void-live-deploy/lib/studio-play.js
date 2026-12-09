@@ -1,3 +1,4 @@
+import { howToStart, shouldWait } from './how-to-start.js';
 // Shared controls for a Studio arcade game (skills/*-rules.js): keyboard, touch, pause, sound, a new round,
 // a daily seed, a best score on this device, and a link that carries the seed and the score.
 // The card on the stage and the arcade page both call drive(). Nothing is sent anywhere.
@@ -62,6 +63,7 @@ export function drive(card, game, opt = {}) {
   let daily = linked && q.get('daily') === '1';
   if (daily) seed = daySeed();
   let s = game.create(seed >>> 0), paused = false, done = false, sound = soundOn();
+  if (!named && shouldWait(typeof location !== 'undefined' ? location.search : '')) { paused = true; howToStart(game.id, () => { paused = false; }); }
   const held = { left: false, right: false, up: false, down: false };
   let edge = { flap: false, fire: false, dir: '' };
   const bag = {};

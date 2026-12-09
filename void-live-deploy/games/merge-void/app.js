@@ -1,5 +1,6 @@
 // Merge Verse, full-viewport edition. Verse's own merge puzzle: no timer, combos within a move, star power tiles.
 import { tileFill } from './color.js';
+import { howToStart, playing } from '/lib/how-to-start.js';
 const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180, N = 4, T = 36, GAP = 4, OX = (W - N * T) / 2, OY = (H - N * T) / 2 - 4;
 g.imageSmoothingEnabled = false;
 const scoreEl = document.getElementById('score'), bestEl = document.getElementById('best'), topEl = document.getElementById('top'), comboEl = document.getElementById('combo'), msg = document.getElementById('msg');
@@ -54,10 +55,11 @@ function draw() {
     const label = v < 0 ? '★' : String(v); g.fillText(label, px + (T - GAP) / 2 - (label.length * 4), py + T / 2 - 2);
   }
 }
-addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
+addEventListener('keydown', (e) => { if (!playing()) return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   if (k === 'arrowup' || k === 'w') slide(0, -1); if (k === 'arrowdown' || k === 's') slide(0, 1); if (k === 'arrowleft' || k === 'a') slide(-1, 0); if (k === 'arrowright' || k === 'd') slide(1, 0); });
 let start = null; c.addEventListener('pointerdown', (e) => { start = [e.clientX, e.clientY]; });
-c.addEventListener('pointerup', (e) => { if (!start) return; const dx = e.clientX - start[0], dy = e.clientY - start[1]; start = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return; if (Math.abs(dx) > Math.abs(dy)) slide(dx > 0 ? 1 : -1, 0); else slide(0, dy > 0 ? 1 : -1); });
+c.addEventListener('pointerup', (e) => { if (!playing() || !start) return; const dx = e.clientX - start[0], dy = e.clientY - start[1]; start = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return; if (Math.abs(dx) > Math.abs(dy)) slide(dx > 0 ? 1 : -1, 0); else slide(0, dy > 0 ? 1 : -1); });
 document.getElementById('new').onclick = () => { reset(); msg.textContent = 'A fresh board. No timer, no rush — build a combo.'; };
 document.getElementById('undo').onclick = () => { if (!S.prev) { msg.textContent = 'Nothing to undo yet.'; return; } S.grid = S.prev.grid; S.score = S.prev.score; S.prev = null; hud(); draw(); msg.textContent = 'That slide was taken back.'; };
+howToStart('merge-void');
 reset();

@@ -3,6 +3,7 @@
 // steel, a wall that creeps down) and the daily wall gives everyone the same layout and a target score to beat.
 // All art and sound are drawn and synthesised in code here: no outside assets. window.__game is read by tools/game-fun.mjs.
 import { finish } from '/lib/ladder.js';
+import { howToStart } from '/lib/how-to-start.js';
 export const update = 3;
 export const whatsNew = 'Update 3: rebuilt from scratch: bricks shatter with sparks and shake, combos climb the music, five power-ups, a tougher wall every level, and a daily wall with a target to beat.';
 const W = 360, H = 640, PY = H - 64, PH = 12, R = 6, COLS = 9, BW = (W - 24 - (COLS - 1) * 4) / COLS, BH = 18, TOP = 96;
@@ -31,7 +32,7 @@ function crunch(vol = 0.06) {
 const wake = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume().catch(() => {}); };
 // ---- state ----
 let S, best = +store.get(BEST, 0) || 0, daily = false, paused = false, shake = 0, hitstop = 0, flash = 0, frames = 0;
-let begun = new URLSearchParams(location.search).has('probe');
+let begun = false;
 const parts = [], pops = [], stars = Array.from({ length: 90 }, (_, i) => ({ x: (i * 97) % W, y: (i * 233) % H, z: 0.3 + ((i * 37) % 10) / 12 }));
 const target = () => 2500 + (day % 89) * 40;
 function layout(level, rand) {
@@ -100,12 +101,12 @@ const keys = {}; let pointerX = null;
 addEventListener('keydown', (e) => {
   if (['ArrowLeft', 'ArrowRight', 'Space', 'KeyA', 'KeyD', 'ArrowUp'].includes(e.code)) e.preventDefault();
   keys[e.code] = true; wake();
-  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'Enter') { if (!begun) { begun = true; return; } if (S.over) { if (performance.now() - S.overAt > 600) start(); } else { paused = false; launch(); } }
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'Enter') { if (!begun) return; if (S.over) { if (performance.now() - S.overAt > 600) start(); } else { paused = false; launch(); } }
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause(); if (e.code === 'KeyM') toggleMute();
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 const fieldX = (e) => { const r = view(); return (e.clientX - r.ox) / r.s; };
-cv.addEventListener('pointerdown', (e) => { wake(); pointerX = fieldX(e); try { cv.setPointerCapture(e.pointerId); } catch (_) {} if (!begun) { begun = true; return; } if (S.over) { if (performance.now() - S.overAt > 600) start(); return; } paused = false; launch(); });
+cv.addEventListener('pointerdown', (e) => { if (!begun) return; wake(); pointerX = fieldX(e); try { cv.setPointerCapture(e.pointerId); } catch (_) {} if (S.over) { if (performance.now() - S.overAt > 600) start(); return; } paused = false; launch(); });
 cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons || e.pressure > 0) pointerX = fieldX(e); });
 const togglePause = () => { paused = !paused && !S.over; $('pause').textContent = paused ? 'Resume' : 'Pause'; };
 const toggleMute = () => { muted = !muted; store.set('a2m.breaker.mute', muted); $('mute').textContent = muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', String(muted)); wake(); tone(700, 0.05); };
@@ -208,17 +209,7 @@ function draw(dt) {
   const timers = [['WIDE', S.wideT, 12, '#ffe066'], ['SLOW', S.slowT, 9, '#4dd8ff'], ['FIRE', S.fireT, 7, '#ff7a45']].filter((t) => t[1] > 0);
   timers.forEach(([n, t, m, col], i) => { g.fillStyle = col; g.font = '700 10px system-ui'; g.fillText(n, 40 + i * 70, H - 22); g.fillRect(20 + i * 70, H - 16, 40 * t / m, 3); });
   if (S.bannerT > 0) { g.globalAlpha = Math.min(1, S.bannerT); g.fillStyle = '#fff'; g.font = '900 34px system-ui'; g.fillText(S.banner, W / 2, H / 2 + 10); g.globalAlpha = 1; }
-  if (!begun) {
-    g.fillStyle = '#05030ce6'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#fff'; g.font = '900 36px system-ui'; g.fillText('VERSE BREAKER', W / 2, H / 2 - 110);
-    g.font = '700 18px system-ui'; g.fillStyle = '#7af5ff'; g.fillText('How to play', W / 2, H / 2 - 64);
-    g.font = '600 15px system-ui'; g.fillStyle = '#f3eeff';
-    g.fillText('Move with the mouse, a finger, or ← →.', W / 2, H / 2 - 28);
-    g.fillText('Space or a tap launches the ball.', W / 2, H / 2 + 0);
-    g.fillText('Clear the wall. Catch the falling gifts.', W / 2, H / 2 + 28);
-    g.fillStyle = '#ffe066'; g.font = '800 18px system-ui'; g.fillText('Start — tap, click, or press space', W / 2, H / 2 + 78);
-  }
-  else if (!S.over && S.balls.some((b) => b.stuck) && S.bannerT < 1.2) { g.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 220); g.fillStyle = '#7af5ff'; g.font = '700 15px system-ui'; g.fillText(matchMedia('(pointer: coarse)').matches ? 'Tap to launch · drag to move' : 'Space or click to launch · ← → or mouse to move', W / 2, PY - 40); g.globalAlpha = 1; }
+  if (begun && !S.over && S.balls.some((b) => b.stuck) && S.bannerT < 1.2) { g.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 220); g.fillStyle = '#7af5ff'; g.font = '700 15px system-ui'; g.fillText(matchMedia('(pointer: coarse)').matches ? 'Tap to launch · drag to move' : 'Space or click to launch · ← → or mouse to move', W / 2, PY - 40); g.globalAlpha = 1; }
   if (paused && !S.over) { g.fillStyle = '#05030ccc'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = '900 30px system-ui'; g.fillText('PAUSED', W / 2, H / 2); g.font = '600 13px system-ui'; g.fillText('Tap or press Space to keep going', W / 2, H / 2 + 26); }
   if (S.over) {
     g.fillStyle = '#05030cdd'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = '900 32px system-ui'; g.fillText('GAME OVER', W / 2, H / 2 - 90);
@@ -241,6 +232,7 @@ function loop(t) {
 }
 start();
 const note0 = $('new-note'); note0.textContent = '';
+howToStart('void-breaker', () => { begun = true; });
 requestAnimationFrame(loop);
 window.__game = () => ({ id: 'void-breaker', update, score: S.score, lives: S.lives, level: S.level, speed: Math.round(speed()), over: S.over, waiting: S.balls.some((b) => b.stuck), paddle: Math.round(S.px), bricks: S.bricks.length, sounds, audio: !!ac, frames, paused });
 if (new URLSearchParams(location.search).has('probe')) window.__gameCheat = { clear() { S.bricks = S.bricks.filter((b) => b.steel); }, ball() { const b = S.balls[0]; return b && { x: b.x, y: b.y, vy: b.vy }; }, bot() { const b = S.balls.filter((x) => !x.stuck).sort((p, q) => q.y - p.y)[0]; return { x: b ? b.x : W / 2, launch: S.balls.some((x) => x.stuck) }; } };

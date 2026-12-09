@@ -2,6 +2,7 @@
 // the books are /data/adventures/*.json so #work can append books without touching this page. Seeded pixel art per
 // node, WebAudio page turns with a mute toggle, three save slots plus the stage card's bookmark, keyboard and touch.
 import { createRun, getNode, availableChoices, choose, omenFor, runCode, runFromCode, mulberry32 } from '/lib/adventure.js';
+import { howToStart, playing } from '/lib/how-to-start.js';
 const BOOKS = [{ id: 'chrono-signal', title: 'The Chrono-Signal' }, { id: 'obsidian-keep', title: 'The Obsidian Keep' }, { id: 'neon-harbour', title: 'Neon Harbour' }];
 const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180;
 g.imageSmoothingEnabled = false;
@@ -48,7 +49,7 @@ function paint() {
     const b = document.createElement('button'); b.type = 'button';
     b.textContent = (o.open ? (o.i + 1) + '. ' : '🔒 ') + o.text + (o.open || !o.need ? '' : ' (' + o.need + ')');
     if (!o.open) b.disabled = true;
-    else b.onclick = () => { const r = choose(S.book, S.run, o.i); if (r.ok) { S.run = r.run; try { localStorage.setItem(markKey(S.book.id), runCode(S.run)); } catch (_) {} tick(520 + o.i * 90); paint(); } };
+    else b.onclick = () => { if (!playing()) return; const r = choose(S.book, S.run, o.i); if (r.ok) { S.run = r.run; try { localStorage.setItem(markKey(S.book.id), runCode(S.run)); } catch (_) {} tick(520 + o.i * 90); paint(); } };
     ch.append(b);
   }
   if (n.ending) {
@@ -92,9 +93,11 @@ document.getElementById('save').onclick = save;
 document.getElementById('load').onclick = () => load();
 document.getElementById('export').onclick = async () => { const s = runCode(S.run); try { await navigator.clipboard.writeText(s); say('Run code copied (' + s.length + ' chars) — paste it to share this exact run.'); } catch (_) { say('Run code: ' + s.slice(0, 70) + '…'); } };
 addEventListener('keydown', (e) => {
+  if (!playing()) return;
   if (/^[1-6]$/.test(e.key)) { const btns = [...ch.querySelectorAll('button:not([disabled])')]; const b = btns[+e.key - 1]; if (b) b.click(); }
   else if (e.key === 'Enter') { const b = ch.querySelector('button:not([disabled])'); if (b && document.activeElement && document.activeElement.tagName !== 'SELECT') b.click(); }
   else if (e.key.toLowerCase() === 's') save();
 });
+howToStart('adventure');
 prose.textContent = 'Loading the story…';
 start(sel.value, null).catch(() => { prose.textContent = 'The book could not be opened. Reload to try again.'; });

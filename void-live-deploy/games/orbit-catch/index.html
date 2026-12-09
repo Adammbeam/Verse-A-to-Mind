@@ -33,11 +33,13 @@
   <div id="game" aria-label="Orbit Catch game"></div>
   <p class="credit">Built with <a href="https://phaser.io" target="_blank" rel="noopener">Phaser</a> (MIT). Made for Verse.</p>
 </main>
+<script type="module">import { howToStart } from '/lib/how-to-start.js'; howToStart('orbit-catch', () => dispatchEvent(new Event('verse-start')));</script>
 <script src="/vendor/phaser-3.80.1/phaser.min.js"></script>
 <script>
 (() => {
   const W = 390, H = 560;
-  let score = 0, best = 0, over = false, started = false;
+  let score = 0, best = 0, over = false, started = false, armed = false;
+  addEventListener('verse-start', () => { armed = true; });
   let player, stars, rocks, cursors, scoreText, msgText, leftDown = false, rightDown = false;
 
   function spawnStar(scene) {
@@ -70,8 +72,9 @@
       scoreText = this.add.text(16, 14, 'Score: 0', {fontFamily:'system-ui,sans-serif', fontSize:'20px', color:'#eef2ff'});
       msgText = this.add.text(W/2, H/2, 'Tap or press Enter to start', {fontFamily:'system-ui,sans-serif', fontSize:'22px', color:'#eef2ff', align:'center', wordWrap:{width:320}}).setOrigin(0.5);
       cursors = this.input.keyboard.createCursorKeys();
-      this.input.keyboard.on('keydown-ENTER', () => { if (!started || over) this.restart(); });
+      this.input.keyboard.on('keydown-ENTER', () => { if (!armed) return; if (!started || over) this.restart(); });
       this.input.on('pointerdown', (p) => {
+        if (!armed) return;
         if (!started || over) { this.restart(); return; }
         if (p.x < W/2) { leftDown = true; rightDown = false; } else { rightDown = true; leftDown = false; }
       });

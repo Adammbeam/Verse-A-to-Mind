@@ -8,6 +8,7 @@
  */
 import { loadLater } from '../lib/load-later.js';
 import { noteWin, tallyLine } from '../lib/game-tally.js';
+import { howToStart, playing } from '../lib/how-to-start.js';
 
 // the level, the 3D lift and the rules line load with the first game, not with the routing order (lib/load-later.js, owner 2026-10-30)
 let levelPick, lift3d, rulesLine;
@@ -129,6 +130,7 @@ function mount(th, stageApi) {
     b.addEventListener('pointerdown', (e) => e.stopPropagation());
     b.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (!playing()) return;
       if (th.state.currentPlayer !== 'X') return; // Verse is answering
       try {
         const before = th.state; th.state = resolveMove(th.state, i).nextState; past.push(before);
@@ -172,7 +174,8 @@ function mount(th, stageApi) {
   stageApi.bindDrag(el, th);
   stageApi.stage.appendChild(el);
   // the board stands in the void in 3D (skills/mini/tictactoe.js), the rest of the card beside it; the 2D board stays the fallback
-  lift3d(th, stageApi, el, { kind: 'tictactoe', board: grid, title: 'Tic-tac-toe', W: 380, H: 320,
+  howToStart('tictactoe');
+  lift3d(th, stageApi, el, { kind: 'tictactoe', board: grid, title: 'Tic-tac-toe', W: 380, H: 320, side: 'below', skipHow: true,
     snapshot: () => ({ board: th.state.board.slice(), win: winLine(th.state.board) || [] }) });
 }
 

@@ -25,19 +25,19 @@ function style() {
   const s = document.createElement('style'); s.id = 'side-card-style'; s.textContent = CSS; document.head.appendChild(s);
 }
 
-export function sideCard(th, stageApi, card, { boardW = 420, boardH = 420, w = 280, gap = 20 } = {}) {
+export function sideCard(th, stageApi, card, { boardW = 420, boardH = 420, w = 280, gap = 20, place = 'auto', skipHow = false } = {}) {
   style();
   const vw = (typeof innerWidth === 'number' ? innerWidth : 1200);
-  const beside = th.x + boardW + gap + w <= vw - 8;
+  const beside = place !== 'below' && th.x + boardW + gap + w <= vw - 8;
   const cw = Math.min(w, vw - 16);
-  const fresh = beside ? { x: th.x + boardW + gap, y: th.y + Math.round(boardH * 0.18) } : { x: Math.max(8, th.x + Math.round((boardW - cw) / 2)), y: th.y + boardH + gap };
+  const fresh = beside ? { x: th.x + boardW + gap, y: th.y + Math.round(boardH * 0.18) } : { x: Math.max(8, th.x), y: th.y + boardH + gap };
   // a card never sits on its board: a place kept from a wider window, or a board moved under it, puts it back beside or below
-  const onBoard = (p) => p.x < th.x + boardW && p.x + cw > th.x && p.y < th.y + boardH && p.y + 120 > th.y;
+  const onBoard = (p) => p.x < th.x + boardW - 8 && p.x + cw > th.x + 8 && p.y < th.y + boardH - 8 && p.y + (place === 'below' ? 8 : 120) > th.y;
   const kept = th.card && Number.isFinite(th.card.x) && Number.isFinite(th.card.y) && !onBoard(th.card) ? th.card : null;
   const at = kept || fresh;
   if (!kept) th.card = { x: at.x, y: at.y }; // from now on the card stays where it is when the board moves
   card.classList.add('side-card');
-  howTo(card, th.kind); // every game's card: a "How to play" that opens by itself the first time
+  if (!skipHow) howTo(card, th.kind); // every game's card: a "How to play" that opens by itself the first time. Four in a Row skips it: that panel covered the top rows.
   const head = card.querySelector('.g-head');
   if (SOUNDS.has(th.kind) && head && !head.querySelector('.sfx-btn')) head.appendChild(soundButton());
   card.dataset.of = th.id; // not data-id: the stage's own drag and lookups stay on the board
