@@ -135,6 +135,7 @@ export const INTERNAL = {
   '/api/apibot': "the /bots/ page's relay for the few free APIs that send no CORS header: an id from a closed list, that API's own host only",
   '/api/agent/catalog': "machine-readable products and prices for an agent (functions/api/agent/catalog.js). The x402 price list as JSON. Not the store checkout.",
   '/api/agent/pay-token': "shared payment token skeleton (functions/api/agent/pay-token.js). 503 not enabled unless AGENT_PAY_TOKENS is 1. No Stripe call.",
+  '/api/services': "service intake (functions/api/services.js). POST saves the questionnaire. GET is the owner's list. Payment is POST /api/store/checkout.",
 };
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'];

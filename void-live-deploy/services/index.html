@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" class="vs-tool"><link rel="stylesheet" href="/verse.css" media="screen">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Services · Verse</title>
+<meta name="description" content="Tell Verse what you need, then pay on Stripe. First Automation Setup, Full Stack Audit, Keep-It-Running, and Automation Cleanup.">
+<link rel="canonical" href="https://a-to-mind.com/services/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<script src="/visit.js" defer></script>
+<style>
+  :root { color-scheme: dark; --ink: #eceaf6; --soft: #a7a3bb; --accent: #b9a6ff; }
+  body { margin: 0; background: #0b0a10; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 64px; }
+  h1 { font-size: clamp(28px, 8vw, 40px); line-height: 1.15; margin: 8px 0; }
+  a { color: var(--accent); }
+  form, fieldset { display: flex; flex-direction: column; gap: 10px; border: 0; margin: 0; padding: 0; min-width: 0; }
+  label { display: flex; flex-direction: column; gap: 4px; }
+  label.pick { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; }
+  input, textarea, select, button { font: inherit; font-size: 16px; }
+  input, textarea, select { width: 100%; box-sizing: border-box; background: #14121c; color: var(--ink); border: 1px solid #3a3550; border-radius: 10px; padding: 10px 12px; }
+  button { min-height: 48px; border: 0; border-radius: 999px; background: var(--accent); color: #140f22; font-weight: 700; }
+  .sub { color: var(--soft); }
+  #msg { min-height: 1.4em; }
+</style>
+</head>
+<body>
+<main>
+<p><a href="/">Verse</a></p>
+<h1>Services</h1>
+<p class="sub">Pick the work, answer a few questions, then pay on Stripe. Verse reads what you wrote with the order. If payment is down, the answers stay saved and the owner follows up.</p>
+<ul>
+  <li>First Automation Setup, $100. Your first automation, built end to end from the task you still do by hand.</li>
+  <li>Full Stack Audit, $300. Every automation reviewed, with a repair plan ranked by what to fix first.</li>
+  <li>Keep-It-Running Plan, $49. The automations you name, watched, and fixed when they break.</li>
+  <li>Automation Cleanup (One-Time Fix), $25. One broken flow repaired, with proof it runs again.</li>
+</ul>
+<form id="intake">
+  <fieldset>
+    <legend>Which service?</legend>
+    <label class="pick"><input type="radio" name="service" value="first-automation-setup" required data-extra="What task do you still do by hand?"> <span>First Automation Setup · $100</span></label>
+    <label class="pick"><input type="radio" name="service" value="full-stack-audit" data-extra="About how many automations should the audit cover?"> <span>Full Stack Audit · $300</span></label>
+    <label class="pick"><input type="radio" name="service" value="keep-it-running" data-extra="Which automations should be watched?"> <span>Keep-It-Running Plan · $49</span></label>
+    <label class="pick"><input type="radio" name="service" value="one-time-fix" data-extra="What stopped working?"> <span>Automation Cleanup (One-Time Fix) · $25</span></label>
+  </fieldset>
+  <label>Business name<input name="business" required maxlength="80" autocomplete="organization"></label>
+  <label>Contact email<input name="email" type="email" required maxlength="190" autocomplete="email"></label>
+  <label>What tools do you use?<input name="tools" maxlength="200" placeholder="Zapier, Make, n8n, a spreadsheet"></label>
+  <label>What do you want automated or fixed?<textarea name="want" required maxlength="500" rows="4"></textarea></label>
+  <label id="extra" hidden><span></span><textarea name="extra" maxlength="500" rows="3"></textarea></label>
+  <label>Urgency
+    <select name="urgency">
+      <option>This week</option>
+      <option>This month</option>
+      <option selected>Whenever</option>
+    </select>
+  </label>
+  <label>Anything else<textarea name="else" maxlength="500" rows="3"></textarea></label>
+  <button type="submit">Save and pay</button>
+  <p id="msg" role="status"></p>
+</form>
+</main>
+<script type="module" src="/services/app.js"></script>
+</body>
+</html>
