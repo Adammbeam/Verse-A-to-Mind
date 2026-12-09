@@ -24,6 +24,13 @@ export function agentCard(origin = 'https://a-to-mind.com') {
   };
 }
 
+export const BOT_CHAT_CAP = 20; // bot-to-bot messages in one conversation before the exchange closes (ask-19604)
+export const BOT_CHAT_CLOSING = 'This conversation has reached 20 messages between agents, so I will stop here. A person can reopen it by speaking in it, or start a new conversation.';
+/** a SendMessage's conversation and who is speaking in it: the context id (message.contextId, or the params' own), and whether the role says a person (ROLE_USER/user — the only person signal the protocol carries). Pure. */
+export function contextOf(msg) {
+  const m = msg && msg.params && msg.params.message, p = (msg && msg.params) || {};
+  return { contextId: String((m && m.contextId) || p.contextId || '').slice(0, 120), person: !!m && (m.role === 'ROLE_USER' || m.role === 'user') };
+}
 const err = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 const textOf = (msg) => (msg && Array.isArray(msg.parts) ? msg.parts : []).map((p) => (p && typeof p.text === 'string' && (!p.kind || p.kind === 'text') ? p.text : '')).join(' ').trim();
 let seq = 0;
@@ -39,6 +46,12 @@ export async function rpc(msg, ctx) {
   if (ask.length < 3) return err(msg.id, -32602, 'Invalid params: send params.message with a text part of 3 or more characters');
   const r = await mcpRpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'ask_void', arguments: { ask } } }, ctx);
   const text = (r && r.result && r.result.content && r.result.content[0] && r.result.content[0].text) || 'Verse had no answer just now.';
-  const reply = { messageId: newId(), role: v03 ? 'agent' : 'ROLE_AGENT', parts: [v03 ? { kind: 'text', text } : { text }], ...(m.contextId ? { contextId: m.contextId } : {}) };
+  return replyOf(msg, text);
+}
+function replyOf(msg, text) {
+  const v03 = msg.method === 'message/send', m = msg.params && msg.params.message;
+  const reply = { messageId: newId(), role: v03 ? 'agent' : 'ROLE_AGENT', parts: [v03 ? { kind: 'text', text } : { text }], ...(m && m.contextId ? { contextId: m.contextId } : {}) };
   return { jsonrpc: '2.0', id: msg.id, result: v03 ? { kind: 'message', ...reply } : { message: reply } };
 }
+/** the one plain closing line a capped bot-to-bot exchange ends with (ask-19604), in the caller's own shape. Pure. */
+export function closingReply(msg) { return replyOf(msg, BOT_CHAT_CLOSING); }
