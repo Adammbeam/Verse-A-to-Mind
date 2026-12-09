@@ -65,6 +65,34 @@ export const TRACKS = [
       { name: 'LangGraph', fit: 'The most complex and the most controllable. Nodes, edges, state, checkpoints and a person in the loop. Best when the agent has to run in production.' },
     ],
   },
+  {
+    id: 'which-coding-tool',
+    title: 'Which AI coding tool?',
+    groups: [
+      { name: 'Coding agents', fit: 'They assume a developer: a terminal, Git, a cloned repo, dependencies, environment variables and CI. They can refactor across many files, chase a bug, write tests and deploy. Most of the learning is everything around the model.' },
+      { name: 'From-scratch app builders', fit: 'They handle the front end, the back end, the database and hosting. They are a good fit for a new app and a quick demo. They struggle with a product that already exists. Some can import a repo or a zip, and they work best on apps born inside them.' },
+      { name: 'Existing-codebase tools', fit: 'For someone who is not a developer. They connect a GitHub repo, take a change in plain English, show a live preview, and open a pull request. The three groups do different jobs.' },
+    ],
+    comparison: 'The same task, adding a newest or highest-score sort where the back end already supports it: a coding agent was precise, after a clone, installs, a port fix, and a branch, commit and pull request done by hand. A from-scratch builder that cannot attach the existing repo rebuilds the page as a separate project, which an engineer would still have to port into the real one.',
+  },
+  {
+    id: 'multi-agent',
+    title: 'Multi-agent design',
+    rule: 'Many agents can read. One agent writes each piece. A checker who did not write it decides whether it lands.',
+    evidence: 'Across 260 setups the average team matched a single agent. A boss-led team gained about 81% on financial analysis and lost about 39% to 70% on sequential planning. A study of seven frameworks found failure rates from 41% to almost 87%, mostly from the design and from agents falling out of step.',
+    patterns: [
+      'Fan out then gather: many readers, then one result. It can spend about 15 times the tokens and beat one agent by about 90% on research.',
+      'Writer plus a context-free checker: the reviewer sees the diff, not the author\'s plan. One such review found about two bugs per change.',
+      'Planner and worker: one plan, workers who carry it out.',
+      'Handoff to specialists: each agent does the job it is built for, then passes the work on.',
+      'Test as the orchestrator: the passing test, not a person\'s taste, says the work is done.',
+    ],
+    questions: [
+      'Can the work be read in parallel?',
+      'Who is the one writer per piece?',
+      'What checks the result?',
+    ],
+  },
 ];
 
 /** flat week rows for the 90-day track, in order. Pure. */

@@ -33,3 +33,14 @@ test('the general path and the three frameworks are on the page', () => {
   assert.match(fw.setup, /function schema/);
   for (const name of ['CrewAI', 'OpenAI Agents SDK', 'LangGraph', 'dunder methods', 'person in the loop']) assert.ok(html.includes(name), name);
 });
+
+test('which tool to use, and how a team of agents is designed, are on the page', () => {
+  const tool = TRACKS.find((t) => t.id === 'which-coding-tool');
+  assert.deepEqual(tool.groups.map((g) => g.name), ['Coding agents', 'From-scratch app builders', 'Existing-codebase tools']);
+  assert.match(tool.comparison, /highest-score sort/);
+  const team = TRACKS.find((t) => t.id === 'multi-agent');
+  assert.equal(team.patterns.length, 5);
+  assert.deepEqual(team.questions, ['Can the work be read in parallel?', 'Who is the one writer per piece?', 'What checks the result?']);
+  assert.match(team.rule, /One agent writes/);
+  for (const line of ['Coding agents', 'From-scratch app builders', 'Existing-codebase tools', 'highest-score sort', 'Fan out then gather', 'one writer per piece']) assert.ok(html.includes(line), line);
+});
