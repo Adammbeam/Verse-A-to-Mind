@@ -20,6 +20,7 @@ export const REGISTRY = {
     "onchain": {"name":"Direct on-chain","kind":"adapter","regions":["*"],"bps":0,"fixed":0},
     "x402": {"name":"x402","kind":"adapter","regions":["*"],"bps":0,"fixed":0},
     "boku": {"name":"Boku","kind":"stub","regions":["*"],"bps":1500,"fixed":0},
+    "verse-credits": {"name":"Verse Credits","kind":"adapter","regions":["*"],"bps":0,"fixed":0},
     "manual": {"name":"Manual","kind":"manual","regions":["*"],"bps":0,"fixed":0}
   },
   methods: [
@@ -163,6 +164,7 @@ export const REGISTRY = {
     {"id":"money-order","name":"Money order","family":"manual","regions":["US"],"rails":["manual"]},
     {"id":"barter","name":"Barter or invoice","family":"manual","regions":["*"],"rails":["manual"]},
     {"id":"invoice","name":"Invoice","family":"manual","regions":["*"],"rails":["manual"]},
-    {"id":"wire-manual","name":"Wire instructions","family":"manual","regions":["*"],"rails":["manual"]}
+    {"id":"wire-manual","name":"Wire instructions","family":"manual","regions":["*"],"rails":["manual"]},
+    {"id":"verse","name":"Pay with Verse","family":"verse","regions":["*"],"rails":["verse-credits"]}
   ],
 };

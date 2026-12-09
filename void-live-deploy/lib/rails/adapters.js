@@ -4,6 +4,7 @@ import { ADAPTERS, verifyStripe } from '../store.js';
 import { USDC_BASE, usdcUnits, verifyUsdcTx, railsOf } from '../alt-pay.js';
 import { flagOn } from '../commerce-flags.js';
 import { ensureCommerce, appendEntry } from '../commerce-ledger.js';
+import { spendCredits } from '../commerce-credits.js';
 
 const off = (rail) => ({ ok: false, status: 'not enabled', rail });
 
@@ -125,5 +126,6 @@ export function adapterFor(id) {
   if (id === 'gumroad') return gumroadAdapter;
   if (id === 'manual') return manualAdapter;
   if (id === 'onchain' || id === 'x402') return chainAdapter;
+  if (id === 'verse-credits') return { id: 'verse-credits', createPayment: (ctx) => spendCredits(ctx.db, ctx.env, ctx), verifyWebhook: async () => off('verse-credits'), refund: async () => off('verse-credits') };
   return stubAdapter(id);
 }
