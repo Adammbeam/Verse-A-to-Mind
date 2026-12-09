@@ -55,6 +55,7 @@ export function reportOf(orders, entries, treasuryRows) {
   const promo = list.filter((e) => e.tag === 'promo').reduce((s, e) => s + e.cents, 0);
   return {
     sales, refunds, fees, net: sales - refunds, promo,
+    promo_signals: list.filter((e) => e.tag === 'promo' && Math.round(Number(e.risk) || 0) > 0).map((e) => ({ ref: e.ref || '', risk: e.risk, block: false })),
     by_product: byProduct(orders),
     sales_by_day: bucket(list, 'sale', day),
     sales_by_week: bucket(list, 'sale', week),
