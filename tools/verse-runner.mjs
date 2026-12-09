@@ -12,7 +12,7 @@
 // Env (never printed): VOID_OWNER_TOKEN (moves main, reports), CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID (deploy, rollback),
 //   GITHUB_MIRROR_TOKEN (Adammbeam's, optional), PAGES_PROJECT (default a-to-mind), HEALTH_URL (default https://a-to-mind.com/api/health).
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -38,12 +38,28 @@ export function nextChange(status, only = null) {
 /** what to do after a deploy, from the health answer: 'keep' | 'rollback' | 'nothing to roll back to'. Pure. */
 export function afterDeploy(health, good) { if (health && health.ok) return 'keep'; return good ? 'rollback' : 'nothing to roll back to'; }
 
-/** merge a change request onto main in `dir` and run the gates. -> { ok, why, sha, gates } */
+/** plain verdict when a change request no longer applies on main. files: conflicted paths. Pure. */
+export function conflictVerdict(files) {
+  const list = (Array.isArray(files) ? files : []).map((s) => String(s).trim()).filter(Boolean);
+  return 'conflicts with main in ' + (list.slice(0, 20).join(', ') || 'the overlapping files') + '; rebase and re-push';
+}
+/** a code-store checkout reused across passes (VERSE_RUNNER_CACHE), or '' when this process should clone. Pure. */
+export function cacheDirFromEnv(env = process.env) {
+  const d = String(env.VERSE_RUNNER_CACHE || '').trim();
+  return d && existsSync(join(d, '.git')) ? d : '';
+}
+
+/** merge a change request onto main in `dir` and run the gates. -> { ok, why, sha, gates, conflict?, files? } */
 export function check(dir, cr, { run = sh } = {}) {
   const gates = [], g = (args) => run('git', ['-c', 'user.email=runner@verse', '-c', 'user.name=verse-runner', ...args], { cwd: dir });
   const co = g(['checkout', '-q', '-B', 'land', 'origin/main']); if (!co.ok) return { ok: false, why: 'no main in the store: ' + tail(co.out, 1), gates };
   const m = g(['merge', '--no-ff', '-q', '-m', 'change request ' + cr.name.replace('refs/heads/', '') + ' (' + cr.sha.slice(0, 9) + ')', cr.sha]);
-  if (!m.ok) { g(['merge', '--abort']); return { ok: false, conflict: true, why: 'it does not merge onto main: rebase it on the newest main and push again', gates }; }
+  if (!m.ok) {
+    const u = g(['diff', '--name-only', '--diff-filter=U']);
+    g(['merge', '--abort']);
+    const files = String(u.ok ? u.out : '').split('\n').map((s) => s.trim()).filter(Boolean);
+    return { ok: false, conflict: true, files, why: 'it does not merge onto main: rebase it on the newest main and push again', gates };
+  }
   const del = g(['diff', '--name-only', '--diff-filter=D', 'origin/main', 'HEAD']), tree = g(['ls-tree', '-r', '--name-only', 'HEAD']);
   const wipe = wipeRefusal({ deleted: deletedNames(del.ok ? del.out : '').length, treeSize: tree.ok ? tree.out.split('\n').filter(Boolean).length : 0, allow: allowWipe() });
   if (wipe) return { ok: false, why: wipe, gates };
@@ -99,18 +115,20 @@ export async function releaseLock(key, token, { branch = 'main', f = fetch } = {
   try { await f(CS.URL_() + '/lock', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'release', branch, token }) }); } catch (_) {}
 }
 
-export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf(), f = fetch, run = sh, say = console.log, waitMs = 5000 } = {}) {
+export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf(), f = fetch, run = sh, say = console.log, waitMs = 5000, cacheDir = '' } = {}) {
   const st = await CS.status(key, f), cr = nextChange(st, only);
   if (!cr) { say('No change request waits for a check.'); return { ok: true, idle: true }; }
-  const dir = mkdtempSync(join(tmpdir(), 'verse-runner-'));
+  const cached = cacheDir && existsSync(join(cacheDir, '.git')) ? cacheDir : '';
+  const dir = cached ? '' : mkdtempSync(join(tmpdir(), 'verse-runner-'));
+  const r = cached || join(dir, 'r');
   try {
-    await CS.clone(key, join(dir, 'r'));
-    const r = join(dir, 'r'), c = check(r, cr, { run });
+    if (!cached) await CS.clone(key, r);
+    const c = check(r, cr, { run });
     say((c.ok ? 'checked: ' : 'red: ') + cr.name + ' ' + cr.sha.slice(0, 9) + (c.ok ? '' : ' (' + c.why + ')'));
     if (checkOnly) return { ok: c.ok, check: c };
     if (!c.ok) {
       await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: c.why }, f);
-      if (c.conflict) await patchCr(key, cr.name, { state: 'needs_rebase', verdict: c.why }, f);
+      if (c.conflict) await patchCr(key, cr.name, { state: 'needs_rebase', verdict: conflictVerdict(c.files) }, f);
       return { ok: false, check: c };
     }
     const lk = await acquireLock(key, { branch: 'main', holder: 'verse-runner', f });
@@ -158,7 +176,7 @@ export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf()
     } finally {
       await releaseLock(key, lk.token, { branch: 'main', f });
     }
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally { if (dir) rmSync(dir, { recursive: true, force: true }); }
 }
 
 /** Always-on runner loop: polls for pending change requests on a fixed interval without crashing on transient errors. */
