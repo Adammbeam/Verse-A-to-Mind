@@ -6,9 +6,7 @@ pages_build_output_dir = "."
 #   npx wrangler kv namespace create MISSES   -> paste the id below
 # Secrets once: npx wrangler pages secret put READ_TOKEN --project-name=a-to-mind
 #               npx wrangler pages secret put SALT --project-name=a-to-mind
-# Paid Void + the store (plan item 12): npx wrangler pages secret put GUMROAD_PING_KEY --project-name=a-to-mind      (any long random string; also in the Ping URL)
-#                                       optional: GUMROAD_ACCESS_TOKEN (Gumroad app token, view_sales) = read each sale back from the API;
-#                                       without it a keyed ping with Atom's seller_id (lib/gumroad.js SELLER_IDS) is trusted. Optional GUMROAD_SELLER_ID overrides it.
+# Paid store: checkout is Stripe. Set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (pages secret put). Without both, checkout returns 503.
 # The proposal's send (lib/email-send.js, behind the confirm line). To turn it on:
 #   1. Onboard a-to-mind.com to Email Service (dashboard -> Email) and verify the sender (atom@a-to-mind.com, or set SEND_FROM).
 #   2. Uncomment the binding below (Email Service send binding, named EMAIL).

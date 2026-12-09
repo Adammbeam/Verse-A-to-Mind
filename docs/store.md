@@ -1,15 +1,14 @@
 # Verse's own store
 
 Owner, 2026-10-15: "we can have our own working gumroad type store built on Verse to skip that and host and make that itself
-a profitable product". Follow-up the same day: **keep Gumroad as the primary checkout for now** (it also helps promote small
-AI startups), with the provider behind an adapter so Stripe can switch on later.
+a profitable product". Checkout is Stripe only. A missing key or a failed Stripe call returns `{ error: 'checkout unavailable' }` and does not offer another store.
 
 Live: **https://a-to-mind.com/store/** · API `/api/store/*` (`void-live-deploy/functions/api/store/[[path]].js`) ·
 catalog and crypto `void-live-deploy/lib/store.js` · Verse answers "what can I buy" (`skills/store.js`) · tests `tools/store.test.mjs`.
 
 ## Rules
 
-- **We never handle card numbers.** Every checkout is a hosted page (Gumroad today, Stripe Checkout later). PCI scope stays SAQ A.
+- **We never handle card numbers.** Checkout is Stripe Checkout. PCI scope stays SAQ A.
 - The page, cart, receipts, downloads and license keys are ours; the provider is one adapter (`ADAPTERS` in `lib/store.js`).
 - No account is created by an agent. Keys are entered by Adam in the Cloudflare dashboard, never pasted in chat.
 
@@ -17,10 +16,10 @@ catalog and crypto `void-live-deploy/lib/store.js` · Verse answers "what can I 
 
 | Piece | How |
 | --- | --- |
-| Catalog | `STORE_PRODUCTS`: the 8 live Gumroad products (Verse Monthly `yinmj`, Code Review Pro `void-code-review`, alias of the original `dkmcjk`, Automation Cleanup `eozcma`, First Automation Setup, Full Stack Audit, Keep-It-Running, The Big Board `gqsgib`, Join the Team), a free 3D download (the CC0 chess set) and the VoidQuest minis pack (coming soon) |
-| Page | `/store/`: Verse-style cards, live three.js previews you can spin (GLB + meshopt), a cart in localStorage, "or buy on Gumroad" on every card |
-| Checkout handoff | `POST /api/store/checkout` asks the adapter. Gumroad: one hosted link per item (Gumroad has no multi-product cart link). Stripe: one Checkout Session with every line item |
-| Webhook | `POST /api/store/webhook/stripe`: verifies `Stripe-Signature` (HMAC-SHA256 of `t.body`, 5 min tolerance); `checkout.session.completed` + `paid` saves the order in D1 `store_orders`; `charge.refunded` marks it refunded. Gumroad sales keep using the existing Ping at `/api/gumroad` |
+| Catalog | `STORE_PRODUCTS`: each live product keeps its price in cents. Stripe `price_data` is built from those cents. The old permalinks stay on the row as history and are not a checkout link |
+| Page | `/store/`: cards, live three.js previews you can spin (GLB + meshopt), a cart in localStorage, and Checkout securely |
+| Checkout handoff | `POST /api/store/checkout` opens one Stripe Checkout Session. Missing `STRIPE_SECRET_KEY` or `STRIPE_WEBHOOK_SECRET` → 503 `{ error: 'checkout unavailable' }`. A Stripe error or a non-Stripe URL → 502 with the same error |
+| Webhook | `POST /api/store/webhook/stripe`: verifies `Stripe-Signature` (HMAC-SHA256 of `t.body`, 5 min tolerance); `checkout.session.completed` + `paid` saves the order in D1 `store_orders`; `charge.refunded` marks it refunded |
 | Signed downloads | `/api/store/download?t=`: base64url payload + HMAC-SHA256, 24 h expiry, order must still be `paid` (a refund kills every link). Free files come from static assets; paid files from R2 under `store/` |
 | License keys | `V01D-XXXX-XXXX-XXXX-XXXX` = HMAC(order, product): recomputable, so checking one needs no lookup |
 | Receipt | `/store/receipt/?session=cs_...`: polls until the webhook lands, then shows the order code, keys and fresh links |
@@ -40,9 +39,7 @@ Workers free 100k requests/day. A download is one request and one Class B read.
 | Lemon Squeezy | 5% + $0.50 ([lemonsqueezy.com/pricing](https://www.lemonsqueezy.com/pricing)); +0.5–1% some methods/currencies | Merchant of record: handled | $0.95 | $2.95 |
 | Paddle | 5% + $0.50 ([paddle.com/pricing](https://www.paddle.com/pricing)) | Merchant of record: handled | $0.95 | $2.95 |
 
-Read: Stripe is cheapest by far but leaves sales tax to us; Lemon Squeezy/Paddle are half Gumroad's cut with tax handled.
-Plan: Gumroad now (Adam's call, and it brings Discover traffic), Stripe for direct sales once the account is activated, and
-Lemon Squeezy as the merchant-of-record adapter if international VAT becomes real work.
+Read: Stripe is the checkout. The fee table above is the comparison that led there.
 
 ## Turning on Stripe (Adam, in the dashboards; nothing for an agent to do)
 
@@ -53,7 +50,7 @@ take live payments until the business profile is completed**. A business email i
 1. Stripe dashboard → finish **Complete business profile** (legal name, address, SSN/EIN, bank account, website a-to-mind.com, product description).
 2. Developers → API keys → copy the **secret key** (`sk_live_...`; a restricted key with Checkout Sessions write is better).
 3. Developers → Webhooks → add endpoint `https://a-to-mind.com/api/store/webhook/stripe`, events `checkout.session.completed` and `charge.refunded` → copy the **signing secret** (`whsec_...`).
-4. Cloudflare dashboard → Workers & Pages → **a-to-mind** → Settings → Variables and Secrets → Production, add as **Secret**: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STORE_SIGNING_KEY` (any long random string); and as plain text `STORE_PROVIDER` = `stripe` (leave unset to stay on Gumroad). Optional `STRIPE_TAX` = `on` after Stripe Tax is set up.
+4. Cloudflare dashboard → Workers & Pages → **a-to-mind** → Settings → Variables and Secrets → Production, add as **Secret**: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STORE_SIGNING_KEY` (any long random string). Optional `STRIPE_TAX` = `on` after Stripe Tax is set up. Without both Stripe secrets, checkout stays off.
 5. Next deploy picks them up; `https://a-to-mind.com/api/store/status` then shows `"provider":"stripe"`.
 
 ## The creator platform (phase 2, the product we sell)
@@ -113,12 +110,10 @@ Verse is the appraiser: lib/appraise.js prices each self-made product from compa
 For a pay-what-you-want product **with an appraised price** (`pwyw: true`, `cents` > 0; `lib/pay-share.js`, tests `tools/pay-share.test.mjs`):
 - **Stable order:** the product's items (`order`, Verse's value ranking with starter items first, else `contents`). README and any `freeItems` lead and are always included.
 - **Mapping:** paying p% of the price unlocks the first `ceil(p% x N)` of the N paid items (integer math); any payment above $0 gets at least one; 100% or more gets everything. Example: pay $4 of $10, get 4 of 10 models.
-- **Decided on the server, from the verified amount only:** Stripe's signed `amount_total` (a pay-a-share pack checks out alone, so the total is that pack's); Gumroad's keyed ping `price` (cents) already stored by `/api/gumroad` in `void_sales`. The checkout's `pay` field only sets what Stripe charges (clamped $1..price); price, discount, coupon or forged metadata fields change nothing, and download tokens carry only the order id: the item count is recomputed from the order row on every download. Price-lock rules still apply.
-- **Delivery:** `/api/store/download?t=` (signed, 24 h, per purchase) streams a zip built from the unlocked items in R2 (`store/<id>/items/<name>`, uploaded by `store-publish publish --share`). Nothing else is rehosted. A refund (Stripe `charge.refunded`, Gumroad refund/dispute ping) kills the links.
-- **Upgrade:** the receipt shows "Pay $6 more to unlock the other 6" and an Unlock-the-rest button. `POST /api/store/checkout {items:[id], upgrade: <order code>, email}` charges exactly the difference (server-computed); the top-up lands in `store_credits` keyed by the provider ref and credited to the order id (Stripe `metadata[upgrade]`; Gumroad `?upgrade=<code>` comes back as `url_params[upgrade]`).
-- **Gumroad buyers:** `POST /api/store/share/claim {sale_id, email}` turns the stored ping into an order and returns the receipt (email must match the sale).
+- **Decided on the server, from the verified amount only:** Stripe's signed `amount_total` (a pay-a-share pack checks out alone, so the total is that pack's). The checkout's `pay` field only sets what Stripe charges (clamped $1..price); price, discount, coupon or forged metadata fields change nothing, and download tokens carry only the order id: the item count is recomputed from the order row on every download. Price-lock rules still apply.
+- **Delivery:** `/api/store/download?t=` (signed, 24 h, per purchase) streams a zip built from the unlocked items in R2 (`store/<id>/items/<name>`, uploaded by `store-publish publish --share`). Nothing else is rehosted. A Stripe `charge.refunded` kills the links.
+- **Upgrade:** the receipt shows "Pay $6 more to unlock the other 6" and an Unlock-the-rest button. `POST /api/store/checkout {items:[id], upgrade: <order code>, email}` charges exactly the difference (server-computed); the top-up lands in `store_credits` keyed by the Stripe session and credited to the order id (`metadata[upgrade]`).
+- **Old claim route:** `POST /api/store/share/claim` answers 503 `{ error: 'checkout unavailable' }` and creates no order.
 - **Card:** a slider with "Pay $4 of $10 and get 4 of 10 models", the ordered list with free items marked free.
 - **Truly free products (price 0) stay fully free**: Forge Printables and Clips Pack are unchanged.
-- **Publishing one:** `node tools/store-publish.mjs publish --share --cents <appraised> --gumroad <permalink> ...`. Without `--gumroad` it waits as `needs-gumroad` (Gumroad is the live checkout and its listing can't be made by an agent).
-
-**What Gumroad verification needs:** with no API key, the amount is trusted only from the keyed ping (`/api/gumroad?k=GUMROAD_PING_KEY`, which only Gumroad knows), from Atom's `seller_id`, not a test, not refunded or disputed: the same trust the membership unlock uses. For an independent check, Adam adds Cloudflare secret **`GUMROAD_ACCESS_TOKEN`** (Gumroad → Settings → Advanced → Applications → create an application → generate an access token; scope `view_sales`): the claim then reads `sale.price` back from `GET https://api.gumroad.com/v2/sales/<sale_id>`. Each pay-a-share product also needs a Gumroad listing with **"Allow customers to pay what they want"** on (minimum $0 or $1), its permalink in the catalog row (`gumroad`), and the Ping URL already set.
+- **Publishing one:** `node tools/store-publish.mjs publish --share --cents <appraised> ...`. The price in cents is what Stripe charges.

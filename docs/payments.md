@@ -12,8 +12,7 @@ keys, or commits an address/cashtag (they are Pages variables Adam sets). Spendi
 
 | Rail | Live surface | Test call (2026-10-15) | Server-side control (can the client alter amount / currency / recipient / product / fulfillment?) | Failure behaviour | Manual reconciliation | Needs |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Gumroad** (primary) | `/store` → hosted Gumroad link per item; `functions/api/gumroad.js` keyed ping → `void_sales`; pay-a-share claim | `POST /api/store/checkout {"items":["void-monthly"],"price":0}` → Gumroad `yinmj` link, price ignored; product page 200 | No: link is the catalog permalink; amount set on Gumroad; share unlock reads the ping/API amount only | Unknown/soon item → 400 "nothing to buy"; refund/dispute ping kills download links | Gumroad dashboard vs `void_sales` | Working. Paid items marked `needs-gumroad` still need Adam to list them |
-| **Stripe** (dormant) | Checkout Session adapter, `POST /api/store/webhook/stripe`, receipt page | `/api/store/status` → `stripe_keys:false`, provider gumroad; unsigned webhook → 400 | No: line items built server-side from catalog cents (`price_data`), currency fixed `usd`; client price/coupon ignored (price-lock test) | No keys or Stripe error → falls back to Gumroad links; bad signature → 400; `charge.refunded` → order revoked | Stripe dashboard vs D1 `store_orders` | 2 secrets + webhook + `STORE_PROVIDER` (below) |
+| **Stripe** (only checkout) | `POST /api/store/checkout` opens one Checkout Session from catalog cents; `POST /api/store/webhook/stripe`; receipt page | Missing keys → 503 `{ error: 'checkout unavailable' }`; unsigned webhook → 400 | No: line items built server-side from catalog cents (`price_data`), currency fixed `usd`; client price/coupon ignored (price-lock test) | No keys → 503; Stripe error or a non-Stripe URL → 502 `{ error: 'checkout unavailable' }`; bad signature → 400; `charge.refunded` → order revoked | Stripe dashboard vs D1 `store_orders` | `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` |
 | **Cash App** (special items, new) | `POST /api/store/special/start` → $cashtag link + note "Verse <code>"; `special/confirm` with the Cash App reference; owner `special/queue`, `special/approve` | Built and tested offline (`tools/alt-pay.test.mjs`); off live until `CASHAPP_CASHTAG` is set | No: amount from catalog; recipient from env; product must opt in with `special`; fulfillment only by owner approval (`ownerOk`) | Unsupported rail/item → 400; missing reference → 400; buyer claim → stays `awaiting`, no downloads | **Always manual**: Adam matches the reference/note in Cash App, then approves (or rejects) | Cash App **Business** account and its $cashtag (selling via a personal account breaks Cash App's terms) |
 | **Crypto: USDC on Base** (special items, new) | same routes, rail `usdc-base` | Built and tested offline with a fake chain; public RPC `mainnet.base.org` answers; off live until `CRYPTO_USDC_BASE_ADDR` is set | No: exact amount = price + a 1–9999 micro-unit memo from the order id; token (Circle USDC on Base), network and address fixed server-side | Wrong token/network/address/amount, failed tx, bad hash → 400 with reason; unconfirmed (<5 blocks) or RPC down → 202 retry; a tx reused for a second order → 409; owner can't hand-approve crypto | On-chain is the proof; `special/queue` lists stuck orders; a mismatched payment is refunded by Adam by hand | A receive-only 0x address Adam already controls, set as a Pages variable |
 | Other crypto / BTC / Lightning | none (`skills/crypto.js` is price lookup only) | n/a | n/a | n/a | n/a | Not built; add only if buyers ask |
@@ -22,7 +21,7 @@ Repo audit result: **no Cash App $cashtag and no crypto receive address exist an
 history (`git log -S cash.app`), or `atomeam/a-to-mind.com`.** So the code reads them from Pages variables and stays off until
 Adam sets them. Nothing was invented.
 
-Order states (D1 `store_orders.status`): `awaiting` → `paid` (crypto verified / owner approved) or `rejected`; Stripe/Gumroad go
+Order states (D1 `store_orders.status`): `awaiting` → `paid` (crypto verified / owner approved) or `rejected`; Stripe goes
 straight to `paid`; refunds → `refunded`. Only `paid` and `free` produce download links and license keys.
 
 ## What the buyer sees (special items)
@@ -44,8 +43,8 @@ Code is complete (adapter, signed webhook, refunds, receipt, pay-a-share). Missi
    verification Stripe asks of Adam.
 2. In Stripe (test mode first): Developers → Webhooks → endpoint `https://a-to-mind.com/api/store/webhook/stripe`, events
    `checkout.session.completed` and `charge.refunded`. Copy its signing secret.
-3. Cloudflare Pages → a-to-mind project → Settings → Variables: secrets `STRIPE_SECRET_KEY` (start with `sk_test_…`) and
-   `STRIPE_WEBHOOK_SECRET`; variable `STORE_PROVIDER=stripe`. Optional `STRIPE_TAX=on` once Stripe Tax is on.
+3. Cloudflare Pages → a-to-mind project → Settings → Variables: secrets `STRIPE_SECRET_KEY` and
+   `STRIPE_WEBHOOK_SECRET`. Optional `STRIPE_TAX=on` once Stripe Tax is on. Without both secrets, checkout returns 503.
 4. Redeploy (any push), check `/api/store/status` shows `stripe_keys:true`, buy once with card 4242…, refund it, then
    swap in the live key.
 
