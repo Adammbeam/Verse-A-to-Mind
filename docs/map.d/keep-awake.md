@@ -1,0 +1,1 @@
+- **Keep awake while the runner works (`tools/keep-awake.mjs`):** while a change request is running, the runner blocks idle sleep (PowerShell SetThreadExecutionState, caffeinate -i, or systemd-inhibit --what=idle) and releases it when idle, on exit, or if the runner dies. `VERSE_KEEP_AWAKE=0` turns it off.
