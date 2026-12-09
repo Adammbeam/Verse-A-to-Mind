@@ -1,12 +1,10 @@
-// Rails Verse can run today: Stripe (wraps the existing Checkout call), Gumroad (wraps the existing links),
-// manual (awaiting payment), and x402 / USDC on Base. Every other provider is the same stub.
+// Stripe, Gumroad, manual, and USDC on Base. Every other provider is the same stub.
 import { ADAPTERS, verifyStripe } from '../store.js';
 import { USDC_BASE, usdcUnits, verifyUsdcTx, railsOf } from '../alt-pay.js';
 import { flagOn } from '../layer/commerce-flags.js';
 import { ensureCommerce, appendEntry } from '../layer/commerce-ledger.js';
 
 const off = (rail) => ({ ok: false, status: 'not enabled', rail });
-
 export function stripeDynamicFields(env) {
   if (!flagOn(env, 'COMMERCE_RAILS')) return { enabled: false };
   return { enabled: true, omit: ['payment_method_types'] };

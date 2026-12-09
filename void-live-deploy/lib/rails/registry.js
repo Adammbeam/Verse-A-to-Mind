@@ -1,9 +1,7 @@
-// Payment methods are data. The router picks a rail by method, then region, then lowest fee,
-// and skips a rail that is unhealthy. Fees are typical published rates, not a quote.
+// The router picks a rail by method, region, then lowest fee, and skips an unhealthy rail.
 import { flagOn } from '../layer/commerce-flags.js';
 import { priceForRail } from '../layer/commerce-coupons.js';
 import { adapterFor } from './adapters.js';
-
 export const REGION = { US: 'US', CA: 'CA', MX: 'MX', BR: 'BR', AR: 'AR', CL: 'CL', CO: 'CO', PE: 'PE', GB: 'GB', DE: 'EU', FR: 'EU', NL: 'EU', BE: 'EU', IE: 'EU', ES: 'EU', IT: 'EU', PT: 'EU', AT: 'EU', PL: 'EU', SE: 'EU', NO: 'EU', DK: 'EU', FI: 'EU', IN: 'IN', CN: 'CN', JP: 'JP', KR: 'KR', SG: 'SEA', MY: 'SEA', TH: 'SEA', ID: 'SEA', PH: 'SEA', VN: 'SEA', AU: 'AU', NZ: 'NZ', KE: 'AF', NG: 'AF', ZA: 'AF', GH: 'AF', EG: 'AF', AE: 'AE', SA: 'SA', HK: 'HK', TR: 'TR' };
 
 export function fits(regions, customer) {
