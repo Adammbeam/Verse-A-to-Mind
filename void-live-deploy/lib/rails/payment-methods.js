@@ -21,6 +21,7 @@ export const REGISTRY = {
     "x402": {"name":"x402","kind":"adapter","regions":["*"],"bps":0,"fixed":0},
     "boku": {"name":"Boku","kind":"stub","regions":["*"],"bps":1500,"fixed":0},
     "verse-credits": {"name":"Verse Credits","kind":"adapter","regions":["*"],"bps":0,"fixed":0},
+    "earn": {"name":"Earn","kind":"stub","regions":["*"],"bps":0,"fixed":0},
     "manual": {"name":"Manual","kind":"manual","regions":["*"],"bps":0,"fixed":0}
   },
   methods: [
@@ -165,6 +166,12 @@ export const REGISTRY = {
     {"id":"barter","name":"Barter or invoice","family":"manual","regions":["*"],"rails":["manual"]},
     {"id":"invoice","name":"Invoice","family":"manual","regions":["*"],"rails":["manual"]},
     {"id":"wire-manual","name":"Wire instructions","family":"manual","regions":["*"],"rails":["manual"]},
-    {"id":"verse","name":"Pay with Verse","family":"verse","regions":["*"],"rails":["verse-credits"]}
+    {"id":"verse","name":"Pay with Verse","family":"verse","regions":["*"],"rails":["verse-credits"]},
+    {"id":"rewarded-ads","name":"Rewarded ads","family":"earn","regions":["*"],"rails":["earn"]},
+    {"id":"arcade","name":"Arcade challenge","family":"earn","regions":["*"],"rails":["earn"]},
+    {"id":"referral","name":"Referral","family":"earn","regions":["*"],"rails":["earn"]},
+    {"id":"offer-wall","name":"Offer wall","family":"earn","regions":["*"],"rails":["earn"]},
+    {"id":"survey","name":"Survey","family":"earn","regions":["*"],"rails":["earn"]},
+    {"id":"contribute","name":"Contribute to Verse","family":"earn","regions":["*"],"rails":["earn"]}
   ],
 };

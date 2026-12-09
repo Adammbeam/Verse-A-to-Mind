@@ -25,7 +25,7 @@ export async function onRequest(ctx) {
   await ensureCommerce(env.DB);
   if (path === 'report') {
     const orders = await rows(env.DB, 'SELECT id, at, items, cents, status, country, card_country, risk, email_hash FROM commerce_orders ORDER BY at LIMIT 1000');
-    const entries = await rows(env.DB, 'SELECT at, kind, debit, credit, cents, tag, risk FROM commerce_ledger ORDER BY at LIMIT 2000');
+    const entries = await rows(env.DB, 'SELECT at, kind, debit, credit, cents, tag, risk, ref FROM commerce_ledger ORDER BY at LIMIT 2000');
     let treasury = [];
     try { await env.DB.prepare(TREASURY_TABLE).run(); treasury = await rows(env.DB, "SELECT kind, bucket, cents, data FROM void_treasury WHERE bucket='rail-fees'"); } catch (_) { treasury = []; }
     return json({ ok: true, ...reportOf(orders, entries, treasury), products: byProduct(orders) });

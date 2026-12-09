@@ -146,3 +146,9 @@ Generated from void-live-deploy/data/payment-methods.json. Typical fees are publ
 | Invoice | manual | * | Manual $0.00 | manual | Manual. The order stays awaiting payment until the owner marks it paid. The new path stays off until COMMERCE_RAILS=on. |
 | Wire instructions | manual | * | Manual $0.00 | manual | Manual. The order stays awaiting payment until the owner marks it paid. The new path stays off until COMMERCE_RAILS=on. |
 | Pay with Verse | verse | * | Verse Credits $0.00 | adapter | Built adapter. The new path stays off until COMMERCE_RAILS=on. Live checkout is unchanged. If this rail is unhealthy, the router uses the next healthy rail. |
+| Rewarded ads | earn | * | Earn $0.00 | stub | Stub. Needs an account at that provider and one adapter file. Returns not enabled. |
+| Arcade challenge | earn | * | Earn $0.00 | stub | Stub. Needs an account at that provider and one adapter file. Returns not enabled. |
+| Referral | earn | * | Earn $0.00 | stub | Stub. Needs an account at that provider and one adapter file. Returns not enabled. |
+| Offer wall | earn | * | Earn $0.00 | stub | Stub. Needs an account at that provider and one adapter file. Returns not enabled. |
+| Survey | earn | * | Earn $0.00 | stub | Stub. Needs an account at that provider and one adapter file. Returns not enabled. |
+| Contribute to Verse | earn | * | Earn $0.00 | stub | Stub. Needs an account at that provider and one adapter file. Returns not enabled. |
