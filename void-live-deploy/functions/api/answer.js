@@ -24,7 +24,7 @@ import { runFree } from '../../lib/ai-gateway.js';
 import { keeperOf, scrubOut } from '../../lib/keeper.js';
 import { scrubSites } from '../../lib/scrub-sites.js';
 import { redactPersonal } from '../../lib/privacy.js';
-import { PAID_MODEL, BUDGET_MS, STRONG_TIMEOUT_MS, SKILLS, classify, settle, paidAccess, costCents, recordSpend, logRoute, skillAskOf } from '../../lib/router.js';
+import { PAID_MODEL, BUDGET_MS, STRONG_TIMEOUT_MS, SKILLS, classify, settle, paidAccess, costCents, recordSpend, logRoute, skillAskOf, skillLine } from '../../lib/router.js';
 import { nearOf } from '../../lib/near-miss.js';
 import { clefRoute, clefOn, mergeRoute, clefYesNo, closeCall, tieBreak } from '../../lib/clef.js';
 import { recordShortfall, reasonOf } from '../../lib/shortfall.js';
@@ -66,7 +66,7 @@ import { worldAnswer } from '../../lib/world-answer.js';
 import { beforeOf, carries, points, FOLLOW_RULE, beforeBlock, mergeSources } from '../../lib/follow-ask.js';
 import { askShape, fileDirective, DIRECTIVE_SAY, DIRECTIVE_DUP, DIRECTIVE_HELD, TALK_LINE } from '../../lib/ask-shape.js';
 import { asksIn, isInstruction, documentRead, fitAsk, stitchAsks } from '../../lib/paste-read.js';
-import { askWords, grounded, isNameAsk, isNoAnswer, sourcesMatch, suggestedGuess, guessOf, listRedirect, sectionHit, sectionText, linked } from '../../lib/no-answer.js';
+import { askWords, grounded, isNameAsk, isNoAnswer, isPlayRefusal, sourcesMatch, suggestedGuess, guessOf, listRedirect, sectionHit, sectionText, linked } from '../../lib/no-answer.js';
 import { recentLines, byMeaning, mergeRecall } from '../../lib/meaning-recall.js';
 import { talkOf, talkBlock, TALK_RULE, introOf, introAnswer } from '../../lib/talk-memory.js';
 const MODEL = models('answer');
@@ -552,7 +552,11 @@ async function answerPost({ request, env, waitUntil }, edge = { cache: null, mar
     if (edgeUrl && !gate.fresh) {
       const hit = await edgeGet(edge.cache, edgeUrl), body = hit ? await hit.clone().text() : '';
       let cached = null; try { cached = JSON.parse(body || '{}'); } catch (_) {} // a damaged copy is a miss (answer-edge.test.mjs)
-      if (hit && cached && hasAnswer(cached.answer)) { edge.mark = HIT; return hit; }
+      if (hit && cached && hasAnswer(cached.answer)) {
+        const cardSkill = skillAskOf(ask), line = cardSkill ? skillLine(cardSkill) : '';
+        if (line && isPlayRefusal(cached.answer)) return Response.json({ answer: line, sources: [], at: new Date().toISOString(), route: 'skill', skill: cardSkill, source: 'skill:' + cardSkill });
+        edge.mark = HIT; return hit;
+      }
     }
   }
   const edgeKeep = edgeUrl ? (out, at) => { try { const p = edgePut(edge.cache, edgeUrl, out, edgeTtl(edgeKind, at, Date.now(), TTL_DAYS)); if (waitUntil) waitUntil(p); } catch (_) {} } : null;
@@ -561,10 +565,14 @@ async function answerPost({ request, env, waitUntil }, edge = { cache: null, mar
     const hit = masked || self || told || before || talk || freshAsked(request) ? null : await env.DB.prepare('SELECT answer, sources, at FROM void_answers WHERE id = ? AND at > ?').bind(key, new Date(Date.now() - TTL_DAYS * 864e5).toISOString()).first();
     // an answer cached before sources were filtered is filtered on the way out (lib/cite.js)
     // a cached answer that cites a caveat or a notation was written before lib/answer-honesty.js checked them: it is answered again, not served
-    if (hit && hasAnswer(hit.answer) && !isNoAnswer(hit.answer) && !citesUnbacked(hit.answer) && !talksLimits(hit.answer) && !(isMakeAsk(ask) && hit.sources !== '[]')) {
+    if (hit && hasAnswer(hit.answer) && !isNoAnswer(hit.answer) && !isPlayRefusal(hit.answer) && !citesUnbacked(hit.answer) && !talksLimits(hit.answer) && !(isMakeAsk(ask) && hit.sources !== '[]')) {
       const c = keepCited(dropFiller(dropUnbackedActs(hit.answer)) || hit.answer, JSON.parse(hit.sources));
       // the earlier ask was offered but this ask stands alone: the cached reply did not read it, and the card must say so
       if (hasAnswer(c.answer)) { const skill = skillAskOf(ask), out = { answer: c.answer, sources: linked(c.sources), at: hit.at, cached: true, source: 'cache:d1', ...(skill ? { route: 'skill', skill } : {}), ...(offered ? { followed: false } : {}) }; if (edgeKeep) edgeKeep(out, hit.at); return Response.json(out); }
+    } else if (hit && hasAnswer(hit.answer) && isPlayRefusal(hit.answer)) {
+      // an exact card-skill ask ("play sudoku") whose saved answer refused to play (ask-18997): the fixed skill line, route skill, never the refusal
+      const cardSkill = skillAskOf(ask), line = cardSkill ? skillLine(cardSkill) : '';
+      if (line) return Response.json({ answer: line, sources: [], at: new Date().toISOString(), route: 'skill', skill: cardSkill, source: 'skill:' + cardSkill });
     } // a refusal, a blank or an unbacked row cached before these checks is not served again; an exact skill ask still says which skill it is
   } catch (_) {}
   if (await rateLimited(request, env)) return Response.json({ answer: null, sources: [], note: 'slow down' }, { status: 429 });

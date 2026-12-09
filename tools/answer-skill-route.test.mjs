@@ -3,7 +3,8 @@
 // Run: node --test tools/answer-skill-route.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SKILLS, exemplars, decide, resetRouter } from '../void-live-deploy/lib/router.js';
+import { SKILLS, exemplars, decide, resetRouter, skillLine } from '../void-live-deploy/lib/router.js';
+import { isPlayRefusal } from '../void-live-deploy/lib/no-answer.js';
 import { onRequestPost } from '../void-live-deploy/functions/api/answer.js';
 
 const WANTS = { 'play sudoku': 'sudoku', 'currency converter': 'open-tool' };
@@ -56,6 +57,56 @@ test('/api/answer keeps the skill route when the prose answer comes from the D1 
       assert.equal(out.route, 'skill', ask + ': ' + JSON.stringify(out));
       assert.equal(out.skill, skill, ask + ': ' + JSON.stringify(out));
     }
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('a cached "I cannot play" refusal is seen for what it is, and the card skills have their fixed lines', () => {
+  assert.equal(isPlayRefusal('I cannot play a game with you, as I can only generate text.'), true);
+  assert.equal(isPlayRefusal("I can't play chess with you."), true);
+  assert.equal(isPlayRefusal('A puzzle for you.'), false);
+  assert.equal(isPlayRefusal('I cannot find information about that.'), false, 'a sources refusal is isNoAnswer territory, not this');
+  assert.match(skillLine('sudoku'), /^Sudoku: a 9 by 9 puzzle/);
+  assert.match(skillLine('sudoku'), /Open it on a-to-mind\.com to play\.$/);
+  assert.match(skillLine('open-tool'), /currency converter/);
+  assert.equal(skillLine('clock'), '');
+});
+
+test('/api/answer serves the sudoku skill line, not the cached refusal, for "play sudoku" (ask-18997)', async () => {
+  const refusalDb = { batch: async () => [], prepare: (sql) => ({
+    bind: () => ({ first: async () => (/FROM void_answers/.test(sql) ? { answer: 'I cannot play a game with you, as I can only generate text.', sources: '[]', at: new Date().toISOString() } : null), all: async () => ({ results: [] }), run: async () => ({}) }),
+    first: async () => null, all: async () => ({ results: [] }), run: async () => ({}),
+  }) };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{}', { status: 404 });
+  try {
+    const out = await (await onRequestPost({
+      request: new Request('https://a-to-mind.com/api/answer', { method: 'POST', body: JSON.stringify({ ask: 'play sudoku' }) }),
+      env: { AI, DB: refusalDb }, waitUntil: () => {},
+    })).json();
+    assert.equal(out.route, 'skill', JSON.stringify(out));
+    assert.equal(out.skill, 'sudoku', JSON.stringify(out));
+    assert.match(out.answer, /^Sudoku:/);
+    assert.doesNotMatch(out.answer, /I cannot play/i);
+    assert.notEqual(out.source, 'cache:d1', 'the refusal row was not served');
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('"how do you solve sudoku" is a near miss, not a card ask: a good cached answer still serves as itself', async () => {
+  assert.equal(Object.values(SKILLS).length > 0, true);
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{}', { status: 404 });
+  try {
+    const goodDb = { batch: async () => [], prepare: (sql) => ({
+      bind: () => ({ first: async () => (/FROM void_answers/.test(sql) ? { answer: 'Fill each row so every digit appears once.', sources: '[]', at: new Date().toISOString() } : null), all: async () => ({ results: [] }), run: async () => ({}) }),
+      first: async () => null, all: async () => ({ results: [] }), run: async () => ({}),
+    }) };
+    const out = await (await onRequestPost({
+      request: new Request('https://a-to-mind.com/api/answer', { method: 'POST', body: JSON.stringify({ ask: 'how do you solve sudoku' }) }),
+      env: { AI, DB: goodDb }, waitUntil: () => {},
+    })).json();
+    assert.equal(out.source, 'cache:d1', JSON.stringify(out));
+    assert.match(out.answer, /every digit appears once/);
+    assert.notEqual(out.skill, 'sudoku', 'a how-to ask is not relabelled as the card skill: ' + JSON.stringify(out));
   } finally { globalThis.fetch = realFetch; }
 });
 

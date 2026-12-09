@@ -76,6 +76,12 @@ export function skillAskOf(text) {
   for (const [name, s] of Object.entries(SKILLS)) if (s.examples.some((e) => e.toLowerCase() === t)) return name;
   return null;
 }
+/** the fixed line an exact card-skill ask gets when its saved answer is a refusal to play (ask-18997): the page opens the skill itself, so the answer names it instead of a model's "I cannot play". '' for a skill with no card line. Pure. */
+export function skillLine(skill) {
+  if (skill === 'sudoku') return 'Sudoku: a 9 by 9 puzzle with one solution. Open it on a-to-mind.com to play.';
+  if (skill === 'open-tool') return 'Open-tool: pick a tool such as the currency converter or word counter, on a-to-mind.com to use it.';
+  return '';
+}
 
 export function exemplars() {
   const out = [];
