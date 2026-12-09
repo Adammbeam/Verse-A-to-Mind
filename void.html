@@ -1665,6 +1665,7 @@ Object.values(things).forEach((th) => {
       let moved = false;
       const elOf = (id) => stage.querySelector(':scope > .thing[data-id="' + CSS.escape(id) + '"]');
       const gameOpen = cards.some((k) => things[k.id] && isGameThing(things[k.id], elOf(k.id)));
+      document.documentElement.classList.toggle('verse-playing', gameOpen);
       for (const [id, p] of Object.entries(moves)) {
         const th = things[id], c = cards.find((k) => k.id === id), g = th && (th.geo || geoOf.get(id)); if (!th || !c || !g) continue;
         if (gameOpen && !th.prior && !isGameThing(th, elOf(id)) && !c.fresh) th.prior = { x: th.x, y: th.y }; // pushed aside by a game: it goes back here when the game closes
