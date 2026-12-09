@@ -1,12 +1,15 @@
 // Merge Verse, full-viewport edition. Verse's own merge puzzle: no timer, combos within a move, star power tiles.
+import { tileFill } from './color.js';
 const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180, N = 4, T = 36, GAP = 4, OX = (W - N * T) / 2, OY = (H - N * T) / 2 - 4;
 g.imageSmoothingEnabled = false;
 const scoreEl = document.getElementById('score'), bestEl = document.getElementById('best'), topEl = document.getElementById('top'), comboEl = document.getElementById('combo'), msg = document.getElementById('msg');
 const fit = () => { const s = Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H))); c.style.width = W * s + 'px'; c.style.height = H * s + 'px'; c.style.left = (innerWidth - W * s) / 2 + 'px'; c.style.top = (innerHeight - H * s) / 2 + 'px'; };
 addEventListener('resize', fit); fit();
-let audio = null, muted = false;
+let audio = null, muted = true;
+try { muted = localStorage.getItem('a2m.void.arcade.sound.v1') !== '1'; } catch (_) {}
 const beep = (f, d = 0.07) => { if (muted) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), v = audio.createGain(); o.type = 'square'; o.frequency.value = f; v.gain.value = 0.04; o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime + d); } catch (_) {} };
-document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; beep(700); };
+document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; try { localStorage.setItem('a2m.void.arcade.sound.v1', muted ? '0' : '1'); } catch (_) {} if (!muted) beep(700); };
+document.getElementById('mute').textContent = muted ? 'Sound off' : 'Sound on';
 
 const KEY = 'a2m.merge.best.v1';
 const S = { grid: [], score: 0, best: 0, combo: 1, spawns: 0, prev: null };
@@ -46,7 +49,7 @@ function draw() {
     const v = S.grid[y][x], px = OX + x * T, py = OY + y * T;
     g.fillStyle = '#1a2140'; g.fillRect(px, py, T - GAP, T - GAP);
     if (!v) continue;
-    g.fillStyle = v < 0 ? '#ffd27a' : Math.abs(v) >= 64 ? '#a58bff' : '#7aa7ff'; g.fillRect(px + 2, py + 2, T - GAP - 4, T - GAP - 4);
+    g.fillStyle = v < 0 ? '#ffd27a' : tileFill(v); g.fillRect(px + 2, py + 2, T - GAP - 4, T - GAP - 4);
     g.fillStyle = '#0a0f22'; g.font = 'bold ' + (Math.abs(v) >= 100 ? 12 : 15) + 'px monospace';
     const label = v < 0 ? '★' : String(v); g.fillText(label, px + (T - GAP) / 2 - (label.length * 4), py + T / 2 - 2);
   }

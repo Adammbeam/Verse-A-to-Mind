@@ -26,7 +26,7 @@ const BEST = 'a2m.void.arcade.best.v1';
 const SOUND = 'a2m.void.arcade.sound.v1';
 const readBest = () => { try { return JSON.parse(localStorage.getItem(BEST) || '{}') || {}; } catch (_) { return {}; } };
 const writeBest = (id, n) => { try { const b = readBest(); if (!(n > (b[id] || 0))) return b[id] || 0; b[id] = n; localStorage.setItem(BEST, JSON.stringify(b)); return n; } catch (_) { return n; } };
-const soundOn = () => { try { return localStorage.getItem(SOUND) !== '0'; } catch (_) { return true; } }; // on unless you turned it off (2026-11-20 fun audit: silent games felt dead)
+const soundOn = () => { try { return localStorage.getItem(SOUND) === '1'; } catch (_) { return false; } }; // off until the Sound button is pressed
 
 /** one sound per cue a game sets (s.cue): a soft shot, a crunchy boom, a rising win, a two-note wave; anything else is a short blip. */
 function beep(bag, cue = '') {
