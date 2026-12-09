@@ -19,6 +19,7 @@ import { pathToFileURL } from 'node:url';
 import * as CS from './codestore.mjs';
 import { wipeRefusal, deletedNames, allowWipe } from './wipe-guard.mjs';
 import { runnerSecrets } from './runner-token-guard.mjs';
+import { createAwake } from './keep-awake.mjs';
 
 export const PROJECT = () => process.env.PAGES_PROJECT || 'a-to-mind';
 export const HEALTH = () => process.env.HEALTH_URL || 'https://a-to-mind.com/api/health';
@@ -118,9 +119,10 @@ export async function releaseLock(key, token, { branch = 'main', f = fetch } = {
   try { await f(CS.URL_() + '/lock', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'release', branch, token }) }); } catch (_) {}
 }
 
-export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf(), f = fetch, run = sh, say = console.log, waitMs = 5000, cacheDir = '' } = {}) {
+export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf(), f = fetch, run = sh, say = console.log, waitMs = 5000, cacheDir = '', awake = null } = {}) {
   const st = await CS.status(key, f), cr = nextChange(st, only);
   if (!cr) { say('No change request waits for a check.'); return { ok: true, idle: true }; }
+  if (awake) awake.start();
   const cached = cacheDir && existsSync(join(cacheDir, '.git')) ? cacheDir : '';
   const dir = cached ? '' : mkdtempSync(join(tmpdir(), 'verse-runner-'));
   const r = cached || join(dir, 'r');
@@ -180,7 +182,7 @@ export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf()
     } finally {
       await releaseLock(key, lk.token, { branch: 'main', f });
     }
-  } finally { if (dir) rmSync(dir, { recursive: true, force: true }); }
+  } finally { if (dir) rmSync(dir, { recursive: true, force: true }); if (awake) awake.stop(); }
 }
 
 /** Always-on runner loop: polls for pending change requests on a fixed interval without crashing on transient errors. */
@@ -199,7 +201,9 @@ export async function runLoop({ everyMs = 60000, maxRuns = Infinity, once = runO
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const a = process.argv.slice(2);
   const val = (flag) => { const idx = a.indexOf(flag); return idx >= 0 && a[idx + 1] && !a[idx + 1].startsWith('--') ? a[idx + 1] : null; };
-  const opts = { checkOnly: a.includes('--check-only'), only: val('--cr') };
+  const awake = createAwake({ say: console.log });
+  process.on('exit', () => awake.stop());
+  const opts = { checkOnly: a.includes('--check-only'), only: val('--cr'), awake };
   if (a.includes('--watch')) {
     const sec = Number(val('--every')) || 60;
     const max = val('--max-runs') ? Number(val('--max-runs')) : Infinity;
