@@ -63,6 +63,6 @@ export function reportOf(orders, entries, treasuryRows) {
     treasury: balancesOf(list),
     rail_fees: railFeeView(feeLines(list, treasuryRows), sales),
     customers: customersOf(orders).length,
-    risks: (orders || []).filter((o) => Math.round(Number(o.risk) || 0) >= 30).map((o) => ({ id: o.id, risk: o.risk, country: o.country || '', card_country: o.card_country || '' })),
+    risks: (orders || []).filter((o) => Math.round(Number(o.risk) || 0) >= 30).map((o) => ({ id: o.id, risk: o.risk, country: o.country || '', card_country: o.card_country || '', block: false })),
   };
 }

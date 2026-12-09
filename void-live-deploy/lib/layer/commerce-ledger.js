@@ -93,10 +93,11 @@ export async function noteStripeEvent(db, event, object, ctx = {}) {
     const card = o.payment_method_details && o.payment_method_details.card || {};
     const cardCountry = cc(card.country);
     const cardFp = await hashOf(ctx, card.fingerprint || '', 'fp:');
+    const ipHash = String(ctx.ipHash || '');
     let risk = 0;
     if (ctx.score) {
       try {
-        const s = await ctx.score({ country, cardCountry, emailHash, cardFp, cents });
+        const s = await ctx.score({ country, cardCountry, emailHash, cardFp, ipHash, cents });
         risk = Math.max(0, Math.min(100, Math.round(Number(s && s.score) || 0)));
       } catch (_) { risk = 0; }
     }
@@ -108,7 +109,7 @@ export async function noteStripeEvent(db, event, object, ctx = {}) {
     if (!orderId && md.upgrade && /^ord_[A-Za-z0-9_-]{8,80}$/.test(String(md.upgrade))) orderId = String(md.upgrade);
     if (!orderId) orderId = 'ord_' + slug(ref);
     await db.prepare('INSERT OR IGNORE INTO commerce_orders (id, at, provider, ref, email_hash, items, cents, status, pi, country, card_country, card_fp, ip_hash, risk, experiment, variant, method, rail, tag) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(orderId, at, 'stripe', ref, emailHash, String(md.items || '').slice(0, 200), cents, 'paid', String(o.payment_intent || ''), country, cardCountry, cardFp, '', risk, '', '', safeId(md.method) || 'card', 'stripe', '').run();
+      .bind(orderId, at, 'stripe', ref, emailHash, String(md.items || '').slice(0, 200), cents, 'paid', String(o.payment_intent || ''), country, cardCountry, cardFp, ipHash, risk, '', '', safeId(md.method) || 'card', 'stripe', '').run();
     await appendEntry(db, { kind: 'sale', debit: 'rail:stripe', credit: 'revenue', cents, order_id: orderId, ref: 'sale:' + ref, at, note: 'checkout.session.completed' });
     const plan = planRailFee(cents, 'stripe', ctx.env);
     if (plan.fee) {
