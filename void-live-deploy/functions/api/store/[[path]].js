@@ -20,6 +20,8 @@ import { sellerMatches } from '../../../lib/gumroad.js';
 import { gumroadUrl, STORE_PRODUCTS, productOf, publicCatalog, providerOf, signingKey, signToken, verifyToken, licenseKey, verifyStripe, ADAPTERS, ORDERS_TABLE, emailHash, orderCode } from '../../../lib/store.js';
 import { noteStripeEvent } from '../../../lib/layer/commerce-ledger.js';
 import { queueReceiptEmail } from '../../../lib/layer/commerce-receipt.js';
+import { railHealth } from '../../../lib/rails/registry.js';
+import { REGISTRY } from '../../../lib/rails/payment-methods.js';
 
 const J = (b, s = 200, cache = 'no-store') => Response.json(b, { status: s, headers: { 'cache-control': cache } });
 const DAY = 24 * 3600e3;
@@ -56,7 +58,7 @@ export async function onRequest(ctx) {
   const path = [].concat(params.path || []).join('/'), m = request.method;
   try {
     if (path === 'catalog' && m === 'GET') return J({ products: publicCatalog().map((p) => { const r = specialRails(productOf(p.id), env); return r.length ? { ...p, special: r } : p; }), provider: providerOf(env).provider }, 200, 'public, max-age=300');
-    if (path === 'status' && m === 'GET') { const s = providerOf(env); return J({ provider: s.provider, wanted: s.wanted, stripe_keys: s.stripeReady, signing_key: s.signing, orders_db: !!env.DB, files_bucket: !!env.FILMS, special_rails: Object.keys(railsOf(env)), keys: keyStates(env) }); }
+    if (path === 'status' && m === 'GET') { const s = providerOf(env); return J({ provider: s.provider, wanted: s.wanted, stripe_keys: s.stripeReady, signing_key: s.signing, orders_db: !!env.DB, files_bucket: !!env.FILMS, special_rails: Object.keys(railsOf(env)), keys: keyStates(env), rails: railHealth(REGISTRY, env, STORE_PRODUCTS) }); }
     if (path === 'checkout' && m === 'POST') {
       const b = await request.json().catch(() => ({}));
       // product ids only: any price, amount, discount or coupon in the body is ignored, every amount comes from lib/store.js (lib/price-lock.js)
