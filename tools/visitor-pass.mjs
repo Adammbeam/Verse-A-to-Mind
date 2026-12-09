@@ -11,6 +11,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { passLets, PASS_HEADER } from '../void-live-deploy/lib/pass-mark.js';
+import { siteCheckCards } from '../void-live-deploy/lib/learn.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const SITE = process.env.VOID_SITE || 'https://a-to-mind.com';
@@ -115,15 +116,7 @@ export function median(ns) {
 
 /** The queue jobs a pass files: one visible fix per failed ask, the visitor's own wording, never a second copy of one already open. Pure. */
 export function wantsOf(results, openTargets = []) {
-  const open = new Set(openTargets.map((t) => String(t)));
-  const out = [];
-  for (const r of results || []) {
-    if (!r || r.ok) continue;
-    const target = ('visit:' + String(r.ask || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32));
-    if (open.has(target) || out.some((j) => j.target === target)) continue;
-    out.push({ target, ask: ('A visitor ask failed (' + (r.why || []).join('; ') + '): ' + r.ask).slice(0, 200), priority: 'visible' });
-  }
-  return out;
+  return siteCheckCards(results, openTargets);
 }
 
 /** Counts for the report. Pure. */
@@ -288,5 +281,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const out = arg('--out'); if (out) { mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, line); }
   for (const [k, v] of Object.entries(report.profiles)) console.log(k + ': ' + v.correct + '/' + v.asks + ' correct, refused ' + v.refused + ', median ' + v.medianMs + ' ms, home ' + Math.round((report.home[k] || {}).bytes / 1024) + ' KB');
   const worst = Object.values(report.profiles).flatMap((p) => p.rows).filter((r) => !r.ok);
+  const teamKey = process.env.VERSE_TEAM_KEY || process.env.VERSE_KEY || '';
+  if (process.argv.includes('--file-team') && teamKey && worst.length) {
+    await Promise.all(wantsOf(worst).slice(0, 3).map((w) => fetch(SITE + '/api/team', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + teamKey.trim(), 'content-type': 'application/json' },
+      body: JSON.stringify({ do: 'file', body: w.card.body }),
+    }).catch(() => null)));
+  }
   process.exit(worst.length ? 1 : 0);
 }

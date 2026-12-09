@@ -36,9 +36,20 @@ export function knownAsks() {
   return out;
 }
 
+async function fileTeamCard(cardBody) {
+  const key = process.env.VERSE_TEAM_KEY || process.env.VERSE_KEY || '';
+  if (!key || !cardBody) return null;
+  const res = await fetch(SITE + '/api/team', {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + key.trim(), 'content-type': 'application/json' },
+    body: JSON.stringify({ do: 'file', body: cardBody }),
+  });
+  return res.ok ? res.json().catch(() => null) : null;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
-  const dry = args.includes('--dry') || !!opt('--file'), json = args.includes('--json');
+  const dry = args.includes('--dry') || !!opt('--file'), json = args.includes('--json'), fileTeam = args.includes('--file-team');
   let rows, queue;
   try {
     rows = opt('--file') ? JSON.parse(readFileSync(resolve(opt('--file')), 'utf8')) : await api('/api/misses');
@@ -52,7 +63,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     try {
       const r = await api('/api/queue', 'POST', { ask: job.ask, target: job.target });
       const it = r.item || {};
-      if (it.id && it.ask === job.ask) { await api('/api/queue', 'PATCH', { id: it.id, note: job.note }); queued.push({ ...job, id: it.id }); }
+      if (it.id && it.ask === job.ask) {
+        await api('/api/queue', 'PATCH', { id: it.id, note: job.note });
+        const filed = fileTeam ? await fileTeamCard(job.card && job.card.body).catch(() => null) : null;
+        queued.push({ ...job, id: it.id, ...(filed && filed.job ? { teamJob: filed.job, teamThread: filed.thread } : {}) });
+      }
       else queued.push({ ...job, id: it.id, skipped: 'a job with this target was already open' });
     } catch (e) { console.error('learn: could not queue "' + job.ask + '": ' + e.message); }
   }
