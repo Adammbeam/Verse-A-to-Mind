@@ -70,6 +70,29 @@ const open = new URLSearchParams(location.search).get('play');
 const opened = GAMES.find((row) => row.id === open && row.where === 'here' && HOST[row.id]);
 if (opened) { how.textContent = opened.line; mark(open); paint(open); }
 else how.textContent = 'Each game is listed once. vs Verse means Verse plays the other side. solo means it is just you.';
+async function dailyBoard() {
+  const box = $('daily'); if (!box) return;
+  const res = await fetch('/api/daily').then((r) => r.ok ? r.json() : null).catch(() => null);
+  if (!res || !res.ok || !res.game) return;
+  box.hidden = false;
+  $('daily-game').textContent = res.game.name + '. ' + res.game.hint + '. Up to ' + res.game.max + '.';
+  const go = $('daily-go'); go.href = res.game.href; go.textContent = 'Play ' + res.game.name;
+  const score = $('daily-score'); score.max = String(res.game.max);
+  const ol = $('daily-top'); ol.replaceChildren();
+  const rows = res.top && res.top.length ? res.top : [];
+  if (!rows.length) { const li = document.createElement('li'); li.textContent = 'No scores yet today.'; ol.append(li); }
+  for (const row of rows) { const li = document.createElement('li'); li.textContent = row.name + ' — ' + row.score; ol.append(li); }
+  const y = res.yesterday;
+  $('daily-yest').textContent = y ? 'Yesterday’s winner (' + y.game + '): ' + y.name + ' — ' + y.score : 'No winner recorded yesterday.';
+  $('daily-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const sent = await fetch('/api/daily', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ game: res.game.id, name: $('daily-name').value, score: Number(score.value) }) });
+    const j = await sent.json().catch(() => ({}));
+    $('daily-note').textContent = j.ok ? 'Saved at ' + j.score + '.' : (j.error || 'Could not save that.');
+    if (j.ok) dailyBoard();
+  };
+}
+dailyBoard();
 const find = $('find');
 if (find) find.addEventListener('input', () => {
   const q = find.value.trim().toLowerCase();
