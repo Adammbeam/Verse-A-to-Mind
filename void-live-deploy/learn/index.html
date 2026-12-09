@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" class="vs-tool"><link rel="stylesheet" href="/verse.css" media="screen">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Learn Python for AI · Verse</title>
+<meta name="description" content="A 90-day Python course for AI engineers, a general Python path, and a comparison of CrewAI, the OpenAI Agents SDK and LangGraph.">
+<link rel="canonical" href="https://a-to-mind.com/learn/">
+<meta property="og:title" content="Learn Python for AI · Verse">
+<meta property="og:description" content="Three phases, twelve weeks, two projects, and how three agent frameworks differ.">
+<meta property="og:url" content="https://a-to-mind.com/learn/">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: dark; --ink: #eceaf6; --soft: #a7a3bb; --line: #2c2938; --accent: #b9a6ff; }
+  body { margin: 0; background: #0b0a10; color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 12px 0 8px; }
+  h2 { font-size: 22px; margin: 32px 0 8px; color: var(--accent); }
+  h3 { font-size: 17px; margin: 18px 0 6px; }
+  a { color: var(--accent); } .sub, li span { color: var(--soft); }
+  ol { padding-left: 1.2em; } li { margin: 6px 0; }
+</style>
+<script src="/visit.js" defer></script>
+</head>
+<body>
+<main>
+<p><a href="/">Verse</a></p>
+<h1>Learn</h1>
+<p class="sub">A classroom track for someone who wants to write Python well enough to build a small AI assistant, plus the order to learn the language in general, plus how three agent frameworks differ when they run the same coding agent.</p>
+
+<h2 id="python-ai">90-day Python for AI engineers</h2>
+<p>Twelve weeks, three phases. Stay in the browser until the work needs a real project folder. Use an AI tool as a tutor, not for mass code generation, while you are learning.</p>
+
+<h3>Days 1-30: core Python in the browser</h3>
+<p>Skip classes, decorators and generators in this phase. The four weeks are:</p>
+<ol>
+  <li>Week 1: variables.</li>
+  <li>Week 2: lists and dictionaries.</li>
+  <li>Week 3: loops and functions.</li>
+  <li>Week 4: modules, files, and try/except.</li>
+</ol>
+
+<h3>Days 31-60: call models and search your notes</h3>
+<ol>
+  <li>Week 5: call model APIs and JSON.</li>
+  <li>Week 6: structured outputs with Pydantic.</li>
+  <li>Week 7: HTTP, environment secrets, and retries.</li>
+  <li>Week 8: embeddings, then the notes project.</li>
+</ol>
+<p>Project: semantic search and RAG over your own notes.</p>
+
+<h3>Days 61-90: ship a small assistant</h3>
+<ol>
+  <li>Week 9: UV, a real IDE, and Git.</li>
+  <li>Week 10: classes and type hints.</li>
+  <li>Week 11: asyncio and pytest.</li>
+  <li>Week 12: FastAPI, then the public assistant.</li>
+</ol>
+<p>Project: a deployed RAG assistant with a public link.</p>
+<p>Two longer tracks sit beside this plan if you want a course catalogue: Python Programming Fundamentals (4 courses, about 16 hours) and Associate AI Engineer for Developers (10 courses, about 29 hours).</p>
+
+<h2 id="python-path">General Python learning path</h2>
+<p>The main mistake is learning everything at once. Master fundamentals, then pick one direction and go deep for 3 to 6 months.</p>
+<ol>
+  <li>Fundamentals.</li>
+  <li>OOP: classes, inheritance, dunder methods.</li>
+  <li>Modules, packages and virtual environments.</li>
+  <li>Pick a specialization.</li>
+  <li>Build projects.</li>
+</ol>
+<p>Build projects slightly above your skill level and finish them. One completed project beats five half-finished ones. The skills people skip are reading others' code, using a debugger, pytest, Git beyond the basics, and being comfortable in the terminal.</p>
+
+<h2 id="frameworks">Agent frameworks compared</h2>
+<p>The same coding agent, one that can list, read and write files and run commands, built three ways. Typed parameters and return values matter because the framework passes the function schema to the model for tool calling.</p>
+<ol>
+  <li><b>CrewAI.</b> Simplest. An agent is a role, a goal and a backstory. Good for prototypes, demos and internal tools. It lacks native guardrails and does not survive a restart.</li>
+  <li><b>OpenAI Agents SDK.</b> The middle ground. You manage sessions, for example in SQLite. Handoffs and guardrails are built in. It suits many real products.</li>
+  <li><b>LangGraph.</b> The most complex and the most controllable. Nodes, edges, state, checkpoints and a person in the loop. Best when the agent has to run in production.</li>
+</ol>
+</main>
+</body>
+</html>
