@@ -1,0 +1,1 @@
+- **Per-runner Cloudflare tokens (`tools/runner-token-guard.mjs`, `docs/playbooks/runner-tokens.md`):** each runner, for example verse-runner-box, uses its own deploy-only revocable token, and the runner refuses an empty value before it deploys.

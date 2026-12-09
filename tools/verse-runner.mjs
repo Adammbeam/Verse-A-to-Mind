@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as CS from './codestore.mjs';
 import { wipeRefusal, deletedNames, allowWipe } from './wipe-guard.mjs';
+import { runnerSecrets } from './runner-token-guard.mjs';
 
 export const PROJECT = () => process.env.PAGES_PROJECT || 'a-to-mind';
 export const HEALTH = () => process.env.HEALTH_URL || 'https://a-to-mind.com/api/health';
@@ -71,7 +72,9 @@ export function check(dir, cr, { run = sh } = {}) {
 }
 
 const cf = async (path, { method = 'GET', f = fetch } = {}) => {
-  const r = await f('https://api.cloudflare.com/client/v4/accounts/' + process.env.CLOUDFLARE_ACCOUNT_ID + '/pages/projects/' + PROJECT() + path, { method, headers: { authorization: 'Bearer ' + process.env.CLOUDFLARE_API_TOKEN } });
+  const sec = runnerSecrets();
+  if (!sec.ok) throw new Error(sec.why);
+  const r = await f('https://api.cloudflare.com/client/v4/accounts/' + sec.account + '/pages/projects/' + PROJECT() + path, { method, headers: { authorization: 'Bearer ' + sec.token } });
   const j = await r.json().catch(() => ({})); if (!r.ok || j.success === false) throw new Error('Cloudflare ' + method + ' ' + path + ': ' + r.status + ' ' + ((j.errors && j.errors[0] && j.errors[0].message) || '')); return j.result;
 };
 /** the wrangler command for this machine: Windows needs cmd.exe to run the npx.cmd shim. Pure. */
@@ -151,7 +154,8 @@ export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf()
       await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'green', summary: c.why }, f);
       say('green: ' + cr.name + ' ' + cr.sha.slice(0, 9));
       say('main is ' + moved.sha.slice(0, 9));
-      if (!process.env.CLOUDFLARE_API_TOKEN || !process.env.CLOUDFLARE_ACCOUNT_ID) { say('Not deployed: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set on this runner.'); return { ok: true, landed: c.sha, deployed: false }; }
+      const sec = runnerSecrets();
+      if (!sec.ok) { say(sec.why); return { ok: true, landed: c.sha, deployed: false }; }
       const good = (await CS.status(key, f)).deploys || [], last = good.find((d) => d.state === 'live') || null; // newest first
       const d = await deploy(r, c.sha, { run, f });
       if (!d.ok) {
