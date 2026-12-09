@@ -120,6 +120,7 @@ export const INTERNAL = {
   '/api/rehearsal': 'the sales rehearsal, owner',
   '/api/routes': "the page's router",
   '/api/routines': 'routines, signed-in',
+  '/api/routine-inbox': "latest scheduled routine results for /routines/inbox/ (functions/api/routine-inbox.js). Time, name and ok only. No log text.",
   '/api/share': 'shared Voids, for the page',
   '/api/share/{room}': 'a shared Verse room (WebSocket)',
   '/api/watch': 'watches, signed-in',
