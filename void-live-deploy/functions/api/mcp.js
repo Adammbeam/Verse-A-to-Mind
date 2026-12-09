@@ -9,6 +9,7 @@
 //   POST a notification (no id)                                                                    -> 202, no body
 //   GET                                                                                            -> 405 (no event stream; POST only)
 import { rpc } from '../../lib/mcp.js';
+import { blockedRequest } from '../../lib/mcp-auth.js';
 import { recordShortfall } from '../../lib/shortfall.js';
 import { onRequestPost as review } from './review.js';
 import { onRequestPost as answer } from './answer.js';
@@ -21,6 +22,8 @@ const unb64 = (h) => { try { return h ? JSON.parse(decodeURIComponent(escape(ato
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
 export async function onRequestPost({ request, env, waitUntil }) {
+  const blocked = await blockedRequest(request, env);
+  if (blocked) return blocked;
   let msg;
   try { msg = JSON.parse(await request.text()); } catch (_) { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: send one JSON-RPC message as JSON' } }); }
   const auth = request.headers.get('authorization');
