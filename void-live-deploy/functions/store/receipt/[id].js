@@ -1,6 +1,6 @@
 // GET /store/receipt/<id>?t=<token>  an HTML receipt. ?view=invoice is the printable invoice.
 import { signingKey } from '../../../lib/store.js';
-import { ensureCommerce } from '../../../lib/commerce-ledger.js';
+import { ensureCommerce } from '../../../lib/layer/commerce-ledger.js';
 import { receiptOk, receiptHtml } from '../../../lib/layer/commerce-receipt.js';
 
 const ID = /^ord_[A-Za-z0-9_-]{8,80}$/;

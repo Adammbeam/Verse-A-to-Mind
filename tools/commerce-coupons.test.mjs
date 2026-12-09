@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { applyCoupon, priceForRail, assignPrice, saveCoupon, stampExperiment } from '../void-live-deploy/lib/layer/commerce-coupons.js';
-import { noteStripeEvent } from '../void-live-deploy/lib/commerce-ledger.js';
+import { noteStripeEvent } from '../void-live-deploy/lib/layer/commerce-ledger.js';
 
 function mem() {
   const db = new DatabaseSync(':memory:');

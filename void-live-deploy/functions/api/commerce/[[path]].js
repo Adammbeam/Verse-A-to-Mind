@@ -1,9 +1,9 @@
 // /api/commerce/* owner reports and, later, flag-gated commerce actions.
 // GET report and GET customers are owner-only reads. They do not charge.
 import { ownerOk } from '../../../lib/guard.js';
-import { ensureCommerce } from '../../../lib/commerce-ledger.js';
+import { ensureCommerce } from '../../../lib/layer/commerce-ledger.js';
 import { reportOf, byProduct } from '../../../lib/layer/commerce-report.js';
-import { customersOf } from '../../../lib/commerce-ledger.js';
+import { customersOf } from '../../../lib/layer/commerce-ledger.js';
 import { startPay } from '../../../lib/rails/pay.js';
 
 const json = (b, s = 200) => Response.json(b, { status: s, headers: { 'cache-control': 'no-store' } });

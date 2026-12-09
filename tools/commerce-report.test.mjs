@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { reportOf } from '../void-live-deploy/lib/layer/commerce-report.js';
-import { ensureCommerce, noteStripeEvent } from '../void-live-deploy/lib/commerce-ledger.js';
+import { ensureCommerce, noteStripeEvent } from '../void-live-deploy/lib/layer/commerce-ledger.js';
 import { onRequest } from '../void-live-deploy/functions/api/commerce/[[path]].js';
 
 function mem() {

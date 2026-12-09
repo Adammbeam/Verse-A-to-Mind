@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { receiptToken, receiptHtml, queueReceiptEmail } from '../void-live-deploy/lib/layer/commerce-receipt.js';
-import { ensureCommerce } from '../void-live-deploy/lib/commerce-ledger.js';
+import { ensureCommerce } from '../void-live-deploy/lib/layer/commerce-ledger.js';
 import { onRequest } from '../void-live-deploy/functions/store/receipt/[id].js';
 
 function mem() {
