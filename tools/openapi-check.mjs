@@ -121,6 +121,7 @@ export const INTERNAL = {
   '/api/routes': "the page's router",
   '/api/routines': 'routines, signed-in',
   '/api/routine-inbox': "latest scheduled routine results for /routines/inbox/ (functions/api/routine-inbox.js). Time, name and ok only. No log text.",
+  '/api/whats-new': "the weekly recap (functions/api/whats-new.js, lib/layer/whats-new.js). GET days=7 returns plain lines and a summary under 280 characters. No model.",
   '/api/share': 'shared Voids, for the page',
   '/api/share/{room}': 'a shared Verse room (WebSocket)',
   '/api/watch': 'watches, signed-in',
