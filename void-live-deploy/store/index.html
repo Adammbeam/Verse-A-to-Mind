@@ -9,12 +9,13 @@
 <style>
 :root{--bg:#050507;--ink:#ededed;--muted:#9a9aa8;--line:#23232c;--card:#0f0f15;--accent:#8b7bff;--glow:#5ad1ff}
 *{box-sizing:border-box}[hidden]{display:none!important}
+html{scrollbar-gutter:stable}
 body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1a1440 0,var(--bg) 60%);color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif;min-height:100vh}
 main{max-width:1100px;margin:0 auto;padding:22px 16px 80px}a{color:var(--glow)}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .logo{font-weight:800;letter-spacing:.18em;text-decoration:none;color:var(--ink)}.logo b{color:var(--accent)}
 h1{font-size:clamp(30px,6vw,48px);margin:26px 0 6px;line-height:1.1}.sub{color:var(--muted);margin:0 0 22px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;min-height:70vh}
 .card{background:linear-gradient(180deg,#14141d,var(--card));border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}
 .card:hover{transform:translateY(-2px);border-color:#3a3360}
 .view{height:180px;background:radial-gradient(circle at 50% 70%,#221c48,#07070b);position:relative;display:grid;place-items:center;font-size:44px}
@@ -74,7 +75,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}
 <button id="pay" style="width:100%">Checkout</button><p class="note" id="paynote"></p></aside>
 <script type="module">
 import { plainWhat } from '/lib/store-log.js'; // the changelog in plain words (lib/store-log.js)
-import { cartLines, cartTotals, usdCents, cartUrl, catalogCsv, searchProducts, kindsOf, sortProducts, DELIVERY_STEPS, deliveryDone } from '/lib/store.js';
+import { publicCatalog, cartLines, cartTotals, usdCents, cartUrl, catalogCsv, searchProducts, kindsOf, sortProducts, DELIVERY_STEPS, deliveryDone } from '/lib/store.js';
 const $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const TIP = 'https://moonbeam846.gumroad.com/l/join-the-team?utm_source=a-to-mind&utm_medium=store-pwyw&utm_campaign=v01d-store';
 // the picture on a card with no 3D preview: drawn line icons, one per kind (never an emoji or another product's picture: tools/card-art.test.mjs)
@@ -107,19 +108,32 @@ function draw() {
   $('#pay').hidden = !lines.length;
   $('#pay').textContent = provider === 'stripe' ? 'Checkout securely' : lines.length > 1 ? 'Checkout on Gumroad (' + lines.length + ' tabs)' : 'Checkout on Gumroad';
 }
+const catalogSig = (xs) => JSON.stringify((xs || []).map((p) => [p.id, p.price, p.status, p.buy, p.soon]));
 async function load() {
-  const r = await fetch('/api/store/catalog').then((r) => r.json()).catch(() => ({ products: [] }));
-  products = r.products || [];
-  if (products.length) { try { localStorage.setItem('v01d-catalog', JSON.stringify(products)); } catch (_) {} } // the last good catalogue, for an offline visit
-  else { try { products = JSON.parse(localStorage.getItem('v01d-catalog') || '[]'); } catch (_) { products = []; } offline = products.length > 0; }
-  provider = r.provider || 'gumroad'; $('#prov').textContent = provider === 'stripe' ? 'Stripe' : 'Gumroad';
+  products = publicCatalog();
   const spec = new URLSearchParams(location.search).get('cart');
-  if (spec) { const next = cartLines(products, spec); if (next.length) { cart = next.map((l) => ({ id: l.id, qty: l.qty })); save(); $('#cart').hidden = false; } } // a cart that arrived as a link
+  if (spec) { const next = cartLines(products, spec); if (next.length) { cart = next.map((l) => ({ id: l.id, qty: l.qty })); save(); $('#cart').hidden = false; } }
+  else draw();
   $('#steps').innerHTML = DELIVERY_STEPS.map((st) => '<li>' + esc(st) + '</li>').join('');
   $('#q').oninput = (e) => { q = e.target.value; renderGrid(); };
   $('#kind').onchange = (e) => { kind = e.target.value; renderGrid(); };
   $('#sort').onchange = (e) => { sort = e.target.value; renderGrid(); };
   renderGrid();
+  const res = await fetch('/api/store/catalog').catch(() => null);
+  const r = res && res.ok ? await res.json().catch(() => null) : null;
+  const live = (r && r.products) || [];
+  if (live.length) {
+    const changed = catalogSig(live) !== catalogSig(products);
+    products = live;
+    try { localStorage.setItem('v01d-catalog', JSON.stringify(products)); } catch (_) {} // the last good catalogue, for an offline visit
+    if (changed) renderGrid();
+  } else {
+    let cached = []; try { cached = JSON.parse(localStorage.getItem('v01d-catalog') || '[]'); } catch (_) { cached = []; }
+    if (cached.length) { const changed = catalogSig(cached) !== catalogSig(products); products = cached; offline = true; if (changed) renderGrid(); }
+  }
+  provider = (r && r.provider) || 'gumroad'; $('#prov').textContent = provider === 'stripe' ? 'Stripe' : 'Gumroad';
+  if (spec) { const next = cartLines(products, spec); if (next.length) { cart = next.map((l) => ({ id: l.id, qty: l.qty })); save(); $('#cart').hidden = false; } } // a cart that arrived as a link
+  else draw();
   previews(); receipt(); news();
   if (location.hash.length > 1) { const c = document.getElementById(location.hash.slice(1)); if (c) { c.scrollIntoView({ block: 'center' }); c.style.borderColor = 'var(--accent)'; } }
 }
