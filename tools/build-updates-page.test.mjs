@@ -17,8 +17,11 @@ test('the installed app keeps its id and can show a push', () => {
   assert.match(sw, /showNotification/);
   assert.match(sw, /addEventListener\('notificationclick'/);
   const page = read('../void-live-deploy/updates/index.html');
+  const app = read('../void-live-deploy/updates/app.js');
   assert.match(page, /Turn on notifications/);
-  assert.match(page, /home screen/);
-  assert.ok(page.split(/\s+/).length > 120, 'the page has enough words to stand as a real page');
+  assert.doesNotMatch(page, /changelog|commit published|home screen/);
+  assert.match(app, /button\.addEventListener\('click'/);
+  assert.match(app, /Verse notifications are on/);
+  assert.doesNotMatch(app, /Sign in as the owner/);
   assert.match(read('../void-live-deploy/verse-shell.js'), /verse-updates/);
 });

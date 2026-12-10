@@ -150,6 +150,14 @@ async function sendAll(env, payload, fetchFn, now) {
   return sent;
 }
 
+/** one test note to the phone that just subscribed. */
+export async function pushTest(env, sub) {
+  if (!subscriptionOk(sub)) return false;
+  const keys = await vapid(env);
+  const code = await sendOne(keys, { endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth }, { title: 'Verse', body: 'Verse notifications are on', url: '/updates/', tag: 'verse-on' }, fetch, Date.now()).catch(() => 0);
+  return code >= 200 && code < 300;
+}
+
 async function ledger(env, origin) {
   if (!env || !env.ASSETS || typeof env.ASSETS.fetch !== 'function') return [];
   try {
