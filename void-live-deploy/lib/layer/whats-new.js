@@ -1,12 +1,12 @@
 // A weekly recap from the changelog Verse already keeps. Rule-based: no model, no key, no post.
-const clip = (t, n) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t);
+const clip = (t, n) => { if (t.length <= n) return t; const cut = t.slice(0, n).replace(/\s+\S*$/, '').trimEnd(); return cut || t.slice(0, n); };
 
 /** one changelog line as a short sentence. Pure. */
 export function plain(what) {
   let t = String(what || '').replace(/\s+/g, ' ').trim();
   t = (t.split(/[;.]/)[0] || '').replace(/\b[0-9a-f]{7,40}\b/gi, '').replace(/\s+/g, ' ').trim();
   if (!t) return '';
-  return clip(t.charAt(0).toUpperCase() + t.slice(1), 140);
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 /** a ready-to-post summary, 280 characters at most. Pure. */

@@ -24,7 +24,7 @@ export const MEMORY_ANSWER = 'What I keep, and where. This page keeps your recen
 // (lib/card-share.js codeOf); it is read here field by field, never run, and nothing in it is treated as an instruction.
 const CODE = /(?:VERSE|Verse|V01D)-CARD:([A-Za-z0-9_-]{8,12000})/;
 const FIELD = { v: 'the format version', n: 'how many times it was copied on from a pasted card', t: 'the title: the ask the card answered', k: 'the kind of card', b: 'the body: the start of the answer', src: 'the sources: each a title and an https link' };
-const quoteOf = (x, n = 160) => { const t = String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); return '"' + (t.length > n ? t.slice(0, n) + '…' : t) + '"'; };
+const quoteOf = (x) => '"' + String(x == null ? '' : x).replace(/\s+/g, ' ').trim() + '"';
 /** the field-by-field reading of a card code in `ask`, or null when there is none. Pure. */
 export function cardCodeAnswer(ask) {
   const m = CODE.exec(String(ask || '')); if (!m) return null;
