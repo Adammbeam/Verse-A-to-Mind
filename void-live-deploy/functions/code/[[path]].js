@@ -24,8 +24,20 @@ const log = (env, by, what, bytes = 0, now = Date.now()) => env.DB.prepare('INSE
 export async function githubMain(fetchFn = fetch) {
   try { const r = await fetchFn(C.GITHUB_REFS, { headers: { 'user-agent': 'git/2.45 verse-codestore' }, signal: AbortSignal.timeout(6000) }); return r.ok ? C.mainOf(await r.text()) : null; } catch (_) { return null; }
 }
-async function who(request, env) { const me = await whoIs(request, env).catch(() => null); return me && (me.kind === 'owner' || me.kind === 'agent') ? me : null; }
-const byOf = (me) => (me.kind === 'owner' ? 'owner' : 'team:' + me.agent.name);
+// A runner key (tools/verse-runner.mjs on a machine with git and wrangler) acts with the owner's rights here and only here: it moves main to a
+// checked merge and reports checks and deploys. Only its SHA-256 is stored, in void_code_runners. The owner registers that hash
+// (POST runners); the key itself is never sent and never stored. wrangler d1 execute can still insert the same row.
+async function runnerOf(request, env) {
+  const m = C.RUNNER_KEY.exec((request.headers.get('authorization') || '').replace(/^Bearer /, ''));
+  if (!m) return null;
+  const row = await env.DB.prepare('SELECT name, hash FROM void_code_runners WHERE name = ?').bind(m[1]).first().catch(() => null);
+  return row && C.sameHex(await C.sha256Hex(m[0]), row.hash) ? { kind: 'owner', runner: row.name } : null;
+}
+async function who(request, env) {
+  if (env && env.DB) { await env.DB.prepare(C.RUNNERS_TABLE).run().catch(() => null); const r = await runnerOf(request, env); if (r) return r; }
+  const me = await whoIs(request, env).catch(() => null); return me && (me.kind === 'owner' || me.kind === 'agent') ? me : null;
+}
+const byOf = (me) => (me.kind === 'owner' ? (me.runner ? 'runner:' + me.runner : 'owner') : 'team:' + me.agent.name);
 const pathOf = (params) => (Array.isArray(params && params.path) ? params.path : [params && params.path].filter(Boolean)).join('/');
 
 export async function onRequest({ request, env, params, fetchFn = fetch, now = Date.now() }) {
@@ -42,13 +54,22 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
     if (rest === 'HEAD') return text(C.headFile());
     if (rest === 'objects/info/packs') return text(C.infoPacks(await packsOf(env)));
     if (rest === 'status') {
-      const refs = await refsOf(env), packs = await packsOf(env), main = (refs.find((r) => r.name === C.BRANCH) || {}).sha || null, gh = await githubMain(fetchFn);
+      const refs = await refsOf(env), packs = await packsOf(env), main = (refs.find((r) => r.name === C.BRANCH) || {}).sha || null;
+      // GitHub is read only when asked (?github=1): a runner polls this, and every read of GitHub is a request Verse does not need
+      const gh = new URL(request.url).searchParams.get('github') === '1' ? await githubMain(fetchFn) : null;
       const recent = (await env.DB.prepare('SELECT at, by, what, bytes FROM void_code_log ORDER BY id DESC LIMIT 30').all()).results || [];
+      const lk = await env.DB.prepare('SELECT branch, holder, acquired_at, expires_at FROM void_code_merge_lock WHERE branch = ? AND expires_at > ?').bind('main', now).first();
+      // A missing lease condemns a running check only after the whole lease (3 minutes), not after 30 seconds. The renew runs on its own thread; a status read must not mark a check the runner is still inside.
+      if (!lk) {
+        const staleAt = now - (3 * 60 * 1000);
+        await env.DB.prepare("UPDATE void_code_checks SET state = 'red', summary = 'runner lease expired; retrying' WHERE state = 'running' AND at < ?").bind(staleAt).run().catch(() => null);
+        await env.DB.prepare("UPDATE void_code_cr SET state = 'submitted', check_state = '', check_summary = 'runner lease expired; retrying', updated_at = ? WHERE state = 'checking' AND updated_at < ?").bind(now, staleAt).run().catch(() => null);
+      }
       const checks = (await env.DB.prepare('SELECT at, ref, sha, state, summary, by FROM void_code_checks ORDER BY id DESC LIMIT 30').all()).results || [];
+      const latestChecks = (await env.DB.prepare('SELECT c.at, c.ref, c.sha, c.state, c.summary, c.by FROM void_code_checks c JOIN void_code_refs r ON r.name = c.ref AND r.sha = c.sha WHERE c.id = (SELECT MAX(c2.id) FROM void_code_checks c2 WHERE c2.ref = c.ref AND c2.sha = c.sha)').all()).results || [];
       const deploys = (await env.DB.prepare('SELECT at, sha, deployment, state, url, by FROM void_code_deploys ORDER BY id DESC LIMIT 20').all()).results || [];
       const crs = (await env.DB.prepare('SELECT id, ref, title, author, job_id, proposal_id, head_sha, base_sha, state, check_state, check_summary, merge_sha, deploy_id, verdict, created_at, updated_at FROM void_code_cr ORDER BY updated_at DESC LIMIT 30').all()).results || [];
-      const lk = await env.DB.prepare('SELECT branch, holder, acquired_at, expires_at FROM void_code_merge_lock WHERE branch = ? AND expires_at > ?').bind('main', now).first();
-      return json({ ok: true, main, github: gh, sync: C.syncOf(main, gh), refs, changes: refs.filter((r) => C.isCr(r.name)), crs, lock: lk || null, checks, deploys, packs: packs.length, bytes: packs.reduce((n, p) => n + p.bytes, 0), log: recent, clone: 'node tools/codestore.mjs clone <dir> (the key goes to git in its environment, never on a command line)' });
+      return json({ ok: true, main, github: gh, sync: C.syncOf(main, gh), refs, changes: refs.filter((r) => C.isCr(r.name)), crs, lock: lk || null, checks, latest_checks: latestChecks, deploys, packs: packs.length, bytes: packs.reduce((n, p) => n + p.bytes, 0), log: recent, clone: 'node tools/codestore.mjs clone <dir> (the key goes to git in its environment, never on a command line)' });
     }
     if (rest === 'crs') {
       const u = new URL(request.url);
@@ -142,6 +163,13 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
     await log(env, byOf(me), 'deploy ' + d.deployment + ' ' + d.state + ' at ' + d.sha.slice(0, 9), 0, now);
     return json({ ok: true }, 201);
   }
+  if (m === 'POST' && rest === 'merged') { // the runner's sync: GitHub pull requests whose "(#n)" reached main, so a hand-in settles with no GitHub read
+    if (me.kind !== 'owner') return json({ ok: false, say: 'only the runner reports merged pull requests' }, 403);
+    let b = null; try { b = await request.json(); } catch (_) {}
+    const list = C.mergedOf(b); if (!list.ok) return json(list, 400);
+    for (const x of list.prs) await env.DB.prepare('INSERT OR IGNORE INTO void_code_merged (pr, sha, at) VALUES (?, ?, ?)').bind(x.pr, x.sha, now).run(); // void-review: ok (at most 200)
+    return json({ ok: true, stored: list.prs.length }, 201);
+  }
   if (m === 'POST' && rest === 'crs') {
     let b = null; try { b = await request.json(); } catch (_) {}
     const c = C.crOf(b); if (!c.ok) return json(c, 400);
@@ -171,6 +199,15 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
     await env.DB.prepare(sql).bind(...cols.map((k) => upd.patch[k]), now, existing.id).run();
     const cr = await env.DB.prepare('SELECT * FROM void_code_cr WHERE id = ?').bind(existing.id).first();
     return json({ ok: true, cr });
+  }
+  if (m === 'POST' && rest === 'runners') {
+    if (me.kind !== 'owner') return json({ ok: false, say: 'only the owner registers a runner' }, 403);
+    let b = null; try { b = await request.json(); } catch (_) {}
+    const reg = C.runnerRegOf(b); if (!reg.ok) return json(reg, 400);
+    await env.DB.prepare(C.RUNNERS_TABLE).run();
+    await env.DB.prepare('INSERT INTO void_code_runners (name, hash, at) VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE SET hash = excluded.hash, at = excluded.at').bind(reg.name, reg.hash, now).run();
+    await log(env, byOf(me), 'runner ' + reg.name, 0, now);
+    return json({ ok: true, name: reg.name }, 201);
   }
   if (m === 'POST' && rest === 'lock') {
     if (me.kind !== 'owner') return json({ ok: false, say: 'only the runner (the owner\'s key) acquires merge locks' }, 403);
