@@ -78,7 +78,8 @@ export async function noteStripeEvent(db, event, object, ctx = {}) {
   const o = object || {};
   const at = new Date().toISOString();
   const md = o.metadata || {};
-  if (type === 'checkout.session.completed' && o.payment_status === 'paid') {
+  const settled = (type === 'checkout.session.completed' && o.payment_status === 'paid') || type === 'checkout.session.async_payment_succeeded';
+  if (settled) {
     const ref = String(o.id || '');
     const cents = Math.round(Number(o.amount_total) || 0);
     if (!ref || cents <= 0) return { ok: true, skipped: true };
@@ -110,7 +111,7 @@ export async function noteStripeEvent(db, event, object, ctx = {}) {
     if (!orderId) orderId = 'ord_' + slug(ref);
     await db.prepare('INSERT OR IGNORE INTO commerce_orders (id, at, provider, ref, email_hash, items, cents, status, pi, country, card_country, card_fp, ip_hash, risk, experiment, variant, method, rail, tag) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .bind(orderId, at, 'stripe', ref, emailHash, String(md.items || '').slice(0, 200), cents, 'paid', String(o.payment_intent || ''), country, cardCountry, cardFp, ipHash, risk, '', '', safeId(md.method) || 'card', 'stripe', '').run();
-    await appendEntry(db, { kind: 'sale', debit: 'rail:stripe', credit: 'revenue', cents, order_id: orderId, ref: 'sale:' + ref, at, note: 'checkout.session.completed' });
+    await appendEntry(db, { kind: 'sale', debit: 'rail:stripe', credit: 'revenue', cents, order_id: orderId, ref: 'sale:' + ref, at, note: type });
     const plan = planRailFee(cents, 'stripe', ctx.env);
     if (plan.fee) {
       await appendEntry(db, { kind: 'fee', debit: 'rail-fees', credit: 'rail:stripe', cents: plan.fee, order_id: orderId, ref: 'fee:' + ref, at, note: 'estimate charged to treasury budget line rail-fees' });

@@ -74,13 +74,13 @@ export const ADAPTERS = {
       for (const [k, v] of Object.entries(meta)) f.set('metadata[' + k + ']', String(v)); // server-made only (share / upgrade order id)
       // amounts: only a pay-a-share amount the server clamped (functions/api/store), never a client price
       items.forEach((p, i) => {
-        f.set(`line_items[${i}][quantity]`, '1'); f.set(`line_items[${i}][price_data][currency]`, 'usd');
+        f.set(`line_items[${i}][quantity]`, String(Math.max(1, Math.floor(Number(p.qty) || 1)))); f.set(`line_items[${i}][price_data][currency]`, 'usd');
         f.set(`line_items[${i}][price_data][unit_amount]`, String(amounts[p.id] ?? p.cents)); f.set(`line_items[${i}][price_data][product_data][name]`, p.name);
         if (p.every) f.set(`line_items[${i}][price_data][recurring][interval]`, p.every);
       });
       const r = await fetchImpl('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body: f.toString() });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.url) return { mode: 'gumroad', urls: items.filter((p) => p.gumroad).map((p) => gumroadUrl(p, 'checkout')), note: 'Stripe did not answer; Gumroad instead' };
+      if (!r.ok || !j.url) { console.warn('stripe checkout failed', r.status, (j && j.error && j.error.message) || ''); return { mode: 'gumroad', urls: items.filter((p) => p.gumroad).map((p) => gumroadUrl(p, 'checkout')), note: 'Stripe did not answer; Gumroad instead' }; }
       return { mode: 'stripe', url: j.url };
     },
   },
