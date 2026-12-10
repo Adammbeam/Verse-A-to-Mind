@@ -23,7 +23,7 @@ test('the choice defaults on, and the lock is held only while busy and visible',
   assert.equal(shouldHold({ supported: false, want: true, busy: true }), false);
 });
 
-test('the toggle is hidden without the API, and a busy page asks for a screen lock', async () => {
+test('there is no button, and a typed choice holds the lock only while the page is busy', async () => {
   const bare = fakeDoc('verse-playing');
   mountScreenAwake(bare.doc, {});
   assert.equal(bare.els.length, 0);
@@ -33,34 +33,33 @@ test('the toggle is hidden without the API, and a busy page asks for a screen lo
   const store = { getItem: () => null, setItem(k, v) { store[k] = v; } };
   globalThis.localStorage = store;
   mountScreenAwake(page.doc, nav);
-  assert.equal(page.btn.textContent, 'Keep screen awake');
-  assert.equal(page.btn['aria-pressed'], 'true');
+  assert.equal(page.els.length, 0, 'the ask bar has no awake button');
   await tick();
   assert.deepEqual(requests, [], 'an idle page does not take the lock');
   page.doc.documentElement.className = 'void-thinking';
-  page.btn.onclick();
-  page.btn.onclick();
+  page.doc.fire('verse:screen-awake', 'on');
   await tick();
   assert.equal(requests[0], 'screen');
-  page.btn.onclick();
+  page.doc.fire('verse:screen-awake', 'off');
   await tick();
   assert.equal(store[AWAKE_KEY], '0');
-  assert.equal(page.btn.textContent, 'Screen may sleep');
   delete globalThis.localStorage;
 });
 
 function tick() { return new Promise((r) => setTimeout(r, 0)); }
 function fakeDoc(className) {
-  const btn = { style: {}, setAttribute(k, v) { btn[k] = v; }, addEventListener(n, fn) { btn['on' + n] = fn; }, remove() {} };
+  const listeners = {};
   const doc = {
     hidden: false,
     documentElement: { className },
     body: { appendChild(el) { doc.els.push(el); } },
     els: [],
     getElementById: () => null,
-    createElement: () => btn,
+    createElement: () => ({}),
     querySelector: () => null,
-    addEventListener() {},
+    addEventListener(name, fn) { (listeners[name] || (listeners[name] = [])).push(fn); },
+    removeEventListener() {},
+    fire(name, detail) { for (const fn of listeners[name] || []) fn({ detail }); },
   };
-  return { doc, btn, els: doc.els };
+  return { doc, els: doc.els };
 }

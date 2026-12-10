@@ -1220,7 +1220,6 @@
     <div id="stage-chips" class="stage-chips" aria-label="Workspace inputs" hidden></div>
     <div id="row">
       <input id="input" aria-label="Ask Verse" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" writingsuggestions="false" placeholder="Ask Verse" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" data-lpignore="true" data-1p-ignore data-form-type="other" />
-      <button id="local-toggle" data-local-toggle type="button" aria-pressed="false" aria-label="Answer on this device" title="Answer on this device with a small model (downloads once)" style="appearance:none;-webkit-appearance:none;flex:none;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:transparent;color:#b9c2da;padding:0 10px;min-height:28px;font:11px/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer">on device</button>
       <button id="go" type="button" aria-label="Ask" title="Ask">↵</button>
     </div>
     <div id="whisper" aria-live="polite"></div>
@@ -1240,17 +1239,11 @@
     const LOCAL_MODEL = 'SmolLM2-360M-Instruct-q4f16_1-MLC';
     const LOCAL_JS = 'https://esm.run/@mlc-ai/web-llm@0.2.89';
     let localOn = false, localEngine = null, localLoading = null;
-    const localBtn = document.getElementById('local-toggle');
+    let awakeCommand = () => null, deviceCommand = () => null;
+    const barReady = import('/lib/bar-commands.js').then((m) => { awakeCommand = m.awakeCommand; deviceCommand = m.deviceCommand; awakeCommand.ready = true; }).catch(() => { awakeCommand.ready = true; });
     try { const s = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null'); localOn = !!(s && s.on === true); } catch (_) {}
-    function localPaint() {
-      if (!localBtn) return;
-      localBtn.setAttribute('aria-pressed', localOn ? 'true' : 'false');
-      localBtn.textContent = localOn ? 'device on' : 'on device';
-      localBtn.title = localOn ? 'Answering on this device; click to answer through a-to-mind.com again' : 'Answer on this device with a small model (downloads once)';
-    }
     function localStatus(t) { const w = document.getElementById('whisper'); if (w) w.textContent = t || ''; }
     function localSave() { try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ on: localOn, model: LOCAL_MODEL })); } catch (_) {} }
-    localPaint();
     async function localEngineGet() {
       if (localEngine) return localEngine;
       if (localLoading) return localLoading;
@@ -2981,7 +2974,7 @@ say('nothing selected to remove');
         say('answering on this device');
         let ans = '';
         try { ans = await localAsk(text); } catch (e) {
-          localOn = false; localPaint(); localSave();
+          localOn = false; localSave();
           localStatus('the on-device model was not ready; answered through a-to-mind.com');
         }
         if (ans && vpageEl === el) {
@@ -6904,6 +6897,20 @@ say('nothing selected to remove');
       const typed = (raw || '').trim();
       const quiet = quietAsk; quietAsk = false; // read once: an ask this one starts is the person's again
       if (!typed) return;
+      if (!awakeCommand.ready) { try { await barReady; } catch (_) {} }
+      const awakeMode = awakeCommand(typed), deviceMode = deviceCommand(typed);
+      if (awakeMode || deviceMode) {
+        if (!quiet) rememberAsk(typed);
+        currentAsk = lastAsk = typed;
+        if (awakeMode) {
+          try { document.dispatchEvent(new CustomEvent('verse:screen-awake', { detail: awakeMode })); } catch (_) {}
+          const line = awakeMode === 'off' ? 'The screen may sleep.' : 'The screen stays awake while Verse is working.';
+          showPage((p) => { p.textContent = line; });
+          say(line);
+        } else await setLocal(deviceMode === 'on');
+        loopLog({ domain: 'void.surface', ask: typed, score: 'pass', note: awakeMode ? 'screen-awake' : 'on-device' });
+        return;
+      }
       relayAsk = relayingIn ? null : typed; // a summon from the person goes to a shared Verse; one that came from it does not go back
       // "remove my backdrop" is answered here, before any await: fuzzy, the keeper and the share parser all wait on files, and with the
       // skills index slow those waits outran the 500 ms the suite reads (#2220, #2250). The same phrase is still matched later for a corrected ask.
@@ -7379,15 +7386,22 @@ say('nothing selected to remove');
       if (e.key === '/' && !typing) { e.preventDefault(); input.focus(); }
     });
 
-    if (localBtn) localBtn.addEventListener('click', async () => {
-      if (!localOn && !navigator.gpu) { localStatus('this browser has no WebGPU; the on-device model needs it'); return; }
-      localOn = !localOn; localPaint(); localSave();
-      if (!localOn) { if (localEngine) { try { await localEngine.unload(); } catch (_) {} localEngine = null; } localStatus('answering through a-to-mind.com again'); return; }
-      try { await localEngineGet(); } catch (e) {
-        localOn = false; localPaint(); localSave();
-        localStatus('could not load the on-device model; answering through a-to-mind.com');
+    async function setLocal(turnOn) {
+      const reply = (line) => { showPage((p) => { p.textContent = line; }); say(line); };
+      if (turnOn && !localOn && !navigator.gpu) { reply('This browser has no WebGPU; the on-device model needs it.'); return; }
+      if (turnOn === localOn) { reply(turnOn ? 'Answering on this device.' : 'Answering through a-to-mind.com.'); return; }
+      localOn = turnOn; localSave();
+      if (!localOn) {
+        if (localEngine) { try { await localEngine.unload(); } catch (_) {} localEngine = null; }
+        reply('Answering through a-to-mind.com again.');
+        return;
       }
-    });
+      try { await localEngineGet(); reply('Answering on this device. The small model stays on this device.'); }
+      catch (e) {
+        localOn = false; localSave();
+        reply('Could not load the on-device model; answering through a-to-mind.com.');
+      }
+    }
     go.addEventListener('pointerdown', warmAskLibs);
     go.addEventListener('click', () => { handle(input.value); input.value = ''; drawHints(); input.focus(); });
     input.addEventListener('keydown', (e) => {
