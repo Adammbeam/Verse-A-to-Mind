@@ -14,7 +14,7 @@ or feed. Owner, 2026-10-26: "dont forget Verse can use these sites as well as be
    plain-text excerpt run through `scrub` (emails, phones, addresses, links out; the same rules as `tools/site-re.mjs` scrubPersonal). Load no logos.
 3. **Fetch server-side** in a Pages Function with a fixed address per source and the edge cache per source (`functions/api/jobs.js`); write the "what a stranger could
    make this do" block at the top. `X-Robots-Tag: noindex`. Never emit JobPosting structured data when a source forbids it.
-4. **Commit a daily snapshot** from a runner (`tools/jobs-snapshot.mjs`, `.github/workflows/jobs-snapshot.yml`, also on push of its own script so the first file is made
+4. **Commit a daily snapshot** from a runner (`tools/jobs-snapshot.mjs`, `.github/workflows-parked/jobs-snapshot.yml`, also on push of its own script so the first file is made
    at once). The page draws it first, labelled "Snapshot of <date>, not live", then the live answer, and keeps the last live list on the device for offline.
 5. **Credit on every listing** ("Listing from <source>", Apply on the original posting) and say on the page what Verse does not do.
 6. **Use the sites too:** a closed list of "open this search on <site>" links, each labelled confirmed, partly or unconfirmed (`searchLinks`), and record per site in

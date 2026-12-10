@@ -29,10 +29,10 @@ Returns `{ sha, url, previewUrl, timestamp, verified }`.
 
 ## Kill Switch 3: Source of Truth
 
-1. Export current GitHub `main` tree to codestore (one-time: `node tools/migrate-codestore.mjs --pull --push R2`)
+1. Export current GitHub `main` tree to codestore (one-time: `node tools/codestore.mjs push --ref main --to main`)
 2. `tools/codestore.mjs write()` writes to R2 during merge
 3. Update `/team/agents.txt`: `git clone https://a-to-mind.com/git/verse.git`
-4. Update `tools/clone.mjs` to read from codestore
+4. Clone from the codestore with `node tools/codestore.mjs clone <dir>`
 
 ## Data Flow (Post-Launch)
 
@@ -62,7 +62,7 @@ GitHub: (only backup mirror, no gate)
 
 ## Testing Plan
 
-1. **Canonical mirror export:** `node tools/migrate-codestore.mjs --pull --push R2`
+1. **Canonical mirror export:** `node tools/codestore.mjs push --ref main --to main`
 2. **End-to-end patch:** 50-line fix via `/api/team` patch → verify commit in codestore, not GitHub → deploy → site updates → scoreboard shows deploys/day
 3. **GitHub independence test:** Disable GitHub token → submit patch → confirm success with 0 GitHub API calls
 

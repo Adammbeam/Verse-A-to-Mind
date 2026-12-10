@@ -86,7 +86,7 @@ Verse sets up `you@yourdomain.com` for a creator in minutes and charges for the 
   (there is no Gumroad API key, so no listing is faked).
 - **Guardrails (checks, not approval gates):** price in range; no trademarked names (`TRADEMARKS`) in title, blurb or file names;
   every file made by Verse or under an allowed licence (`ORIGINS`); every STL closed, consistently wound, finite and inside a 180 mm
-  bed (`checkStl`, from the bytes); a public changelog row per product; and `.github/workflows/store-check.yml` fetches every live
+  bed (`checkStl`, from the bytes); a public changelog row per product; and `.github/workflows-parked/store-check.yml` fetches every live
   download daily and unpublishes (by an automerge PR) any that fail.
 - **Ad clips:** every published product goes into `domains/store.clips.jsonl`; `tools/clips.mjs` turns each into a moment that
   films the product's card at `/store/#<id>` and ranks it first for a week, so the daily clips run makes its ad.

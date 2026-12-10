@@ -1,6 +1,6 @@
 # Playbook: house loops
 
-`tools/house-loops.mjs` runs one lane from `void-live-deploy/lib/house-loops.js`. `.github/workflows/house-loops.yml` starts it. `gh workflow run house-loops.yml -f lane=links` runs one now.
+`tools/house-loops.mjs` runs one lane from `void-live-deploy/lib/house-loops.js`. `.github/workflows-parked/house-loops.yml` starts it. `gh workflow run house-loops.yml -f lane=links` runs one now.
 
 Links adds a redirect only for a 404 whose home is already in the tree (`/reading-list/` to the Echo Vault entry). Health, speed, twins, plain words, candle dates, titles, the next untested file, advisories, the next page pair, and the oldest open gap are the other lanes. Games and the Echo Vault page are not edited. A dependency is named, not bumped. The weekly link check and the audit summary in `upkeep.yml` stay as the wide pass; this lane is the one that can fix a known 404.
 

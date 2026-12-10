@@ -1,6 +1,6 @@
 # Playbook: a page of Verse's own that broke
 
-**What starts it.** The status card ("verse status") says "Verse’s own pages · N of M pages need a fix", or opens by itself for the owner because one is broken. The same report is `GET /api/selfcheck`, and each run of `.github/workflows/self-check.yml` (after a deploy, at most once in two hours, or on dispatch) has it in its summary and its `self-check` artifact.
+**What starts it.** The status card ("verse status") says "Verse’s own pages · N of M pages need a fix", or opens by itself for the owner because one is broken. The same report is `GET /api/selfcheck`, and each run of `.github/workflows-parked/self-check.yml` (after a deploy, at most once in two hours, or on dispatch) has it in its summary and its `self-check` artifact.
 
 **The commands.**
 1. Read the report: `curl -s https://a-to-mind.com/api/selfcheck | jq '.report.pages[] | select(any(.problems[]; .kind | IN("status","script","request","empty","link")))'`. Serious kinds first (does not open, script error, a file or API it needs fails, shows nothing, dead link), then light page, wording, not wired.

@@ -44,7 +44,7 @@ Central mapping in `/void-live-deploy/lab/catalog.json`:
 
 ### 3. Void-Loop Integration
 - Lab experiments can be **task dependencies**: `/void-loop` command → `lab/f860` → return rendered result as card on stage
-- Tasks register `labDependencies: ["f860", "f872"]` in `void-live-deploy/taskPlan.json`
+- Tasks declare their lab dependencies (for example labDependencies: f860 and f872) for the task runner
 - Execution: Task runner spawns lab, awaits result, places physics card, consumes video/audio output
 
 ### 4. Cross-Stage Consistency
@@ -68,7 +68,7 @@ mkdir void-live-deploy/lab/f860-attention-sequence-mind
 ```
 
 ### 2. Ask Patch (auto)
-- `tools/lab-catalog-check.mjs` scans `/lab/` dirs
+- `tools/lab-sync.mjs` scans the lab drafts and syncs them into `void-live-deploy/lab/`
 - Generates `catalog.json` entries
 - Generates `void-live-deploy/skills/` stubs called `{id}-{type}.js`
 - Each stub registers ask patterns: `{ name.lower() } = function() { openLab('${id}'); }`

@@ -1,6 +1,6 @@
 # Grow self: Verse works out what it lacks and fixes it
 
-**Starts when:** every day at 1:41 PM New York time (`.github/workflows/grow-self.yml`), or by hand: `gh workflow run grow-self.yml` (`dry` plans, probes and reports but opens nothing).
+**Starts when:** every day at 1:41 PM New York time (`.github/workflows-parked/grow-self.yml`), or by hand: `gh workflow run grow-self.yml` (`dry` plans, probes and reports but opens nothing).
 
 **Why it exists:** `propose-fix.yml` and `build-miss.yml` only start from asks a visitor missed. With no misses they run, find nothing and stop; on 2026-10-19 neither had ever opened a pull request. This lane thinks the work up from Verse's own files, with no model and no network.
 

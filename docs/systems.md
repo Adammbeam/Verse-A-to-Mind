@@ -74,7 +74,7 @@ Rules of the flow:
 | The full browser suite on main | `verify.yml` on every head, and `watchdog.yml` again in 8 shards daily and every 3 hours while red | The watchdog reads verify's verdict and keeps the issue; it no longer runs the suite (helper/watchdog-reads-verify) |
 | The everyday benchmark | `bench.yml` daily, and `watchdog.yml` again on Sundays | `bench.yml` alone |
 | Red main | `verify.yml` reverts and records the incident, `watchdog.yml` opens an issue and starts `pr-fix`, the conductor queues a heal job | verify reverts; the conductor heals; the watchdog only keeps the issue open or closed |
-| Workflow drafts | `docs/bot-factory.workflow.yml` and `docs/autosalvage.workflow.yml` beside the live files, already different from them | the live file is the only copy; the drafts go to `archive/` |
+| Workflow drafts | `archive/workflows/bot-factory.draft.yml` and `archive/workflows/autosalvage.draft.yml`, already different from the live files | the live file is the only copy; the drafts stay in `archive/` |
 | Old film loops | `clips.yml` and `record.yml`, both replaced by `shorts.yml` | archived |
 | Idea makers | the 12 above | merged by the idea engine into one candidate list feeding the one queue (that work plugs in at the Ideas stage) |
 | Clocks | the conductor chain, `void-tick.yml`, recruit's 5 crons, house loops' 11, `team-gate` and `arb-record` every 30 minutes, `pages-guard` every 15 | the conductor's chain (its catch-up list grows to every safe loop); the Cloudflare cron below is the backstop |
