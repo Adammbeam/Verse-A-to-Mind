@@ -1,8 +1,5 @@
-// A stranger's walk of the public site, on the existing clock (lib/verse-routines.js, every six hours).
-// No cookie, no owner key, no payment: GET only, and a checkout control is noted, never submitted.
-// What it finds is ranked (broken, then friction, then missing), filed on void_queue, and kept in
-// void_team_crew under shopper:latest for the owner page /shopper/. A new break is a note on the
-// owner's updates feed and a phone notification (lib/build-notice.js alertOwner), not a chat line.
+// Stranger walk on the automations clock. GET only, no cookie, no payment. Ranked findings go on void_queue.
+// The report is shopper:latest. A new break uses alertOwner (updates feed and a phone notification).
 import { ownerOnlyPath } from './owner-gate.js';
 import { alertOwner } from './build-notice.js';
 
