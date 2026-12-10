@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050505">
+<title>Updates from Verse</title>
+<meta name="description" content="Notes from Verse when a build goes live, and a button to turn on phone notifications.">
+<link rel="canonical" href="https://a-to-mind.com/updates/">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<script src="/visit.js" defer></script>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0b0a10; color: #eceaf6; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 80px; }
+  h1 { font-size: clamp(28px, 8vw, 40px); line-height: 1.15; margin: 8px 0 16px; }
+  button { position: relative; z-index: 5; touch-action: manipulation; min-height: 48px; padding: 12px 18px; border: 0; border-radius: 999px; font: 700 16px/1 system-ui, sans-serif; color: #0b0a10; background: #eceaf6; }
+  #status { min-height: 1.5em; color: #a7a3bb; }
+  li { margin: 12px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Updates</h1>
+<button type="button" id="on">Turn on notifications</button>
+<p id="status" role="status"></p>
+<ul id="feed"></ul>
+</main>
+<script type="module" src="/updates/app.js"></script>
+</body>
+</html>

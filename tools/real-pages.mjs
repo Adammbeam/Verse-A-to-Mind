@@ -795,6 +795,15 @@ SPECS['/blub/'] = async (t) => {
 SPECS['/internet-history/'] = article();
 for (const r of ['/kanban/', '/kanban/simple/', '/kanban/teams/', '/kanban/quick/']) SPECS[r] = kanban(true); SPECS['/kanban/flow/'] = kanban(false);
 for (const r of ['/jobs/', '/jobs/alerts/', '/jobs/categories/', '/jobs/companies/', '/jobs/europe/', '/jobs/regions/', '/jobs/salary/', '/jobs/tags/']) SPECS[r] = jobs;
+SPECS['/updates/'] = async (t) => {
+  const btn = t.p.locator('#on');
+  t.ok(await btn.count() === 1, 'one notifications button');
+  t.ok(await btn.isEnabled(), 'the button is tappable');
+  await t.click('#on');
+  await t.p.waitForTimeout(800);
+  const line = (await t.text('#status')).trim();
+  t.ok(line.length > 0 && line.length < 120, 'a tap answers in one short line: ' + line.slice(0, 80));
+};
 for (const r of ARTICLES) if (!SPECS[r]) SPECS[r] = article();
 for (const r of routes()) if (r.startsWith('/fix/') && !SPECS[r]) SPECS[r] = article(200);
 // the lab gallery (tools/lab-import.mjs): the experiments under it are not routes here, each was opened headless by tools/lab-probe.mjs before it was published

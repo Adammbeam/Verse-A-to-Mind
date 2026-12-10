@@ -1,15 +1,12 @@
-// A stranger's walk of the public site, on the existing clock (lib/verse-routines.js, every six hours).
-// No cookie, no owner key, no payment: GET only, and a checkout control is noted, never submitted.
-// What it finds is ranked (broken, then friction, then missing), filed on void_queue, and kept in
-// void_team_crew under shopper:latest for the owner page /shopper/. A new break is said in #general.
-// Seam: pass deps.notify(env, { source, title, body }) once lib/build-updates.js exports notifyOwner.
+// Stranger walk on the automations clock. GET only, no cookie, no payment. Ranked findings go on void_queue.
+// The report is shopper:latest. A new break uses alertOwner (updates feed and a phone notification).
 import { ownerOnlyPath } from './owner-gate.js';
+import { alertOwner } from './build-notice.js';
 
 export const SHOP_EVERY = 6 * 60 * 60 * 1000;
 export const SLOW_MS = 2500;
 const SITE = 'https://a-to-mind.com';
-const CORE = ['/', '/store/', '/store/receipt/', '/arcade/', '/games/pong/'];
-export const GAMES = Object.freeze(['/games/adventure/', '/games/null-sweep/', '/games/number-climb/', '/games/orbit-catch/', '/games/snake/', '/games/stack-tower/', '/games/star-tap/', '/games/void-breaker/', '/games/color-match/', '/games/dim-void/', '/games/jrpg/', '/games/maze-dash/', '/games/memory-pairs/', '/games/merge-void/', '/games/roguelike/']);
+export const GAMES = Object.freeze(['/games/adventure/', '/games/color-match/', '/games/dim-void/', '/games/jrpg/', '/games/maze-dash/', '/games/memory-pairs/', '/games/merge-void/', '/games/null-sweep/', '/games/number-climb/', '/games/orbit-catch/', '/games/pong/', '/games/roguelike/', '/games/snake/', '/games/stack-tower/', '/games/star-tap/', '/games/void-breaker/']);
 const WIDTHS = Object.freeze([
   { id: 'desktop', ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 VerseShopper/1' },
   { id: 'phone', ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1 VerseShopper/1' },
@@ -40,9 +37,24 @@ export function formsOf(html) {
   while ((m = re.exec(html))) out.push({ action: (/action\s*=\s*["']([^"']*)["']/i.exec(m[1]) || [])[1] || '', method: ((/method\s*=\s*["']([^"']*)["']/i.exec(m[1]) || [])[1] || 'get').toLowerCase(), inputs: (m[2].match(/<(?:input|textarea|select)\b/gi) || []).length, labelled: /<label\b|aria-label=/i.test(m[2]) });
   return out;
 }
-export function gamesThisSlot(now, take = 4) {
-  const start = (Math.floor(now / SHOP_EVERY) * take) % GAMES.length, out = [];
-  for (let i = 0; i < take; i++) out.push(GAMES[(start + i) % GAMES.length]);
+/** every /games/<id>/ named in a page or a script. Pure. */
+export function gamePaths(text) {
+  const out = [];
+  for (const m of String(text || '').matchAll(/\/games\/[a-z0-9-]+\/?/gi)) {
+    const p = m[0].endsWith('/') ? m[0].toLowerCase() : m[0].toLowerCase() + '/';
+    if (!out.includes(p)) out.push(p);
+  }
+  return out;
+}
+
+/** home, store, arcade, every public game, and every page linked from home or the arcade. Pure. */
+export function walkPaths(homeHtml, arcadeHtml, extraHtml = '', base = SITE) {
+  const linked = [...linksOf(homeHtml || '', base), ...linksOf(arcadeHtml || '', base)];
+  const out = ['/', '/store/', '/store/receipt/', '/arcade/'];
+  for (const p of [...GAMES, ...gamePaths((homeHtml || '') + '\n' + (arcadeHtml || '') + '\n' + (extraHtml || '')), ...linked]) {
+    if (!p || !p.startsWith('/') || p.startsWith('//') || p.startsWith('/api/') || ownerOnlyPath(p)) continue;
+    if (!out.includes(p)) out.push(p);
+  }
   return out;
 }
 
@@ -110,20 +122,24 @@ async function pool(items, n, fn) {
 /** the walk. fetchFn is injected; it is only ever called with GET and no cookie. */
 export async function runShopper(fetchFn, site = SITE, now = Date.now()) {
   const origin = new URL(site).origin, desktop = WIDTHS[0], phone = WIDTHS[1];
-  const paths = [...CORE, ...gamesThisSlot(now)];
-  const visits = await pool(paths.flatMap((path) => WIDTHS.map((w) => ({ path, w }))), 6, async ({ path, w }) => ({ path, width: w.id, ...(await grab(fetchFn, origin + path, w, origin)) }));
-  const home = visits.find((v) => v.path === '/' && v.width === 'desktop') || visits.find((v) => v.path === '/');
+  const open = (path, w) => grab(fetchFn, origin + path, w, origin);
+  const first = await pool(['/', '/arcade/'].flatMap((path) => WIDTHS.map((w) => ({ path, w }))), 4, async ({ path, w }) => ({ path, width: w.id, ...(await open(path, w)) }));
+  const home = first.find((v) => v.path === '/' && v.width === 'desktop') || first.find((v) => v.path === '/');
+  const arcade = first.find((v) => v.path === '/arcade/' && v.width === 'desktop') || first.find((v) => v.path === '/arcade/');
+  const app = await open('/arcade/app.js', desktop);
+  const paths = walkPaths(home && home.html, arcade && arcade.html, app.status === 200 ? app.html : '', origin);
+  const rest = paths.filter((p) => p !== '/' && p !== '/arcade/');
+  const more = await pool(rest.flatMap((path) => WIDTHS.map((w) => ({ path, w }))), 6, async ({ path, w }) => ({ path, width: w.id, ...(await open(path, w)) }));
+  const visits = [...first, ...more];
   const store = visits.find((v) => v.path === '/store/' && v.status === 200) || visits.find((v) => v.path === '/store/');
   const linked = linksOf((home && home.html) || '', origin);
-  const extras = linked.filter((p) => !paths.includes(p)).slice(0, 6);
-  const extraVisits = await pool(extras, 4, async (path) => ({ path, width: 'desktop', ...(await grab(fetchFn, origin + path, desktop, origin)) }));
-  const scriptHtml = [home, visits.find((v) => v.path === '/games/pong/'), visits.find((v) => v.path === '/arcade/')].filter(Boolean).map((v) => v.html || '').join('\n');
-  const scriptSrcs = [...new Set([...scriptHtml.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)].map((m) => { try { return new URL(m[1], origin); } catch (_) { return null; } }).filter((u) => u && u.origin === origin).map((u) => u.pathname))].slice(0, 8);
+  const scriptHtml = visits.map((v) => v.html || '').join('\n');
+  const scriptSrcs = [...new Set([...scriptHtml.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)].map((m) => { try { return new URL(m[1], origin); } catch (_) { return null; } }).filter((u) => u && u.origin === origin && !u.pathname.startsWith('/cdn-cgi/')).map((u) => u.pathname))].slice(0, 40);
   const scripts = await pool(scriptSrcs, 5, async (path) => ({ path, ...(await grab(fetchFn, origin + path, desktop, origin)) }));
   const health = await grab(fetchFn, origin + '/api/health', desktop, origin);
   const catalog = await grab(fetchFn, origin + '/api/store/catalog', desktop, origin);
   let mapStatus = 0; try { mapStatus = (await fetchFn(origin + '/sitemap.xml', { method: 'GET', redirect: 'manual', headers: { 'user-agent': desktop.ua, accept: 'application/xml', 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(8000) })).status; } catch (_) { mapStatus = 0; }
-  const folded = fold([...visits, ...extraVisits]);
+  const folded = fold(visits);
   const findings = folded.findings.slice(), checks = folded.checks.slice();
   const fail = (rank, why) => { findings.push(gap(rank, why)); checks.push({ ok: false }); };
   const pass = () => checks.push({ ok: true });
@@ -136,7 +152,7 @@ export async function runShopper(fetchFn, site = SITE, now = Date.now()) {
   if (store && store.status === 200 && store.gate !== 'uni') pass(); else fail('broken', 'a stranger cannot open the store');
   if (store && checkoutSeen(store.html || '')) pass(); else fail('missing', 'a stranger finds no way to start checkout');
   if (visits.some((v) => v.path.startsWith('/games/') && v.status === 200 && v.gate !== 'uni')) pass(); else fail('missing', 'a stranger cannot open a game');
-  const forms = [...visits, ...extraVisits].flatMap((v) => formsOf(v.html || ''));
+  const forms = visits.flatMap((v) => formsOf(v.html || ''));
   if (homeAsk || forms.length) pass(); else fail('missing', 'a stranger finds no form');
   if (forms.some((f) => f.inputs && !f.labelled)) findings.push(gap('friction', 'a form on the walk has fields with no label'));
   let products = []; try { products = JSON.parse(catalog.html || '{}').products || []; } catch (_) { products = []; }
@@ -147,15 +163,15 @@ export async function runShopper(fetchFn, site = SITE, now = Date.now()) {
   ranked.sort((a, b) => RANK[a.rank] - RANK[b.rank] || a.why.localeCompare(b.why));
   findings.length = 0; findings.push(...ranked);
   const passed = checks.filter((c) => c.ok).length;
-  const pages = [...visits, ...extraVisits].reduce((m, v) => { const c = m.get(v.path) || { path: v.path, status: v.status, ms: v.ms }; c.status = Math.max(c.status, v.status); c.ms = Math.max(c.ms, v.ms); m.set(v.path, c); return m; }, new Map());
-  return { score: checks.length ? Math.round(100 * passed / checks.length) : 0, passed, checked: checks.length, findings: findings.slice(0, 15), pages: [...pages.values()].slice(0, 16), paid: false, phone: phone.id };
+  const pages = visits.reduce((m, v) => { const c = m.get(v.path) || { path: v.path, status: v.status, ms: v.ms }; c.status = Math.max(c.status, v.status); c.ms = Math.max(c.ms, v.ms); m.set(v.path, c); return m; }, new Map());
+  return { score: checks.length ? Math.round(100 * passed / checks.length) : 0, passed, checked: checks.length, findings: findings.slice(0, 20), pages: [...pages.values()].slice(0, 40), paid: false, phone: phone.id };
 }
 
 export function pack(prev, report, now) {
   const at = new Date(now).toISOString();
   const trend = (Array.isArray(prev && prev.trend) ? prev.trend : []).filter((t) => t && typeof t.score === 'number').slice(-13);
   trend.push({ at, score: report.score });
-  const stored = { at, score: report.score, passed: report.passed, checked: report.checked, trend, findings: report.findings.slice(0, 15), pages: report.pages.slice(0, 16) };
+  const stored = { at, score: report.score, passed: report.passed, checked: report.checked, trend, findings: report.findings.slice(0, 20), pages: report.pages.slice(0, 40) };
   while (JSON.stringify(stored).length > 12000 && stored.findings.length > 3) stored.findings.pop();
   return stored;
 }
@@ -178,7 +194,7 @@ export async function writeShopper(env, stored, now) {
   await env.DB.prepare("INSERT INTO void_team_crew (k, v, at) VALUES ('shopper:latest', ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at").bind(JSON.stringify(stored), now).run();
 }
 
-/** runs the walk, keeps it, files the ranked list, and says a new break. fileJob is verse-routines' own. */
+/** runs the walk, keeps it, files the ranked list, and posts a new break to the owner feed. fileJob is verse-routines' own. */
 export async function applyShopper(env, now, deps, fileJob) {
   if (!env || !env.DB) return { skipped: 'no database' };
   const prev = await readShopper(env);
@@ -190,9 +206,11 @@ export async function applyShopper(env, now, deps, fileJob) {
   const fresh = newBreaks(prev, stored.findings);
   if (fresh.length) {
     const line = alertLine(fresh);
-    try { if (deps.say) await deps.say('general', line); } catch (_) { /* the chat line is a log */ }
-    // build-updates seam: set when that feed is on main (notifyOwner). No import until the file exists.
-    if (typeof deps.notify === 'function') { try { await deps.notify(env, { source: 'shopper', title: 'A stranger hit a new break', body: line }); } catch (_) { /* a push failure never fails the walk */ } }
+    const note = { title: 'A stranger hit a new break', body: line, url: '/shopper/' };
+    try {
+      if (typeof deps.alert === 'function') await deps.alert(env, note);
+      else await alertOwner(env, note, { now, fetchFn: deps.fetch, id: 'shopper-' + now.toString(36) });
+    } catch (_) { /* a missed note never drops the report or the jobs */ }
   }
   return { score: stored.score, findings: stored.findings.length, filed, breaks: fresh.length };
 }
