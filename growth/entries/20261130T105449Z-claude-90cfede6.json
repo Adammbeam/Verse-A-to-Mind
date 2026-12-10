@@ -1,1 +1,0 @@
-{"at":"2026-11-30T10:54:49Z","by":"claude","kind":"fix","what":"Make natural system needs compose a state card before the model can answer with advice; the routing boundary gate now passes locally"}

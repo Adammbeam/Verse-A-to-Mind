@@ -80,7 +80,8 @@ const cf = async (path, { method = 'GET', f = fetch } = {}) => {
   const j = await r.json().catch(() => ({})); if (!r.ok || j.success === false) throw new Error('Cloudflare ' + method + ' ' + path + ': ' + r.status + ' ' + ((j.errors && j.errors[0] && j.errors[0].message) || '')); return j.result;
 };
 /** Fold growth/entries into the ledger copy the upload serves. The old deploy did this
- *  (growth-fold --keep) and the parked growth-fold.yml committed it; this runner had dropped both.
+ *  (growth-fold --keep). GitHub Pages publishes void-live-deploy with an empty build command, so it
+ *  cannot run the fold: growth-fold.yml commits the folded ledger onto main instead.
  *  A change that never wrote an entry file still gets no public line: the merge does not invent one
  *  from the commit subject. A checkout with no waiting files is unchanged, so a tiny test tree deploys. */
 export function foldServedLedger(dir) {
