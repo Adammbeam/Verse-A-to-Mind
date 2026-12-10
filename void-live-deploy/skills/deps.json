@@ -1,6 +1,6 @@
 {
  "note": "Who imports whom under void-live-deploy/ (tools/deps.mjs, from the import lines; asked by Verse). libs: each lib file with the skills that depend on it, directly or through another file (skills), directly (direct), and every dependant of any kind (dependants). files: each file's imports, the files that import it (importedBy) and the ones that reach it through them (reachedBy).",
- "counted": 1579,
+ "counted": 1582,
  "libs": [
   {
    "file": "lib/stage-pack.js",
@@ -13,28 +13,28 @@
    "file": "lib/ask-text.js",
    "skills": 60,
    "direct": 35,
-   "dependants": 119,
+   "dependants": 120,
    "tests": 7
   },
   {
    "file": "lib/state.js",
    "skills": 45,
    "direct": 4,
-   "dependants": 96,
+   "dependants": 97,
    "tests": 5
   },
   {
    "file": "lib/ladder.js",
    "skills": 33,
    "direct": 23,
-   "dependants": 78,
+   "dependants": 79,
    "tests": 4
   },
   {
    "file": "lib/image-safety.js",
    "skills": 32,
    "direct": 0,
-   "dependants": 227,
+   "dependants": 228,
    "tests": 1
   },
   {
@@ -48,21 +48,21 @@
    "file": "lib/keeper.js",
    "skills": 31,
    "direct": 0,
-   "dependants": 219,
+   "dependants": 220,
    "tests": 1
   },
   {
    "file": "lib/merge-rules.js",
    "skills": 31,
    "direct": 1,
-   "dependants": 219,
+   "dependants": 220,
    "tests": 1
   },
   {
    "file": "lib/art-rules.js",
    "skills": 31,
    "direct": 0,
-   "dependants": 218,
+   "dependants": 219,
    "tests": 8
   },
   {
@@ -97,7 +97,7 @@
    "file": "lib/reactions.js",
    "skills": 23,
    "direct": 1,
-   "dependants": 88,
+   "dependants": 89,
    "tests": 1
   },
   {
@@ -111,14 +111,14 @@
    "file": "lib/corrections.js",
    "skills": 22,
    "direct": 0,
-   "dependants": 73,
+   "dependants": 74,
    "tests": 3
   },
   {
    "file": "lib/autopsy.js",
    "skills": 22,
    "direct": 6,
-   "dependants": 69,
+   "dependants": 70,
    "tests": 6
   },
   {
@@ -174,28 +174,28 @@
    "file": "lib/rule-registry.js",
    "skills": 15,
    "direct": 0,
-   "dependants": 71,
+   "dependants": 72,
    "tests": 1
   },
   {
    "file": "lib/guide.js",
    "skills": 15,
    "direct": 1,
-   "dependants": 70,
+   "dependants": 71,
    "tests": 2
   },
   {
    "file": "lib/card-subject.js",
    "skills": 15,
    "direct": 0,
-   "dependants": 69,
+   "dependants": 70,
    "tests": 5
   },
   {
    "file": "lib/card-art.js",
    "skills": 15,
    "direct": 1,
-   "dependants": 67,
+   "dependants": 68,
    "tests": 6
   },
   {
@@ -244,7 +244,7 @@
    "file": "lib/self-sites.js",
    "skills": 10,
    "direct": 0,
-   "dependants": 92,
+   "dependants": 93,
    "tests": 2
   },
   {
@@ -258,7 +258,7 @@
    "file": "lib/better.js",
    "skills": 10,
    "direct": 2,
-   "dependants": 55,
+   "dependants": 56,
    "tests": 4
   },
   {
@@ -293,63 +293,63 @@
    "file": "lib/joins.js",
    "skills": 9,
    "direct": 1,
-   "dependants": 55,
+   "dependants": 56,
    "tests": 1
   },
   {
    "file": "lib/probe-log.js",
    "skills": 9,
    "direct": 1,
-   "dependants": 54,
+   "dependants": 55,
    "tests": 1
   },
   {
    "file": "lib/spark.js",
    "skills": 9,
    "direct": 1,
-   "dependants": 54,
+   "dependants": 55,
    "tests": 1
   },
   {
    "file": "lib/weakest.js",
    "skills": 9,
    "direct": 0,
-   "dependants": 54,
+   "dependants": 55,
    "tests": 1
   },
   {
    "file": "lib/hardened-line.js",
    "skills": 9,
    "direct": 2,
-   "dependants": 53,
+   "dependants": 54,
    "tests": 0
   },
   {
    "file": "lib/inbox-health.js",
    "skills": 9,
    "direct": 1,
-   "dependants": 53,
+   "dependants": 54,
    "tests": 1
   },
   {
    "file": "lib/ledger-today.js",
    "skills": 9,
    "direct": 1,
-   "dependants": 53,
+   "dependants": 54,
    "tests": 1
   },
   {
    "file": "lib/skill-confidence.js",
    "skills": 9,
    "direct": 1,
-   "dependants": 53,
+   "dependants": 54,
    "tests": 2
   },
   {
    "file": "lib/will-last.js",
    "skills": 9,
    "direct": 1,
-   "dependants": 53,
+   "dependants": 54,
    "tests": 1
   },
   {
@@ -465,6 +465,13 @@
    "tests": 4
   },
   {
+   "file": "lib/practice.js",
+   "skills": 7,
+   "direct": 2,
+   "dependants": 7,
+   "tests": 1
+  },
+  {
    "file": "lib/colour.js",
    "skills": 6,
    "direct": 1,
@@ -528,13 +535,6 @@
    "tests": 1
   },
   {
-   "file": "lib/practice.js",
-   "skills": 6,
-   "direct": 2,
-   "dependants": 6,
-   "tests": 1
-  },
-  {
    "file": "lib/pulse.js",
    "skills": 6,
    "direct": 2,
@@ -552,7 +552,7 @@
    "file": "lib/telemetry.js",
    "skills": 5,
    "direct": 1,
-   "dependants": 141,
+   "dependants": 142,
    "tests": 2
   },
   {
@@ -692,56 +692,56 @@
    "file": "lib/verse-secrets.js",
    "skills": 4,
    "direct": 0,
-   "dependants": 141,
+   "dependants": 142,
    "tests": 1
   },
   {
    "file": "lib/note-ask.js",
    "skills": 4,
    "direct": 0,
-   "dependants": 140,
+   "dependants": 141,
    "tests": 1
   },
   {
    "file": "lib/automation-fix.js",
    "skills": 4,
    "direct": 0,
-   "dependants": 138,
+   "dependants": 139,
    "tests": 9
   },
   {
    "file": "lib/date-words.js",
    "skills": 4,
    "direct": 1,
-   "dependants": 41,
+   "dependants": 42,
    "tests": 1
   },
   {
    "file": "lib/card-kinds.js",
    "skills": 4,
    "direct": 0,
-   "dependants": 40,
+   "dependants": 41,
    "tests": 2
   },
   {
    "file": "lib/no-answer.js",
    "skills": 4,
    "direct": 0,
-   "dependants": 40,
+   "dependants": 41,
    "tests": 3
   },
   {
    "file": "lib/subject-kinds.js",
    "skills": 4,
    "direct": 0,
-   "dependants": 40,
+   "dependants": 41,
    "tests": 1
   },
   {
    "file": "lib/stage-words.js",
    "skills": 4,
    "direct": 4,
-   "dependants": 38,
+   "dependants": 39,
    "tests": 1
   },
   {
@@ -867,7 +867,7 @@
    "file": "lib/local-ask.js",
    "skills": 3,
    "direct": 0,
-   "dependants": 40,
+   "dependants": 41,
    "tests": 0
   },
   {
@@ -1063,56 +1063,56 @@
    "file": "lib/image-gen.js",
    "skills": 2,
    "direct": 1,
-   "dependants": 158,
+   "dependants": 159,
    "tests": 4
   },
   {
    "file": "lib/tower-controls.js",
    "skills": 2,
    "direct": 0,
-   "dependants": 78,
+   "dependants": 79,
    "tests": 1
   },
   {
    "file": "lib/gate-badge.js",
    "skills": 2,
    "direct": 0,
-   "dependants": 77,
+   "dependants": 78,
    "tests": 2
   },
   {
    "file": "lib/obituary.js",
    "skills": 2,
    "direct": 0,
-   "dependants": 77,
+   "dependants": 78,
    "tests": 2
   },
   {
    "file": "lib/tower-journeys.js",
    "skills": 2,
    "direct": 0,
-   "dependants": 77,
+   "dependants": 78,
    "tests": 3
   },
   {
    "file": "lib/tower-topic.js",
    "skills": 2,
    "direct": 0,
-   "dependants": 77,
+   "dependants": 78,
    "tests": 1
   },
   {
    "file": "lib/tower-weight.js",
    "skills": 2,
    "direct": 0,
-   "dependants": 77,
+   "dependants": 78,
    "tests": 1
   },
   {
    "file": "lib/tower.js",
    "skills": 2,
    "direct": 1,
-   "dependants": 76,
+   "dependants": 77,
    "tests": 36
   },
   {
@@ -1133,7 +1133,7 @@
    "file": "lib/alt-pay.js",
    "skills": 2,
    "direct": 0,
-   "dependants": 56,
+   "dependants": 57,
    "tests": 2
   },
   {
@@ -1147,21 +1147,21 @@
    "file": "lib/pay-share.js",
    "skills": 2,
    "direct": 0,
-   "dependants": 50,
+   "dependants": 51,
    "tests": 1
   },
   {
    "file": "lib/store-products.js",
    "skills": 2,
    "direct": 0,
-   "dependants": 48,
+   "dependants": 49,
    "tests": 2
   },
   {
    "file": "lib/store.js",
    "skills": 2,
    "direct": 1,
-   "dependants": 47,
+   "dependants": 48,
    "tests": 7
   },
   {
@@ -1175,28 +1175,35 @@
    "file": "lib/compose.js",
    "skills": 2,
    "direct": 1,
-   "dependants": 43,
+   "dependants": 44,
    "tests": 3
   },
   {
    "file": "lib/emoji.js",
    "skills": 2,
    "direct": 1,
-   "dependants": 39,
+   "dependants": 40,
    "tests": 2
   },
   {
    "file": "lib/markets.js",
    "skills": 2,
    "direct": 2,
-   "dependants": 38,
+   "dependants": 39,
    "tests": 5
   },
   {
    "file": "lib/proposal.js",
    "skills": 2,
    "direct": 1,
-   "dependants": 37,
+   "dependants": 38,
+   "tests": 2
+  },
+  {
+   "file": "lib/plan.js",
+   "skills": 2,
+   "direct": 1,
+   "dependants": 36,
    "tests": 2
   },
   {
@@ -1462,7 +1469,7 @@
    "file": "lib/models.js",
    "skills": 1,
    "direct": 0,
-   "dependants": 88,
+   "dependants": 89,
    "tests": 20
   },
   {
@@ -1476,7 +1483,7 @@
    "file": "lib/ask-same.js",
    "skills": 1,
    "direct": 1,
-   "dependants": 45,
+   "dependants": 46,
    "tests": 2
   },
   {
@@ -1490,105 +1497,98 @@
    "file": "lib/follow-ask.js",
    "skills": 1,
    "direct": 0,
-   "dependants": 42,
+   "dependants": 43,
    "tests": 1
   },
   {
    "file": "lib/story.js",
    "skills": 1,
    "direct": 0,
-   "dependants": 40,
+   "dependants": 41,
    "tests": 1
   },
   {
    "file": "lib/rap.js",
    "skills": 1,
    "direct": 1,
-   "dependants": 39,
+   "dependants": 40,
    "tests": 5
   },
   {
    "file": "lib/calc-units.js",
    "skills": 1,
    "direct": 0,
-   "dependants": 38,
+   "dependants": 39,
    "tests": 2
   },
   {
    "file": "lib/privacy.js",
    "skills": 1,
    "direct": 0,
-   "dependants": 38,
+   "dependants": 39,
    "tests": 2
   },
   {
    "file": "lib/versus-sign.js",
    "skills": 1,
    "direct": 1,
-   "dependants": 38,
+   "dependants": 39,
    "tests": 0
   },
   {
    "file": "lib/tally.js",
    "skills": 1,
    "direct": 1,
-   "dependants": 37,
+   "dependants": 38,
    "tests": 1
   },
   {
    "file": "lib/versus-floor.js",
    "skills": 1,
    "direct": 1,
-   "dependants": 37,
+   "dependants": 38,
    "tests": 1
   },
   {
    "file": "lib/coins.js",
    "skills": 1,
    "direct": 1,
-   "dependants": 36,
+   "dependants": 37,
    "tests": 2
   },
   {
    "file": "lib/free-pics.js",
    "skills": 1,
    "direct": 1,
-   "dependants": 35,
+   "dependants": 36,
    "tests": 3
   },
   {
    "file": "lib/local-media.js",
    "skills": 1,
    "direct": 1,
-   "dependants": 35,
+   "dependants": 36,
    "tests": 3
   },
   {
    "file": "lib/repo-look.js",
    "skills": 1,
    "direct": 1,
-   "dependants": 35,
+   "dependants": 36,
    "tests": 1
   },
   {
    "file": "lib/bridge.js",
    "skills": 1,
    "direct": 1,
-   "dependants": 34,
+   "dependants": 35,
    "tests": 1
-  },
-  {
-   "file": "lib/plan.js",
-   "skills": 1,
-   "direct": 1,
-   "dependants": 34,
-   "tests": 2
   },
   {
    "file": "lib/system-intent.js",
    "skills": 1,
    "direct": 1,
-   "dependants": 34,
+   "dependants": 35,
    "tests": 2
   },
   {
@@ -2624,63 +2624,63 @@
    "file": "lib/owner-accounts.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 154,
+   "dependants": 155,
    "tests": 0
   },
   {
    "file": "lib/guard.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 153,
+   "dependants": 154,
    "tests": 38
   },
   {
    "file": "lib/pages.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 104,
+   "dependants": 105,
    "tests": 1
   },
   {
    "file": "lib/webauthn.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 104,
+   "dependants": 105,
    "tests": 0
   },
   {
    "file": "lib/void-me.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 103,
+   "dependants": 104,
    "tests": 11
   },
   {
    "file": "lib/http.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 99,
+   "dependants": 100,
    "tests": 1
   },
   {
    "file": "lib/earnings.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 81,
+   "dependants": 82,
    "tests": 0
   },
   {
    "file": "lib/code-review.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 54,
+   "dependants": 55,
    "tests": 5
   },
   {
    "file": "lib/review-api.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 53,
+   "dependants": 54,
    "tests": 7
   },
   {
@@ -2708,6 +2708,20 @@
    "file": "lib/persona.js",
    "skills": 0,
    "direct": 0,
+   "dependants": 49,
+   "tests": 0
+  },
+  {
+   "file": "lib/owner-gate.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 48,
+   "tests": 8
+  },
+  {
+   "file": "lib/shortfall.js",
+   "skills": 0,
+   "direct": 0,
    "dependants": 48,
    "tests": 0
   },
@@ -2719,45 +2733,31 @@
    "tests": 15
   },
   {
-   "file": "lib/owner-gate.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 47,
-   "tests": 8
-  },
-  {
-   "file": "lib/shortfall.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 47,
-   "tests": 0
-  },
-  {
    "file": "lib/brain-lessons.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 44,
+   "dependants": 45,
    "tests": 1
   },
   {
    "file": "lib/build-id.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 43,
+   "dependants": 44,
    "tests": 1
   },
   {
    "file": "lib/daily-cap.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 41,
+   "dependants": 42,
    "tests": 1
   },
   {
    "file": "lib/voice.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 41,
+   "dependants": 42,
    "tests": 10
   },
   {
@@ -2768,17 +2768,24 @@
    "tests": 1
   },
   {
-   "file": "lib/team-leverage.js",
+   "file": "lib/key-state.js",
    "skills": 0,
    "direct": 0,
    "dependants": 40,
    "tests": 1
   },
   {
-   "file": "lib/key-state.js",
+   "file": "lib/router.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 39,
+   "dependants": 40,
+   "tests": 8
+  },
+  {
+   "file": "lib/team-leverage.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 40,
    "tests": 1
   },
   {
@@ -2787,13 +2794,6 @@
    "direct": 0,
    "dependants": 39,
    "tests": 1
-  },
-  {
-   "file": "lib/router.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 39,
-   "tests": 8
   },
   {
    "file": "lib/sale-jobs.js",
@@ -2876,287 +2876,287 @@
    "file": "lib/free-router.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 36,
+   "dependants": 37,
    "tests": 2
   },
   {
    "file": "lib/memory-core.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 35,
+   "dependants": 36,
    "tests": 3
   },
   {
    "file": "lib/memory-scope.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 35,
+   "dependants": 36,
    "tests": 0
   },
   {
    "file": "lib/paste-read.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 35,
+   "dependants": 36,
    "tests": 1
   },
   {
    "file": "lib/self-context.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 35,
+   "dependants": 36,
    "tests": 15
   },
   {
    "file": "lib/universe-seeds.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 35,
+   "dependants": 36,
    "tests": 4
   },
   {
    "file": "lib/universe.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 35,
+   "dependants": 36,
    "tests": 4
   },
   {
    "file": "lib/ai-gateway.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 34,
+   "dependants": 35,
    "tests": 1
   },
   {
    "file": "lib/answer-free.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 34,
+   "dependants": 35,
    "tests": 1
   },
   {
    "file": "lib/cite.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 34,
+   "dependants": 35,
    "tests": 1
   },
   {
    "file": "lib/cost-log.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 34,
+   "dependants": 35,
    "tests": 1
   },
   {
    "file": "lib/news.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 34,
+   "dependants": 35,
    "tests": 1
   },
   {
    "file": "lib/paste-kind.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 34,
+   "dependants": 35,
    "tests": 1
   },
   {
    "file": "lib/report.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 34,
+   "dependants": 35,
    "tests": 1
   },
   {
    "file": "lib/scrub-sites.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 34,
+   "dependants": 35,
    "tests": 4
   },
   {
    "file": "lib/searches.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 34,
+   "dependants": 35,
    "tests": 1
   },
   {
    "file": "lib/weather.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 34,
+   "dependants": 35,
    "tests": 2
   },
   {
    "file": "lib/answer-edge.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 3
   },
   {
    "file": "lib/answer-honesty.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 6
   },
   {
    "file": "lib/answer-speed.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/appearance.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/ask-shape.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/character.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/clef.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 3
   },
   {
    "file": "lib/draft.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/everyday-answer.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/joke-answer.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/markets-record.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/meaning-recall.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/measure-ask.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/meta-ask.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/near-miss.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/news-report.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/own-card.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/pass-mark.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/patch-guard.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/pay-honest.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/price-lock.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/report-run.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/talk-memory.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
    "file": "lib/world-answer.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 33,
+   "dependants": 34,
    "tests": 1
   },
   {
@@ -4047,6 +4047,13 @@
    "direct": 0,
    "dependants": 1,
    "tests": 0
+  },
+  {
+   "file": "lib/username.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
   },
   {
    "file": "lib/verse-routines.js",
@@ -5394,6 +5401,7 @@
     "functions/api/scores.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/x402/[service].js",
@@ -6058,6 +6066,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -6461,6 +6470,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/x402/[service].js",
@@ -6750,6 +6760,14 @@
     "lib/unbidden.js",
     "lib/http.js",
     "lib/verse-repo.js"
+   ],
+   "importedBy": []
+  },
+  "functions/api/username.js": {
+   "imports": [
+    "functions/api/answer.js",
+    "lib/http.js",
+    "lib/username.js"
    ],
    "importedBy": []
   },
@@ -7336,6 +7354,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -7389,6 +7408,7 @@
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
     "functions/api/treasury.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -7452,6 +7472,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -7499,6 +7520,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -7541,6 +7563,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -7587,6 +7610,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -7629,6 +7653,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -7870,6 +7895,7 @@
     "functions/api/translate.js",
     "functions/api/treasury.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/v01d-fixes.js",
     "functions/api/versus-floor.js",
     "functions/api/visit.js",
@@ -8046,6 +8072,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -8096,6 +8123,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -8183,6 +8211,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -8401,6 +8430,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watch.js",
     "functions/api/watchalong.js",
@@ -8617,6 +8647,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -8768,6 +8799,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -9213,6 +9245,7 @@
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/will.js",
@@ -9612,6 +9645,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -9677,6 +9711,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -9766,6 +9801,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -9870,6 +9906,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -10069,6 +10106,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -10211,6 +10249,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -10296,6 +10335,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -10406,6 +10446,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -10449,6 +10490,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -10509,6 +10551,7 @@
     "functions/api/sportsearch.js",
     "functions/api/support.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -10588,6 +10631,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -10680,6 +10724,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -10824,6 +10869,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -10906,6 +10952,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -11082,6 +11129,7 @@
     "functions/api/scores.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -11171,6 +11219,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -11301,6 +11350,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -11389,6 +11439,7 @@
     "functions/api/team.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/watch.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -11511,6 +11562,7 @@
     "functions/api/sportsearch.js",
     "functions/api/tally.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -11574,6 +11626,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -12092,6 +12145,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -12191,6 +12245,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -12238,6 +12293,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -12359,6 +12415,7 @@
     "functions/api/team.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/watch.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -12612,6 +12669,7 @@
     "functions/api/sing.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/weather.js",
     "functions/api/x402/[service].js",
     "functions/api/x402/index.js",
@@ -12691,6 +12749,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -12848,6 +12907,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -13019,6 +13079,7 @@
     "functions/api/translate.js",
     "functions/api/treasury.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/visit.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -13222,6 +13283,7 @@
     "functions/api/translate.js",
     "functions/api/treasury.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/v01d-fixes.js",
     "functions/api/versus-floor.js",
     "functions/api/visit.js",
@@ -13399,6 +13461,7 @@
     "functions/api/translate.js",
     "functions/api/treasury.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/v01d-fixes.js",
     "functions/api/versus-floor.js",
     "functions/api/visit.js",
@@ -13573,6 +13636,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -13827,6 +13891,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -13886,6 +13951,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -14032,6 +14098,7 @@
     "functions/api/translate.js",
     "functions/api/treasury.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/v01d-fixes.js",
     "functions/api/versus-floor.js",
     "functions/api/visit.js",
@@ -14189,6 +14256,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -14278,6 +14346,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -14616,6 +14685,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -14812,6 +14882,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -14862,6 +14933,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
     "functions/api/x402/[service].js",
@@ -14960,6 +15032,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -15005,6 +15078,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -15155,6 +15229,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -15204,6 +15279,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -15283,6 +15359,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -15340,6 +15417,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -15458,6 +15536,7 @@
     "functions/api/translate.js",
     "functions/api/treasury.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/v01d-fixes.js",
     "functions/api/versus-floor.js",
     "functions/api/visit.js",
@@ -15610,6 +15689,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -15753,6 +15833,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/support.js",
+    "functions/api/username.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
     "functions/api/x402/[service].js",
@@ -15936,6 +16017,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -15984,6 +16066,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -16034,6 +16117,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -16075,6 +16159,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -16177,6 +16262,7 @@
     "functions/api/team.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watch.js",
     "functions/api/watchalong.js",
@@ -16361,6 +16447,7 @@
     "functions/api/team.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/watch.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -16495,6 +16582,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -16614,6 +16702,7 @@
     "functions/api/translate.js",
     "functions/api/treasury.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/v01d-fixes.js",
     "functions/api/versus-floor.js",
     "functions/api/visit.js",
@@ -16716,6 +16805,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -16834,6 +16924,7 @@
     "functions/api/team.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/watch.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -16984,6 +17075,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -17037,6 +17129,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -17078,6 +17171,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -17119,6 +17213,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -17159,6 +17254,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -17204,6 +17300,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -17309,6 +17406,7 @@
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -17422,12 +17520,14 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
     "functions/api/x402/[service].js",
     "functions/meanings/index.js",
-    "lib/bench-asks.js"
+    "lib/bench-asks.js",
+    "skills/wedding-planner.js"
    ]
   },
   "lib/podcasts-card.js": {
@@ -17470,7 +17570,8 @@
     "skills/list-tools.js",
     "skills/list.js",
     "skills/tables.js",
-    "skills/time.js"
+    "skills/time.js",
+    "skills/wedding-planner.js"
    ]
   },
   "lib/price-lock.js": {
@@ -17507,6 +17608,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -17566,6 +17668,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -17635,6 +17738,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -17778,6 +17882,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -18243,6 +18348,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -18323,6 +18429,7 @@
     "functions/api/tally.js",
     "functions/api/translate.js",
     "functions/api/treasury.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -18488,6 +18595,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -18532,6 +18640,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -18575,6 +18684,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -18648,6 +18758,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -18717,6 +18828,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -18811,6 +18923,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -19044,6 +19157,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -19087,6 +19201,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -19144,6 +19259,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -19208,6 +19324,7 @@
     "functions/api/team.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/watch.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -19453,6 +19570,7 @@
     "functions/api/scores.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -19550,6 +19668,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -19760,6 +19879,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -20229,6 +20349,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -20312,6 +20433,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -20517,6 +20639,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -20583,6 +20706,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -20629,6 +20753,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -20737,6 +20862,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -20828,6 +20954,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -20882,6 +21009,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -20927,6 +21055,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -21510,6 +21639,7 @@
     "functions/api/team.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watch.js",
     "functions/api/watchalong.js",
@@ -21877,6 +22007,7 @@
     "functions/api/team.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/watch.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -21971,6 +22102,7 @@
     "functions/api/team.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/watch.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -22059,6 +22191,7 @@
     "functions/api/team.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/watch.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -22143,6 +22276,7 @@
     "functions/api/team.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/watch.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -22241,6 +22375,7 @@
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/watch.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -22477,6 +22612,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -22519,6 +22655,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -22532,6 +22669,12 @@
    "importedBy": [
     "functions/api/miss.js",
     "functions/api/misses.js"
+   ]
+  },
+  "lib/username.js": {
+   "imports": [],
+   "importedBy": [
+    "functions/api/username.js"
    ]
   },
   "lib/v01d-fixes.js": {
@@ -22735,6 +22878,7 @@
     "functions/api/team.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watch.js",
     "functions/api/watchalong.js",
@@ -22899,6 +23043,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -22950,6 +23095,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/versus-floor.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -23082,6 +23228,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -23173,6 +23320,7 @@
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/will.js",
@@ -23408,6 +23556,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -23467,6 +23616,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/workshop.js",
     "functions/api/x402/[service].js",
@@ -23551,6 +23701,7 @@
     "functions/api/team.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
+    "functions/api/username.js",
     "functions/api/watch.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -23714,6 +23865,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -23797,6 +23949,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -24527,6 +24680,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -24878,6 +25032,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -25719,6 +25874,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -25790,6 +25946,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/voice-reply.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -26062,7 +26219,9 @@
     "lib/plan.js",
     "lib/practice.js"
    ],
-   "importedBy": []
+   "importedBy": [
+    "skills/wedding-planner.js"
+   ]
   },
   "skills/interrupt-priority.js": {
    "imports": [
@@ -26142,6 +26301,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -26865,6 +27025,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -27638,6 +27799,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -28722,6 +28884,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -28913,6 +29076,7 @@
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
+    "functions/api/username.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
@@ -29266,6 +29430,12 @@
   "skills/web4.js": {
    "imports": [
     "lib/web4.js"
+   ],
+   "importedBy": []
+  },
+  "skills/wedding-planner.js": {
+   "imports": [
+    "skills/intent.js"
    ],
    "importedBy": []
   },

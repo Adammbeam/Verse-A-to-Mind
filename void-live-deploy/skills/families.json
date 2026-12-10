@@ -14,7 +14,7 @@
  "bench_at": "2026-11-24",
  "totals": {
   "experiment": 3,
-  "tested": 26,
+  "tested": 27,
   "checked": 20,
   "proven": 458
  },
@@ -3993,7 +3993,7 @@
    "for": "how Verse grows, what it wants, what it can do and sell, and acting on your behalf",
    "count": {
     "experiment": 2,
-    "tested": 10,
+    "tested": 11,
     "checked": 6,
     "proven": 97
    },
@@ -4116,6 +4116,13 @@
      "last_tested_by": "the benchmark",
      "success_rate": 1,
      "streak": 35
+    },
+    {
+     "name": "wedding-planner",
+     "tier": "tested",
+     "why": "a self-test",
+     "last_tested": "2026-12-10",
+     "last_tested_by": "its tests"
     },
     {
      "name": "different",
