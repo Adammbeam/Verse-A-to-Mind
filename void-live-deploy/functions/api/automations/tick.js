@@ -1,7 +1,7 @@
 // The clock for Verse's automations: POST /api/automations/tick (owner token) runs every scheduled rule that is due.
 // Called every 5 minutes by the verse-cron Worker (void-cron/), and every 15 minutes by .github/workflows/void-tick.yml while it is running.
 // After the rules, the same knock runs Verse's crew and its wants (lib/team-crew-run.js) once the answer is sent, so a slow crew run
-// never holds up or breaks the automations.
+// never holds up or breaks the automations. Verse's own scheduled routines (lib/verse-routines.js) run on that same later pass.
 import { ownerOk } from '../../../lib/guard.js';
 import { tick } from '../../../lib/automations-run.js';
 import { crewTick } from '../../../lib/team-crew-run.js';
@@ -11,6 +11,7 @@ import { dueReport } from '../../../lib/verse-runs.js';
 import { watchKeys } from '../../../lib/key-watch.js';
 import { rallyTick } from '../../../lib/team-rally.js';
 import { landingTick } from '../../../lib/landing-post.js';
+import { routinesTick } from '../../../lib/verse-routines.js';
 
 export async function onRequestPost({ request, env, waitUntil }) {
   if (!(await ownerOk(request, env))) return new Response('no', { status: 401 });
@@ -25,7 +26,14 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const keys = await watchKeys(env, now, (body) => verseSays(env, { c: 'general', body, now })).catch(() => null);
   // hand-ins in review are settled from their pull request, and once an hour #work hears who is free and what is waiting (lib/team-busy.js)
   // the crew room hears once an hour when there is work and a free seat to take it (lib/team-rally.js), on the same knock as the rest
-  const later = () => Promise.all([crewTick(env).catch(() => null), pushAll(env, now).catch(() => 0), settleReviews(env, now).catch(() => 0), freeLineTick(env, now).catch(() => ''), rallyTick(env, now).catch(() => null), codestoreTick(env, now).catch(() => ''), landingTick(env, now).catch(() => null)]);
+  // Verse's own routines (lib/verse-routines.js) run after the answer is sent. A failure here is swallowed: the clock's reply already
+  // went out, and a bad routine must not fail the automations tick.
+  const runRoutines = () => {
+    try {
+      return Promise.resolve(routinesTick(env, now, { say: (c, body) => verseSays(env, { c, body, now }) })).catch(() => null);
+    } catch (_) { return null; }
+  };
+  const later = () => Promise.all([crewTick(env).catch(() => null), pushAll(env, now).catch(() => 0), settleReviews(env, now).catch(() => 0), freeLineTick(env, now).catch(() => ''), rallyTick(env, now).catch(() => null), codestoreTick(env, now).catch(() => ''), landingTick(env, now).catch(() => null), runRoutines()]);
   if (typeof waitUntil === 'function') waitUntil(later());
   try {
     const body = await tick(env);
