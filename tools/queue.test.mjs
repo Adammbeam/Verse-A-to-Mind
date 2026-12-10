@@ -96,15 +96,17 @@ test('the owner view names its columns one by one: exactly the listed ones, so a
   assert.ok(!JSON.stringify(items).includes('not for any view'));
 });
 
-test('GET ?state= lists every job in those states, oldest first, past the view\'s 20; unknown states fall back to the view', async () => {
+test('GET ?state= lists open jobs by money impact, past the view\'s cap; unknown states fall back to the view', async () => {
   const env = envOf();
-  for (let i = 0; i < 25; i++) env.DB.raw.prepare('INSERT INTO void_queue VALUES (?, ?, ?, ?, ?, ?, ?)').run('q' + i, 'ask ' + i, 'feature:' + i, i % 5 ? 'queued' : 'building', '', '2026-10-' + String(10 + i).padStart(2, '0') + 'T00:00:00Z', '2026-10-26T00:00:00Z');
+  for (let i = 0; i < 25; i++) env.DB.raw.prepare('INSERT INTO void_queue VALUES (?, ?, ?, ?, ?, ?, ?)').run('q' + i, 'ask ' + i, 'feature:' + i, i % 5 ? 'queued' : 'building', '', '2026-10-10T00:00:00Z', '2026-12-' + String(i + 1).padStart(2, '0') + 'T00:00:00Z');
+  env.DB.raw.prepare('INSERT INTO void_queue VALUES (?, ?, ?, ?, ?, ?, ?)').run('flake1', 'base64 page', 'flake:base64-page', 'queued', '', '2026-12-20T00:00:00Z', '2026-12-20T00:00:00Z');
   job(env, 'f1', 'probe:x', 'failed');
   const get = (q) => Q.onRequestGet({ env, request: new Request('https://x/api/queue' + q, { headers: { authorization: 'Bearer ' + TOKEN } }) });
   const all = await (await get('?state=queued,building&limit=200')).json();
-  assert.equal(all.items.length, 25, 'all 25 open jobs, not the newest 20');
-  assert.equal(all.items[0].id, 'q0', 'oldest first');
+  assert.equal(all.items.length, 25, 'all 25 open jobs, and the flake stays off the list');
+  assert.equal(all.items[0].id, 'q24', 'same money band: the newest update first');
   assert.ok(all.items.every((r) => r.state === 'queued' || r.state === 'building'));
+  assert.ok(all.items.every((r) => !String(r.target).startsWith('flake:')));
   const two = await (await get('?state=queued&limit=2')).json();
   assert.equal(two.items.length, 2);
   const fallback = await (await get('?state=nonsense')).json();

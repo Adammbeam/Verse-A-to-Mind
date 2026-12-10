@@ -9,6 +9,7 @@
  */
 import { briefOf } from './job-guide.js';
 import { tierOf } from './job-flow.js';
+import { compareJobs, isFlakeJob } from './queue-money.js';
 
 export const CODE_RE = /^[a-z0-9][a-z0-9-]{0,20}$/;
 export const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,23}$/;
@@ -92,23 +93,13 @@ export const offeredTo = (job, name) => {
   if (!n) return false;
   return new RegExp('(?:^|[·\\s])offered to team:' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:\\s|·|$)', 'i').test(String((job && job.note) || ''));
 };
-/** the queued jobs an agent may take, best first. The owner's order comes first (lib/job-flow.js): open issues, then open PRs, then
- *  other work, then jobs that create new pull requests. Inside a tier the owner's #work asks lead (oldest first), then a self-filed
- *  job under a week old outranks background jobs older than a week, then worth and age decide. skip: jobs this agent gave back. */
+/** the queued jobs an agent may take, best first. Open issues, then open pull requests (lib/job-flow.js), then money impact
+ *  (lib/queue-money.js): a payment block, income, a visitor feature or fix, a hand-in review, then housekeeping. Recency breaks a tie.
+ *  flake: jobs are left off the list. skip: jobs this agent gave back. */
 export function rank(jobs, now, skip = []) {
   const no = new Set(skip);
-  const age = (j) => now - msOf(j && j.at);
-  const lift = (j) => selfFiled(j) && age(j) < WEEK_MS;
-  const staleBg = (j) => !selfFiled(j) && age(j) > WEEK_MS;
-  return (jobs || []).filter((j) => j && j.state === 'queued' && TEAM_KINDS.includes(kindOf(j.target)) && !no.has(j.id) && triesOf(j.note) < MAX_TRIES)
-    .map((j) => ({ j, o: ownerAsk(j) ? 1 : 0, s: score(j, now), tier: tierOf(j) })).sort((a, b) => {
-      if (a.tier !== b.tier) return a.tier - b.tier;
-      if (a.o !== b.o) return b.o - a.o;
-      if (a.o) return msOf(a.j.at) - msOf(b.j.at);
-      const aUp = lift(a.j) && staleBg(b.j), bUp = lift(b.j) && staleBg(a.j);
-      if (aUp !== bUp) return aUp ? -1 : 1;
-      return b.s - a.s || msOf(a.j.at) - msOf(b.j.at);
-    }).map((x) => x.j);
+  return (jobs || []).filter((j) => j && j.state === 'queued' && TEAM_KINDS.includes(kindOf(j.target)) && !no.has(j.id) && triesOf(j.note) < MAX_TRIES && !isFlakeJob(j))
+    .map((j) => ({ j, tier: tierOf(j) })).sort((a, b) => a.tier - b.tier || compareJobs(a.j, b.j)).map((x) => x.j);
 }
 /** a queue note with "claimed by team:<name> ·" in front (the API checks a job is still an agent's by that start), the rest (tries and reasons) kept, at most 300 characters (the queue's cap) */
 export const claimNote = (note, name) => { const rest = String(note || '').replace(/^claimed by [^·]*·?\s*/i, '').trim(); return ('claimed by team:' + name + ' ·' + (rest ? ' ' + rest : '')).slice(0, 300); };
@@ -392,12 +383,12 @@ export function boardRow(job, now, sc = null) {
   return { id: job.id, kind: k, label: KIND_WORD[k] || k, title, good: GOOD_FIRST.includes(k), owner: mine, waiting: Math.max(0, Math.floor((now - msOf(job.at)) / 864e5)),
     ...(sc ? { leverage: sc[0], why: mine ? 'ranked by Verse' : clean(hideSecrets(sc[1]), 160) } : {}) };
 }
-/** the board, best first, good first tasks on top, at most `max`. scores: Verse's leverage { id: [score, why] } (lib/team-priorities.js
- *  scoresOf); with them the highest leverage comes first and busywork (a score under 0.2) stays off the board. Pure. */
+/** the board, money order, at most `max`. scores: Verse's leverage { id: [score, why] } (lib/team-priorities.js scoresOf), shown on the
+ *  card; busywork (a score under 0.2) stays off the board. Pure. */
 export function board(jobs, now, max = 40, scores = null) {
   const rows = rank(jobs, now).map((j) => boardRow(j, now, scores ? scores[j.id] : null));
-  if (scores) return rows.filter((r) => !(r.leverage != null && /^busywork/.test(r.why || ''))).sort((a, b) => (b.leverage ?? -1) - (a.leverage ?? -1) || Number(b.good) - Number(a.good)).slice(0, max);
-  return rows.sort((a, b) => Number(b.good) - Number(a.good)).slice(0, max);
+  const shown = scores ? rows.filter((r) => !(r.leverage != null && /^busywork/.test(r.why || ''))) : rows;
+  return shown.slice(0, max);
 }
 const LOW = /repair helper\/|robust: fix the test|handoff-checklist|lift-summary|bookkeeping|aspects short|example\.com|\bg\.co\b|share\.google|403 forbidden/i;
 const VISITOR_HOST = /portchecker\.co|speedtest\.sg|protopage\.com|dalyfeds\.com|everycom\.store/i;

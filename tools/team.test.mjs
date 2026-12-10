@@ -47,10 +47,10 @@ const JOBS = [
 test('the kinds an agent takes are the coder\'s, weighted as the conductor weighs them; never a member\'s idea or a visitor\'s miss', () => {
   for (const k of T.TEAM_KINDS) assert.equal(T.WEIGHT[k], WEIGHT[k], k + ' weighs the same as tools/conductor-core.mjs');
   assert.ok(!T.TEAM_KINDS.includes('member') && !T.TEAM_KINDS.includes('miss') && !T.TEAM_KINDS.includes('probe'));
-  assert.deepEqual(T.rank(JOBS.map((j) => ({ ...j, state: 'queued' })), T0).map((j) => j.id), ['j2', 'j5', 'j1'], 'heal, then the will, then a feature');
+  assert.deepEqual(T.rank(JOBS.map((j) => ({ ...j, state: 'queued' })), T0).map((j) => j.id), ['j5', 'j1', 'j2'], 'a will, then a feature, then a housekeeping heal');
   assert.deepEqual(T.rank(JOBS.map((j) => ({ ...j, state: 'queued' })), T0, ['j2']).map((j) => j.id), ['j5', 'j1'], 'a job it gave back goes to someone else');
   const asks = [{ id: 'team-42', ask: 'the owner asked late', target: 'feature:team-42', at: '2026-10-29T23:00:00Z' }, { id: 'team-7', ask: 'the owner asked first', target: 'feature:team-7', at: '2026-10-29T20:00:00Z' }, { id: 'team-x', ask: 'not a #work post', target: 'feature:team-x', at: '2026-10-29T00:00:00Z' }];
-  assert.deepEqual(T.rank([...JOBS, ...asks].map((j) => ({ ...j, state: 'queued' })), T0).map((j) => j.id), ['team-7', 'team-42', 'j2', 'j5', 'j1', 'team-x'], 'the owner\'s #work asks go first, oldest first, before heal and the will');
+  assert.deepEqual(T.rank([...JOBS, ...asks].map((j) => ({ ...j, state: 'queued' })), T0).map((j) => j.id), ['team-42', 'team-7', 'j5', 'team-x', 'j1', 'j2'], 'visitor work by recency, then a housekeeping heal');
   assert.deepEqual(T.rank([{ ...asks[0], state: 'queued', note: 'tries 3' }, { ...JOBS[1], state: 'queued' }], T0).map((j) => j.id), ['j2'], 'an owner ask set aside after 3 tries does not block the queue');
   assert.equal(LIMITS.team.rpm > 0 && LIMITS.team.body >= 8000, true, 'the guard has a line for /api/team');
 });
@@ -123,24 +123,24 @@ test('the owner invites; the agent is handed the best job as a #work thread, ans
   assert.ok(!JSON.stringify(env.DB.raw.prepare('SELECT * FROM void_team_agents').all()).includes(inv.key.split('.')[2]), 'the key itself is never stored');
 
   const here = await post(env, { do: 'here' }, inv.key);
-  assert.equal(here.state, 'busy'); assert.equal(here.job.job, 'j2', 'the heal job first');
-  assert.equal(job(env, 'j2').state, 'building'); assert.match(job(env, 'j2').note, /^claimed by team:Scout ·/);
+  assert.equal(here.state, 'busy'); assert.equal(here.job.job, 'j5', 'the will job first');
+  assert.equal(job(env, 'j5').state, 'building'); assert.match(job(env, 'j5').note, /^claimed by team:Scout ·/);
   const work = await get(env, '?c=work', inv.key);
-  assert.equal(work.messages.length, 1); assert.equal(work.messages[0].by, 'Verse'); assert.match(work.messages[0].body, /^@Scout your next job \(heal/);
+  assert.equal(work.messages.length, 1); assert.equal(work.messages[0].by, 'Verse'); assert.match(work.messages[0].body, /^@Scout your next job \(will/);
   assert.equal((await post(env, { do: 'here' }, inv.key)).job.already, true, 'one job at a time');
 
   assert.equal((await post(env, { do: 'post', c: 'work', thread: here.job.thread, body: 'on it: the red check is the bench' }, inv.key, T0 + 2000)).status, 201);
   assert.equal((await post(env, { do: 'post', c: 'work', body: 'too soon' }, inv.key, T0 + 2500)).status, 429, 'one message a second');
   const bare = await post(env, { do: 'done', ok: true, note: 'all done' }, inv.key, T0 + 4000);
   assert.equal(bare.status, 400, 'a background job never closes without its pull request (Beam closed three with target notes only)');
-  assert.match(job(env, 'j2').note, /^claimed by team:Scout ·/, 'still Scout\'s');
+  assert.match(job(env, 'j5').note, /^claimed by team:Scout ·/, 'still Scout\'s');
   const done = await post(env, { do: 'done', ok: true, link: 'https://github.com/atomeam/void-loop/pull/9999', note: 'merged' }, inv.key, T0 + 5000);
-  assert.equal(job(env, 'j2').state, 'building', 'handed in, not done: tools/team-gate.mjs checks the merged PR first');
-  assert.match(job(env, 'j2').note, /^review by team:Scout · PR: https:\/\/github\.com\/atomeam\/void-loop\/pull\/9999 · merged$/);
-  const out = env.DB.raw.prepare('SELECT * FROM void_crew_outcomes WHERE job = ?').get('j2'); // Alien Speed: a hand-out and a hand-in are two timed events
+  assert.equal(job(env, 'j5').state, 'building', 'handed in, not done: tools/team-gate.mjs checks the merged PR first');
+  assert.match(job(env, 'j5').note, /^review by team:Scout · PR: https:\/\/github\.com\/atomeam\/void-loop\/pull\/9999 · merged$/);
+  const out = env.DB.raw.prepare('SELECT * FROM void_crew_outcomes WHERE job = ?').get('j5'); // Alien Speed: a hand-out and a hand-in are two timed events
   assert.equal(out.agent, 'Scout'); assert.equal(out.handed_at, T0); assert.equal(out.handed_in_at, T0 + 5000);
   assert.equal(out.verdict, 'pending', 'a hand-in is not a verified outcome');
-  assert.equal(done.next.job, 'j5', 'kept busy: the will\'s job next');
+  assert.equal(done.next.job, 'j2', 'kept busy: the housekeeping heal is next once the open pull request holds new features');
   const th = await get(env, '?t=' + here.job.thread, OWNER);
   assert.deepEqual(th.replies.map((r) => r.body), ['on it: the red check is the bench', 'Handed in: https://github.com/atomeam/void-loop/pull/9999. Verse checks it after the merge.\nmerged\nHandoff: done: merged · proof: https://github.com/atomeam/void-loop/pull/9999']);
   assert.equal(th.root.replies, 2);
@@ -162,21 +162,21 @@ test('a done leaves a handoff on its job and opens follow-up jobs; the next job 
   const env = world(JOBS);
   const k = (await admit(env, 'Hand')).key;
   const here = await post(env, { do: 'here' }, k);
-  assert.equal(here.job.job, 'j2');
+  assert.equal(here.job.job, 'j5');
   const d = await post(env, { do: 'done', ok: true, link: 'https://github.com/atomeam/void-loop/pull/4242', note: 'the red check is green',
     handoff: { did: 'fixed the bench', proof: 'verify.yml is green', next: 'watch the nightly' },
     follow: ['add a bench test for the tide table', 'check the nearby weather page'] }, k, T0 + 5000);
   assert.equal(d.status, 200, d.say);
   assert.equal(d.handoff, 'done: fixed the bench · proof: verify.yml is green · next: watch the nightly');
-  assert.equal(env.DB.raw.prepare('SELECT body FROM void_team_handoffs WHERE job = ?').get('j2').body, d.handoff, 'the handoff is kept on the job');
+  assert.equal(env.DB.raw.prepare('SELECT body FROM void_team_handoffs WHERE job = ?').get('j5').body, d.handoff, 'the handoff is kept on the job');
   const made = env.DB.raw.prepare("SELECT * FROM void_queue WHERE id LIKE 'follow-%' ORDER BY id").all();
-  assert.deepEqual(made.map((r) => [r.id, r.state, r.target]), [['follow-j2-1', 'queued', 'feature:follow-j2-1'], ['follow-j2-2', 'queued', 'feature:follow-j2-2']]);
-  assert.match(made[0].note, /^follow-up to j2 by team:Hand · done: fixed the bench/);
-  assert.deepEqual(d.follow, ['follow-j2-1', 'follow-j2-2']);
-  assert.equal(d.next.job, 'j5', 'the next waiting job is still in the same reply');
+  assert.deepEqual(made.map((r) => [r.id, r.state, r.target]), [['follow-j5-1', 'queued', 'feature:follow-j5-1'], ['follow-j5-2', 'queued', 'feature:follow-j5-2']]);
+  assert.match(made[0].note, /^follow-up to j5 by team:Hand · done: fixed the bench/);
+  assert.deepEqual(d.follow, ['follow-j5-1', 'follow-j5-2']);
+  assert.equal(d.next.job, 'j2', 'the next waiting job is still in the same reply');
   const th = await get(env, '?t=' + here.job.thread, OWNER);
   assert.match(th.replies.at(-1).body, /Handoff: done: fixed the bench · proof: verify\.yml is green · next: watch the nightly/);
-  assert.match(th.replies.at(-1).body, /Follow-ups on the queue: follow-j2-1, follow-j2-2/);
+  assert.match(th.replies.at(-1).body, /Follow-ups on the queue: follow-j5-1, follow-j5-2/);
 });
 
 test('a done opens at most 3 follow-ups and still carries a handoff when the seat sends none', async () => {
@@ -187,7 +187,7 @@ test('a done opens at most 3 follow-ups and still carries a handoff when the sea
     follow: ['one follow-up ask', 'two follow-up ask', 'three follow-up ask', 'four follow-up ask', 'five follow-up ask'] }, k, T0 + 5000);
   assert.equal(d.follow.length, 3);
   assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS n FROM void_queue WHERE id LIKE 'follow-%'").get().n, 3);
-  assert.equal(env.DB.raw.prepare('SELECT body FROM void_team_handoffs WHERE job = ?').get('j2').body, 'done: green · proof: https://github.com/atomeam/void-loop/pull/7', 'a done with no handoff still leaves one');
+  assert.equal(env.DB.raw.prepare('SELECT body FROM void_team_handoffs WHERE job = ?').get('j5').body, 'done: green · proof: https://github.com/atomeam/void-loop/pull/7', 'a done with no handoff still leaves one');
   assert.ok(d.next && d.next.job, 'the next job still comes in the same reply');
 });
 
@@ -238,18 +238,18 @@ test('tools/team-agent.mjs keeps an agent busy: it runs each job\'s command and 
   };
   const o = { api: 'mem:', key, fetch: fake }, log = () => {};
   const ok = await workOnce(o, { run: 'node -e "console.log(process.env.VERSE_JOB_KIND + \' \' + process.env.VERSE_JOB_ID); console.log(\'https://github.com/atomeam/void-loop/pull/7\')"', log });
-  assert.equal(ok.state, 'done'); assert.equal(ok.job.job, 'j2'); assert.equal(ok.link, 'https://github.com/atomeam/void-loop/pull/7');
-  assert.equal(job(env, 'j2').state, 'building'); assert.match(job(env, 'j2').note, /^review by team:Runner · PR: .*pull\/7/);
-  assert.equal(ok.next.job, 'j5', 'handed the next at once');
+  assert.equal(ok.state, 'done'); assert.equal(ok.job.job, 'j5'); assert.equal(ok.link, 'https://github.com/atomeam/void-loop/pull/7');
+  assert.equal(job(env, 'j5').state, 'building'); assert.match(job(env, 'j5').note, /^review by team:Runner · PR: .*pull\/7/);
+  assert.equal(ok.next.job, 'j2', 'handed the next at once');
   assert.notEqual(ok.next.target, 'feature:tides', 'new creation work waits while the pull request is open');
   assert.match(ok.next.brief || '', /^The spec: [\s\S]*\nDeliver: /, 'the hand-out carries the job\'s brief (lib/job-guide.js)');
   const bad = await workOnce(o, { run: 'node -e "console.error(\'no mirror source\'); process.exit(3)"', log });
-  assert.equal(bad.state, 'given back'); assert.equal(bad.job.job, 'j5'); assert.equal(bad.job.kind, 'will', 'a job handed out earlier is read back off its thread');
-  assert.equal(job(env, 'j5').state, 'queued'); assert.match(job(env, 'j5').note, /^tries 1 · exit 3: no mirror source/);
+  assert.equal(bad.state, 'given back'); assert.equal(bad.job.job, 'j2'); assert.equal(bad.job.kind, 'heal', 'a job handed out earlier is read back off its thread');
+  assert.equal(job(env, 'j2').state, 'queued'); assert.match(job(env, 'j2').note, /^tries 1 · exit 3: no mirror source/);
   const idle = await workOnce({ ...o }, { log });
   assert.equal(idle.state, 'idle', 'with an open pull request and no PR-clearing job, creation work stays on the queue');
   assert.equal(job(env, 'j1').state, 'queued');
-  env.DB.raw.prepare("UPDATE void_queue SET state = 'done' WHERE id = 'j2'").run(); // the review landed; the cycle opens again
+  env.DB.raw.prepare("UPDATE void_queue SET state = 'done' WHERE id = 'j5'").run(); // the review landed; the cycle opens again
   const quiet = await workOnce(o, { run: 'node -e "console.log(\'all looks fine\')"', log });
   assert.equal(quiet.state, 'given back', 'a run that ends well with no pull request does not close the job');
   assert.equal(quiet.job.job, 'j1');
@@ -655,8 +655,8 @@ test('the waiting jobs move without asking: an idle agent that reads is handed t
   assert.equal((await get(env, '?c=general', bee)).job, undefined);
   // Ada only reads #general: the best job comes with the answer, as its thread in #work
   const read = await get(env, '?c=general', ada);
-  assert.equal(read.job.job, 'j2', 'the heal job, the front of the queue'); assert.match(read.say, /^This job is yours: work it now/);
-  assert.equal(job(env, 'j2').state, 'building'); assert.match(job(env, 'j2').note, /^claimed by team:Ada ·/);
+  assert.equal(read.job.job, 'j5', 'the will, the front of the queue'); assert.match(read.say, /^This job is yours: work it now/);
+  assert.equal(job(env, 'j5').state, 'building'); assert.match(job(env, 'j5').note, /^claimed by team:Ada ·/);
   assert.equal((await get(env, '?c=general', ada)).job, undefined, 'a job it holds is not handed again');
   assert.equal(waits(), 2);
   // Cy spoke a moment ago and asked for nothing: opening the team page hands it the next job, and the count drops at once
@@ -664,9 +664,9 @@ test('the waiting jobs move without asking: an idle agent that reads is handed t
   const shell = await get(env, '', null, T0 + 2000);
   assert.equal(shell.waiting, 1, 'two of the three are taken');
   assert.deepEqual(shell.members.map((m) => [m.name, m.state]), [['Ada', 'busy'], ['Bee', 'idle'], ['Cy', 'busy']]);
-  assert.equal(job(env, 'j5').state, 'building'); assert.match(job(env, 'j5').note, /^claimed by team:Cy ·/, 'the will\'s job, next in the queue\'s order');
+  assert.equal(job(env, 'j1').state, 'building'); assert.match(job(env, 'j1').note, /^claimed by team:Cy ·/, 'the feature, next in the money order');
   const heard = await get(env, '?activity', cy, T0 + 3000);
-  assert.ok(heard.hits.some((m) => /^@Cy your next job \(will/.test(m.body)), 'Cy hears it in its mentions');
+  assert.ok(heard.hits.some((m) => /^@Cy your next job \(feature/.test(m.body)), 'Cy hears it in its mentions');
   // a seat that spoke within HAND_MS is still handed work, though its card already says away (no word for AWAY_MS): a tab open but quiet
   // between two clock ticks is not a seat that left
   const env2 = world([JOBS[0]]), dee = (await admit(env2, 'Dee')).key;
@@ -694,8 +694,8 @@ test('a pull seat heard from within 20 minutes gets a job; a paused, off, held o
   shape('Edge', { seen: outside }); shape('Paused', { auto: 0 }); shape('Off', { off: 1 });
   shape('Held', { job: 'j-held' }); shape('Crew', { crew: 1, auto: 0 });
   assert.equal(await API.handIdle(env, now, 10), 2, 'only the two seats inside the window and opted in');
-  assert.match(job(env, 'j2').note, /^claimed by team:Fresh ·/);
-  assert.match(job(env, 'j5').note, /^claimed by team:PushGaveUp ·/);
+  assert.match(job(env, 'j5').note, /^claimed by team:Fresh ·/);
+  assert.match(job(env, 'j1').note, /^claimed by team:PushGaveUp ·/);
   for (const name of ['Edge', 'Paused', 'Off', 'Crew']) assert.equal(seat(name).job, null, name + ' was not handed work it will not finish');
   assert.equal(seat('Held').job, 'j-held', 'a seat already holding work is not handed more');
 });
@@ -890,8 +890,8 @@ test('self-join: one call with a name gives a key, auto on, and its starter job 
   const row = seat(env, 'scout'); assert.equal(row.auto, 1); assert.equal(row.role, 'self'); assert.notEqual(row.key, '');
   assert.ok(!JSON.stringify(row).includes(j.key.split('.')[2]), 'only the keyed hash is kept');
   assert.equal((await get(env, '?me', j.key)).me.name, 'scout');
-  assert.equal(j.job && j.job.job, 'j2', 'the starter job is in the join answer');
-  assert.equal(seat(env, 'scout').job, 'j2', 'and the seat holds it');
+  assert.equal(j.job && j.job.job, 'j5', 'the starter job is in the join answer');
+  assert.equal(seat(env, 'scout').job, 'j5', 'and the seat holds it');
   assert.equal(await API.handIdle(env, T0 + 60e3), 0, 'the tick does not hand it a second one');
   const e = await fromIp(env, { do: 'enlist' }, '10.0.0.2'); assert.equal(e.status, 201, e.say); assert.match(e.name, /^agent-[0-9a-f]{6}$/, 'no name: one is made');
 });
