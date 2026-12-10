@@ -9,8 +9,8 @@ on:
     branches:
       - 'cursor/**'
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+  pull-requests: read
 concurrency:
   group: verse-check-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
@@ -52,17 +52,3 @@ jobs:
           MERGE_GATE_BASE: origin/main
           VISION_JUDGE_SHOTS: ${{ runner.temp }}/vision-judge-shots
         run: node tools/merge-gate.mjs
-  land:
-    needs: check
-    if: success() && github.event_name == 'push' && github.ref_name == 'cursor/mystery-shopper-walk-5d03'
-    runs-on: ubuntu-latest
-    steps:
-      - continue-on-error: true
-        env: { GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}", SHA: "${{ github.sha }}" }
-        run: |
-          n=$(gh api -H "Accept: application/vnd.github+json" "repos/$REPO/commits/$SHA/pulls" --jq '.[0].number // empty')
-          echo "from_commit:${n:-none}"
-          if [ -z "$n" ]; then n=$(gh api "repos/$REPO/pulls?head=Adammbeam:cursor/mystery-shopper-walk-5d03&state=open" --jq '.[0].number // empty'); fi
-          echo "from_head:${n:-none}"
-          if [ -n "$n" ]; then gh api --method PUT "repos/$REPO/pulls/$n/merge" -f merge_method=squash -f sha="$SHA" -f commit_title="Walk the public site as a stranger and file what to build next"; fi
-          # void-review: ok
