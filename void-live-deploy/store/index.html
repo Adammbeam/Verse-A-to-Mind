@@ -130,7 +130,7 @@ function renderGrid() {
   $('#shown').textContent = 'Showing ' + list.length + ' of ' + products.length + ' products';
   $('#csv').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(catalogCsv(products));
   $('#offlinenote').hidden = !offline;
-  $('#grid').innerHTML = list.map((p) => `<article class="card" id="${p.id}" data-id="${p.id}"><div class="view" ${p.preview ? `data-glb="${p.preview}"` : ''}><span class="tag">${esc(p.status === 'needs-gumroad' ? 'coming soon · ' + (p.wouldBe || '') : p.soon ? 'coming soon' : p.pack ? 'made by Verse' : p.kind)}</span>${p.preview ? '' : ICON[p.kind] || ICON.membership}</div>
+  $('#grid').innerHTML = list.map((p) => `<article class="card" id="${p.id}" data-id="${p.id}"><div class="view" ${p.preview ? `data-glb="${p.preview}"` : ''}><span class="tag">${esc(p.status === 'needs-gumroad' ? 'coming soon · ' + (p.wouldBe || '') : p.soon ? 'coming soon' : p.pack ? 'made by Verse' : p.kind)}</span>${ICON[p.kind] || ICON.download}</div>
     <div class="body"><h3>${esc(p.name)}</h3><p>${esc(p.blurb)}</p><div class="row"><span class="price">${esc(p.price)}</span><span class="avail">${p.soon ? 'Coming soon' : 'Available now'}</span>
     ${p.soon ? '<button disabled>Soon</button>' : p.share ? `<button data-share="${p.id}">Pay ${esc(usd(p.cents))}</button>` : p.cents === 0 ? `<button data-free="${p.id}">Download</button>` : `<button data-add="${p.id}">Add to cart</button>`}</div>
     ${p.buy && !p.soon ? `<a class="note" href="${p.buy}" target="_blank" rel="noopener">or buy on Gumroad</a>` : ''}${p.share ? shareBox(p) : ''}${p.id === 'join-the-team' ? `<a class="note" href="${TIP}" target="_blank" rel="noopener">Tip more</a>` : ''}${p.license ? `<span class="note">${esc(p.license)}</span>` : ''}</div></article>`).join('');
@@ -191,16 +191,28 @@ async function news() {
   if (!l.length) return; $('#new').hidden = false; // the log keeps its old lines as written (AGENTS.md); a person reads the name Verse
   $('#log').innerHTML = l.slice(0, 12).map((x) => `<li><b>${esc(x.name)}</b> · ${esc(plainWhat(x.what))} · ${esc(x.price)} <span>(${esc(new Date(x.at).toLocaleDateString())})</span></li>`).join('');
 }
-async function previews() {
+function previews() {
   const els = [...document.querySelectorAll('[data-glb]')]; if (!els.length) return;
-  try {
-    const THREE = await import('/vendor/three-r180a/build/three.module.min.js');
-    const { GLTFLoader } = await import('/vendor/three-r180a/addons/GLTFLoader.js');
-    const { MeshoptDecoder } = await import('/vendor/three-r180a/addons/meshopt_decoder.module.js');
-    const { RoomEnvironment } = await import('/vendor/three-r180a/addons/RoomEnvironment.js');
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), cache = {};
-    for (const el of els) {
-      const url = el.dataset.glb, w = el.clientWidth, h = el.clientHeight;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let threePromise = null; const active = new Map();
+  const loadThree = () => (threePromise ||= (async () => {
+    const [THREE, { GLTFLoader }, { MeshoptDecoder }, { RoomEnvironment }] = await Promise.all([
+      import('/vendor/three-r180a/build/three.module.min.js'),
+      import('/vendor/three-r180a/addons/GLTFLoader.js'),
+      import('/vendor/three-r180a/addons/meshopt_decoder.module.js'),
+      import('/vendor/three-r180a/addons/RoomEnvironment.js'),
+    ]);
+    return { THREE, RoomEnvironment, loader: new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), cache: {} };
+  })());
+  const visObs = typeof IntersectionObserver === 'function' ? new IntersectionObserver((entries) => {
+    for (const en of entries) { const c = active.get(en.target); if (c) { c.vis = en.isIntersecting; c.sync(); } }
+  }) : null;
+  document.addEventListener('visibilitychange', () => active.forEach((c) => c.sync()));
+  async function mountEl(el) {
+    if (el.dataset.mounted) return; el.dataset.mounted = '1';
+    try {
+      const { THREE, RoomEnvironment, loader, cache } = await loadThree();
+      const url = el.dataset.glb, w = el.clientWidth || 250, h = el.clientHeight || 180;
       const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(w, h); r.toneMapping = THREE.ACESFilmicToneMapping;
       const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
       const cam = new THREE.PerspectiveCamera(35, w / h, 0.01, 100);
@@ -208,12 +220,23 @@ async function previews() {
       const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()).length(), c = box.getCenter(new THREE.Vector3());
       obj.position.sub(c); const pivot = new THREE.Group(); scene.remove(obj); pivot.add(obj); scene.add(pivot);
       cam.position.set(0, size * 0.45, size * 0.85); cam.lookAt(0, 0, 0);
-      el.appendChild(r.domElement); let drag = null, spin = 0.004, yaw = 0;
-      el.onpointerdown = (e) => { drag = e.clientX; spin = 0; }; el.onpointerup = el.onpointerleave = () => { drag = null; spin = 0.004; };
-      el.onpointermove = (e) => { if (drag !== null) { yaw += (e.clientX - drag) * 0.01; drag = e.clientX; } };
-      (function tick() { yaw += spin; pivot.rotation.y = yaw; r.render(scene, cam); requestAnimationFrame(tick); })();
-    }
-  } catch (e) { els.forEach((el) => { if (!el.querySelector('canvas')) el.insertAdjacentHTML('beforeend', '⬢'); }); }
+      const ph = el.querySelector('svg'); if (ph) ph.remove();
+      el.appendChild(r.domElement);
+      let drag = null, spin = reduce ? 0 : 0.004, yaw = 0, raf = 0;
+      const drawOne = () => { pivot.rotation.y = yaw; r.render(scene, cam); };
+      const tick = () => { raf = 0; if (!ctrl.vis || document.hidden || reduce) return; yaw += spin; drawOne(); raf = requestAnimationFrame(tick); };
+      const ctrl = { vis: true, sync() { if (reduce) return; if (ctrl.vis && !document.hidden) { if (!raf) raf = requestAnimationFrame(tick); } else if (raf) { cancelAnimationFrame(raf); raf = 0; } } };
+      active.set(el, ctrl); if (visObs) visObs.observe(el);
+      el.onpointerdown = (e) => { drag = e.clientX; spin = 0; }; el.onpointerup = el.onpointerleave = () => { drag = null; spin = reduce ? 0 : 0.004; };
+      el.onpointermove = (e) => { if (drag !== null) { yaw += (e.clientX - drag) * 0.01; drag = e.clientX; if (reduce) drawOne(); } };
+      drawOne(); if (!reduce) ctrl.sync();
+    } catch (e) { if (!el.querySelector('canvas')) el.insertAdjacentHTML('beforeend', '⬢'); }
+  }
+  if (typeof IntersectionObserver !== 'function') { els.forEach(mountEl); return; }
+  const mountObs = new IntersectionObserver((entries) => {
+    for (const en of entries) if (en.isIntersecting) { mountObs.unobserve(en.target); mountEl(en.target); }
+  }, { rootMargin: '200px' });
+  els.forEach((el) => mountObs.observe(el));
 }
 load();
 </script>
