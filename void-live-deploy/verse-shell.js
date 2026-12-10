@@ -423,8 +423,22 @@ function onKey(e) {
   }
 }
 
+function homeUpdates() {
+  if (location.pathname !== '/') return;
+  let on = false;
+  try { on = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches || matchMedia('(display-mode: window-controls-overlay)').matches; } catch (_) { on = false; }
+  if (!on || document.getElementById('verse-updates')) return;
+  const a = document.createElement('a');
+  a.id = 'verse-updates';
+  a.href = '/updates/';
+  a.textContent = 'Updates';
+  a.style.cssText = 'position:fixed;top:max(12px, env(safe-area-inset-top));right:12px;z-index:4;color:#cfcfcf;font:600 14px/1 system-ui,sans-serif;text-decoration:none;padding:14px 16px';
+  (document.body || document.documentElement).append(a);
+}
+
 if (typeof document !== 'undefined') {
   ensureChrome();
+  homeUpdates();
   markCurrent();
   addEventListener('resize', markCurrent);
   addEventListener('load', markCurrent);

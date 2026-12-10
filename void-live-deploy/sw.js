@@ -134,3 +134,21 @@ self.addEventListener('fetch', (e) => {
     return nav ? dress(res, url.pathname) : res;
   }).catch(() => (nav && isTool(url.pathname) ? caches.match(url.pathname).then((r) => r || caches.match('/')) : caches.match(nav ? '/' : req)).then((r) => (r ? dress(r, url.pathname) : Response.error()))));
 });
+// A build note for the installed app. The same worker already runs inside the Android app, so a push shows as Verse there.
+self.addEventListener('push', (e) => {
+  let data = {};
+  try { data = e.data ? e.data.json() : {}; } catch (_) {}
+  const title = typeof data.title === 'string' && data.title ? data.title.slice(0, 80) : 'Verse';
+  const body = typeof data.body === 'string' && data.body ? data.body.slice(0, 400) : 'A new build went live.';
+  const url = typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//') && /^\/[a-z0-9/_?.=-]*$/i.test(data.url) ? data.url : '/updates/';
+  const tag = typeof data.tag === 'string' && data.tag ? data.tag.slice(0, 80) : 'verse-build';
+  e.waitUntil(self.registration.showNotification(title, { body, icon: '/icon-192.png', badge: '/icon-192.png', tag, data: { url } }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '/updates/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+    for (const c of cs) { if (new URL(c.url).pathname === url && 'focus' in c) return c.focus(); }
+    return self.clients.openWindow ? self.clients.openWindow(url) : undefined;
+  }));
+});
