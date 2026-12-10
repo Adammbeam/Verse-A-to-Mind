@@ -1,6 +1,6 @@
 {
  "note": "Who imports whom under void-live-deploy/ (tools/deps.mjs, from the import lines; asked by Verse). libs: each lib file with the skills that depend on it, directly or through another file (skills), directly (direct), and every dependant of any kind (dependants). files: each file's imports, the files that import it (importedBy) and the ones that reach it through them (reachedBy).",
- "counted": 1520,
+ "counted": 1579,
  "libs": [
   {
    "file": "lib/stage-pack.js",
@@ -34,7 +34,7 @@
    "file": "lib/image-safety.js",
    "skills": 32,
    "direct": 0,
-   "dependants": 221,
+   "dependants": 227,
    "tests": 1
   },
   {
@@ -48,21 +48,21 @@
    "file": "lib/keeper.js",
    "skills": 31,
    "direct": 0,
-   "dependants": 213,
+   "dependants": 219,
    "tests": 1
   },
   {
    "file": "lib/merge-rules.js",
    "skills": 31,
    "direct": 1,
-   "dependants": 213,
+   "dependants": 219,
    "tests": 1
   },
   {
    "file": "lib/art-rules.js",
    "skills": 31,
    "direct": 0,
-   "dependants": 212,
+   "dependants": 218,
    "tests": 8
   },
   {
@@ -162,6 +162,13 @@
    "direct": 16,
    "dependants": 20,
    "tests": 0
+  },
+  {
+   "file": "lib/how-to-start.js",
+   "skills": 17,
+   "direct": 2,
+   "dependants": 18,
+   "tests": 1
   },
   {
    "file": "lib/rule-registry.js",
@@ -1018,6 +1025,13 @@
    "tests": 1
   },
   {
+   "file": "lib/game-tally.js",
+   "skills": 3,
+   "direct": 2,
+   "dependants": 3,
+   "tests": 1
+  },
+  {
    "file": "lib/parody.js",
    "skills": 3,
    "direct": 1,
@@ -1049,7 +1063,7 @@
    "file": "lib/image-gen.js",
    "skills": 2,
    "direct": 1,
-   "dependants": 152,
+   "dependants": 158,
    "tests": 4
   },
   {
@@ -1105,7 +1119,7 @@
    "file": "lib/gumroad.js",
    "skills": 2,
    "direct": 1,
-   "dependants": 67,
+   "dependants": 65,
    "tests": 5
   },
   {
@@ -1116,6 +1130,13 @@
    "tests": 3
   },
   {
+   "file": "lib/alt-pay.js",
+   "skills": 2,
+   "direct": 0,
+   "dependants": 56,
+   "tests": 2
+  },
+  {
    "file": "lib/products.js",
    "skills": 2,
    "direct": 1,
@@ -1123,17 +1144,31 @@
    "tests": 3
   },
   {
-   "file": "lib/alt-pay.js",
+   "file": "lib/pay-share.js",
    "skills": 2,
    "direct": 0,
-   "dependants": 49,
+   "dependants": 50,
+   "tests": 1
+  },
+  {
+   "file": "lib/store-products.js",
+   "skills": 2,
+   "direct": 0,
+   "dependants": 48,
    "tests": 2
+  },
+  {
+   "file": "lib/store.js",
+   "skills": 2,
+   "direct": 1,
+   "dependants": 47,
+   "tests": 7
   },
   {
    "file": "lib/watch.js",
    "skills": 2,
    "direct": 1,
-   "dependants": 46,
+   "dependants": 47,
    "tests": 2
   },
   {
@@ -1142,27 +1177,6 @@
    "direct": 1,
    "dependants": 43,
    "tests": 3
-  },
-  {
-   "file": "lib/pay-share.js",
-   "skills": 2,
-   "direct": 0,
-   "dependants": 43,
-   "tests": 1
-  },
-  {
-   "file": "lib/store-products.js",
-   "skills": 2,
-   "direct": 0,
-   "dependants": 41,
-   "tests": 1
-  },
-  {
-   "file": "lib/store.js",
-   "skills": 2,
-   "direct": 1,
-   "dependants": 40,
-   "tests": 6
   },
   {
    "file": "lib/emoji.js",
@@ -1448,7 +1462,7 @@
    "file": "lib/models.js",
    "skills": 1,
    "direct": 0,
-   "dependants": 86,
+   "dependants": 88,
    "tests": 20
   },
   {
@@ -1469,7 +1483,7 @@
    "file": "lib/automations.js",
    "skills": 1,
    "direct": 0,
-   "dependants": 44,
+   "dependants": 45,
    "tests": 6
   },
   {
@@ -1991,6 +2005,13 @@
    "tests": 1
   },
   {
+   "file": "lib/daily-challenge.js",
+   "skills": 1,
+   "direct": 1,
+   "dependants": 2,
+   "tests": 1
+  },
+  {
    "file": "lib/dev-tools.js",
    "skills": 1,
    "direct": 1,
@@ -2220,13 +2241,6 @@
    "direct": 1,
    "dependants": 1,
    "tests": 2
-  },
-  {
-   "file": "lib/daily-challenge.js",
-   "skills": 1,
-   "direct": 1,
-   "dependants": 1,
-   "tests": 1
   },
   {
    "file": "lib/day-blocks.js",
@@ -2610,29 +2624,36 @@
    "file": "lib/owner-accounts.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 148,
+   "dependants": 154,
    "tests": 0
   },
   {
    "file": "lib/guard.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 147,
+   "dependants": 153,
    "tests": 38
   },
   {
    "file": "lib/pages.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 100,
+   "dependants": 104,
    "tests": 1
   },
   {
    "file": "lib/webauthn.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 100,
+   "dependants": 104,
    "tests": 0
+  },
+  {
+   "file": "lib/void-me.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 103,
+   "tests": 11
   },
   {
    "file": "lib/http.js",
@@ -2642,17 +2663,10 @@
    "tests": 1
   },
   {
-   "file": "lib/void-me.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 99,
-   "tests": 11
-  },
-  {
    "file": "lib/earnings.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 83,
+   "dependants": 81,
    "tests": 0
   },
   {
@@ -2705,6 +2719,13 @@
    "tests": 15
   },
   {
+   "file": "lib/owner-gate.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 47,
+   "tests": 8
+  },
+  {
    "file": "lib/shortfall.js",
    "skills": 0,
    "direct": 0,
@@ -2719,21 +2740,14 @@
    "tests": 1
   },
   {
-   "file": "lib/owner-gate.js",
+   "file": "lib/build-id.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 42,
-   "tests": 7
-  },
-  {
-   "file": "lib/daily-cap.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 41,
+   "dependants": 43,
    "tests": 1
   },
   {
-   "file": "lib/key-state.js",
+   "file": "lib/daily-cap.js",
    "skills": 0,
    "direct": 0,
    "dependants": 41,
@@ -2758,6 +2772,13 @@
    "skills": 0,
    "direct": 0,
    "dependants": 40,
+   "tests": 1
+  },
+  {
+   "file": "lib/key-state.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 39,
    "tests": 1
   },
   {
@@ -2800,7 +2821,7 @@
    "skills": 0,
    "direct": 0,
    "dependants": 38,
-   "tests": 6
+   "tests": 7
   },
   {
    "file": "lib/brain-dream.js",
@@ -2811,6 +2832,13 @@
   },
   {
    "file": "lib/landing-post.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 38,
+   "tests": 1
+  },
+  {
+   "file": "lib/runner-durability.js",
    "skills": 0,
    "direct": 0,
    "dependants": 38,
@@ -2843,13 +2871,6 @@
    "direct": 0,
    "dependants": 38,
    "tests": 3
-  },
-  {
-   "file": "lib/build-id.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 36,
-   "tests": 1
   },
   {
    "file": "lib/free-router.js",
@@ -3149,15 +3170,43 @@
    "file": "lib/x402.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 17,
+   "dependants": 20,
    "tests": 5
+  },
+  {
+   "file": "lib/rails/payment-methods.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 15,
+   "tests": 2
+  },
+  {
+   "file": "lib/layer/rail-fees.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 14,
+   "tests": 1
+  },
+  {
+   "file": "lib/layer/commerce-ledger.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 13,
+   "tests": 7
+  },
+  {
+   "file": "lib/layer/commerce-flags.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 12,
+   "tests": 1
   },
   {
    "file": "lib/treasury.js",
    "skills": 0,
    "direct": 0,
    "dependants": 12,
-   "tests": 1
+   "tests": 2
   },
   {
    "file": "lib/paid-access.js",
@@ -3181,6 +3230,13 @@
    "tests": 1
   },
   {
+   "file": "lib/layer/commerce-receipt.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 9,
+   "tests": 3
+  },
+  {
    "file": "lib/mcp-run.js",
    "skills": 0,
    "direct": 0,
@@ -3193,6 +3249,13 @@
    "direct": 0,
    "dependants": 9,
    "tests": 2
+  },
+  {
+   "file": "lib/layer/whats-new.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 8,
+   "tests": 1
   },
   {
    "file": "lib/mcp-skills.js",
@@ -3237,6 +3300,13 @@
    "tests": 1
   },
   {
+   "file": "lib/layer/commerce-credits.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 7,
+   "tests": 1
+  },
+  {
    "file": "lib/mcp.js",
    "skills": 0,
    "direct": 0,
@@ -3249,6 +3319,13 @@
    "direct": 0,
    "dependants": 7,
    "tests": 2
+  },
+  {
+   "file": "lib/build-notice.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 6,
+   "tests": 1
   },
   {
    "file": "lib/charter.js",
@@ -3265,11 +3342,25 @@
    "tests": 0
   },
   {
+   "file": "lib/rails/adapters.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 5,
+   "tests": 1
+  },
+  {
    "file": "lib/team-crew-run.js",
    "skills": 0,
    "direct": 0,
    "dependants": 5,
    "tests": 4
+  },
+  {
+   "file": "lib/translate-web.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 5,
+   "tests": 1
   },
   {
    "file": "lib/visits.js",
@@ -3307,6 +3398,20 @@
    "tests": 2
   },
   {
+   "file": "lib/mcp-auth.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 4,
+   "tests": 1
+  },
+  {
+   "file": "lib/mystery-shopper.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 4,
+   "tests": 1
+  },
+  {
    "file": "lib/page-pass.js",
    "skills": 0,
    "direct": 0,
@@ -3322,13 +3427,6 @@
   },
   {
    "file": "lib/sponsors.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 4,
-   "tests": 1
-  },
-  {
-   "file": "lib/translate-web.js",
    "skills": 0,
    "direct": 0,
    "dependants": 4,
@@ -3364,6 +3462,13 @@
   },
   {
    "file": "lib/digest.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 3,
+   "tests": 1
+  },
+  {
+   "file": "lib/layer/commerce-coupons.js",
    "skills": 0,
    "direct": 0,
    "dependants": 3,
@@ -3417,6 +3522,13 @@
    "direct": 0,
    "dependants": 3,
    "tests": 4
+  },
+  {
+   "file": "lib/agent-catalog.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 1
   },
   {
    "file": "lib/agent-providers.js",
@@ -3475,6 +3587,13 @@
    "tests": 2
   },
   {
+   "file": "lib/email-send.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 1
+  },
+  {
    "file": "lib/flights-core.js",
    "skills": 0,
    "direct": 0,
@@ -3522,6 +3641,13 @@
    "direct": 0,
    "dependants": 2,
    "tests": 1
+  },
+  {
+   "file": "lib/rails/registry.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 2
   },
   {
    "file": "lib/self-model.js",
@@ -3619,7 +3745,7 @@
    "skills": 0,
    "direct": 0,
    "dependants": 1,
-   "tests": 3
+   "tests": 5
   },
   {
    "file": "lib/built-detail.js",
@@ -3658,13 +3784,6 @@
   },
   {
    "file": "lib/directions-page.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 1,
-   "tests": 1
-  },
-  {
-   "file": "lib/email-send.js",
    "skills": 0,
    "direct": 0,
    "dependants": 1,
@@ -3721,6 +3840,34 @@
   },
   {
    "file": "lib/key-watch.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
+   "file": "lib/layer/commerce-fraud.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
+   "file": "lib/layer/commerce-report.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 4
+  },
+  {
+   "file": "lib/layer/commerce-subs.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
+   "file": "lib/layer/service-intake.js",
    "skills": 0,
    "direct": 0,
    "dependants": 1,
@@ -3797,6 +3944,13 @@
    "tests": 4
   },
   {
+   "file": "lib/rails/pay.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 0
+  },
+  {
    "file": "lib/recipeimport.js",
    "skills": 0,
    "direct": 0,
@@ -3805,6 +3959,13 @@
   },
   {
    "file": "lib/reports.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
+   "file": "lib/routine-inbox.js",
    "skills": 0,
    "direct": 0,
    "dependants": 1,
@@ -3888,6 +4049,13 @@
    "tests": 0
   },
   {
+   "file": "lib/verse-routines.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 2
+  },
+  {
    "file": "lib/versus-moved.js",
    "skills": 0,
    "direct": 0,
@@ -3945,6 +4113,13 @@
   },
   {
    "file": "lib/appraise.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/arcade-list.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
@@ -4105,6 +4280,20 @@
    "tests": 0
   },
   {
+   "file": "lib/code-runner.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/collections.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
    "file": "lib/comments-ui.js",
    "skills": 0,
    "direct": 0,
@@ -4147,6 +4336,13 @@
    "tests": 1
   },
   {
+   "file": "lib/db-toolbox.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
    "file": "lib/demand.js",
    "skills": 0,
    "direct": 0,
@@ -4155,6 +4351,13 @@
   },
   {
    "file": "lib/denoise.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/dep-scan.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
@@ -4287,6 +4490,13 @@
    "tests": 1
   },
   {
+   "file": "lib/github-free-gate.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
    "file": "lib/growth-runner.js",
    "skills": 0,
    "direct": 0,
@@ -4392,6 +4602,20 @@
    "tests": 0
   },
   {
+   "file": "lib/layer/commerce-earn.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/learn-tracks.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
    "file": "lib/ledger.js",
    "skills": 0,
    "direct": 0,
@@ -4442,6 +4666,13 @@
   },
   {
    "file": "lib/matchgfx.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/mcp-scopes.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
@@ -4574,7 +4805,28 @@
    "tests": 0
   },
   {
+   "file": "lib/prompt-guard.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
    "file": "lib/pw-handover.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/r2-files.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/rails/platform.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
@@ -4658,6 +4910,13 @@
    "tests": 1
   },
   {
+   "file": "lib/runner-box.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
    "file": "lib/safe-meanings.js",
    "skills": 0,
    "direct": 0,
@@ -4666,6 +4925,13 @@
   },
   {
    "file": "lib/scrim.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/self-update-pack.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
@@ -4708,6 +4974,13 @@
   },
   {
    "file": "lib/star-parallax.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/star-registry.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
@@ -4868,6 +5141,13 @@
    "tests": 2
   },
   {
+   "file": "lib/vault.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
    "file": "lib/verse-guards.js",
    "skills": 0,
    "direct": 0,
@@ -4924,11 +5204,18 @@
    "tests": 1
   },
   {
+   "file": "lib/web-research.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
    "file": "lib/will-schema.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
-   "tests": 2
+   "tests": 3
   },
   {
    "file": "lib/win-post.js",
@@ -4946,6 +5233,18 @@
   }
  ],
  "files": {
+  "functions/.well-known/oauth-authorization-server.js": {
+   "imports": [
+    "lib/mcp-auth.js"
+   ],
+   "importedBy": []
+  },
+  "functions/.well-known/oauth-protected-resource.js": {
+   "imports": [
+    "lib/mcp-auth.js"
+   ],
+   "importedBy": []
+  },
   "functions/[handle].js": {
    "imports": [
     "lib/pages.js",
@@ -4997,6 +5296,18 @@
     "lib/answer-free.js",
     "lib/http.js",
     "lib/db.js"
+   ],
+   "importedBy": []
+  },
+  "functions/api/agent/catalog.js": {
+   "imports": [
+    "lib/agent-catalog.js"
+   ],
+   "importedBy": []
+  },
+  "functions/api/agent/pay-token.js": {
+   "imports": [
+    "lib/agent-catalog.js"
    ],
    "importedBy": []
   },
@@ -5170,7 +5481,9 @@
     "lib/verse-runs.js",
     "lib/key-watch.js",
     "lib/team-rally.js",
-    "lib/landing-post.js"
+    "lib/landing-post.js",
+    "lib/verse-routines.js",
+    "lib/build-notice.js"
    ],
    "importedBy": []
   },
@@ -5234,6 +5547,13 @@
    "reachedBy": [
     "functions/api/brain.js"
    ]
+  },
+  "functions/api/build-updates.js": {
+   "imports": [
+    "lib/guard.js",
+    "lib/build-notice.js"
+   ],
+   "importedBy": []
   },
   "functions/api/buy.js": {
    "imports": [
@@ -5353,6 +5673,17 @@
    ],
    "importedBy": []
   },
+  "functions/api/commerce/[[path]].js": {
+   "imports": [
+    "lib/guard.js",
+    "lib/layer/commerce-ledger.js",
+    "lib/layer/commerce-report.js",
+    "lib/rails/pay.js",
+    "lib/layer/rail-fees.js",
+    "lib/layer/commerce-credits.js"
+   ],
+   "importedBy": []
+  },
   "functions/api/cost-usage.js": {
    "imports": [
     "lib/owner-gate.js",
@@ -5402,6 +5733,12 @@
     "lib/daily-cap.js",
     "lib/http.js",
     "lib/db.js"
+   ],
+   "importedBy": []
+  },
+  "functions/api/daily.js": {
+   "imports": [
+    "lib/daily-challenge.js"
    ],
    "importedBy": []
   },
@@ -5729,9 +6066,17 @@
     "lib/bench-asks.js"
    ]
   },
+  "functions/api/mcp-auth/[part].js": {
+   "imports": [
+    "lib/guard.js",
+    "lib/mcp-auth.js"
+   ],
+   "importedBy": []
+  },
   "functions/api/mcp.js": {
    "imports": [
     "lib/mcp.js",
+    "lib/mcp-auth.js",
     "lib/shortfall.js",
     "functions/api/review.js",
     "functions/api/answer.js",
@@ -6045,6 +6390,12 @@
    ],
    "importedBy": []
   },
+  "functions/api/routine-inbox.js": {
+   "imports": [
+    "lib/routine-inbox.js"
+   ],
+   "importedBy": []
+  },
   "functions/api/routines.js": {
    "imports": [
     "lib/guard.js",
@@ -6130,6 +6481,13 @@
     "functions/api/will.js"
    ]
   },
+  "functions/api/services.js": {
+   "imports": [
+    "lib/guard.js",
+    "lib/layer/service-intake.js"
+   ],
+   "importedBy": []
+  },
   "functions/api/share/[room].js": {
    "imports": [
     "lib/share.js",
@@ -6142,6 +6500,13 @@
     "lib/share.js",
     "lib/void-me.js",
     "lib/http.js"
+   ],
+   "importedBy": []
+  },
+  "functions/api/shopper.js": {
+   "imports": [
+    "lib/owner-gate.js",
+    "lib/mystery-shopper.js"
    ],
    "importedBy": []
   },
@@ -6200,15 +6565,7 @@
    ]
   },
   "functions/api/store/[[path]].js": {
-   "imports": [
-    "lib/pay-share.js",
-    "lib/key-state.js",
-    "lib/earnings.js",
-    "lib/guard.js",
-    "lib/alt-pay.js",
-    "lib/gumroad.js",
-    "lib/store.js"
-   ],
+   "imports": [],
    "importedBy": [
     "functions/api/stripe/webhook.js"
    ]
@@ -6471,6 +6828,12 @@
    ],
    "importedBy": []
   },
+  "functions/api/whats-new.js": {
+   "imports": [
+    "lib/layer/whats-new.js"
+   ],
+   "importedBy": []
+  },
   "functions/api/where.js": {
    "imports": [],
    "importedBy": []
@@ -6679,10 +7042,43 @@
    ],
    "importedBy": []
   },
+  "functions/shopper/[[path]].js": {
+   "imports": [
+    "lib/owner-gate.js",
+    "lib/mystery-shopper.js"
+   ],
+   "importedBy": []
+  },
   "functions/songs/index.js": {
    "imports": [
     "lib/hear.js",
     "lib/songs.js"
+   ],
+   "importedBy": []
+  },
+  "functions/store/credits/index.js": {
+   "imports": [
+    "lib/layer/commerce-flags.js",
+    "lib/store.js",
+    "lib/layer/commerce-receipt.js",
+    "lib/layer/commerce-credits.js",
+    "lib/layer/commerce-ledger.js"
+   ],
+   "importedBy": []
+  },
+  "functions/store/receipt/[id].js": {
+   "imports": [
+    "lib/store.js",
+    "lib/layer/commerce-ledger.js",
+    "lib/layer/commerce-receipt.js"
+   ],
+   "importedBy": []
+  },
+  "functions/store/subscription/[id].js": {
+   "imports": [
+    "lib/store.js",
+    "lib/layer/commerce-receipt.js",
+    "lib/layer/commerce-subs.js"
    ],
    "importedBy": []
   },
@@ -6864,6 +7260,15 @@
     "functions/api/agent.js"
    ]
   },
+  "lib/agent-catalog.js": {
+   "imports": [
+    "lib/x402.js"
+   ],
+   "importedBy": [
+    "functions/api/agent/catalog.js",
+    "functions/api/agent/pay-token.js"
+   ]
+  },
   "lib/agent-core.js": {
    "imports": [
     "lib/models.js"
@@ -6946,7 +7351,7 @@
   "lib/alt-pay.js": {
    "imports": [],
    "importedBy": [
-    "functions/api/store/[[path]].js",
+    "lib/rails/adapters.js",
     "lib/store.js",
     "lib/verse-wallet.js"
    ],
@@ -6960,6 +7365,7 @@
     "functions/api/card-art.js",
     "functions/api/claim.js",
     "functions/api/clip.js",
+    "functions/api/commerce/[[path]].js",
     "functions/api/daily-art.js",
     "functions/api/feed.js",
     "functions/api/gallery.js",
@@ -6981,7 +7387,6 @@
     "functions/api/sing.js",
     "functions/api/sponsors.js",
     "functions/api/sportsearch.js",
-    "functions/api/stripe/webhook.js",
     "functions/api/translate.js",
     "functions/api/treasury.js",
     "functions/api/watchalong.js",
@@ -6992,8 +7397,15 @@
     "functions/api/x402/review.js",
     "functions/api/x402/sponsor/[plan].js",
     "functions/meanings/index.js",
+    "functions/store/credits/index.js",
+    "functions/store/receipt/[id].js",
+    "functions/store/subscription/[id].js",
     "lib/bench-asks.js",
+    "lib/layer/commerce-credits.js",
+    "lib/layer/commerce-subs.js",
     "lib/price-lock.js",
+    "lib/rails/pay.js",
+    "lib/rails/registry.js",
     "lib/sponsor-db.js",
     "skills/shop.js",
     "skills/store.js"
@@ -7289,6 +7701,10 @@
     "skills/snake.js"
    ]
   },
+  "lib/arcade-list.js": {
+   "imports": [],
+   "importedBy": []
+  },
   "lib/arena-say.js": {
    "imports": [
     "skills/notepad.js",
@@ -7374,6 +7790,7 @@
     "functions/api/blueprint.js",
     "functions/api/boards/[[path]].js",
     "functions/api/brain.js",
+    "functions/api/build-updates.js",
     "functions/api/buy.js",
     "functions/api/calshare.js",
     "functions/api/catalog.js",
@@ -7381,6 +7798,7 @@
     "functions/api/clip.js",
     "functions/api/coder.js",
     "functions/api/comments.js",
+    "functions/api/commerce/[[path]].js",
     "functions/api/cost-usage.js",
     "functions/api/credits/claim.js",
     "functions/api/credits/latest.js",
@@ -7400,6 +7818,7 @@
     "functions/api/local.js",
     "functions/api/loops.js",
     "functions/api/markets.js",
+    "functions/api/mcp-auth/[part].js",
     "functions/api/mcp.js",
     "functions/api/meanings.js",
     "functions/api/members.js",
@@ -7436,12 +7855,12 @@
     "functions/api/scores.js",
     "functions/api/searches.js",
     "functions/api/selfcheck.js",
+    "functions/api/services.js",
     "functions/api/share/index.js",
+    "functions/api/shopper.js",
     "functions/api/sing.js",
     "functions/api/sponsors.js",
     "functions/api/sportsearch.js",
-    "functions/api/store/[[path]].js",
-    "functions/api/stripe/webhook.js",
     "functions/api/studies.js",
     "functions/api/studio.js",
     "functions/api/support.js",
@@ -7468,6 +7887,7 @@
     "functions/fanfic/rss.js",
     "functions/films/rss.js",
     "functions/meanings/index.js",
+    "functions/shopper/[[path]].js",
     "functions/team/_middleware.js",
     "functions/team/join/[code].js",
     "functions/team/mcp.js",
@@ -7505,6 +7925,7 @@
     "lib/main-landing-tick.js",
     "lib/main-landing.js",
     "lib/memory-scope.js",
+    "lib/mystery-shopper.js",
     "lib/owner-gate.js",
     "lib/page-pass.js",
     "lib/paid-access.js",
@@ -7520,6 +7941,7 @@
     "lib/team-rally.js",
     "lib/term-card.js",
     "lib/verse-log.js",
+    "lib/verse-routines.js",
     "lib/verse-world-bridge.js",
     "lib/versus-moved.js",
     "lib/video-gen.js",
@@ -8040,6 +8462,7 @@
   "lib/automations-run.js": {
    "imports": [
     "lib/actions.js",
+    "lib/runner-durability.js",
     "lib/automations.js",
     "lib/watch.js",
     "lib/guard.js",
@@ -8101,6 +8524,7 @@
     "functions/api/watch.js",
     "functions/api/workshop.js",
     "lib/automations-run.js",
+    "lib/code-runner.js",
     "lib/growth-runner.js",
     "lib/keep-going.js"
    ],
@@ -9219,14 +9643,17 @@
    "importedBy": [
     "functions/api/health.js",
     "functions/build.json.js",
-    "lib/answer-edge.js"
+    "lib/answer-edge.js",
+    "lib/build-notice.js"
    ],
    "reachedBy": [
     "functions/api/a2a.js",
     "functions/api/answer.js",
     "functions/api/apibot.js",
+    "functions/api/automations/tick.js",
     "functions/api/bench.js",
     "functions/api/blueprint.js",
+    "functions/api/build-updates.js",
     "functions/api/card-art.js",
     "functions/api/clip.js",
     "functions/api/daily-art.js",
@@ -9246,6 +9673,7 @@
     "functions/api/repo.js",
     "functions/api/report.js",
     "functions/api/scores.js",
+    "functions/api/shopper.js",
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
@@ -9254,7 +9682,26 @@
     "functions/api/workshop.js",
     "functions/api/x402/[service].js",
     "functions/meanings/index.js",
-    "lib/bench-asks.js"
+    "functions/shopper/[[path]].js",
+    "lib/bench-asks.js",
+    "lib/mystery-shopper.js",
+    "lib/verse-routines.js"
+   ]
+  },
+  "lib/build-notice.js": {
+   "imports": [
+    "lib/build-id.js",
+    "lib/layer/whats-new.js"
+   ],
+   "importedBy": [
+    "functions/api/automations/tick.js",
+    "functions/api/build-updates.js",
+    "lib/mystery-shopper.js"
+   ],
+   "reachedBy": [
+    "functions/api/shopper.js",
+    "functions/shopper/[[path]].js",
+    "lib/verse-routines.js"
    ]
   },
   "lib/built-detail.js": {
@@ -10079,6 +10526,15 @@
     "lib/team-mcp.js"
    ]
   },
+  "lib/code-runner.js": {
+   "imports": [
+    "lib/automations.js"
+   ],
+   "external": [
+    "node:vm"
+   ],
+   "importedBy": []
+  },
   "lib/codestore-tick.js": {
    "imports": [
     "lib/codestore.js",
@@ -10141,6 +10597,10 @@
     "lib/everyday-answer.js",
     "lib/flip-card.js"
    ]
+  },
+  "lib/collections.js": {
+   "imports": [],
+   "importedBy": []
   },
   "lib/colour.js": {
    "imports": [],
@@ -10634,6 +11094,7 @@
   "lib/daily-challenge.js": {
    "imports": [],
    "importedBy": [
+    "functions/api/daily.js",
     "skills/daily-challenge.js"
    ]
   },
@@ -10729,6 +11190,10 @@
     "skills/busy-blocks.js"
    ]
   },
+  "lib/db-toolbox.js": {
+   "imports": [],
+   "importedBy": []
+  },
   "lib/db.js": {
    "imports": [],
    "importedBy": [
@@ -10774,6 +11239,10 @@
    "importedBy": []
   },
   "lib/denoise.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/dep-scan.js": {
    "imports": [],
    "importedBy": []
   },
@@ -10873,7 +11342,6 @@
    "importedBy": [
     "functions/api/earnings.js",
     "functions/api/gumroad.js",
-    "functions/api/store/[[path]].js",
     "functions/api/will.js",
     "lib/credits.js",
     "lib/router.js"
@@ -10918,7 +11386,6 @@
     "functions/api/scores.js",
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
-    "functions/api/stripe/webhook.js",
     "functions/api/team.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
@@ -10993,7 +11460,8 @@
   "lib/email-send.js": {
    "imports": [],
    "importedBy": [
-    "functions/api/approval.js"
+    "functions/api/approval.js",
+    "lib/prompt-guard.js"
    ]
   },
   "lib/emoji-combos.js": {
@@ -11830,6 +12298,16 @@
    "imports": [],
    "importedBy": []
   },
+  "lib/game-tally.js": {
+   "imports": [],
+   "importedBy": [
+    "skills/rps.js",
+    "skills/tictactoe.js"
+   ],
+   "reachedBy": [
+    "skills/games.js"
+   ]
+  },
   "lib/game-updates.js": {
    "imports": [
     "lib/charter.js"
@@ -11975,6 +12453,10 @@
     "skills/gh-file.js"
    ]
   },
+  "lib/github-free-gate.js": {
+   "imports": [],
+   "importedBy": []
+  },
   "lib/go-ai.js": {
    "imports": [],
    "importedBy": [
@@ -12017,6 +12499,7 @@
     "functions/api/automations/tick.js",
     "functions/api/bench.js",
     "functions/api/boards/[[path]].js",
+    "functions/api/build-updates.js",
     "functions/api/buy.js",
     "functions/api/calshare.js",
     "functions/api/catalog.js",
@@ -12024,6 +12507,7 @@
     "functions/api/clip.js",
     "functions/api/coder.js",
     "functions/api/comments.js",
+    "functions/api/commerce/[[path]].js",
     "functions/api/crew-outcomes.js",
     "functions/api/daily-art.js",
     "functions/api/earnings.js",
@@ -12033,6 +12517,7 @@
     "functions/api/gumroad.js",
     "functions/api/icsfeed.js",
     "functions/api/image.js",
+    "functions/api/mcp-auth/[part].js",
     "functions/api/misses.js",
     "functions/api/owner-cookie.js",
     "functions/api/passkey.js",
@@ -12050,9 +12535,9 @@
     "functions/api/routines.js",
     "functions/api/rsvp.js",
     "functions/api/selfcheck.js",
+    "functions/api/services.js",
     "functions/api/sponsors.js",
     "functions/api/sportsearch.js",
-    "functions/api/store/[[path]].js",
     "functions/api/studies.js",
     "functions/api/studio.js",
     "functions/api/support.js",
@@ -12074,6 +12559,7 @@
     "lib/automations-run.js",
     "lib/credits.js",
     "lib/memory-scope.js",
+    "lib/mystery-shopper.js",
     "lib/owner-gate.js",
     "lib/page-pass.js",
     "lib/paid-access.js",
@@ -12122,8 +12608,8 @@
     "functions/api/scores.js",
     "functions/api/searches.js",
     "functions/api/share/index.js",
+    "functions/api/shopper.js",
     "functions/api/sing.js",
-    "functions/api/stripe/webhook.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
     "functions/api/weather.js",
@@ -12134,6 +12620,7 @@
     "functions/fanfic/rss.js",
     "functions/films/rss.js",
     "functions/meanings/index.js",
+    "functions/shopper/[[path]].js",
     "functions/team/join/[code].js",
     "functions/team/mcp.js",
     "lib/auto-post-landing.js",
@@ -12158,6 +12645,7 @@
     "lib/post-landing.js",
     "lib/team-crew-run.js",
     "lib/team-rally.js",
+    "lib/verse-routines.js",
     "lib/versus-moved.js"
    ]
   },
@@ -12245,7 +12733,6 @@
    "importedBy": [
     "functions/api/catalog.js",
     "functions/api/gumroad.js",
-    "functions/api/store/[[path]].js",
     "lib/product-gap.js",
     "lib/sale-jobs.js",
     "lib/store-db.js",
@@ -12273,7 +12760,6 @@
     "functions/api/paypal/review.js",
     "functions/api/productsearch.js",
     "functions/api/review.js",
-    "functions/api/stripe/webhook.js",
     "functions/api/support.js",
     "functions/api/team.js",
     "functions/api/treasury.js",
@@ -12459,6 +12945,31 @@
     "lib/verse-guards.js"
    ]
   },
+  "lib/how-to-start.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/studio-play.js",
+    "skills/connect4.js",
+    "skills/tictactoe.js"
+   ],
+   "reachedBy": [
+    "skills/cross-bus.js",
+    "skills/daily-challenge.js",
+    "skills/debris-field.js",
+    "skills/games.js",
+    "skills/gap-glide.js",
+    "skills/glyph-verse.js",
+    "skills/jump-stack.js",
+    "skills/nine-grid.js",
+    "skills/null-waves.js",
+    "skills/packet-maze.js",
+    "skills/push-packets.js",
+    "skills/stackwell.js",
+    "skills/sudoku.js",
+    "skills/three-alike.js",
+    "skills/token-stand.js"
+   ]
+  },
   "lib/http.js": {
    "imports": [],
    "importedBy": [
@@ -12632,6 +13143,7 @@
     "functions/api/blueprint.js",
     "functions/api/boards/[[path]].js",
     "functions/api/brain.js",
+    "functions/api/build-updates.js",
     "functions/api/buy.js",
     "functions/api/calshare.js",
     "functions/api/card-art.js",
@@ -12639,6 +13151,7 @@
     "functions/api/claim.js",
     "functions/api/coder.js",
     "functions/api/comments.js",
+    "functions/api/commerce/[[path]].js",
     "functions/api/cost-usage.js",
     "functions/api/credits/claim.js",
     "functions/api/credits/latest.js",
@@ -12658,6 +13171,7 @@
     "functions/api/local.js",
     "functions/api/loops.js",
     "functions/api/markets.js",
+    "functions/api/mcp-auth/[part].js",
     "functions/api/mcp.js",
     "functions/api/meanings.js",
     "functions/api/members.js",
@@ -12694,12 +13208,12 @@
     "functions/api/scores.js",
     "functions/api/searches.js",
     "functions/api/selfcheck.js",
+    "functions/api/services.js",
     "functions/api/share/index.js",
+    "functions/api/shopper.js",
     "functions/api/sing.js",
     "functions/api/sponsors.js",
     "functions/api/sportsearch.js",
-    "functions/api/store/[[path]].js",
-    "functions/api/stripe/webhook.js",
     "functions/api/studies.js",
     "functions/api/support.js",
     "functions/api/tally.js",
@@ -12725,6 +13239,7 @@
     "functions/fanfic/rss.js",
     "functions/films/rss.js",
     "functions/meanings/index.js",
+    "functions/shopper/[[path]].js",
     "functions/team/_middleware.js",
     "functions/team/join/[code].js",
     "functions/team/mcp.js",
@@ -12751,12 +13266,14 @@
     "lib/main-landing-tick.js",
     "lib/main-landing.js",
     "lib/memory-scope.js",
+    "lib/mystery-shopper.js",
     "lib/owner-gate.js",
     "lib/page-pass.js",
     "lib/paid-access.js",
     "lib/post-landing.js",
     "lib/team-crew-run.js",
     "lib/team-rally.js",
+    "lib/verse-routines.js",
     "lib/versus-moved.js",
     "lib/void-me.js",
     "skills/video-gen.js"
@@ -12798,6 +13315,7 @@
     "functions/api/blueprint.js",
     "functions/api/boards/[[path]].js",
     "functions/api/brain.js",
+    "functions/api/build-updates.js",
     "functions/api/buy.js",
     "functions/api/calshare.js",
     "functions/api/card-art.js",
@@ -12806,6 +13324,7 @@
     "functions/api/clip.js",
     "functions/api/coder.js",
     "functions/api/comments.js",
+    "functions/api/commerce/[[path]].js",
     "functions/api/cost-usage.js",
     "functions/api/credits/claim.js",
     "functions/api/credits/latest.js",
@@ -12828,6 +13347,7 @@
     "functions/api/local.js",
     "functions/api/loops.js",
     "functions/api/markets.js",
+    "functions/api/mcp-auth/[part].js",
     "functions/api/mcp.js",
     "functions/api/meanings.js",
     "functions/api/members.js",
@@ -12864,12 +13384,12 @@
     "functions/api/scores.js",
     "functions/api/searches.js",
     "functions/api/selfcheck.js",
+    "functions/api/services.js",
     "functions/api/share/index.js",
+    "functions/api/shopper.js",
     "functions/api/sing.js",
     "functions/api/sponsors.js",
     "functions/api/sportsearch.js",
-    "functions/api/store/[[path]].js",
-    "functions/api/stripe/webhook.js",
     "functions/api/studies.js",
     "functions/api/studio.js",
     "functions/api/support.js",
@@ -12896,6 +13416,7 @@
     "functions/fanfic/rss.js",
     "functions/films/rss.js",
     "functions/meanings/index.js",
+    "functions/shopper/[[path]].js",
     "functions/team/_middleware.js",
     "functions/team/join/[code].js",
     "functions/team/mcp.js",
@@ -12940,6 +13461,7 @@
     "lib/main-landing-tick.js",
     "lib/main-landing.js",
     "lib/memory-scope.js",
+    "lib/mystery-shopper.js",
     "lib/owner-gate.js",
     "lib/page-pass.js",
     "lib/paid-access.js",
@@ -12957,6 +13479,7 @@
     "lib/team-rally.js",
     "lib/term-card.js",
     "lib/verse-log.js",
+    "lib/verse-routines.js",
     "lib/verse-world-bridge.js",
     "lib/versus-moved.js",
     "lib/video-gen.js",
@@ -13434,11 +13957,13 @@
     "functions/api/blueprint.js",
     "functions/api/boards/[[path]].js",
     "functions/api/brain.js",
+    "functions/api/build-updates.js",
     "functions/api/buy.js",
     "functions/api/calshare.js",
     "functions/api/catalog.js",
     "functions/api/claim.js",
     "functions/api/coder.js",
+    "functions/api/commerce/[[path]].js",
     "functions/api/cost-usage.js",
     "functions/api/credits/claim.js",
     "functions/api/credits/latest.js",
@@ -13457,6 +13982,7 @@
     "functions/api/local.js",
     "functions/api/loops.js",
     "functions/api/markets.js",
+    "functions/api/mcp-auth/[part].js",
     "functions/api/mcp.js",
     "functions/api/meanings.js",
     "functions/api/members.js",
@@ -13491,12 +14017,12 @@
     "functions/api/scores.js",
     "functions/api/searches.js",
     "functions/api/selfcheck.js",
+    "functions/api/services.js",
     "functions/api/share/index.js",
+    "functions/api/shopper.js",
     "functions/api/sing.js",
     "functions/api/sponsors.js",
     "functions/api/sportsearch.js",
-    "functions/api/store/[[path]].js",
-    "functions/api/stripe/webhook.js",
     "functions/api/studies.js",
     "functions/api/studio.js",
     "functions/api/support.js",
@@ -13523,6 +14049,7 @@
     "functions/fanfic/rss.js",
     "functions/films/rss.js",
     "functions/meanings/index.js",
+    "functions/shopper/[[path]].js",
     "functions/team/_middleware.js",
     "functions/team/join/[code].js",
     "functions/team/mcp.js",
@@ -13567,6 +14094,7 @@
     "lib/main-landing-tick.js",
     "lib/main-landing.js",
     "lib/memory-scope.js",
+    "lib/mystery-shopper.js",
     "lib/owner-gate.js",
     "lib/page-pass.js",
     "lib/paid-access.js",
@@ -13583,6 +14111,7 @@
     "lib/team-rally.js",
     "lib/term-card.js",
     "lib/verse-log.js",
+    "lib/verse-routines.js",
     "lib/verse-world-bridge.js",
     "lib/versus-moved.js",
     "lib/video-gen.js",
@@ -13626,7 +14155,6 @@
   "lib/key-state.js": {
    "imports": [],
    "importedBy": [
-    "functions/api/store/[[path]].js",
     "lib/free-router.js",
     "lib/key-watch.js"
    ],
@@ -13660,7 +14188,6 @@
     "functions/api/scores.js",
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
-    "functions/api/stripe/webhook.js",
     "functions/api/translate.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -13869,6 +14396,179 @@
    "reachedBy": [
     "functions/api/brain.js"
    ]
+  },
+  "lib/layer/commerce-coupons.js": {
+   "imports": [
+    "lib/layer/commerce-flags.js",
+    "lib/layer/commerce-ledger.js"
+   ],
+   "importedBy": [
+    "lib/rails/pay.js",
+    "lib/rails/registry.js"
+   ],
+   "reachedBy": [
+    "functions/api/commerce/[[path]].js"
+   ]
+  },
+  "lib/layer/commerce-credits.js": {
+   "imports": [
+    "lib/layer/commerce-flags.js",
+    "lib/layer/commerce-ledger.js",
+    "lib/store.js",
+    "lib/layer/commerce-receipt.js"
+   ],
+   "importedBy": [
+    "functions/api/commerce/[[path]].js",
+    "functions/store/credits/index.js",
+    "lib/rails/adapters.js"
+   ],
+   "reachedBy": [
+    "functions/store/subscription/[id].js",
+    "lib/layer/commerce-subs.js",
+    "lib/rails/pay.js",
+    "lib/rails/registry.js"
+   ]
+  },
+  "lib/layer/commerce-earn.js": {
+   "imports": [
+    "lib/layer/commerce-flags.js",
+    "lib/layer/commerce-ledger.js",
+    "lib/layer/commerce-fraud.js"
+   ],
+   "importedBy": []
+  },
+  "lib/layer/commerce-flags.js": {
+   "imports": [],
+   "importedBy": [
+    "functions/store/credits/index.js",
+    "lib/layer/commerce-coupons.js",
+    "lib/layer/commerce-credits.js",
+    "lib/layer/commerce-earn.js",
+    "lib/layer/commerce-receipt.js",
+    "lib/layer/commerce-subs.js",
+    "lib/rails/adapters.js",
+    "lib/rails/pay.js",
+    "lib/rails/registry.js"
+   ],
+   "reachedBy": [
+    "functions/api/commerce/[[path]].js",
+    "functions/store/receipt/[id].js",
+    "functions/store/subscription/[id].js"
+   ]
+  },
+  "lib/layer/commerce-fraud.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/layer/commerce-earn.js"
+   ]
+  },
+  "lib/layer/commerce-ledger.js": {
+   "imports": [
+    "lib/layer/rail-fees.js"
+   ],
+   "importedBy": [
+    "functions/api/commerce/[[path]].js",
+    "functions/store/credits/index.js",
+    "functions/store/receipt/[id].js",
+    "lib/layer/commerce-coupons.js",
+    "lib/layer/commerce-credits.js",
+    "lib/layer/commerce-earn.js",
+    "lib/layer/commerce-receipt.js",
+    "lib/layer/commerce-report.js",
+    "lib/layer/commerce-subs.js",
+    "lib/rails/adapters.js"
+   ],
+   "reachedBy": [
+    "functions/store/subscription/[id].js",
+    "lib/rails/pay.js",
+    "lib/rails/registry.js"
+   ]
+  },
+  "lib/layer/commerce-receipt.js": {
+   "imports": [
+    "lib/layer/commerce-flags.js",
+    "lib/layer/commerce-ledger.js"
+   ],
+   "importedBy": [
+    "functions/store/credits/index.js",
+    "functions/store/receipt/[id].js",
+    "functions/store/subscription/[id].js",
+    "lib/layer/commerce-credits.js"
+   ],
+   "reachedBy": [
+    "functions/api/commerce/[[path]].js",
+    "lib/layer/commerce-subs.js",
+    "lib/rails/adapters.js",
+    "lib/rails/pay.js",
+    "lib/rails/registry.js"
+   ]
+  },
+  "lib/layer/commerce-report.js": {
+   "imports": [
+    "lib/layer/commerce-ledger.js",
+    "lib/layer/rail-fees.js"
+   ],
+   "importedBy": [
+    "functions/api/commerce/[[path]].js"
+   ]
+  },
+  "lib/layer/commerce-subs.js": {
+   "imports": [
+    "lib/layer/commerce-flags.js",
+    "lib/layer/commerce-ledger.js",
+    "lib/rails/adapters.js"
+   ],
+   "importedBy": [
+    "functions/store/subscription/[id].js"
+   ]
+  },
+  "lib/layer/rail-fees.js": {
+   "imports": [
+    "lib/rails/payment-methods.js"
+   ],
+   "importedBy": [
+    "functions/api/commerce/[[path]].js",
+    "lib/layer/commerce-ledger.js",
+    "lib/layer/commerce-report.js",
+    "lib/rails/pay.js",
+    "lib/rails/registry.js"
+   ],
+   "reachedBy": [
+    "functions/store/credits/index.js",
+    "functions/store/receipt/[id].js",
+    "functions/store/subscription/[id].js",
+    "lib/layer/commerce-coupons.js",
+    "lib/layer/commerce-credits.js",
+    "lib/layer/commerce-earn.js",
+    "lib/layer/commerce-receipt.js",
+    "lib/layer/commerce-subs.js",
+    "lib/rails/adapters.js"
+   ]
+  },
+  "lib/layer/service-intake.js": {
+   "imports": [],
+   "importedBy": [
+    "functions/api/services.js"
+   ]
+  },
+  "lib/layer/whats-new.js": {
+   "imports": [],
+   "importedBy": [
+    "functions/api/whats-new.js",
+    "lib/build-notice.js"
+   ],
+   "reachedBy": [
+    "functions/api/automations/tick.js",
+    "functions/api/build-updates.js",
+    "functions/api/shopper.js",
+    "functions/shopper/[[path]].js",
+    "lib/mystery-shopper.js",
+    "lib/verse-routines.js"
+   ]
+  },
+  "lib/learn-tracks.js": {
+   "imports": [],
+   "importedBy": []
   },
   "lib/learn.js": {
    "imports": [
@@ -14334,6 +15034,15 @@
    "imports": [],
    "importedBy": []
   },
+  "lib/mcp-auth.js": {
+   "imports": [],
+   "importedBy": [
+    "functions/.well-known/oauth-authorization-server.js",
+    "functions/.well-known/oauth-protected-resource.js",
+    "functions/api/mcp-auth/[part].js",
+    "functions/api/mcp.js"
+   ]
+  },
   "lib/mcp-run.js": {
    "imports": [],
    "importedBy": [
@@ -14350,6 +15059,10 @@
     "lib/team-mcp.js"
    ]
   },
+  "lib/mcp-scopes.js": {
+   "imports": [],
+   "importedBy": []
+  },
   "lib/mcp-skills.js": {
    "imports": [
     "skills/book.js",
@@ -14360,6 +15073,7 @@
     "skills/eclipse.js",
     "skills/film-metadata.js",
     "skills/joke.js",
+    "skills/quote.js",
     "skills/swaps.js",
     "skills/translate.js",
     "skills/words.js",
@@ -14661,6 +15375,7 @@
     "functions/api/blueprint.js",
     "functions/api/boards/[[path]].js",
     "functions/api/brain.js",
+    "functions/api/build-updates.js",
     "functions/api/buy.js",
     "functions/api/calshare.js",
     "functions/api/card-art.js",
@@ -14669,6 +15384,7 @@
     "functions/api/clip.js",
     "functions/api/coder.js",
     "functions/api/comments.js",
+    "functions/api/commerce/[[path]].js",
     "functions/api/cost-usage.js",
     "functions/api/credits/claim.js",
     "functions/api/credits/latest.js",
@@ -14691,6 +15407,7 @@
     "functions/api/local.js",
     "functions/api/loops.js",
     "functions/api/markets.js",
+    "functions/api/mcp-auth/[part].js",
     "functions/api/mcp.js",
     "functions/api/meanings.js",
     "functions/api/members.js",
@@ -14726,12 +15443,12 @@
     "functions/api/scores.js",
     "functions/api/searches.js",
     "functions/api/selfcheck.js",
+    "functions/api/services.js",
     "functions/api/share/index.js",
+    "functions/api/shopper.js",
     "functions/api/sing.js",
     "functions/api/sponsors.js",
     "functions/api/sportsearch.js",
-    "functions/api/store/[[path]].js",
-    "functions/api/stripe/webhook.js",
     "functions/api/studies.js",
     "functions/api/studio.js",
     "functions/api/support.js",
@@ -14758,6 +15475,7 @@
     "functions/fanfic/rss.js",
     "functions/films/rss.js",
     "functions/meanings/index.js",
+    "functions/shopper/[[path]].js",
     "functions/team/_middleware.js",
     "functions/team/join/[code].js",
     "functions/team/mcp.js",
@@ -14803,6 +15521,7 @@
     "lib/main-landing-tick.js",
     "lib/main-landing.js",
     "lib/memory-scope.js",
+    "lib/mystery-shopper.js",
     "lib/owner-gate.js",
     "lib/page-pass.js",
     "lib/paid-access.js",
@@ -14819,6 +15538,7 @@
     "lib/team-rally.js",
     "lib/term-card.js",
     "lib/verse-log.js",
+    "lib/verse-routines.js",
     "lib/verse-world-bridge.js",
     "lib/versus-moved.js",
     "lib/video-gen.js",
@@ -14997,13 +15717,15 @@
     "lib/review-api.js",
     "lib/router.js",
     "lib/self-context.js",
-    "lib/studio.js"
+    "lib/studio.js",
+    "lib/verse-routines.js"
    ],
    "reachedBy": [
     "functions/api/a2a.js",
     "functions/api/actions.js",
     "functions/api/apibot.js",
     "functions/api/approval.js",
+    "functions/api/automations/tick.js",
     "functions/api/blueprint.js",
     "functions/api/brain.js",
     "functions/api/clip.js",
@@ -15165,6 +15887,22 @@
     "lib/music-de.js"
    ],
    "importedBy": []
+  },
+  "lib/mystery-shopper.js": {
+   "imports": [
+    "lib/owner-gate.js",
+    "lib/build-notice.js",
+    "lib/void-me.js",
+    "lib/guard.js"
+   ],
+   "importedBy": [
+    "functions/api/shopper.js",
+    "functions/shopper/[[path]].js",
+    "lib/verse-routines.js"
+   ],
+   "reachedBy": [
+    "functions/api/automations/tick.js"
+   ]
   },
   "lib/near-miss.js": {
    "imports": [],
@@ -15792,6 +16530,7 @@
     "functions/api/blueprint.js",
     "functions/api/boards/[[path]].js",
     "functions/api/brain.js",
+    "functions/api/build-updates.js",
     "functions/api/buy.js",
     "functions/api/calshare.js",
     "functions/api/card-art.js",
@@ -15800,6 +16539,7 @@
     "functions/api/clip.js",
     "functions/api/coder.js",
     "functions/api/comments.js",
+    "functions/api/commerce/[[path]].js",
     "functions/api/cost-usage.js",
     "functions/api/credits/claim.js",
     "functions/api/credits/latest.js",
@@ -15822,6 +16562,7 @@
     "functions/api/local.js",
     "functions/api/loops.js",
     "functions/api/markets.js",
+    "functions/api/mcp-auth/[part].js",
     "functions/api/mcp.js",
     "functions/api/meanings.js",
     "functions/api/members.js",
@@ -15858,12 +16599,12 @@
     "functions/api/scores.js",
     "functions/api/searches.js",
     "functions/api/selfcheck.js",
+    "functions/api/services.js",
     "functions/api/share/index.js",
+    "functions/api/shopper.js",
     "functions/api/sing.js",
     "functions/api/sponsors.js",
     "functions/api/sportsearch.js",
-    "functions/api/store/[[path]].js",
-    "functions/api/stripe/webhook.js",
     "functions/api/studies.js",
     "functions/api/studio.js",
     "functions/api/support.js",
@@ -15890,6 +16631,7 @@
     "functions/fanfic/rss.js",
     "functions/films/rss.js",
     "functions/meanings/index.js",
+    "functions/shopper/[[path]].js",
     "functions/team/_middleware.js",
     "functions/team/join/[code].js",
     "functions/team/mcp.js",
@@ -15916,12 +16658,14 @@
     "lib/main-landing-tick.js",
     "lib/main-landing.js",
     "lib/memory-scope.js",
+    "lib/mystery-shopper.js",
     "lib/owner-gate.js",
     "lib/page-pass.js",
     "lib/paid-access.js",
     "lib/post-landing.js",
     "lib/team-crew-run.js",
     "lib/team-rally.js",
+    "lib/verse-routines.js",
     "lib/versus-moved.js",
     "lib/void-me.js"
    ]
@@ -15936,12 +16680,16 @@
     "functions/api/loops.js",
     "functions/api/owner-cookie.js",
     "functions/api/searches.js",
+    "functions/api/shopper.js",
+    "functions/shopper/[[path]].js",
+    "lib/mystery-shopper.js",
     "lib/page-pass.js"
    ],
    "reachedBy": [
     "functions/api/a2a.js",
     "functions/api/answer.js",
     "functions/api/apibot.js",
+    "functions/api/automations/tick.js",
     "functions/api/bench.js",
     "functions/api/blueprint.js",
     "functions/api/buy.js",
@@ -15974,6 +16722,7 @@
     "functions/api/x402/[service].js",
     "functions/meanings/index.js",
     "lib/bench-asks.js",
+    "lib/verse-routines.js",
     "lib/versus-moved.js"
    ]
   },
@@ -16078,6 +16827,7 @@
     "functions/api/scores.js",
     "functions/api/searches.js",
     "functions/api/share/index.js",
+    "functions/api/shopper.js",
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/support.js",
@@ -16095,6 +16845,7 @@
     "functions/code/[[path]].js",
     "functions/films/rss.js",
     "functions/meanings/index.js",
+    "functions/shopper/[[path]].js",
     "functions/team/join/[code].js",
     "functions/team/mcp.js",
     "lib/auto-post-landing.js",
@@ -16119,11 +16870,13 @@
     "lib/main-landing-tick.js",
     "lib/main-landing.js",
     "lib/memory-scope.js",
+    "lib/mystery-shopper.js",
     "lib/page-pass.js",
     "lib/paid-access.js",
     "lib/post-landing.js",
     "lib/team-crew-run.js",
     "lib/team-rally.js",
+    "lib/verse-routines.js",
     "lib/versus-moved.js"
    ]
   },
@@ -16417,7 +17170,6 @@
   "lib/pay-share.js": {
    "imports": [],
    "importedBy": [
-    "functions/api/store/[[path]].js",
     "lib/photo-edit.js",
     "lib/store.js"
    ],
@@ -16430,6 +17182,7 @@
     "functions/api/buy.js",
     "functions/api/card-art.js",
     "functions/api/clip.js",
+    "functions/api/commerce/[[path]].js",
     "functions/api/daily-art.js",
     "functions/api/feed.js",
     "functions/api/gallery.js",
@@ -16450,16 +17203,23 @@
     "functions/api/scores.js",
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
-    "functions/api/stripe/webhook.js",
     "functions/api/translate.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
     "functions/api/x402/[service].js",
     "functions/meanings/index.js",
+    "functions/store/credits/index.js",
+    "functions/store/receipt/[id].js",
+    "functions/store/subscription/[id].js",
     "lib/ai-check.js",
     "lib/bench-asks.js",
+    "lib/layer/commerce-credits.js",
+    "lib/layer/commerce-subs.js",
     "lib/price-lock.js",
+    "lib/rails/adapters.js",
+    "lib/rails/pay.js",
+    "lib/rails/registry.js",
     "skills/shop.js",
     "skills/store.js"
    ]
@@ -16977,6 +17737,12 @@
     "lib/verse-log.js"
    ]
   },
+  "lib/prompt-guard.js": {
+   "imports": [
+    "lib/email-send.js"
+   ],
+   "importedBy": []
+  },
   "lib/proposal.js": {
    "imports": [],
    "importedBy": [
@@ -17169,6 +17935,81 @@
    ],
    "importedBy": [
     "lib/demand.js"
+   ]
+  },
+  "lib/r2-files.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/rails/adapters.js": {
+   "imports": [
+    "lib/store.js",
+    "lib/alt-pay.js",
+    "lib/layer/commerce-flags.js",
+    "lib/layer/commerce-ledger.js",
+    "lib/layer/commerce-credits.js"
+   ],
+   "importedBy": [
+    "lib/layer/commerce-subs.js",
+    "lib/rails/registry.js"
+   ],
+   "reachedBy": [
+    "functions/api/commerce/[[path]].js",
+    "functions/store/subscription/[id].js",
+    "lib/rails/pay.js"
+   ]
+  },
+  "lib/rails/pay.js": {
+   "imports": [
+    "lib/store.js",
+    "lib/layer/commerce-flags.js",
+    "lib/layer/commerce-coupons.js",
+    "lib/rails/registry.js",
+    "lib/rails/payment-methods.js",
+    "lib/layer/rail-fees.js"
+   ],
+   "importedBy": [
+    "functions/api/commerce/[[path]].js"
+   ]
+  },
+  "lib/rails/payment-methods.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/layer/rail-fees.js",
+    "lib/rails/pay.js"
+   ],
+   "reachedBy": [
+    "functions/api/commerce/[[path]].js",
+    "functions/store/credits/index.js",
+    "functions/store/receipt/[id].js",
+    "functions/store/subscription/[id].js",
+    "lib/layer/commerce-coupons.js",
+    "lib/layer/commerce-credits.js",
+    "lib/layer/commerce-earn.js",
+    "lib/layer/commerce-ledger.js",
+    "lib/layer/commerce-receipt.js",
+    "lib/layer/commerce-report.js",
+    "lib/layer/commerce-subs.js",
+    "lib/rails/adapters.js",
+    "lib/rails/registry.js"
+   ]
+  },
+  "lib/rails/platform.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/rails/registry.js": {
+   "imports": [
+    "lib/layer/commerce-flags.js",
+    "lib/layer/commerce-coupons.js",
+    "lib/rails/adapters.js",
+    "lib/layer/rail-fees.js"
+   ],
+   "importedBy": [
+    "lib/rails/pay.js"
+   ],
+   "reachedBy": [
+    "functions/api/commerce/[[path]].js"
    ]
   },
   "lib/rally-rules.js": {
@@ -17884,6 +18725,12 @@
     "lib/bench-asks.js"
    ]
   },
+  "lib/routine-inbox.js": {
+   "imports": [],
+   "importedBy": [
+    "functions/api/routine-inbox.js"
+   ]
+  },
   "lib/routine-skill.js": {
    "imports": [
     "lib/shared-routines.js"
@@ -18022,6 +18869,55 @@
    ],
    "importedBy": [
     "skills/duel.js"
+   ]
+  },
+  "lib/runner-box.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/runner-durability.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/automations-run.js"
+   ],
+   "reachedBy": [
+    "functions/api/approval.js",
+    "functions/api/automations.js",
+    "functions/api/automations/tick.js",
+    "functions/api/brain.js",
+    "functions/api/crew.js",
+    "functions/api/github-events.js",
+    "functions/api/gumroad.js",
+    "functions/api/hook/[id].js",
+    "functions/api/members.js",
+    "functions/api/team.js",
+    "functions/api/unbidden.js",
+    "functions/api/watch.js",
+    "functions/api/will.js",
+    "functions/code/[[path]].js",
+    "functions/team/join/[code].js",
+    "functions/team/mcp.js",
+    "lib/auto-post-landing.js",
+    "lib/auto-post-main.js",
+    "lib/auto-post-tick.js",
+    "lib/auto-post.js",
+    "lib/autoPost.js",
+    "lib/change-landing.js",
+    "lib/codestore-tick.js",
+    "lib/landing-auto-post.js",
+    "lib/landing-post.js",
+    "lib/landing-tick.js",
+    "lib/landing.js",
+    "lib/landingpost.js",
+    "lib/landings-post.js",
+    "lib/landings.js",
+    "lib/main-auto-post.js",
+    "lib/main-landing-post.js",
+    "lib/main-landing-tick.js",
+    "lib/main-landing.js",
+    "lib/post-landing.js",
+    "lib/team-crew-run.js",
+    "lib/team-rally.js"
    ]
   },
   "lib/safe-meanings.js": {
@@ -18364,6 +19260,10 @@
     "skills/toolkit.js",
     "skills/walker.js"
    ]
+  },
+  "lib/self-update-pack.js": {
+   "imports": [],
+   "importedBy": []
   },
   "lib/selfcheck.js": {
    "imports": [],
@@ -19345,6 +20245,10 @@
    "imports": [],
    "importedBy": []
   },
+  "lib/star-registry.js": {
+   "imports": [],
+   "importedBy": []
+  },
   "lib/stars.js": {
    "imports": [],
    "importedBy": [
@@ -19591,6 +20495,7 @@
     "functions/api/buy.js",
     "functions/api/card-art.js",
     "functions/api/clip.js",
+    "functions/api/commerce/[[path]].js",
     "functions/api/daily-art.js",
     "functions/api/feed.js",
     "functions/api/gallery.js",
@@ -19611,16 +20516,22 @@
     "functions/api/scores.js",
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
-    "functions/api/store/[[path]].js",
-    "functions/api/stripe/webhook.js",
     "functions/api/translate.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
     "functions/api/workshop.js",
     "functions/api/x402/[service].js",
     "functions/meanings/index.js",
+    "functions/store/credits/index.js",
+    "functions/store/receipt/[id].js",
+    "functions/store/subscription/[id].js",
     "lib/bench-asks.js",
+    "lib/layer/commerce-credits.js",
+    "lib/layer/commerce-subs.js",
     "lib/price-lock.js",
+    "lib/rails/adapters.js",
+    "lib/rails/pay.js",
+    "lib/rails/registry.js",
     "skills/shop.js",
     "skills/store.js"
    ]
@@ -19634,8 +20545,13 @@
    "importedBy": [
     "functions/api/buy.js",
     "functions/api/page-pass.js",
-    "functions/api/store/[[path]].js",
+    "functions/store/credits/index.js",
+    "functions/store/receipt/[id].js",
+    "functions/store/subscription/[id].js",
+    "lib/layer/commerce-credits.js",
     "lib/price-lock.js",
+    "lib/rails/adapters.js",
+    "lib/rails/pay.js",
     "skills/store.js"
    ],
    "reachedBy": [
@@ -19646,6 +20562,7 @@
     "functions/api/blueprint.js",
     "functions/api/card-art.js",
     "functions/api/clip.js",
+    "functions/api/commerce/[[path]].js",
     "functions/api/daily-art.js",
     "functions/api/feed.js",
     "functions/api/gallery.js",
@@ -19665,7 +20582,6 @@
     "functions/api/scores.js",
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
-    "functions/api/stripe/webhook.js",
     "functions/api/translate.js",
     "functions/api/watchalong.js",
     "functions/api/weather.js",
@@ -19673,6 +20589,8 @@
     "functions/api/x402/[service].js",
     "functions/meanings/index.js",
     "lib/bench-asks.js",
+    "lib/layer/commerce-subs.js",
+    "lib/rails/registry.js",
     "skills/shop.js"
    ]
   },
@@ -19741,7 +20659,9 @@
    ]
   },
   "lib/studio-play.js": {
-   "imports": [],
+   "imports": [
+    "lib/how-to-start.js"
+   ],
    "importedBy": [
     "skills/cross-bus.js",
     "skills/daily-challenge.js",
@@ -21441,7 +22361,8 @@
   "lib/translate-web.js": {
    "imports": [],
    "importedBy": [
-    "functions/api/translate.js"
+    "functions/api/translate.js",
+    "lib/web-research.js"
    ],
    "reachedBy": [
     "functions/api/mcp.js",
@@ -21635,6 +22556,10 @@
     "skills/vat.js"
    ]
   },
+  "lib/vault.js": {
+   "imports": [],
+   "importedBy": []
+  },
   "lib/verse-guards.js": {
    "imports": [
     "lib/house-loops.js"
@@ -21714,6 +22639,15 @@
     "skills/status-digest.js",
     "skills/system-status.js",
     "skills/verse-brain.js"
+   ]
+  },
+  "lib/verse-routines.js": {
+   "imports": [
+    "lib/models.js",
+    "lib/mystery-shopper.js"
+   ],
+   "importedBy": [
+    "functions/api/automations/tick.js"
    ]
   },
   "lib/verse-runs.js": {
@@ -22189,6 +23123,7 @@
     "functions/team/mcp.js",
     "lib/credits.js",
     "lib/memory-scope.js",
+    "lib/mystery-shopper.js",
     "lib/page-pass.js",
     "lib/paid-access.js"
    ],
@@ -22234,6 +23169,7 @@
     "functions/api/repo.js",
     "functions/api/report.js",
     "functions/api/scores.js",
+    "functions/api/shopper.js",
     "functions/api/sportsearch.js",
     "functions/api/translate.js",
     "functions/api/unbidden.js",
@@ -22247,6 +23183,7 @@
     "functions/code/[[path]].js",
     "functions/films/rss.js",
     "functions/meanings/index.js",
+    "functions/shopper/[[path]].js",
     "functions/team/join/[code].js",
     "lib/auto-post-landing.js",
     "lib/auto-post-main.js",
@@ -22271,6 +23208,7 @@
     "lib/post-landing.js",
     "lib/team-crew-run.js",
     "lib/team-rally.js",
+    "lib/verse-routines.js",
     "lib/versus-moved.js"
    ]
   },
@@ -22409,6 +23347,7 @@
     "lib/auto-post.js",
     "lib/autoPost.js",
     "lib/change-landing.js",
+    "lib/code-runner.js",
     "lib/codestore-tick.js",
     "lib/growth-runner.js",
     "lib/keep-going.js",
@@ -22535,6 +23474,12 @@
     "lib/bench-asks.js"
    ]
   },
+  "lib/web-research.js": {
+   "imports": [
+    "lib/translate-web.js"
+   ],
+   "importedBy": []
+  },
   "lib/web4.js": {
    "imports": [],
    "importedBy": [
@@ -22599,6 +23544,7 @@
     "functions/api/scores.js",
     "functions/api/searches.js",
     "functions/api/share/index.js",
+    "functions/api/shopper.js",
     "functions/api/sing.js",
     "functions/api/sportsearch.js",
     "functions/api/support.js",
@@ -22616,6 +23562,7 @@
     "functions/code/[[path]].js",
     "functions/films/rss.js",
     "functions/meanings/index.js",
+    "functions/shopper/[[path]].js",
     "functions/team/join/[code].js",
     "functions/team/mcp.js",
     "lib/auto-post-landing.js",
@@ -22640,11 +23587,13 @@
     "lib/main-landing-tick.js",
     "lib/main-landing.js",
     "lib/memory-scope.js",
+    "lib/mystery-shopper.js",
     "lib/page-pass.js",
     "lib/paid-access.js",
     "lib/post-landing.js",
     "lib/team-crew-run.js",
     "lib/team-rally.js",
+    "lib/verse-routines.js",
     "lib/versus-moved.js"
    ]
   },
@@ -22883,11 +23832,14 @@
     "functions/api/x402/[service].js",
     "functions/api/x402/review.js",
     "functions/api/x402/sponsor/[plan].js",
+    "lib/agent-catalog.js",
     "lib/mcp.js",
     "lib/verse-wallet.js"
    ],
    "reachedBy": [
     "functions/api/a2a.js",
+    "functions/api/agent/catalog.js",
+    "functions/api/agent/pay-token.js",
     "functions/api/claim.js",
     "functions/api/mcp/server-card.js",
     "functions/api/sponsors.js",
@@ -23009,6 +23961,10 @@
    ]
   },
   "skills/anagram.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "skills/animal-hospital.js": {
    "imports": [],
    "importedBy": []
   },
@@ -23626,6 +24582,7 @@
   "skills/connect4.js": {
    "imports": [
     "lib/load-later.js",
+    "lib/how-to-start.js",
     "skills/connect4-rules.js",
     "skills/lift3d.js",
     "skills/game-level.js",
@@ -24705,6 +25662,10 @@
     "skills/sorry.js",
     "skills/tictactoe.js"
    ]
+  },
+  "skills/ground-height.js": {
+   "imports": [],
+   "importedBy": []
   },
   "skills/group.js": {
    "imports": [
@@ -26606,7 +27567,18 @@
   "skills/quote.js": {
    "imports": [],
    "importedBy": [
+    "lib/mcp-skills.js",
     "skills/proverb.js"
+   ],
+   "reachedBy": [
+    "functions/api/a2a.js",
+    "functions/api/mcp.js",
+    "functions/api/mcp/server-card.js",
+    "functions/team/mcp.js",
+    "functions/tools.json.js",
+    "lib/a2a.js",
+    "lib/mcp.js",
+    "lib/team-mcp.js"
    ]
   },
   "skills/rack.js": {
@@ -26890,7 +27862,9 @@
    "importedBy": []
   },
   "skills/rps.js": {
-   "imports": [],
+   "imports": [
+    "lib/game-tally.js"
+   ],
    "importedBy": []
   },
   "skills/rts.js": {
@@ -27847,6 +28821,8 @@
   "skills/tictactoe.js": {
    "imports": [
     "lib/load-later.js",
+    "lib/game-tally.js",
+    "lib/how-to-start.js",
     "skills/game-level.js",
     "skills/lift3d.js",
     "skills/game-rules-line.js"

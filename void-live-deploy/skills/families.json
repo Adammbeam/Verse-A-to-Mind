@@ -14,9 +14,9 @@
  "bench_at": "2026-11-24",
  "totals": {
   "experiment": 3,
-  "tested": 23,
+  "tested": 26,
   "checked": 20,
-  "proven": 459
+  "proven": 458
  },
  "families": [
   {
@@ -204,7 +204,7 @@
     {
      "name": "image-gen",
      "tier": "proven",
-     "why": "a self-test, 3 real asks in the benchmark",
+     "why": "a self-test, 3 real asks in the benchmark, 8 live findings, 2026-11-23",
      "last_tested": "2026-11-24",
      "last_tested_by": "the benchmark",
      "success_rate": 1,
@@ -623,9 +623,9 @@
    "for": "board games, card games, arcade and puzzle games and play: one picker (\"games\"), one Verse strength, one 3D stage",
    "count": {
     "experiment": 0,
-    "tested": 3,
+    "tested": 4,
     "checked": 10,
-    "proven": 48
+    "proven": 47
    },
    "skills": [
     {
@@ -828,12 +828,11 @@
     },
     {
      "name": "daily-challenge",
-     "tier": "proven",
-     "why": "a self-test, 3 real asks in the benchmark",
+     "tier": "tested",
+     "why": "3 real asks in the benchmark",
      "last_tested": "2026-11-24",
      "last_tested_by": "the benchmark",
      "success_rate": 1,
-     "promoted": "2026-11-23",
      "streak": 3
     },
     {
@@ -1216,7 +1215,7 @@
     {
      "name": "baggage",
      "tier": "proven",
-     "why": "a self-test, 3 real asks in the benchmark",
+     "why": "a self-test, 3 real asks in the benchmark, 11 live findings, 2026-11-24",
      "last_tested": "2026-11-24",
      "last_tested_by": "the benchmark",
      "success_rate": 1,
@@ -1591,7 +1590,7 @@
    "for": "sums, unit conversions, loans, savings, prices and home projects",
    "count": {
     "experiment": 0,
-    "tested": 3,
+    "tested": 4,
     "checked": 1,
     "proven": 31
    },
@@ -1852,6 +1851,13 @@
      "last_tested_by": "its tests"
     },
     {
+     "name": "ground-height",
+     "tier": "tested",
+     "why": "a self-test",
+     "last_tested": "2026-12-10",
+     "last_tested_by": "its tests"
+    },
+    {
      "name": "appraise",
      "tier": "proven",
      "why": "a self-test, 2 browser-suite mentions, 3 real asks in the benchmark",
@@ -2095,20 +2101,21 @@
    "for": "definitions, translation, news, books, shows, videos and sport",
    "count": {
     "experiment": 0,
-    "tested": 3,
+    "tested": 4,
     "checked": 3,
     "proven": 46
    },
    "sources": {
-    "read": 28,
-    "named": 26,
-    "second": 15,
+    "read": 29,
+    "named": 27,
+    "second": 16,
     "answered": 0,
-    "points": 1.46,
+    "points": 1.48,
     "one_live_from_proven": [
-     "faddeev-popov"
+     "faddeev-popov",
+     "animal-hospital"
     ],
-    "words": "Source reliability: 28 skills answer from outside sources; 26 name the source on the card, 15 have a second source, 0 have a kept live answer from it (1.46 of 3 on average). One kept live answer each would make 1 more proven: faddeev-popov."
+    "words": "Source reliability: 29 skills answer from outside sources; 27 name the source on the card, 16 have a second source, 0 have a kept live answer from it (1.48 of 3 on average). One kept live answer each would make 2 more proven: faddeev-popov, animal-hospital."
    },
    "skills": [
     {
@@ -2612,6 +2619,25 @@
      }
     },
     {
+     "name": "animal-hospital",
+     "tier": "tested",
+     "why": "a self-test",
+     "last_tested": "2026-12-10",
+     "last_tested_by": "its tests",
+     "source": {
+      "sites": [
+       "nintendo.com",
+       "wikipedia.org"
+      ],
+      "named": true,
+      "second": true,
+      "answered": false,
+      "points": 2,
+      "next": "live",
+      "words": "source 2 of 3: nintendo.com, wikipedia.org; named on the card; a second source; no kept live answer yet. One kept live answer from nintendo.com would make it proven"
+     }
+    },
+    {
      "name": "show",
      "tier": "proven",
      "why": "a self-test, 4 real asks in the benchmark",
@@ -2915,7 +2941,7 @@
     {
      "name": "rides",
      "tier": "proven",
-     "why": "a self-test, 3 browser-suite mentions, 3 real asks in the benchmark",
+     "why": "a self-test, 3 browser-suite mentions, 3 real asks in the benchmark, 44 live findings, 2026-11-24",
      "last_tested": "2026-11-24",
      "last_tested_by": "the benchmark",
      "success_rate": 1,
