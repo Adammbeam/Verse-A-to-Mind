@@ -14,7 +14,7 @@
 <div id="board"></div><p id="msg"></p>
 </main><script>
 let soundOn=false,audio=null;
-const beep=f=>{if(!soundOn)return;try{audio||=new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),v=audio.createGain();o.frequency.value=f;v.gain.value=.04;o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+.08)}catch(e){}};
+const beep=f=>{if(!soundOn)return;try{audio||=new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),v=audio.createGain();o.frequency.value=f;v.gain.value=.04;o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+.08)}catch(_){}};
 document.getElementById('sound').onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?'Sound on':'Sound off';beep(700)};
 const KEY='a2m.star-tap.best.v1';let best=+localStorage.getItem(KEY)||0;
 const scoreEl=document.getElementById('score'),bestEl=document.getElementById('best'),extraEl=document.getElementById('extra'),msgEl=document.getElementById('msg'),boardEl=document.getElementById('board');
