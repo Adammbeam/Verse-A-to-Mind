@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" class="vs-tool"><link rel="stylesheet" href="/verse.css" media="screen">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050505">
+<title>Updates from Verse</title>
+<meta name="description" content="When a build of Verse goes live, the note shows up here, and on the phone where Verse is already installed.">
+<link rel="canonical" href="https://a-to-mind.com/updates/">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Verse">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="/visit.js" defer></script>
+<style>
+  :root { color-scheme: dark; --ink: #eceaf6; --soft: #a7a3bb; --accent: #b9a6ff; }
+  body { margin: 0; background: #0b0a10; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 64px; }
+  h1 { font-size: clamp(28px, 8vw, 40px); line-height: 1.15; margin: 8px 0; }
+  a { color: var(--accent); } .sub, .note { color: var(--soft); }
+  button { margin: 8px 0 4px; min-height: 48px; padding: 12px 18px; border: 0; border-radius: 999px; font: 700 16px/1 system-ui, sans-serif; color: #0b0a10; background: #eceaf6; }
+  #status { min-height: 1.5em; }
+  li { margin: 12px 0; }
+</style>
+</head>
+<body>
+<main>
+<p><a href="/">Verse</a> · <a href="/whats-new/">What's new</a></p>
+<h1>Updates</h1>
+<p class="sub">Verse writes a note here each time a build goes live. The note says what shipped, in plain words, and the time the build went live.</p>
+<button type="button" id="on">Turn on notifications</button>
+<p id="status" class="note" role="status">On Android, the alert shows from the Verse app you already have on this phone. Open this page in that app, or in Chrome on the same phone, and tap the button once. The phone then asks you to allow notifications. That is the only step. Nothing new is installed. On iPhone, the same alerts arrive after Verse is on the home screen, because the phone only delivers them to a home-screen app.</p>
+<ul id="feed"><li>The list fills in when this device is signed in as the owner.</li></ul>
+<p class="note">The list is the owner's feed. Verse notices a build by comparing the commit published with the last commit it stored. When they differ, the newest changelog lines become the note, and every phone that turned notifications on receives it. A rebuild of the same commit does not send a second note. Older history is left where it is, on <a href="/whats-new/">what's new</a>.</p>
+</main>
+<script type="module" src="/updates/app.js"></script>
+</body>
+</html>

@@ -76,6 +76,7 @@ export function commands(path, nav = NAV) {
   const list = nav.map((n) => ({ label: n.label, href: n.href }));
   const p = String(path || '/');
   if (p === '/' || p === '') list.unshift({ label: 'Ask Verse', href: '#ask' });
+  list.push({ label: 'Updates', href: '/updates/' });
   return list;
 }
 
