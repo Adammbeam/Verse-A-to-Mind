@@ -1,8 +1,6 @@
 // Stranger walk on the automations clock. GET only, no cookie, no payment. Ranked findings go on void_queue.
-// The report is shopper:latest. A new break uses alertOwner (updates feed and a phone notification).
 import { ownerOnlyPath } from './owner-gate.js';
 import { alertOwner } from './build-notice.js';
-
 export const SHOP_EVERY = 6 * 60 * 60 * 1000;
 export const SLOW_MS = 2500;
 const SITE = 'https://a-to-mind.com';
@@ -14,11 +12,9 @@ const WIDTHS = Object.freeze([
 const LEAD = { broken: 'Fix this break a stranger hits: ', friction: 'Smooth this for a stranger: ', missing: 'Add what a stranger would expect: ' };
 const RANK = { broken: 0, friction: 1, missing: 2 };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
 export const strip = (html) => String(html || '').replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
 const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 export const checkoutSeen = (html) => /id=["']pay["']/.test(html) || /<button[^>]*>\s*checkout\s*<\/button>/i.test(html) || /<form[^>]*\baction=["'][^"']*checkout/i.test(html);
-
 /** same-origin page paths from anchors. Pure. */
 export function linksOf(html, base) {
   const out = [], origin = new URL(base).origin, re = /<a\b[^>]*\bhref\s*=\s*["']([^"'#]+)["']/gi;
@@ -46,7 +42,6 @@ export function gamePaths(text) {
   }
   return out;
 }
-
 /** home, store, arcade, every public game, and every page linked from home or the arcade. Pure. */
 export function walkPaths(homeHtml, arcadeHtml, extraHtml = '', base = SITE) {
   const linked = [...linksOf(homeHtml || '', base), ...linksOf(arcadeHtml || '', base)];
@@ -57,7 +52,6 @@ export function walkPaths(homeHtml, arcadeHtml, extraHtml = '', base = SITE) {
   }
   return out;
 }
-
 /** what one fetched page did wrong. Pure. */
 export function judgeVisit(v) {
   const out = [], add = (rank, tag, detail) => out.push({ rank, tag, path: v.path, width: v.width, detail });
@@ -76,7 +70,6 @@ export function judgeVisit(v) {
   if (/\blorem ipsum\b|\bunder construction\b|\bTODO\b|\bFIXME\b/i.test(text)) add('friction', 'confusing', 'shows placeholder or unfinished text');
   return out;
 }
-
 const fold = (visits) => {
   const by = new Map();
   for (const v of visits) { if (!by.has(v.path)) by.set(v.path, []); by.get(v.path).push(v); }
@@ -95,9 +88,7 @@ const fold = (visits) => {
   }
   return { findings, checks };
 };
-
 const gap = (rank, why) => ({ rank, why, build: LEAD[rank] + why });
-
 async function grab(fetchFn, url, width, origin) {
   const t0 = Date.now();
   const init = { method: 'GET', redirect: 'manual', headers: { 'user-agent': width.ua, accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8', 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(8000) };
@@ -112,13 +103,11 @@ async function grab(fetchFn, url, width, origin) {
     return { status: r.status, ms: Date.now() - t0, html, gate: r.headers.get('x-verse-gate') || '', offsite: false };
   } catch (e) { return { status: 0, ms: Date.now() - t0, html: '', gate: '', offsite: false, error: String((e && e.name) || 'error') }; }
 }
-
 async function pool(items, n, fn) {
   const out = [];
   for (let i = 0; i < items.length; i += n) out.push(...await Promise.all(items.slice(i, i + n).map(fn)));
   return out;
 }
-
 /** the walk. fetchFn is injected; it is only ever called with GET and no cookie. */
 export async function runShopper(fetchFn, site = SITE, now = Date.now()) {
   const origin = new URL(site).origin, desktop = WIDTHS[0], phone = WIDTHS[1];
@@ -166,7 +155,6 @@ export async function runShopper(fetchFn, site = SITE, now = Date.now()) {
   const pages = visits.reduce((m, v) => { const c = m.get(v.path) || { path: v.path, status: v.status, ms: v.ms }; c.status = Math.max(c.status, v.status); c.ms = Math.max(c.ms, v.ms); m.set(v.path, c); return m; }, new Map());
   return { score: checks.length ? Math.round(100 * passed / checks.length) : 0, passed, checked: checks.length, findings: findings.slice(0, 20), pages: [...pages.values()].slice(0, 40), paid: false, phone: phone.id };
 }
-
 export function pack(prev, report, now) {
   const at = new Date(now).toISOString();
   const trend = (Array.isArray(prev && prev.trend) ? prev.trend : []).filter((t) => t && typeof t.score === 'number').slice(-13);
@@ -183,7 +171,6 @@ export const alertLine = (fresh) => 'Mystery shopper found a new break: ' + fres
 export function jobsOf(findings, now) {
   return (findings || []).slice(0, 8).map((f, i) => ({ id: 'shop-' + now.toString(36) + '-' + i + '-' + slug(f.why).slice(0, 24), ask: f.build, target: ('shopper:' + f.rank + ':' + slug(f.why)).slice(0, 120), note: 'mystery shopper, ' + f.rank }));
 }
-
 export async function readShopper(env) {
   if (!env || !env.DB) return null;
   const row = await env.DB.prepare("SELECT v FROM void_team_crew WHERE k = 'shopper:latest'").first().catch(() => null);
@@ -193,7 +180,6 @@ export async function writeShopper(env, stored, now) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS void_team_crew (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)').run();
   await env.DB.prepare("INSERT INTO void_team_crew (k, v, at) VALUES ('shopper:latest', ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at").bind(JSON.stringify(stored), now).run();
 }
-
 /** runs the walk, keeps it, files the ranked list, and posts a new break to the owner feed. fileJob is verse-routines' own. */
 export async function applyShopper(env, now, deps, fileJob) {
   if (!env || !env.DB) return { skipped: 'no database' };
@@ -214,7 +200,6 @@ export async function applyShopper(env, now, deps, fileJob) {
   }
   return { score: stored.score, findings: stored.findings.length, filed, breaks: fresh.length };
 }
-
 const LABEL = { broken: 'Broken', friction: 'Hard to use', missing: 'Missing' };
 /** the owner page. Every visitor-controlled string is escaped. */
 export function shopperHtml(report) {
