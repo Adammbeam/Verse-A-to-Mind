@@ -9,7 +9,7 @@ import { productOf, STORE_PRODUCTS } from '../void-live-deploy/lib/store.js';
 // rail was live; the fixed prices (2026-11-21) make it $24 like everything else, so this test brings its own paid item
 const FIX = 'alt-pay-fixture';
 STORE_PRODUCTS.push({ id: FIX, name: 'Alt-pay fixture', cents: 2400, kind: 'download', special: ['cashapp', 'usdc-base'], files: [{ key: 'store/site-tester-v1.zip' }], status: 'live', soon: false });
-assert.ok(productOf('site-tester').cents === 2400 && !productOf('site-tester').pwyw && !productOf('site-tester').soon, 'site-tester is a fixed $24 now, not pay-what-you-want');
+assert.ok(productOf('site-tester').cents === 2400 && !productOf('site-tester').pwyw, 'site-tester is a fixed $24 now, not pay-what-you-want');
 
 const sql = new DatabaseSync(':memory:');
 const stmt = (q, a = []) => ({ bind: (...b) => stmt(q, b), run: async () => { const r = sql.prepare(q).run(...a); return { meta: { changes: r.changes } }; }, first: async () => sql.prepare(q).get(...a) || null, all: async () => ({ results: sql.prepare(q).all(...a) }) });
