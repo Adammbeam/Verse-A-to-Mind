@@ -17,7 +17,10 @@ export function summaryOf(lines) {
   return clip(lead + body.slice(0, 4).join('; '), 280);
 }
 
-/** landed lines in the last `days` before `now`. Newest first, twelve at most. Pure. */
+/** how many landed lines the page shows. A busy week (the Dec 9 ship) is more than twelve. */
+export const MAX_LINES = 30;
+
+/** landed lines in the last `days` before `now`. Newest first, MAX_LINES at most. Pure. */
 export function recap(entries, { now = Date.now(), days = 7 } = {}) {
   const raw = Number(days);
   const n = Math.max(1, Math.min(90, Number.isFinite(raw) ? Math.round(raw) : 7));
@@ -27,6 +30,6 @@ export function recap(entries, { now = Date.now(), days = 7 } = {}) {
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
     .map((e) => plain(e.what))
     .filter(Boolean)
-    .slice(0, 12);
+    .slice(0, MAX_LINES);
   return { days: n, since: new Date(since).toISOString(), lines, summary: summaryOf(lines) };
 }

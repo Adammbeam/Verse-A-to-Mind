@@ -20,6 +20,7 @@ import * as CS from './codestore.mjs';
 import { wipeRefusal, deletedNames, allowWipe } from './wipe-guard.mjs';
 import { runnerSecrets } from './runner-token-guard.mjs';
 import { createAwake } from './keep-awake.mjs';
+import { fold } from './growth-fold.mjs';
 
 export const PROJECT = () => process.env.PAGES_PROJECT || 'a-to-mind';
 export const HEALTH = () => process.env.HEALTH_URL || 'https://a-to-mind.com/api/health';
@@ -78,6 +79,14 @@ const cf = async (path, { method = 'GET', f = fetch } = {}) => {
   const r = await f('https://api.cloudflare.com/client/v4/accounts/' + sec.account + '/pages/projects/' + PROJECT() + path, { method, headers: { authorization: 'Bearer ' + sec.token } });
   const j = await r.json().catch(() => ({})); if (!r.ok || j.success === false) throw new Error('Cloudflare ' + method + ' ' + path + ': ' + r.status + ' ' + ((j.errors && j.errors[0] && j.errors[0].message) || '')); return j.result;
 };
+/** Fold growth/entries into the ledger copy the upload serves. The old deploy did this
+ *  (growth-fold --keep) and the parked growth-fold.yml committed it; this runner had dropped both.
+ *  A change that never wrote an entry file still gets no public line: the merge does not invent one
+ *  from the commit subject. A checkout with no waiting files is unchanged, so a tiny test tree deploys. */
+export function foldServedLedger(dir) {
+  return fold({ ledger: join(dir, 'void-live-deploy', 'void.growth.json'), dir: join(dir, 'growth', 'entries'), keep: true });
+}
+
 /** the wrangler command for this machine: Windows needs cmd.exe to run the npx.cmd shim. Pure. */
 export function deployCommand(sha, platform = process.platform) {
   const args = ['--yes', 'wrangler', 'pages', 'deploy', 'void-live-deploy', '--project-name', PROJECT(), '--branch', 'main', '--commit-hash', sha, '--commit-message', 'verse-runner ' + sha.slice(0, 9)];
@@ -85,6 +94,8 @@ export function deployCommand(sha, platform = process.platform) {
 }
 /** deploy `dir`/void-live-deploy to Pages production, then the newest deployment's id and url */
 export async function deploy(dir, sha, { run = sh, f = fetch } = {}) {
+  try { foldServedLedger(dir); }
+  catch (e) { return { ok: false, why: 'changelog fold failed: ' + String(e && e.message || e).slice(0, 300) }; }
   const { cmd, args } = deployCommand(sha);
   const d = run(cmd, args, { cwd: dir, env: process.env });
   if (!d.ok) return { ok: false, why: 'wrangler pages deploy failed: ' + tail(d.out) };

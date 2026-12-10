@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { recap, summaryOf, plain } from '../void-live-deploy/lib/layer/whats-new.js';
+import { recap, summaryOf, plain, MAX_LINES } from '../void-live-deploy/lib/layer/whats-new.js';
 
 const now = Date.parse('2026-12-09T00:00:00Z');
 const entries = [
@@ -25,6 +25,18 @@ test('a week keeps recent lines, drops the old one, and the summary fits a post'
   assert.equal(plain(''), '');
   assert.equal(recap([], { now, days: 7 }).summary, "What's new on Verse: a quiet week.");
   assert.equal(recap(entries, { now, days: 0 }).days, 1);
+});
+
+test('a busy week keeps each landed line up to the page cap', () => {
+  const many = Array.from({ length: MAX_LINES + 2 }, (_, i) => ({ at: '2026-12-09T12:' + String(i).padStart(2, '0') + ':00Z', what: 'Landed change ' + i }));
+  const out = recap(many, { now, days: 7 });
+  assert.equal(out.lines.length, MAX_LINES);
+  const ledger = JSON.parse(readFileSync(new URL('../void-live-deploy/void.growth.json', import.meta.url), 'utf8'));
+  const week = recap(ledger, { now: Date.parse('2026-12-10T12:00:00Z'), days: 7 });
+  assert.ok(week.lines.some((l) => /Start button/.test(l)));
+  assert.ok(week.lines.some((l) => /switched off/.test(l)));
+  assert.ok(week.lines.some((l) => /automations clock/.test(l)));
+  assert.notEqual(week.summary, "What's new on Verse: a quiet week.");
 });
 
 test('the page offers the summary and does not post it', () => {
