@@ -6897,20 +6897,6 @@ say('nothing selected to remove');
       const typed = (raw || '').trim();
       const quiet = quietAsk; quietAsk = false; // read once: an ask this one starts is the person's again
       if (!typed) return;
-      if (!awakeCommand.ready) { try { await barReady; } catch (_) {} }
-      const awakeMode = awakeCommand(typed), deviceMode = deviceCommand(typed);
-      if (awakeMode || deviceMode) {
-        if (!quiet) rememberAsk(typed);
-        currentAsk = lastAsk = typed;
-        if (awakeMode) {
-          try { document.dispatchEvent(new CustomEvent('verse:screen-awake', { detail: awakeMode })); } catch (_) {}
-          const line = awakeMode === 'off' ? 'The screen may sleep.' : 'The screen stays awake while Verse is working.';
-          showPage((p) => { p.textContent = line; });
-          say(line);
-        } else await setLocal(deviceMode === 'on');
-        loopLog({ domain: 'void.surface', ask: typed, score: 'pass', note: awakeMode ? 'screen-awake' : 'on-device' });
-        return;
-      }
       relayAsk = relayingIn ? null : typed; // a summon from the person goes to a shared Verse; one that came from it does not go back
       // "remove my backdrop" is answered here, before any await: fuzzy, the keeper and the share parser all wait on files, and with the
       // skills index slow those waits outran the 500 ms the suite reads (#2220, #2250). The same phrase is still matched later for a corrected ask.
@@ -6978,6 +6964,21 @@ say('nothing selected to remove');
           loopLog({ domain: 'void.surface', ask: typed, score: 'pass', note: d });
           return;
         }
+      }
+      // after the early answers that have to finish before any await (a list, a clear, a sticky)
+      if (!awakeCommand.ready) { try { await barReady; } catch (_) {} }
+      const awakeMode = awakeCommand(typed), deviceMode = deviceCommand(typed);
+      if (awakeMode || deviceMode) {
+        if (!quiet) rememberAsk(typed);
+        currentAsk = lastAsk = typed;
+        if (awakeMode) {
+          try { document.dispatchEvent(new CustomEvent('verse:screen-awake', { detail: awakeMode })); } catch (_) {}
+          const line = awakeMode === 'off' ? 'The screen may sleep.' : 'The screen stays awake while Verse is working.';
+          showPage((p) => { p.textContent = line; });
+          say(line);
+        } else await setLocal(deviceMode === 'on');
+        loopLog({ domain: 'void.surface', ask: typed, score: 'pass', note: awakeMode ? 'screen-awake' : 'on-device' });
+        return;
       }
       const eph = ephAsk(typed);
       if (eph) {
