@@ -1,6 +1,6 @@
 # Playbook: Verse's own automations
 
-Fifteen runs Verse keeps, independent of Grok. The rules live in `void-live-deploy/lib/verse-runs.js`. The 15-minute clock (`functions/api/automations/tick.js`, `.github/workflows/void-tick.yml`) can attach `dueReport`. Writing the public asks into the inbox is `node tools/verse-runs.mjs --write` (it refuses a private note).
+Fifteen runs Verse keeps, independent of Grok. The rules live in `void-live-deploy/lib/verse-runs.js`. The 15-minute clock (`functions/api/automations/tick.js`, `.github/workflows-parked/void-tick.yml`) can attach `dueReport`. Writing the public asks into the inbox is `node tools/verse-runs.mjs --write` (it refuses a private note).
 
 ## What starts it
 

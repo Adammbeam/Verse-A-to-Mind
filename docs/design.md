@@ -46,7 +46,7 @@ The shell (nav, command palette, live line, view transitions) is `verse-shell.js
 - Lighthouse performance on the live homepage at or above the last measurement; accessibility 100.
 - No new requests or fonts for decoration; CSS before canvas, canvas before WebGL.
 - Contrast ≥ 4.5:1 for text, ≥ 3:1 for the focus ring.
-- Before/after screenshots at 1440×900 and 390×844, and the weekly visual diff (`.github/workflows/visual.yml`) to catch accidents.
+- Before/after screenshots at 1440×900 and 390×844, and the weekly visual diff (`.github/workflows-parked/visual.yml`) to catch accidents.
 
 ## Phases
 

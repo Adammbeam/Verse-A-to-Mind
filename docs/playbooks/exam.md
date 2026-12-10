@@ -4,7 +4,7 @@ Owner, 2026-11-03: Verse was not getting better at videos, podcasts or songs; th
 
 ## What starts it
 
-`.github/workflows/exam.yml` runs `node tools/exam.mjs` after every successful deploy and once a day (09:17 UTC). A person can run it the same way. `EXAM_HOLDOUT`, a GitHub secret, is the sealed holdout file when it is set. Without it the public exam still runs and the last holdout score stays, marked not remeasured.
+`.github/workflows-parked/exam.yml` runs `node tools/exam.mjs` after every successful deploy and once a day (09:17 UTC). A person can run it the same way. `EXAM_HOLDOUT`, a GitHub secret, is the sealed holdout file when it is set. Without it the public exam still runs and the last holdout score stays, marked not remeasured.
 
 ## What it does
 

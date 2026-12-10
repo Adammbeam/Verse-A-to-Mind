@@ -77,4 +77,4 @@ application is `ready to claim`; Verse never signs up, files or claims in anyone
 
 ## The scheduled workflow
 
-`.github/workflows/treasury.yml` is the daily found-money scan and the Monday cut review. The ledger, the split, the spend queue and the weekly review also run in `/api/treasury`, and `found.json` is as of its last commit.
+`.github/workflows-parked/treasury.yml` is the daily found-money scan and the Monday cut review. The ledger, the split, the spend queue and the weekly review also run in `/api/treasury`, and `found.json` is as of its last commit.

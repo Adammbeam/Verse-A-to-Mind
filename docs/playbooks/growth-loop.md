@@ -4,7 +4,7 @@ One daily pass. The tournament already lives in `void-live-deploy/lib/idea-core.
 
 ## What starts it
 
-`.github/workflows/idea-engine.yml`, every day at 14:11 UTC, or `node tools/idea-engine.mjs --write`.
+`.github/workflows-parked/idea-engine.yml`, every day at 14:11 UTC, or `node tools/idea-engine.mjs --write`.
 
 ## What it reads
 

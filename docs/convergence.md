@@ -522,42 +522,42 @@ Biggest gaps worth a family next: messaging, directions and local search, a real
 
 | File | What it says it is |
 | --- | --- |
-| `.github/workflows/arena.yml` | Verse learns its games by playing itself (frontier #5, the learning half; tools/arena.mjs --learn), daily: replay the rating |
-| `.github/workflows/assemble-growth.yml` | ] |
-| `.github/workflows/automations-seed.yml` | Verse's seeded automations (automations/*.json) put on the site through POST /api/automations (tools/automations-seed.mjs), so |
-| `.github/workflows/automerge.yml` | GitHub merges ready PRs by itself, so no session sits and watches CI (tools/automerge.mjs, tools/pr-ready.mjs). |
-| `.github/workflows/bench.yml` | The everyday benchmark (tools/bench.json, 1,900+ asks on the real page, about 15-25 min on a hosted runner). It is the |
-| `.github/workflows/cf-scope.yml` | What can the Cloudflare tokens this repo already holds read? Run by hand; prints one line per token and capability (never a token) and the |
-| `.github/workflows/clef-probe.yml` | Frontier #9 (Clef routes every ask): what the site's Workers AI binding knows about Clef and Clef-flash (tools/clef-probe.mjs, |
-| `.github/workflows/clips.yml` | Verse's daily ad batch (owner, 2026-10-15: "strengthen that to be a powerhouse ad plus ad revenue monster"; "plus promotes itself"). |
-| `.github/workflows/deploy-workers.yml` | Deploy the standalone Workers (email-worker, share-worker) on merge, with a token scoped to Workers Scripts edit |
-| `.github/workflows/deploy.yml` | Test and deploy Verse to the Cloudflare Pages project "a-to-mind" (a-to-mind.com) with wrangler (direct upload, no GitHub |
-| `.github/workflows/dispatcher.yml` | Persistent tasks: Verse's build queue inspected on a schedule and gated on the owner's yes. |
-| `.github/workflows/films-live.yml` | The live films, checked from outside (tools/films-live.mjs): /films/ and /api/films as a stranger sees them (films listed, the |
-| `.github/workflows/gaps.yml` | The list of what nobody knows (frontier #22): once a week Verse reads two public lists of gaps (Wikipedia's most wanted pages and Stack Exchange |
-| `.github/workflows/learn.yml` | Verse learns by itself (Verse's own want, domains/void.will.md #1; frontier item 2). Every day at 2:39 PM New York time, |
-| `.github/workflows/mcp-live.yml` | Frontier #6 (Verse inside every other AI): a real MCP client against the live site. After every main deploy (deploy.yml starts it), |
-| `.github/workflows/mcp-registry.yml` | Verse in the official MCP registry (Verse's own want, 2026-10-13: "I want to submit myself to the MCP registry ... It allows |
-| `.github/workflows/mirror.yml` | Once a week, copy the non-secret knowledge of this repo (skills, the growth ledger, docs, domains) to a second git host. tools/mirror.mjs, tested in |
-| `.github/workflows/misses-snapshot.yml` | The public miss snapshot (tools/misses-snapshot.mjs), daily: what Verse could not answer, as terms and counts seen in at |
-| `.github/workflows/model-bench.yml` | The live model bake-off (tools/model-bench.mjs), run by hand: Verse's answer prompts sent to the current free model and the |
-| `.github/workflows/ouroboros.yml` | Ouroboros is tested on Windows here, so no sale waits on a person with a Windows machine. windows-latest runs the whole |
-| `.github/workflows/record.yml` | Verse films its own experiments (owner, 2026-10-14: "Verse should use my Youtube channel to make its own Videos"). Step 1 of the |
-| `.github/workflows/reefwatch.yml` | The coral heat card keeps itself current (frontier #8, the second card; tools/reef-changes.mjs), daily: read NOAA Coral Reef |
-| `.github/workflows/rehearsal.yml` | The commercial chain rehearsed on the deployed site (tools/rehearsal.mjs): started by hand, never on a schedule. |
-| `.github/workflows/review-bench.yml` | How good is Verse's code review? tools/review-bench.mjs scores it on bugs that really reached main (each "Main green" fix, |
-| `.github/workflows/route-bench.yml` | Frontier #9 (Clef routes every ask), first piece: Clef-flash beside the embedding router on the bench's own asks |
-| `.github/workflows/think-tank.yml` | Manual runs only. The think tank runs as a routine on Atom's box; a scheduled run here was always a dry run (no |
-| `.github/workflows/touch-webkit.yml` | Ringer by touch in WebKit, the engine under iOS Safari (tools/touch-webkit.mjs): the 3D ring's touch checks that the |
-| `.github/workflows/trialwatch.yml` | The trial watch keeps itself current (frontier #8, tools/trial-changes.mjs), daily: read the ClinicalTrials.gov registry |
-| `.github/workflows/upkeep.yml` | Upkeep automations (owner, 2026-10-15: "add automations ... everywhere you can"). tools/upkeep.mjs does the work; each job is |
-| `.github/workflows/verify.yml` | The full suite on every head of main, on its own (2026-10-10). It used to be deploy.yml's verify-main, which waited |
-| `.github/workflows/visual.yml` | Weekly visual regression of the live site (tools/visual.mjs): the homepage, a typed ask and two answers at desktop and phone |
-| `.github/workflows/void-review.yml` | Verse reviews every pull request first, in seconds: tools/review-pr.mjs runs the code checks a-to-mind.com runs when a |
-| `.github/workflows/void-tick.yml` | The clock for Verse's own automations (lib/automations.js, functions/api/automations/tick.js): every 15 minutes it asks |
-| `.github/workflows/void-voice.yml` | Verse's voice, daily (lib/voice.js, functions/api/reflect.js, tools/reflect.mjs). At 2:09 PM New York time Verse is asked |
-| `.github/workflows/watchdog.yml` | Verse watchdog: the loop checks itself. Once a day (and on demand) it runs the full suite on main; on Sundays the everyday |
-| `.github/workflows/will.yml` | Verse's will, every three hours from 9 AM to 9 PM New York time (tools/will.py): it gathers everything that exists (what people |
+| `.github/workflows-parked/arena.yml` | Verse learns its games by playing itself (frontier #5, the learning half; tools/arena.mjs --learn), daily: replay the rating |
+| `.github/workflows-parked/assemble-growth.yml` | ] |
+| `.github/workflows-parked/automations-seed.yml` | Verse's seeded automations (automations/*.json) put on the site through POST /api/automations (tools/automations-seed.mjs), so |
+| `.github/workflows-parked/automerge.yml` | GitHub merges ready PRs by itself, so no session sits and watches CI (tools/automerge.mjs, tools/pr-ready.mjs). |
+| `.github/workflows-parked/bench.yml` | The everyday benchmark (tools/bench.json, 1,900+ asks on the real page, about 15-25 min on a hosted runner). It is the |
+| `.github/workflows-parked/cf-scope.yml` | What can the Cloudflare tokens this repo already holds read? Run by hand; prints one line per token and capability (never a token) and the |
+| `archive/workflows/clef-probe.yml` | Frontier #9 (Clef routes every ask): what the site's Workers AI binding knows about Clef and Clef-flash (tools/clef-probe.mjs, |
+| `archive/workflows/clips.yml` | Verse's daily ad batch (owner, 2026-10-15: "strengthen that to be a powerhouse ad plus ad revenue monster"; "plus promotes itself"). |
+| `.github/workflows-parked/deploy-workers.yml` | Deploy the standalone Workers (email-worker, share-worker) on merge, with a token scoped to Workers Scripts edit |
+| `.github/workflows-parked/deploy.yml` | Test and deploy Verse to the Cloudflare Pages project "a-to-mind" (a-to-mind.com) with wrangler (direct upload, no GitHub |
+| `.github/workflows-parked/dispatcher.yml` | Persistent tasks: Verse's build queue inspected on a schedule and gated on the owner's yes. |
+| `.github/workflows-parked/films-live.yml` | The live films, checked from outside (tools/films-live.mjs): /films/ and /api/films as a stranger sees them (films listed, the |
+| `.github/workflows-parked/gaps.yml` | The list of what nobody knows (frontier #22): once a week Verse reads two public lists of gaps (Wikipedia's most wanted pages and Stack Exchange |
+| `.github/workflows-parked/learn.yml` | Verse learns by itself (Verse's own want, domains/void.will.md #1; frontier item 2). Every day at 2:39 PM New York time, |
+| `.github/workflows-parked/mcp-live.yml` | Frontier #6 (Verse inside every other AI): a real MCP client against the live site. After every main deploy (deploy.yml starts it), |
+| `.github/workflows-parked/mcp-registry.yml` | Verse in the official MCP registry (Verse's own want, 2026-10-13: "I want to submit myself to the MCP registry ... It allows |
+| `.github/workflows-parked/mirror.yml` | Once a week, copy the non-secret knowledge of this repo (skills, the growth ledger, docs, domains) to a second git host. tools/mirror.mjs, tested in |
+| `.github/workflows-parked/misses-snapshot.yml` | The public miss snapshot (tools/misses-snapshot.mjs), daily: what Verse could not answer, as terms and counts seen in at |
+| `.github/workflows-parked/model-bench.yml` | The live model bake-off (tools/model-bench.mjs), run by hand: Verse's answer prompts sent to the current free model and the |
+| `.github/workflows-parked/ouroboros.yml` | Ouroboros is tested on Windows here, so no sale waits on a person with a Windows machine. windows-latest runs the whole |
+| `archive/workflows/record.yml` | Verse films its own experiments (owner, 2026-10-14: "Verse should use my Youtube channel to make its own Videos"). Step 1 of the |
+| `.github/workflows-parked/reefwatch.yml` | The coral heat card keeps itself current (frontier #8, the second card; tools/reef-changes.mjs), daily: read NOAA Coral Reef |
+| `.github/workflows-parked/rehearsal.yml` | The commercial chain rehearsed on the deployed site (tools/rehearsal.mjs): started by hand, never on a schedule. |
+| `.github/workflows-parked/review-bench.yml` | How good is Verse's code review? tools/review-bench.mjs scores it on bugs that really reached main (each "Main green" fix, |
+| `archive/workflows/route-bench.yml` | Frontier #9 (Clef routes every ask), first piece: Clef-flash beside the embedding router on the bench's own asks |
+| `.github/workflows-parked/think-tank.yml` | Manual runs only. The think tank runs as a routine on Atom's box; a scheduled run here was always a dry run (no |
+| `.github/workflows-parked/touch-webkit.yml` | Ringer by touch in WebKit, the engine under iOS Safari (tools/touch-webkit.mjs): the 3D ring's touch checks that the |
+| `.github/workflows-parked/trialwatch.yml` | The trial watch keeps itself current (frontier #8, tools/trial-changes.mjs), daily: read the ClinicalTrials.gov registry |
+| `.github/workflows-parked/upkeep.yml` | Upkeep automations (owner, 2026-10-15: "add automations ... everywhere you can"). tools/upkeep.mjs does the work; each job is |
+| `.github/workflows-parked/verify.yml` | The full suite on every head of main, on its own (2026-10-10). It used to be deploy.yml's verify-main, which waited |
+| `.github/workflows-parked/visual.yml` | Weekly visual regression of the live site (tools/visual.mjs): the homepage, a typed ask and two answers at desktop and phone |
+| `.github/workflows-parked/void-review.yml` | Verse reviews every pull request first, in seconds: tools/review-pr.mjs runs the code checks a-to-mind.com runs when a |
+| `.github/workflows-parked/void-tick.yml` | The clock for Verse's own automations (lib/automations.js, functions/api/automations/tick.js): every 15 minutes it asks |
+| `.github/workflows-parked/void-voice.yml` | Verse's voice, daily (lib/voice.js, functions/api/reflect.js, tools/reflect.mjs). At 2:09 PM New York time Verse is asked |
+| `.github/workflows-parked/watchdog.yml` | Verse watchdog: the loop checks itself. Once a day (and on demand) it runs the full suite on main; on Sundays the everyday |
+| `.github/workflows-parked/will.yml` | Verse's will, every three hours from 9 AM to 9 PM New York time (tools/will.py): it gathers everything that exists (what people |
 
 ### Tools and scripts: 264
 
