@@ -76,10 +76,11 @@ export function noticeText(entries, whenIso) {
   return text.length > 500 ? text.slice(0, 500).trimEnd() : text;
 }
 
+const normKey = (s) => String(s || '').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 export function subscriptionOk(sub) {
   const endpoint = sub && typeof sub.endpoint === 'string' ? sub.endpoint : '';
   const keys = sub && sub.keys ? sub.keys : {};
-  return /^https:\/\/\S{8,480}$/.test(endpoint) && /^[A-Za-z0-9_-]{20,200}$/.test(String(keys.p256dh || '')) && /^[A-Za-z0-9_-]{10,100}$/.test(String(keys.auth || ''));
+  return /^https:\/\/\S{8,2000}$/.test(endpoint) && /^[A-Za-z0-9_-]{20,200}$/.test(normKey(keys.p256dh)) && /^[A-Za-z0-9_-]{8,100}$/.test(normKey(keys.auth));
 }
 
 async function sha256(s) {
@@ -150,12 +151,12 @@ async function sendAll(env, payload, fetchFn, now) {
   return sent;
 }
 
-/** one test note to the phone that just subscribed. */
+/** one test note to the phone that just subscribed. The public key in the signature is the same one the phone subscribed with. */
 export async function pushTest(env, sub) {
-  if (!subscriptionOk(sub)) return false;
+  if (!subscriptionOk(sub)) return { ok: false, status: 400 };
   const keys = await vapid(env);
-  const code = await sendOne(keys, { endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth }, { title: 'Verse', body: 'Verse notifications are on', url: '/updates/', tag: 'verse-on' }, fetch, Date.now()).catch(() => 0);
-  return code >= 200 && code < 300;
+  const code = await sendOne(keys, { endpoint: sub.endpoint, p256dh: normKey(sub.keys.p256dh), auth: normKey(sub.keys.auth) }, { title: 'Verse', body: 'Verse notifications are on', url: '/updates/', tag: 'verse-on' }, fetch, Date.now()).catch(() => 0);
+  return { ok: code >= 200 && code < 300, status: code };
 }
 
 async function ledger(env, origin) {
@@ -216,7 +217,7 @@ export async function listNotices(env) {
 }
 
 export async function dropSub(env, endpoint) {
-  if (!/^https:\/\/\S{8,480}$/.test(String(endpoint || ''))) return false;
+  if (!/^https:\/\/\S{8,2000}$/.test(String(endpoint || ''))) return false;
   await ready(env);
   const id = (await sha256(endpoint)).slice(0, 32);
   await env.DB.prepare('DELETE FROM void_push_sub WHERE id = ?').bind(id).run();
@@ -227,6 +228,6 @@ export async function saveSub(env, sub, now = Date.now()) {
   if (!subscriptionOk(sub)) return false;
   await ready(env);
   const id = (await sha256(sub.endpoint)).slice(0, 32);
-  await env.DB.prepare('INSERT INTO void_push_sub (id, endpoint, p256dh, auth, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET endpoint = excluded.endpoint, p256dh = excluded.p256dh, auth = excluded.auth, at = excluded.at').bind(id, sub.endpoint, sub.keys.p256dh, sub.keys.auth, new Date(now).toISOString()).run();
+  await env.DB.prepare('INSERT INTO void_push_sub (id, endpoint, p256dh, auth, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET endpoint = excluded.endpoint, p256dh = excluded.p256dh, auth = excluded.auth, at = excluded.at').bind(id, sub.endpoint, normKey(sub.keys.p256dh), normKey(sub.keys.auth), new Date(now).toISOString()).run();
   return true;
 }

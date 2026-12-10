@@ -22,6 +22,7 @@ test('the installed app keeps its id and can show a push', () => {
   assert.doesNotMatch(page, /changelog|commit published|home screen/);
   assert.match(app, /button\.addEventListener\('click'/);
   assert.match(app, /Verse notifications are on/);
+  assert.match(app, /Notifications on/);
   assert.doesNotMatch(app, /Sign in as the owner/);
   assert.match(read('../void-live-deploy/verse-shell.js'), /verse-updates/);
 });

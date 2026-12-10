@@ -142,7 +142,7 @@ self.addEventListener('push', (e) => {
   const body = typeof data.body === 'string' && data.body ? data.body.slice(0, 400) : 'A new build went live.';
   const url = typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//') && /^\/[a-z0-9/_?.=-]*$/i.test(data.url) ? data.url : '/updates/';
   const tag = typeof data.tag === 'string' && data.tag ? data.tag.slice(0, 80) : 'verse-build';
-  e.waitUntil(self.registration.showNotification(title, { body, icon: '/icon-192.png', badge: '/icon-192.png', tag, data: { url } }));
+  e.waitUntil(self.registration.showNotification(title, { body, icon: '/icon-192.png', badge: '/icon-192.png', tag, renotify: true, data: { url } }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

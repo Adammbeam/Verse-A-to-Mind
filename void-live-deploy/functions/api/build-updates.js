@@ -21,8 +21,8 @@ export async function onRequestPost({ request, env }) {
   if (body && body.test) {
     const saved = await saveSub(env, body.subscription).catch(() => false);
     if (!saved) return new Response('bad', { status: 400 });
-    const sent = await pushTest(env, body.subscription).catch(() => false);
-    return json({ ok: true, sent });
+    const sent = await pushTest(env, body.subscription).catch(() => ({ ok: false, status: 0 }));
+    return json({ ok: true, sent: !!(sent && sent.ok), status: sent && sent.status });
   }
   const saved = await saveSub(env, body && body.subscription).catch(() => false);
   return saved ? json({ ok: true }) : new Response('bad', { status: 400 });
