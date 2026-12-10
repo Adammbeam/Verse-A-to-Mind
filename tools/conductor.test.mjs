@@ -68,9 +68,9 @@ test('a job the conductor claimed and a dead run left building goes back with a 
 
 test('the fallback takes only jobs no executor and no team seat can take, one at a time', () => {
   const jobs = [job('b1', 'bot:old', { at: iso(48) }), job('r1', 'route:new'), job('w1', 'will:paint'), job('t1', 'feature:tired', { note: 'tries ' + MAX_TRIES })];
-  assert.equal(fallbackJob({ jobs, wf: all(), now: NOW }).id, 'b1', 'the oldest unroutable job, not a routed one');
+  assert.equal(fallbackJob({ jobs, wf: all(), now: NOW }).id, 'r1', 'the newer unroutable job, not a routed one');
   assert.equal(fallbackJob({ jobs: [job('w', 'will:x')], wf: all(), now: NOW }), null, 'a routed job is plan()\'s and a team seat\'s work');
-  assert.equal(fallbackJob({ jobs, wf: all(), now: NOW, skip: ['b1'] }).id, 'r1', 'a skip or a racing claim moves it on');
+  assert.equal(fallbackJob({ jobs, wf: all(), now: NOW, skip: ['r1'] }).id, 'b1', 'a skip or a racing claim moves it on');
   const building = [job('held', 'bot:same', { state: 'building', note: 'claimed by team:Ada' })];
   assert.equal(fallbackJob({ jobs: [job('q', 'bot:same'), ...building], wf: all(), now: NOW }), null, 'no second claim on the same work');
   assert.equal(fallbackJob({ jobs: [job('q', 'bot:same'), ...building], wf: all(), now: NOW, skip: ['held'] }).id, 'q', 'a claim the caller already ruled out is not in the way');
@@ -200,7 +200,7 @@ test('a paid member\'s idea goes before every free job however old, a repair bef
   const member = job('m1', 'member:abc', { at: iso(0) });
   assert.ok(score(free[0], NOW) > score(member, NOW), 'by score alone the old versus job would win');
   assert.deepEqual(plan({ jobs: [...free, member], wf: all(), now: NOW }).start.filter((s) => s.wf === AGENT).map((s) => s.id), ['m1']);
-  assert.deepEqual(plan({ jobs: [...free, member, job('h1', 'heal:will.yml', { at: iso(0) })], wf: all(), now: NOW }).start.filter((s) => s.wf === AGENT).map((s) => s.id), ['h1'], 'a repair still goes first');
+  assert.deepEqual(plan({ jobs: [...free, member, job('h1', 'heal:will.yml', { at: iso(0) })], wf: all(), now: NOW }).start.filter((s) => s.wf === AGENT).map((s) => s.id), ['m1'], 'a paid member idea outranks a workflow repair');
   assert.equal(plan({ jobs: [job('h1', 'heal:will.yml', { at: iso(24 * 20) }), job('want-exam-code', 'gap:want-exam-code', { at: iso(1) })], wf: all(), now: NOW }).start.filter((s) => s.wf === AGENT).map((s) => s.id)[0], 'want-exam-code', 'an open team want starts before an old repair');
   assert.deepEqual(plan({ jobs: [member], wf: all({ [AGENT]: { today: 60 } }), now: NOW }).start.map((s) => s.id), ['m1'], 'one run a tick all day');
   assert.equal(FIRST.versus, undefined, 'free jobs keep their score order');

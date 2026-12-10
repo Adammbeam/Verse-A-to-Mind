@@ -16,6 +16,7 @@ import { rankAdjust } from '../void-live-deploy/lib/visible.js';
 import { overlapOf } from '../void-live-deploy/lib/team-leverage.js';
 import { TEAM_KINDS } from '../void-live-deploy/lib/team.js';
 import { flowGate, flowOrder, flowOf } from '../void-live-deploy/lib/job-flow.js';
+import { compareJobs, isFlakeJob } from '../void-live-deploy/lib/queue-money.js';
 
 const H = 3600000;
 
@@ -240,13 +241,10 @@ export function plan({ jobs = [], wf = {}, handed = {}, now, exam }) {
   }
   // the most valuable queued job each executor can take; one start per executor a tick, none while it runs, under its daily cap
   const taken = new Set();
-  // an open team want (id or target want-*, or the note fileWants writes) starts before an old repair: those repairs were taking every coder run
-  const teamWant = (j) => /^want-/.test(String(j.id || '')) || /(?:^|:)want-/.test(String(j.target || '')) || /wanted by Verse/.test(String(j.note || ''));
-  const first = (j) => (teamWant(j) ? 3 : 0) || (FIRST[kindOf(j.target)] || 0);
-  // one rule everywhere: issues, then PRs, then other work; new PR creation waits until every issue and PR is cleared
+  // issues, then PRs, then other work by money impact (lib/queue-money.js). flake: jobs are not claimed. New PR creation waits until every issue and PR is cleared.
   const gate = flowGate(jobs);
   const startable = gate.blocked ? jobs.filter((j) => flowOf(j) !== 'create') : jobs;
-  const queued = flowOrder(startable.filter((j) => j.state === 'queued'), (a, b) => first(b) - first(a) || score(b, now, exam) - score(a, now, exam) || ms(a.at) - ms(b.at));
+  const queued = flowOrder(startable.filter((j) => j.state === 'queued' && !isFlakeJob(j)), compareJobs);
   for (const j of queued) {
     // a repair of a loop that is green again (its newest finished run passed) has nothing left to repair: it is set aside, not handed to
     // the coder, where it spent a lap reaching the turn cap and the third such lap paused the Verse loop for 6 hours (#2252)
@@ -303,8 +301,8 @@ export function fallbackJob({ jobs = [], wf = {}, now, skip = [] }) {
   if (coder.fails >= FAIL_STREAK && now - (coder.last || 0) < RETRY_BROKEN_H * H) return null;
   const no = new Set(skip), building = jobs.filter((j) => j.state === 'building' && !no.has(j.id));
   const gate = flowGate(jobs), startable = gate.blocked ? jobs.filter((j) => flowOf(j) !== 'create') : jobs;
-  return startable.filter((j) => j.state === 'queued' && !no.has(j.id) && triesOf(j.note) < MAX_TRIES
+  return startable.filter((j) => j.state === 'queued' && !no.has(j.id) && triesOf(j.note) < MAX_TRIES && !isFlakeJob(j)
       && !routeOf(j) && !TEAM_KINDS.includes(kindOf(j.target))) // handIdle and pushAll cannot take these: they have no route
-    .sort((a, b) => score(b, now) - score(a, now) || ms(a.at) - ms(b.at))
+    .sort(compareJobs)
     .find((j) => !building.some((b) => overlapOf(j, b))) || null;
 }

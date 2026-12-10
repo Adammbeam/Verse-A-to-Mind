@@ -34,7 +34,7 @@ function fakeDb({ seats = [], queued = 0, top = null, last = null } = {}) {
 
 const NOW = Date.UTC(2026, 10, 26, 15, 0, 0);
 // a real queue row: target carries the kind, and 'flake' is one the board hands out (lib/team.js TEAM_KINDS)
-const seat = (name) => ({ id: 'x', ask: 'a small job', target: 'flake:something', state: 'queued', note: '', at: NOW - 60e3, name });
+const seat = (name) => ({ id: 'x', ask: 'a small job', target: 'feature:something', state: 'queued', note: '', at: NOW - 60e3, name });
 
 test('rally: the line names the count, the seats and the next job, and nothing else', () => {
   const line = rallyLine(['beam', 'grokbot'], 12, 'build the exam card');

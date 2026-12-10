@@ -1,20 +1,19 @@
 // The spotter (pit crew position 3, 2026-10-11): a check that fails on main and then goes green on a newer head with
-// nothing taken back is written down here, and one that does it twice in a week becomes a job to make it robust. Never a
-// skip, never a quarantine, never a retry that hides a failure (docs/RULES.md): the job is to fix the test or the code.
-// A verify job that fails and then passes on the one rerun in that same run is recorded here too (tools/flake-rerun.mjs),
-// so a repeat flake is visible. That rerun is the only one, and a second failure still reverts.
+// nothing taken back is written down here. It is not a job. A flake that healed itself is a record, not work for a builder.
+// A test that fails and stays failing on main is still a heal: job, filed by the revert path, not from here. Never a skip,
+// never a quarantine (docs/RULES.md).
+// A verify job that fails and then passes on the one rerun in that same run is recorded here too (tools/flake-rerun.mjs).
+// That rerun is the only one, and a second failure still reverts.
 //   node tools/flakes.mjs record <sha> "<check>" ["<check>" ...]   append to tools/flakes.json (verify.yml does this when
 //                                                                  tools/revert-target.mjs reports checks that healed)
-//   node tools/flakes.mjs due                                      the checks due a job (twice or more in the last 7 days)
-//   node tools/flakes.mjs queue [--dry]                            queue each as a flake:<check> job at /api/queue
-//                                                                  (VOID_OWNER_TOKEN; the queue keeps one open job per target)
+//   node tools/flakes.mjs due                                      the checks that healed twice or more in the last 7 days
+//   node tools/flakes.mjs queue [--dry]                            print those checks. Files nothing.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const FLAKES = resolve(dirname(fileURLToPath(import.meta.url)), 'flakes.json');
 export const DAYS = 7, TIMES = 2;
-const SITE = process.env.VOID_SITE || 'https://a-to-mind.com';
 
 /** the target a check's job takes: flake:<slug>, at most 40 characters (the queue's limit). Pure. */
 export const targetOf = (check) => ('flake:' + String(check).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')).slice(0, 40).replace(/-+$/, '');
@@ -38,6 +37,9 @@ export function due(entries, now = new Date()) {
   return [...by.values()].filter((g) => g.times >= TIMES).map((g) => ({ ...g, target: targetOf(g.check) }));
 }
 
+/** healed checks are recorded and never filed. A staying failure is a heal: job from the revert path. Pure. */
+export const jobsToFile = () => [];
+
 /** the job's words: what to fix and what not to do. Pure. */
 // the check by the head of its test name (the part before its first colon, cut at a word), so the bet reads whole on /team/ and /brain/
 export const nameOf = (check) => { const s = String(check || '').replace(/\s+/g, ' ').trim(), head = s.split(/:\s/)[0]; if (head.length <= 80) return head; return head.slice(0, 79).replace(/\s+\S*$/, '') + '…'; };
@@ -47,15 +49,11 @@ export const askOf = (g) => (`make "${nameOf(g.check)}" robust: first a cheap de
 export const text = (entries) => (entries.length ? '[\n' + entries.map((e) => '  {' + Object.entries(e).map(([k, v]) => JSON.stringify(k) + ': ' + JSON.stringify(v)).join(', ') + '}').join(',\n') + '\n]\n' : '[]\n');
 const read = () => (existsSync(FLAKES) ? JSON.parse(readFileSync(FLAKES, 'utf8')) : []);
 
-async function queue(dry) {
+async function queue() {
   const jobs = due(read());
   if (!jobs.length) { console.log('no check has healed twice in ' + DAYS + ' days'); return 0; }
-  const tok = process.env.VOID_OWNER_TOKEN;
-  for (const g of jobs) {
-    if (dry || !tok) { console.log((tok ? 'would queue ' : 'would queue (no VOID_OWNER_TOKEN here) ') + g.target + ': ' + askOf(g)); continue; }
-    const res = await fetch(SITE + '/api/queue', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json', 'user-agent': 'a2m-flakes/1.0' }, body: JSON.stringify({ ask: askOf(g), target: g.target }) }); // void-review: ok (/api/queue takes one job per POST, no batch form; only checks that healed twice in a week get here)
-    console.log(res.ok ? 'queued ' + g.target : 'could not queue ' + g.target + ': HTTP ' + res.status);
-  }
+  if (jobsToFile(jobs).length) return 0;
+  for (const g of jobs) console.log('recorded, not filed ' + g.target);
   return 0;
 }
 
