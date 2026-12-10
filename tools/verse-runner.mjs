@@ -31,7 +31,8 @@ const tail = (s, n = 3) => String(s || '').trim().split('\n').slice(-n).join(' '
 /** the change request to run next: the oldest-named one whose latest check is not green or running. status: the store's /status. Pure. */
 export function nextChange(status, only = null) {
   const latest = new Map();
-  for (const c of status.checks || []) {
+  const rows = Array.isArray(status.latest_checks) ? status.latest_checks : (status.checks || []);
+  for (const c of rows) {
     const key = c.ref + ' ' + c.sha, old = latest.get(key);
     if (!old || c.at >= old.at) latest.set(key, c);
   }

@@ -213,4 +213,9 @@ test('runner review fixes: one 220 KB proposals limit, health documented, and Wi
   const win = R.deployCommand(sha, 'win32'), unix = R.deployCommand(sha, 'linux');
   assert.equal(win.cmd, 'cmd.exe'); assert.deepEqual(win.args.slice(0, 3), ['/c', 'npx', '--yes']);
   assert.equal(unix.cmd, 'npx'); assert.deepEqual(unix.args.slice(0, 3), ['--yes', 'wrangler', 'pages']);
+  const { keyOf } = await import('./codestore.mjs');
+  const rk = 'vr1.box-runner.' + 'd'.repeat(64); // secret-scan: ok
+  assert.equal(keyOf({ VERSE_RUNNER_KEY: rk, HOME: tmpdir() }), rk);
+  assert.equal(C.runnerRegOf({ name: 'box-runner', hash: rk }).ok, false);
+  assert.equal(C.runnerRegOf({ name: 'box-runner', hash: 'e'.repeat(64) }).ok, true);
 });

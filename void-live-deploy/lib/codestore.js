@@ -12,6 +12,22 @@ export const PACK_MAX = 95 * 1024 * 1024; // under the 100 MB request body limit
 export const JOB_TARGET = 'auto:codestore';
 export const JOB_ASK = 'Mirror GitHub main into Verse\'s code store: node tools/codestore.mjs push (your team key from ~/.verse-team-key or VERSE_KEY; it never prints it). Hand in with done, ok and a note with the tip it stored.';
 export const ZERO = '0'.repeat(40);
+// runner keys: "vr1.<name>.<64 hex>"; the store keeps only the SHA-256 of the whole key (functions/code/[[path]].js runnerOf)
+export const RUNNER_KEY = /^vr1\.([a-z0-9-]{1,32})\.([0-9a-f]{64})$/;
+export const RUNNERS_TABLE = 'CREATE TABLE IF NOT EXISTS void_code_runners (name TEXT PRIMARY KEY, hash TEXT NOT NULL, at INTEGER NOT NULL)';
+export async function sha256Hex(text) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text))); return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join(''); }
+/** Owner registers a runner by the hash of a key the caller already holds. The key itself is refused. Pure. */
+export function runnerRegOf(b) {
+  if (!b || typeof b !== 'object') return { ok: false, say: 'send name and hash' };
+  for (const v of Object.values(b)) if (typeof v === 'string' && RUNNER_KEY.test(v.trim())) return { ok: false, say: 'send the sha-256 only, not the key' };
+  const name = String(b.name || '').trim();
+  const hash = String(b.hash || '').trim().toLowerCase();
+  if (!/^[a-z0-9-]{1,32}$/.test(name)) return { ok: false, say: 'name is 1 to 32 of a-z, 0-9 and -' };
+  if (!/^[0-9a-f]{64}$/.test(hash)) return { ok: false, say: 'hash is 64 hex, the sha-256 of the whole runner key' };
+  return { ok: true, name, hash };
+}
+/** constant-time compare of two hex strings. Pure. */
+export function sameHex(a, b) { a = String(a || ''); b = String(b || ''); if (!a || a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; }
 export const TABLES = [
   'CREATE TABLE IF NOT EXISTS void_code_refs (name TEXT PRIMARY KEY, sha TEXT NOT NULL, at INTEGER NOT NULL, by TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS void_code_packs (name TEXT PRIMARY KEY, at INTEGER NOT NULL, by TEXT NOT NULL, bytes INTEGER NOT NULL, tip TEXT NOT NULL)',
@@ -21,6 +37,7 @@ export const TABLES = [
   'CREATE TABLE IF NOT EXISTS void_code_deploys (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, sha TEXT NOT NULL, deployment TEXT NOT NULL, state TEXT NOT NULL, url TEXT NOT NULL, by TEXT NOT NULL)',
   // canonical change-request lifecycle linking proposals, cr/* refs, checks, merges and deploys (GitHub-free MVP #1)
   "CREATE TABLE IF NOT EXISTS void_code_cr (id TEXT PRIMARY KEY, ref TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', author TEXT NOT NULL DEFAULT '', job_id TEXT NOT NULL DEFAULT '', proposal_id TEXT NOT NULL DEFAULT '', head_sha TEXT NOT NULL DEFAULT '', base_sha TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT 'submitted', check_state TEXT NOT NULL DEFAULT '', check_summary TEXT NOT NULL DEFAULT '', merge_sha TEXT NOT NULL DEFAULT '', deploy_id TEXT NOT NULL DEFAULT '', verdict TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)",
+  'CREATE TABLE IF NOT EXISTS void_code_merged (pr INTEGER PRIMARY KEY, sha TEXT NOT NULL, at INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS void_code_merge_lock (branch TEXT PRIMARY KEY, holder TEXT NOT NULL, token TEXT NOT NULL, acquired_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)',
 ];
 // Change requests (GitHub's pull requests, without GitHub): a seat pushes its work to refs/heads/cr/<name>; the runner checks the merge of
@@ -141,4 +158,19 @@ export function lockReqOf(b) {
   const rawTtl = Number(b && b.ttlMs);
   const ttlMs = Number.isFinite(rawTtl) && rawTtl > 0 ? Math.min(LOCK_MAX_MS, Math.max(5000, Math.round(rawTtl))) : LOCK_DEFAULT_MS;
   return { ok: true, action, branch, holder, token, ttlMs };
+}
+
+/** the runner's merged list: { prs: [{ pr, sha }] } -> { ok, prs } (at most 200, a pull request number and a 40-hex sha each). Pure. */
+export function mergedOf(b) {
+  const prs = Array.isArray(b && b.prs) ? b.prs : null;
+  if (!prs || prs.length > 200) return { ok: false, say: 'prs: a list of at most 200 { pr, sha }' };
+  const out = [];
+  for (const x of prs) { const pr = Number(x && x.pr), sha = String((x && x.sha) || ''); if (!Number.isInteger(pr) || pr < 1 || pr > 1e7 || !validSha(sha)) return { ok: false, say: 'each item is { pr: a number, sha: 40 hex }' }; out.push({ pr, sha }); }
+  return { ok: true, prs: out };
+}
+/** "(#123)" pull request numbers in commit subjects ("<sha> <subject>" lines) -> [{ pr, sha }]. Pure. */
+export function mergedFromLog(text) {
+  const out = [];
+  for (const line of String(text || '').split('\n')) { const m = /^([0-9a-f]{40}) (.*)$/.exec(line.trim()); if (!m) continue; for (const n of m[2].matchAll(/\(#(\d{1,7})\)/g)) out.push({ pr: Number(n[1]), sha: m[1] }); }
+  return out;
 }
