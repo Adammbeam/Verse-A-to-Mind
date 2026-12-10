@@ -78,7 +78,7 @@ export function pixelStats(data, w, h, mask = null) {
     const k = (r >> 3) << 10 | (g >> 3) << 5 | (b >> 3); counts.set(k, (counts.get(k) || 0) + 1);
   }
   const mode = Math.max(...counts.values()), mean = sum / n;
-  const masked = (x, y) => mask && x >= mask.x && x < mask.x + mask.w && y >= mask.y && y < mask.y + mask.h;
+  const masked = (x, y) => { const list = !mask ? [] : Array.isArray(mask) ? mask : [mask]; return list.some((b) => b && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h); };
   // the bright pixels, grouped into 8-connected regions; a region smaller than BLOB pixels is a point of light (a star, a glyph's
   // dot) and is not a blob, so only the rims of regions of BLOB pixels or more are counted
   const bar = mean + 0.04, seen = new Uint8Array(n), stack = [];
@@ -151,9 +151,9 @@ const DOM = () => {
   for (const e of [document.body, document.documentElement]) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.5)) { bg = c; break; } }
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
   const media = [...document.querySelectorAll('video,audio')].filter((m) => m.error || (m.currentSrc && m.networkState === 3)).map((m) => m.tagName.toLowerCase() + ' ' + (m.currentSrc || '').slice(0, 80));
-  const r = row && row.getBoundingClientRect();
+  const box = (el, pad) => { if (!el) return null; const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return null; return { x: Math.floor(r.left - pad), y: Math.floor(r.top - pad), w: Math.ceil(r.width + pad * 2), h: Math.ceil(r.height + pad * 2) }; };
   return { scrollX: Math.max(0, document.documentElement.scrollWidth - innerWidth), clipped, bg: bg ? +lum(bg).toFixed(4) : 0, media,
-    mask: r ? { x: Math.floor(r.left - 24), y: Math.floor(r.top - 24), w: Math.ceil(r.width + 48), h: Math.ceil(r.height + 48) } : null };
+    mask: [box(row, 24), box(document.getElementById('verse-awake'), 8), box(document.getElementById('void-anchor'), 8)].filter(Boolean) };
 };
 
 // every video and audio this server holds must play: muted, at most 4 s each, and it has to get frames and move forward
