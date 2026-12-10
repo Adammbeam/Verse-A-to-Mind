@@ -242,7 +242,7 @@ async function claim(env, r, slot, now) {
 export async function routinesTick(env, now = Date.now(), deps = {}) {
   if (!env || !env.DB) return { skipped: 'no database' };
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS void_team_crew (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)').run();
-  // notify is the build-updates seam: pass notifyOwner once lib/build-updates.js is on main. Absent, the shopper only says a new break in #general.
+  // A new break is alertOwner in mystery-shopper.js: the updates feed and a phone notification.
   const d = { fetch: deps.fetch || fetch, site: deps.site || SITE, say: deps.say || (async () => null), notify: typeof deps.notify === 'function' ? deps.notify : null };
   const say = async (c, body) => { try { await d.say(c, body); } catch (_) { /* the chat line is a log; a failed one never fails the routine */ } };
   const { results } = await env.DB.prepare("SELECT k, v FROM void_team_crew WHERE k LIKE 'routine:%'").all();
