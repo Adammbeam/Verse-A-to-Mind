@@ -20,19 +20,21 @@ const stripeAdapter = {
   async createPayment(ctx) {
     if (!stripeDynamicFields(ctx.env).enabled) return off('stripe');
     const items = ctx.items && ctx.items.length ? ctx.items : [{ id: 'order', name: 'Verse', cents: ctx.cents }];
-    const f = new URLSearchParams({ mode: items.some((p) => p.every) ? 'subscription' : 'payment', success_url: (ctx.origin || '') + '/store/receipt/?session={CHECKOUT_SESSION_ID}', cancel_url: (ctx.origin || '') + '/store/' });
+    const f = new URLSearchParams({ mode: items.some((p) => p.every) ? 'subscription' : 'payment', success_url: (ctx.origin || '') + '/store/receipt/?session={CHECKOUT_SESSION_ID}', cancel_url: (ctx.origin || '') + '/store/', 'automatic_tax[enabled]': ctx.env && ctx.env.STRIPE_TAX === 'on' ? 'true' : 'false' });
+    if (ctx.email) f.set('customer_email', String(ctx.email));
     f.set('metadata[items]', items.map((p) => p.id).join(','));
     f.set('metadata[rail]', 'stripe');
     if (ctx.method) f.set('metadata[method]', String(ctx.method).slice(0, 40));
     items.forEach((p, i) => {
-      f.set('line_items[' + i + '][quantity]', '1');
+      f.set('line_items[' + i + '][quantity]', String(Math.max(1, Math.floor(Number(p.qty) || 1))));
       f.set('line_items[' + i + '][price_data][currency]', 'usd');
       f.set('line_items[' + i + '][price_data][unit_amount]', String(items.length === 1 ? ctx.cents : p.cents));
       f.set('line_items[' + i + '][price_data][product_data][name]', p.name);
+      if (p.every) f.set('line_items[' + i + '][price_data][recurring][interval]', p.every);
     });
     const r = await (ctx.fetchImpl || fetch)('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { authorization: 'Bearer ' + ctx.env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body: f.toString() });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.url || !/^https:\/\/checkout\.stripe\.com\//.test(j.url)) return off('stripe');
+    if (!r.ok || !j.url || !/^https:\/\/checkout\.stripe\.com\//.test(j.url)) { console.warn('stripeAdapter createPayment failed', r.status, (j && j.error && j.error.message) || ''); return off('stripe'); }
     return { ok: true, status: 'redirect', rail: 'stripe', mode: 'stripe', url: j.url };
   },
   async verifyWebhook(ctx) {

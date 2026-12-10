@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { STORE_PRODUCTS, providerOf, signToken, verifyToken, licenseKey, LICENSE_Verse_RE, verifyStripe, buyAnswer, publicCatalog } from '../void-live-deploy/lib/store.js';
+import { STORE_PRODUCTS, ADAPTERS, providerOf, signToken, verifyToken, licenseKey, LICENSE_Verse_RE, verifyStripe, buyAnswer, publicCatalog } from '../void-live-deploy/lib/store.js';
 import { onRequest } from '../void-live-deploy/functions/api/store/[[path]].js';
 import { storeAsk } from '../void-live-deploy/skills/store.js';
 
@@ -49,6 +49,36 @@ x = await call('download?t=' + tok); assert.equal(x.s, 200); assert.match(x.r.he
 x = await call('download?t=bogus.token'); assert.equal(x.s, 403);
 x = await call('free', { method: 'POST', body: JSON.stringify({ id: 'void-monthly' }) }); assert.equal(x.s, 400, 'paid items are never free');
 x = await call('webhook/stripe', { method: 'POST', body, headers: { 'stripe-signature': 't=1,v1=00' } }); assert.equal(x.s, 400);
+{
+  const sent = [];
+  const res = await ADAPTERS.stripe.checkout(
+    [{ id: 'p1', name: 'Item 1', cents: 1200, qty: 3 }, { id: 'p2', name: 'Item 2', cents: 500 }],
+    {
+      env: { STRIPE_SECRET_KEY: 'sk_test' },
+      origin: 'https://a-to-mind.com',
+      fetchImpl: async (_u, init) => { sent.push(new URLSearchParams(init.body)); return Response.json({ url: 'https://checkout.stripe.com/c/pay/cs_qty' }); },
+    }
+  );
+  assert.equal(res.mode, 'stripe');
+  assert.equal(sent[0].get('line_items[0][quantity]'), '3');
+  assert.equal(sent[0].get('line_items[1][quantity]'), '1');
+
+  const warns = [];
+  const origWarn = console.warn;
+  console.warn = (...a) => warns.push(a.join(' '));
+  try {
+    const fb = await ADAPTERS.stripe.checkout(
+      [{ id: 'one-time-fix', name: 'Fix', cents: 2500, gumroad: 'eozcma' }],
+      {
+        env: { STRIPE_SECRET_KEY: 'sk_test' },
+        origin: 'https://a-to-mind.com',
+        fetchImpl: async () => Response.json({ error: { message: 'bad key' } }, { status: 401 }),
+      }
+    );
+    assert.equal(fb.mode, 'gumroad');
+    assert.ok(fb.urls.length === 1 && warns.some((w) => w.includes('stripe checkout failed') && w.includes('401') && w.includes('bad key')));
+  } finally { console.warn = origWarn; }
+}
 console.log('store: ok (' + STORE_PRODUCTS.length + ' products, tokens, licenses, stripe signatures, gumroad fallback, routes)');
 
 // ---- the shopping floor (lib/store.js): a cart a person can read, the money in one place, a delivery told as steps

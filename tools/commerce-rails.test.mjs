@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { REGISTRY } from '../void-live-deploy/lib/rails/payment-methods.js';
 import { choose, createPayment, railHealth, methodsDoc } from '../void-live-deploy/lib/rails/registry.js';
-import { markManualPaid, stripeDynamicFields } from '../void-live-deploy/lib/rails/adapters.js';
+import { markManualPaid, stripeDynamicFields, adapterFor } from '../void-live-deploy/lib/rails/adapters.js';
 import { onRequest as store } from '../void-live-deploy/functions/api/store/[[path]].js';
 import { onRequest as commerce } from '../void-live-deploy/functions/api/commerce/[[path]].js';
 import { STORE_PRODUCTS } from '../void-live-deploy/lib/store.js';
@@ -88,4 +88,36 @@ test('manual pay waits, and a stub never charges', async () => {
   const crypto = await createPayment(REGISTRY, { env, method: 'btc', cents: 2000, items: [], products: prod });
   assert.equal(crypto.status, 'not enabled');
   assert.equal(railHealth(REGISTRY, {}, prod).filter((r) => r.kind === 'stub').every((r) => r.healthy === false), true);
+});
+
+test('stripeAdapter sends item quantity, recurring interval, and logs errors', async () => {
+  let captured = null;
+  const okRes = await adapterFor('stripe').createPayment({
+    env: { COMMERCE_RAILS: 'on', STRIPE_SECRET_KEY: 'sk_test' },
+    origin: 'https://a-to-mind.com',
+    email: 'buyer@example.com',
+    cents: 1000,
+    items: [{ id: 'code-review-pro', name: 'Pro', cents: 1000, every: 'month', qty: 2 }],
+    fetchImpl: async (_u, init) => { captured = new URLSearchParams(init.body); return Response.json({ url: 'https://checkout.stripe.com/c/pay/cs_sub' }); },
+  });
+  assert.equal(okRes.ok, true);
+  assert.equal(captured.get('mode'), 'subscription');
+  assert.equal(captured.get('customer_email'), 'buyer@example.com');
+  assert.equal(captured.get('line_items[0][quantity]'), '2');
+  assert.equal(captured.get('line_items[0][price_data][recurring][interval]'), 'month');
+
+  const warns = [];
+  const origWarn = console.warn;
+  console.warn = (...a) => warns.push(a.join(' '));
+  try {
+    const failRes = await adapterFor('stripe').createPayment({
+      env: { COMMERCE_RAILS: 'on', STRIPE_SECRET_KEY: 'sk_test' },
+      origin: 'https://a-to-mind.com',
+      cents: 1000,
+      items: [{ id: 'one-time-fix', name: 'Fix', cents: 1000 }],
+      fetchImpl: async () => Response.json({ error: { message: 'rate limited' } }, { status: 429 }),
+    });
+    assert.equal(failRes.ok, false);
+    assert.ok(warns.some((w) => w.includes('stripeAdapter createPayment failed') && w.includes('429') && w.includes('rate limited')));
+  } finally { console.warn = origWarn; }
 });

@@ -97,3 +97,31 @@ test('a payout is a ledger row and a bad event records nothing', async () => {
   assert.equal(kinds[0].debit, 'bank');
   assert.equal(kinds[0].credit, 'rail:stripe');
 });
+
+test('webhook/stripe settles async_payment_succeeded orders and upgrades, ignores unpaid completed', async () => {
+  const db = mem();
+  db.raw.exec('CREATE TABLE store_credits (ref TEXT PRIMARY KEY, order_id TEXT, cents INTEGER, provider TEXT, at TEXT)');
+  const env = { SALT: 'k', STRIPE_WEBHOOK_SECRET: 'wh', DB: db };
+  const postHook = (payload) => {
+    const body = JSON.stringify(payload);
+    const t = Math.floor(Date.now() / 1000);
+    const sig = 't=' + t + ',v1=' + createHmac('sha256', 'wh').update(t + '.' + body).digest('hex');
+    return onRequest({ request: new Request('https://a-to-mind.com/api/store/webhook/stripe', { method: 'POST', body, headers: { 'stripe-signature': sig } }), env, params: { path: ['webhook', 'stripe'] } });
+  };
+
+  const unpaid = await postHook({ type: 'checkout.session.completed', data: { object: { id: 'cs_unpaid', payment_status: 'unpaid', amount_total: 2500, payment_intent: 'pi_u', metadata: { items: 'one-time-fix' } } } });
+  assert.equal(unpaid.status, 200);
+  assert.equal(db.raw.prepare('SELECT COUNT(*) AS n FROM store_orders').get().n, 0);
+
+  const asyncPaid = await postHook({ type: 'checkout.session.async_payment_succeeded', data: { object: { id: 'cs_async_1', payment_status: 'paid', amount_total: 2500, payment_intent: 'pi_a1', customer_email: 'a@example.com', metadata: { items: 'one-time-fix' } } } });
+  assert.equal(asyncPaid.status, 200);
+  const baseOrder = db.raw.prepare('SELECT id, status, cents FROM store_orders WHERE ref=?').get('cs_async_1');
+  assert.equal(baseOrder.status, 'paid');
+  assert.equal(baseOrder.cents, 2500);
+  assert.equal(db.raw.prepare("SELECT COUNT(*) AS n FROM commerce_ledger WHERE kind='sale'").get().n, 1);
+
+  const asyncUpgrade = await postHook({ type: 'checkout.session.async_payment_succeeded', data: { object: { id: 'cs_async_up', payment_status: 'paid', amount_total: 500, payment_intent: 'pi_a2', metadata: { items: 'one-time-fix', upgrade: baseOrder.id } } } });
+  assert.equal(asyncUpgrade.status, 200);
+  assert.deepEqual(await asyncUpgrade.json(), { ok: true, credited: true });
+  assert.equal(db.raw.prepare('SELECT cents FROM store_credits WHERE ref=?').get('cs_async_up').cents, 500);
+});
