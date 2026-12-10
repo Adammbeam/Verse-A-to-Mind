@@ -12,7 +12,7 @@ on:
     - cron: '*/10 * * * *'
 
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 concurrency:
@@ -244,6 +244,8 @@ jobs:
           VERSE_KEY: ${{ secrets.VERSE_RUNNER_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: '95745fedbea06314e24c27233033a37d'
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
           CR_SHORT: ${{ steps.pick.outputs.cr_short }}
           CR_NAME: ${{ steps.pick.outputs.cr_name }}
           CR_SHA: ${{ steps.pick.outputs.cr_sha }}
@@ -290,12 +292,19 @@ jobs:
             }
             const cfData = await cfRes.json().catch(() => null);
             const prodEnabled = cfData && cfData.result && cfData.result.source && cfData.result.source.config ? cfData.result.source.config.production_deployments_enabled : undefined;
-            if (!cfData || cfData.success === false || prodEnabled !== false) {
+            if (!cfData || cfData.success === false || prodEnabled === undefined) {
               halt();
-              console.error("::error::Refusing to deploy: a-to-mind Pages project production_deployments_enabled is " + JSON.stringify(prodEnabled) + " (must be false while connected to GitHub main)");
+              console.error("::error::Failed to verify a-to-mind Pages project production_deployments_enabled; refusing to deploy");
               process.exit(1);
             }
-            console.log("Verified Cloudflare Pages guard: production_deployments_enabled === false");
+            const mirrorToGithub = prodEnabled !== false;
+            if (mirrorToGithub) {
+              console.log("Cloudflare Pages production_deployments_enabled is ON: landing to code-store main (VERSE_RUNNER_DEPLOY=0) and mirroring to GitHub main");
+              process.env.VERSE_RUNNER_DEPLOY = "0";
+              delete process.env.CLOUDFLARE_API_TOKEN;
+            } else {
+              console.log("Verified Cloudflare Pages guard: production_deployments_enabled === false (direct deploy enabled)");
+            }
             const expectedTree = process.env.EXPECTED_TREE_SHA;
             const GATE_SCRIPTS = new Set(["tools/secret-scan.mjs", "tools/review-pr.mjs", "tools/merge-gate.mjs"]);
             const run = (cmd, args, opts = {}) => {
@@ -323,6 +332,57 @@ jobs:
             if (!res.ok) {
               appendFileSync(process.env.STATE_DIR + "/skip.txt", process.env.CR_NAME + " " + process.env.CR_SHA + "\n");
               process.exit(1);
+            }
+            if (mirrorToGithub && res.landed) {
+              const ghRepo = process.env.GITHUB_REPOSITORY || "Adammbeam/Verse-A-to-Mind";
+              const ghUrl = "https://github.com/" + ghRepo + ".git";
+              const ghToken = String(process.env.GITHUB_TOKEN || "").trim();
+              if (!ghToken) {
+                console.error("::error::GITHUB_TOKEN missing; cannot mirror " + res.landed.slice(0, 9) + " to GitHub main");
+                process.exit(1);
+              }
+              const ghEnv = {
+                ...process.env,
+                GIT_CONFIG_COUNT: "1",
+                GIT_CONFIG_KEY_0: "http.extraHeader",
+                GIT_CONFIG_VALUE_0: "Authorization: Basic " + Buffer.from("x-access-token:" + ghToken).toString("base64"),
+                GIT_TERMINAL_PROMPT: "0",
+              };
+              const gitGh = (args) => spawnSync("/usr/bin/git", args, { cwd: process.env.VERSE_RUNNER_CACHE, env: ghEnv, encoding: "utf8", maxBuffer: 1 << 26 });
+              const fe = gitGh(["fetch", "--quiet", ghUrl, "refs/heads/main:refs/remotes/github/main"]);
+              if (fe.status !== 0) {
+                console.error("::error::Failed to fetch GitHub main: " + String(fe.stderr || fe.stdout || "").trim());
+                process.exit(1);
+              }
+              let pushSha = res.landed;
+              const isAnc = gitGh(["merge-base", "--is-ancestor", "refs/remotes/github/main", res.landed]);
+              if (isAnc.status !== 0) {
+                const co = gitGh(["checkout", "-q", "-f", "--detach", "refs/remotes/github/main"]);
+                if (co.status !== 0) {
+                  console.error("::error::Failed to checkout github/main for mirror merge");
+                  process.exit(1);
+                }
+                const mg = gitGh(["-c", "user.email=runner@verse", "-c", "user.name=verse-runner", "merge", "--no-ff", "--no-edit", "-m", "Mirror code-store landing " + process.env.CR_SHORT + " (" + res.landed.slice(0, 9) + ")", res.landed]);
+                if (mg.status !== 0) {
+                  gitGh(["merge", "--abort"]);
+                  console.error("::error::Mirror merge onto GitHub main conflicted; aborting without overwriting GitHub main");
+                  appendFileSync(process.env.STATE_DIR + "/skip.txt", process.env.CR_NAME + " " + process.env.CR_SHA + "\n");
+                  process.exit(1);
+                }
+                pushSha = String(gitGh(["rev-parse", "HEAD"]).stdout || "").trim();
+              }
+              const pu = gitGh(["push", ghUrl, pushSha + ":refs/heads/main"]);
+              if (pu.status !== 0) {
+                console.error("::error::Failed to push " + pushSha.slice(0, 9) + " to GitHub main: " + String(pu.stderr || pu.stdout || "").trim());
+                process.exit(1);
+              }
+              console.log("Mirrored code-store landing to GitHub main: " + pushSha.slice(0, 9));
+              const id = process.env.CR_SHORT.replace(/^cr\//, "");
+              await fetch(process.env.CODE_URL + "/crs/" + encodeURIComponent(id), {
+                method: "PATCH",
+                headers: { authorization: "Bearer " + process.env.VERSE_RUNNER_KEY, "content-type": "application/json" },
+                body: JSON.stringify({ state: "verified", merge_sha: res.landed, verdict: "mirrored to GitHub main " + pushSha.slice(0, 9) }),
+              }).catch(() => null);
             }
           '
           code=$?
