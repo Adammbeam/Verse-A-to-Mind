@@ -73,7 +73,7 @@ export function noticeText(entries, whenIso) {
   for (const e of entries || []) { const line = plain(e.what); if (line) bits.push(line); }
   const body = bits.length ? bits.join(' ') : 'A new build of Verse went live.';
   const text = (body + ' Went live ' + whenWords(whenIso) + '.').replace(/\s+/g, ' ').trim();
-  return text.length > 500 ? text.slice(0, 499).trimEnd() + '…' : text;
+  return text.length > 500 ? text.slice(0, 500).trimEnd() : text;
 }
 
 export function subscriptionOk(sub) {
