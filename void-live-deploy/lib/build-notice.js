@@ -193,6 +193,22 @@ export async function noticeNewBuild(env, opt = {}) {
   return { fresh: true, sha, text, sent };
 }
 
+/** one owner note that is not a build: the updates feed and a phone notification. Does not move the build watermark. */
+export async function alertOwner(env, { title, body, url } = {}, opt = {}) {
+  if (!env || !env.DB) return { ok: false };
+  await ready(env);
+  const now = opt.now || Date.now();
+  const at = new Date(now).toISOString();
+  const id = String(opt.id || ('alert-' + now.toString(36))).replace(/[^a-z0-9-]/gi, '').slice(0, 40);
+  const text = String(body || '').replace(/\s+/g, ' ').trim().slice(0, 500);
+  if (!id || !text) return { ok: false };
+  const won = await env.DB.prepare('INSERT OR IGNORE INTO void_build_notice (id, sha, at, text) VALUES (?, ?, ?, ?)').bind(id, id, at, text).run();
+  if (!changed(won)) return { ok: false, fresh: false };
+  const payload = { title: String(title || 'Verse').slice(0, 80), body: text.slice(0, 240), url: url || '/shopper/', tag: id.slice(0, 32) };
+  const sent = await sendAll(env, payload, opt.fetchFn || fetch, now).catch(() => 0);
+  return { ok: true, fresh: true, sent };
+}
+
 export async function listNotices(env) {
   await ready(env);
   const { results } = await env.DB.prepare('SELECT id, sha, at, text FROM void_build_notice ORDER BY at DESC LIMIT 30').all();
