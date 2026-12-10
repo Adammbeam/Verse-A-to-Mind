@@ -17,7 +17,7 @@ const BASELINE = path.join(here, 'seo-audit.baseline.json');
 // not pages a visitor lands on from a search: the libraries, the functions, the deploy's own internal views, the embed frame,
 // and family mode documents (loaded into the family page by /lib/tower-family-mode.js; the public address is /{family}/?mode=)
 const SKIP_DIR = new Set(['vendor', 'functions', 'lib', 'skills', 'node_modules', 'models', 'fonts', 'tower.shots', 'tower.icons', 'data', 'fringe']);
-const SKIP_PAGE = /^\/(?:void\.html|404\.html|handoff\.html|studies\.html|surface\.html|calendar\/embed\/|store\/receipt\/)$|\/modes\/[^/]+\.html$/;
+const SKIP_PAGE = /^\/(?:void\.html|404\.html|handoff\.html|studies\.html|surface\.html|calendar\/embed\/|store\/receipt\/|tower\.searches\/|arcade\/harness\.html)$|\/modes\/[^/]+\.html$/; // tower.searches (noindex Tower-internal) and the arcade harness are not search landing pages
 
 /** every file under the deploy as a site path ('/photos/index.html'), and the pages among them ('/photos/'). */
 export function walk(dir = root, base = '') {
