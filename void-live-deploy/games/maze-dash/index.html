@@ -11,7 +11,7 @@
 <div id="loading">Loading…</div>
 <div id="overlay" hidden><h2>How to play</h2><p>Use the arrow buttons, or your keyboard arrow keys, to move the dot. Reach the star. Walls block you. Fewer moves is better.</p><button id="start">Start</button></div>
 <div class="hud"><span id="score">Score 0</span><span id="best">Best —</span><span id="extra"></span></div>
-<div id="board"><div id="grid" style="display:grid;grid-template-columns:repeat(9,1fr);gap:3px"></div><div style="display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin-top:10px"><span></span><button data-d="0,-1">↑</button><span></span><button data-d="-1,0">←</button><button data-d="0,1">↓</button><button data-d="1,0">→</button></div></div><p id="msg"></p>
+<div id="board" style="min-width:0;width:100%"><div id="grid" style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;width:100%;min-width:0"></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,64px));gap:6px;justify-content:center;margin-top:10px;width:100%;min-width:0"><span></span><button data-d="0,-1">↑</button><span></span><button data-d="-1,0">←</button><button data-d="0,1">↓</button><button data-d="1,0">→</button></div></div><p id="msg"></p>
 </main><script>
 let soundOn=false,audio=null;
 const beep=f=>{if(!soundOn)return;try{audio||=new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),v=audio.createGain();o.frequency.value=f;v.gain.value=.04;o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+.08)}catch(_){}};
@@ -23,7 +23,7 @@ const saveBest=s=>{if(s>best){best=s;localStorage.setItem(KEY,best);showBest()}}
 const MAP=['#########','#...#...#','#.###.#.#','#.....#.#','###.###.#','#...#...#','#.###.###','#......*#','#########'];
 const grid=document.getElementById('grid');let px=1,py=1,moves=0;
 function draw(){grid.innerHTML='';MAP.forEach((row,y)=>[...row].forEach((ch,x)=>{const d=document.createElement('div');
-d.style.cssText='aspect-ratio:1;display:grid;place-items:center;border-radius:4px;font-size:18px;background:'+(ch==='#'?'#2a2450':'#12102a');
+d.style.cssText='aspect-ratio:1;min-width:0;display:grid;place-items:center;border-radius:4px;font-size:18px;background:'+(ch==='#'?'#2a2450':'#12102a');
 d.textContent=(x===px&&y===py)?'●':(ch==='*'?'★':'');grid.append(d)}))}
 function move(dx,dy){const nx=px+dx,ny=py+dy;if(MAP[ny][nx]==='#'){beep(200);return}
 px=nx;py=ny;moves++;scoreEl.textContent='Moves '+moves;beep(600);draw();
