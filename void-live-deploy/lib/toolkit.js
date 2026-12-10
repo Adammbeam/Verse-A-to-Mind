@@ -38,7 +38,11 @@ export const MORE_PAGES = Object.freeze([['/prizes/', 'Prize Wheel'], ['/is-it/c
   ['/hosting/', 'Hosting Calculator'], ['/lab/', 'Lab'], ['/autopilot/', 'Status'], ['/progress/', 'Progress'], ['/username/', 'Username finder'],
   // pages a search engine found nothing linking to (tools/seo-audit.mjs orphans, 2026-11-29): linked here so each has a way in
   ['/budget/', 'Budget & Subscriptions'], ['/resume/', 'Resume & Cover Letter'], ['/line-speed/', 'Line Speed Check'],
-  ['/games/orbit-catch/', 'Orbit Catch'], ['/nes/', 'NES Emulator'], ['/lab/v86/', 'v86 Lab'], ['/phase/', 'Phase'], ['/internet-history/', 'Internet History']].map(Object.freeze));
+  ['/games/orbit-catch/', 'Orbit Catch'], ['/nes/', 'NES Emulator'], ['/lab/v86/', 'v86 Lab'], ['/phase/', 'Phase'], ['/internet-history/', 'Internet History'],
+  // orphans found 2026-12-10 (tools/seo-audit.mjs): linked here so each has a way in
+  ['/agentic-payments/', 'Agentic Payments'], ['/blub/', 'Blub, the blobfish'], ['/cheat-codes/', 'AI Cheat Codes'], ['/embeddings/', 'Embeddings playground'],
+  ['/learn/', 'Learn Python for AI'], ['/proposals/', 'Proposals'], ['/research/', 'Research'], ['/routines/inbox/', 'Routine results'],
+  ['/safety/', 'Safety and 18+'], ['/services/', 'Services'], ['/spend/', 'Spend planner'], ['/whats-new/', 'What is new'], ['/world/', 'The world in 3D']].map(Object.freeze));
 /** every page /tools/ lists, as [href, label]: TOOLS, then MORE_PAGES, without /tools/ itself. Pure. */
 // modes listed by hand on /tools/ so the stage card and the catalog stay in sync
 export const HAND_PAGES = Object.freeze([
