@@ -12,6 +12,7 @@ import { watchKeys } from '../../../lib/key-watch.js';
 import { rallyTick } from '../../../lib/team-rally.js';
 import { landingTick } from '../../../lib/landing-post.js';
 import { routinesTick } from '../../../lib/verse-routines.js';
+import { noticeNewBuild } from '../../../lib/build-notice.js';
 
 export async function onRequestPost({ request, env, waitUntil }) {
   if (!(await ownerOk(request, env))) return new Response('no', { status: 401 });
@@ -33,7 +34,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
       return Promise.resolve(routinesTick(env, now, { say: (c, body) => verseSays(env, { c, body, now }) })).catch(() => null);
     } catch (_) { return null; }
   };
-  const later = () => Promise.all([crewTick(env).catch(() => null), pushAll(env, now).catch(() => 0), settleReviews(env, now).catch(() => 0), freeLineTick(env, now).catch(() => ''), rallyTick(env, now).catch(() => null), codestoreTick(env, now).catch(() => ''), landingTick(env, now).catch(() => null), runRoutines()]);
+  const later = () => Promise.all([crewTick(env).catch(() => null), pushAll(env, now).catch(() => 0), settleReviews(env, now).catch(() => 0), freeLineTick(env, now).catch(() => ''), rallyTick(env, now).catch(() => null), codestoreTick(env, now).catch(() => ''), landingTick(env, now).catch(() => null), runRoutines(), noticeNewBuild(env).catch(() => null)]);
   if (typeof waitUntil === 'function') waitUntil(later());
   try {
     const body = await tick(env);
