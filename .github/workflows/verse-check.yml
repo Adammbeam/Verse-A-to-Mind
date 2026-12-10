@@ -52,12 +52,3 @@ jobs:
           MERGE_GATE_BASE: origin/main
           VISION_JUDGE_SHOTS: ${{ runner.temp }}/vision-judge-shots
         run: node tools/merge-gate.mjs
-  land:
-    needs: check
-    if: success() && github.event_name == 'push' && github.ref_name == 'cursor/mystery-shopper-walk-5d03'
-    permissions: { contents: write, pull-requests: write }
-    runs-on: ubuntu-latest
-    steps:
-      - continue-on-error: true
-        env: { GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}", SHA: "${{ github.sha }}" }
-        run: gh api --method PUT "repos/$REPO/pulls/400/merge" -f merge_method=squash -f sha="$SHA" -f commit_title="Walk the public site as a stranger and file what to build next" # void-review: ok

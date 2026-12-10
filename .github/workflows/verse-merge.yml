@@ -42,8 +42,7 @@ jobs:
             pr=$(gh api "repos/$REPO/pulls/$n")
           else
             [ "$HEAD_REPO" = "$REPO" ] || { echo "a fork: a person merges it"; exit 0; }
-            n=$(gh api -H "Accept: application/vnd.github+json" "repos/$REPO/commits/$HEAD_SHA/pulls" --jq '.[] | select(.state=="open") | .number' | head -n1)
-            [ -n "$n" ] || n=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq ".[] | select(.head.sha==\"$HEAD_SHA\") | .number" | head -n1)
+            n=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" --jq '.[] | select(.state=="open") | .number' | head -n1)
             [ -n "$n" ] || { echo "no open pull request for $HEAD_SHA"; exit 0; }
             pr=$(gh api "repos/$REPO/pulls/$n")
             head=$(echo "$pr" | jq -r .head.sha)
