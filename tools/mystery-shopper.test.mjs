@@ -1,7 +1,7 @@
 // The stranger walk (lib/mystery-shopper.js): GET only, no cookie, no payment, ranked findings, owner page stays owner-only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { judgeVisit, checkoutSeen, gamesThisSlot, GAMES, runShopper, pack, newBreaks, jobsOf, applyShopper, shopperHtml, SHOP_EVERY, SLOW_MS } from '../void-live-deploy/lib/mystery-shopper.js';
+import { judgeVisit, checkoutSeen, walkPaths, GAMES, runShopper, pack, newBreaks, jobsOf, applyShopper, shopperHtml, SHOP_EVERY, SLOW_MS } from '../void-live-deploy/lib/mystery-shopper.js';
 import { ROUTINES } from '../void-live-deploy/lib/verse-routines.js';
 import { ownerOnlyPath } from '../void-live-deploy/lib/owner-gate.js';
 import { onRequest } from '../void-live-deploy/functions/_middleware.js';
@@ -17,8 +17,10 @@ test('a visit is judged as broken, hard to use, or fine', () => {
   assert.equal(judgeVisit({ path: '/', width: 'desktop', status: 200, ms: 10, html: html('<input id="input">'), gate: 'uni' })[0].rank, 'broken');
   assert.equal(judgeVisit({ path: '/', width: 'phone', status: 200, ms: 20, html: html('<input id="input">') }).length, 0);
   assert.equal(checkoutSeen('<button id="pay">Checkout</button>'), true);
-  assert.equal(gamesThisSlot(0).length, 4);
-  assert.ok(gamesThisSlot(0).every((p) => GAMES.includes(p)));
+  const paths = walkPaths('<a href="/log/">Log</a>', '<a href="/credits/">Credits</a>', 'see /games/brand-new/ too');
+  for (const g of ['/games/star-tap/', '/games/memory-pairs/', '/games/number-climb/', '/games/color-match/', '/games/stack-tower/', '/games/maze-dash/', '/games/pong/']) assert.ok(paths.includes(g), g);
+  assert.ok(paths.includes('/log/') && paths.includes('/credits/') && paths.includes('/games/brand-new/'));
+  assert.equal(paths.filter((p) => GAMES.includes(p)).length, GAMES.length);
 });
 
 test('the walk is a stranger: both widths, no cookie, no payment, pong that 404s is a break', async () => {
@@ -30,7 +32,7 @@ test('the walk is a stranger: both widths, no cookie, no payment, pong that 404s
     '/arcade/': html('<h1>Arcade</h1><p>Pick a game and play it here.</p>'),
   };
   const fetchFn = async (url, init = {}) => {
-    calls.push({ method: init.method || 'GET', cookie: init.headers && init.headers.cookie, ua: (init.headers && init.headers['user-agent']) || '' });
+    calls.push({ url, method: init.method || 'GET', cookie: init.headers && init.headers.cookie, ua: (init.headers && init.headers['user-agent']) || '' });
     assert.equal(init.method || 'GET', 'GET');
     const path = new URL(url).pathname;
     if (path === '/sitemap.xml') return new Response('<urlset></urlset>', { status: 200 });
@@ -43,6 +45,7 @@ test('the walk is a stranger: both widths, no cookie, no payment, pong that 404s
   const report = await runShopper(fetchFn, 'https://a-to-mind.com', 0);
   assert.ok(calls.some((c) => c.ua.includes('iPhone')) && calls.some((c) => c.ua.includes('Windows')));
   assert.ok(calls.every((c) => !c.cookie));
+  for (const g of ['/games/star-tap/', '/games/memory-pairs/', '/games/number-climb/', '/games/color-match/', '/games/stack-tower/', '/games/maze-dash/', '/games/pong/', '/gone/']) assert.ok(calls.some((c) => c.url.endsWith(g)), g);
   assert.ok(report.findings.some((f) => f.rank === 'broken' && f.why.includes('/games/pong/')));
   assert.equal(report.findings.some((f) => /start checkout/.test(f.why)), false);
   assert.ok(report.score < 100 && report.score >= 0);
@@ -56,7 +59,7 @@ test('the walk is a stranger: both widths, no cookie, no payment, pong that 404s
 
 test('a new break is filed and said once, and the page escapes what it shows', async () => {
   const said = [];
-  const noted = [];
+  const alerts = [];
   const store = new Map();
   const env = { DB: { prepare: (sql) => ({ args: [], bind(...a) { this.args = a; return this; }, async run() { if (sql.includes("VALUES ('shopper:latest'")) store.set('shopper:latest', this.args[0]); return { meta: { changes: sql.includes('void_queue') ? 1 : 0 } }; }, async first() { if (sql.includes('shopper:latest')) { const v = store.get('shopper:latest'); return v ? { v } : null; } return null; }, async all() { return { results: [] }; } }) } };
   const fetchFn = async (url) => {
@@ -69,16 +72,18 @@ test('a new break is filed and said once, and the page escapes what it shows', a
     if (path === '/store/') return new Response(html('<button id="pay">Checkout</button><form><label>E</label><input></form>'));
     return new Response(html('<h1>Ok</h1><p>Enough words for a stranger to know what this page is for.</p>'));
   };
-  const deps = { fetch: fetchFn, site: 'https://a-to-mind.com', say: async (c, body) => said.push(c + ':' + body), notify: async (_e, note) => noted.push(note.source) };
+  const deps = { fetch: fetchFn, site: 'https://a-to-mind.com', say: async () => said.push('chat'), alert: async (_e, note) => alerts.push(note) };
   const fileJob = async (_env, job) => job.target.startsWith('shopper:');
   const first = await applyShopper(env, 0, deps, fileJob);
   assert.ok(first.filed > 0 && first.breaks > 0);
-  assert.equal(said.length, 1);
-  assert.equal(noted[0], 'shopper');
+  assert.equal(said.length, 0);
+  assert.equal(alerts[0].title, 'A stranger hit a new break');
+  assert.equal(alerts[0].url, '/shopper/');
   said.length = 0;
   const second = await applyShopper(env, 0, deps, fileJob);
   assert.equal(second.breaks, 0);
   assert.equal(said.length, 0);
+  assert.equal(alerts.length, 1);
   const page = shopperHtml({ score: 80, at: '2026-06-01T00:00:00.000Z', passed: 8, checked: 10, trend: [{ score: 70 }, { score: 80 }], findings: [{ rank: 'broken', build: '<script>alert(1)</script>' }] });
   assert.ok(page.includes('80%') && page.includes('&lt;script&gt;') && !page.includes('<script>alert'));
 });
