@@ -13,6 +13,8 @@ test('the four services match the store catalog names and prices, and the page n
   const page = readFileSync(new URL('../void-live-deploy/services/index.html', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../void-live-deploy/services/app.js', import.meta.url), 'utf8');
   assert.doesNotMatch(page + app, /gumroad|checkout\.stripe\.com/i);
+  assert.match(page, /input:not\(\[type=radio\]\)/);
+  assert.match(page, /input\[type=radio\]\s*\{[^}]*width:\s*auto/);
   assert.match(app, /\/api\/store\/checkout/);
   for (const s of intakeServices()) {
     const row = catalog.find((p) => p.id === s.id);

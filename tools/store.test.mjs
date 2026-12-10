@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { STORE_PRODUCTS, ADAPTERS, providerOf, signToken, verifyToken, licenseKey, LICENSE_Verse_RE, verifyStripe, buyAnswer, publicCatalog } from '../void-live-deploy/lib/store.js';
+import { STORE_PRODUCTS, ADAPTERS, gumroadUrl, providerOf, signToken, verifyToken, licenseKey, LICENSE_Verse_RE, verifyStripe, buyAnswer, publicCatalog } from '../void-live-deploy/lib/store.js';
 import { onRequest } from '../void-live-deploy/functions/api/store/[[path]].js';
 import { storeAsk } from '../void-live-deploy/skills/store.js';
 
@@ -42,7 +42,17 @@ const env = { SALT: K, ASSETS: { fetch: async () => new Response('glTF', { statu
 const call = async (path, init = {}) => { const r = await onRequest({ request: new Request('https://a-to-mind.com/api/store/' + path, init), env, params: { path: path.split('?')[0].split('/') } }); return { s: r.status, j: r.headers.get('content-type')?.includes('json') ? await r.json() : await r.text(), r }; };
 let x = await call('status'); assert.equal(x.j.provider, 'gumroad'); assert.equal(x.j.stripe_keys, false); assert.ok(!JSON.stringify(x.j).includes(K), 'no secret values');
 x = await call('checkout', { method: 'POST', body: JSON.stringify({ items: ['one-time-fix', 'void-monthly', 'voidquest-minis'] }) });
-assert.equal(x.j.mode, 'gumroad'); assert.deepEqual(x.j.urls.map((u) => u.split('?')[0]), ['https://moonbeam846.gumroad.com/l/eozcma', 'https://moonbeam846.gumroad.com/l/yinmj']); assert.ok(x.j.urls.every((u) => u.includes('utm_medium=checkout')));
+assert.equal(x.j.mode, 'gumroad'); assert.deepEqual(x.j.urls.map((u) => u.split('?')[0]), ['https://moonbeam846.gumroad.com/l/eozcma', 'https://moonbeam846.gumroad.com/l/yinmj']); assert.ok(x.j.urls.every((u) => u.includes('utm_medium=checkout') && !u.includes('quantity=')));
+x = await call('checkout', { method: 'POST', body: JSON.stringify({ items: ['one-time-fix', 'void-monthly'], quantities: { 'one-time-fix': 2, 'void-monthly': 3 } }) });
+assert.equal(x.j.mode, 'gumroad');
+assert.ok(x.j.urls[0].includes('quantity=2') && x.j.urls[1].includes('quantity=3'), 'checkout forwards quantities to Gumroad URLs');
+assert.equal(gumroadUrl({ gumroad: 'eozcma' }, 'store', 1).includes('quantity='), false);
+{
+  const none = await ADAPTERS.gumroad.checkout([{ id: 'chess-set-glb', name: 'Chess' }]);
+  assert.equal(none.urls.length, 0);
+  assert.equal(none.skipped.length, 1);
+  assert.match(none.note, /Stripe is not enabled/);
+}
 x = await call('free', { method: 'POST', body: JSON.stringify({ id: 'chess-set-glb' }) });
 assert.equal(x.s, 400, 'paid items are never free');
 x = await call('download?t=' + tok); assert.equal(x.s, 200); assert.match(x.r.headers.get('content-disposition'), /attachment/);
@@ -119,6 +129,6 @@ console.log('store floor: cart, totals, csv, delivery steps ok');
   const a = readFileSync(new URL('../void-live-deploy/store/index.html', import.meta.url), 'utf8');
   const b = readFileSync(new URL('../void-live-deploy/store/receipt/index.html', import.meta.url), 'utf8');
   assert.equal(b, a, 'copy store/index.html to store/receipt/index.html after editing it');
-  for (const s of ['id="rcopy"', 'id="rsave"', "q.get('code')", 'for="le"', 'for="lc"', 'aria-live="polite"']) assert.ok(a.includes(s), s);
+  for (const s of ['id="rcopy"', 'id="rsave"', "q.get('code')", 'for="le"', 'for="lc"', 'aria-live="polite"', 'white-space:nowrap', 'if (!urls.length)', 'quantities:']) assert.ok(a.includes(s), s);
   assert.ok(!/q\.get\('email'\)/.test(a), 'a link never carries the email');
 }

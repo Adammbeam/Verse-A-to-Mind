@@ -14,7 +14,7 @@ export const ALL_PRODUCTS = CATALOG;
 export const STORE_PRODUCTS = CATALOG.filter((p) => p.status !== 'unpublished').map((p) => ({ ...p, soon: p.status === 'soon' || p.status === 'needs-gumroad' }));
 export const productOf = (id) => STORE_PRODUCTS.find((p) => p.id === id) || null;
 // UTM on every link we hand out, so Gumroad's analytics show which Verse surface sold it
-export const gumroadUrl = (p, medium = 'store') => 'https://moonbeam846.gumroad.com/l/' + p.gumroad + '?utm_source=a-to-mind&utm_medium=' + medium + '&utm_campaign=v01d-store';
+export const gumroadUrl = (p, medium = 'store', qty = 1) => 'https://moonbeam846.gumroad.com/l/' + p.gumroad + '?utm_source=a-to-mind&utm_medium=' + medium + '&utm_campaign=v01d-store' + (qty > 1 ? '&quantity=' + Math.floor(qty) : '');
 // what a product costs, in words: the fixed price (every price is fixed now, 2026-11-21), a subscription's period, or Free. A
 // pay-what-you-want product from before the fixed prices still reads honestly, so an old catalog entry cannot print a blank price.
 export const price = (p) => {
@@ -65,7 +65,18 @@ export async function verifyStripe(secret, header, body, now = Date.now()) {
 
 // The adapters. checkout(items, ctx) -> { mode, url?, urls? }. Gumroad has no multi-item cart, so it opens one link per item.
 export const ADAPTERS = {
-  gumroad: { async checkout(items) { return { mode: 'gumroad', urls: items.filter((p) => p.gumroad).map((p) => gumroadUrl(p, 'checkout')) }; } },
+  gumroad: {
+    async checkout(items) {
+      const urls = items.filter((p) => p.gumroad).map((p) => gumroadUrl(p, 'checkout', Math.max(1, Math.floor(Number(p.qty) || 1))));
+      const skipped = items.filter((p) => !p.gumroad).map((p) => ({ id: p.id, name: p.name }));
+      return {
+        mode: 'gumroad',
+        urls,
+        ...(skipped.length ? { skipped } : {}),
+        ...(!urls.length ? { note: 'No Gumroad checkout link for these items yet (Stripe is not enabled).' } : {}),
+      };
+    },
+  },
   stripe: {
     async checkout(items, { env, origin, email, amounts = {}, meta = {}, fetchImpl = fetch }) {
       const f = new URLSearchParams({ mode: items.some((p) => p.every) ? 'subscription' : 'payment', success_url: origin + '/store/receipt/?session={CHECKOUT_SESSION_ID}', cancel_url: origin + '/store/', 'automatic_tax[enabled]': env.STRIPE_TAX === 'on' ? 'true' : 'false' });

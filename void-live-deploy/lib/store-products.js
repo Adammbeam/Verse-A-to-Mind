@@ -111,7 +111,8 @@ export default [
   "preview": "/models/chess-set-wood-v1-1k.glb",
   "license": "CC0 (Poly Haven, re-textured by Verse)",
   "blurb": "The 3D set Verse plays chess on. Drop it in Blender, a game or a slicer.",
-  "status": "live",
+  "status": "needs-gumroad",
+  "wouldBe": "$5.00",
   "origin": "poly-haven-cc0",
   "published": "2026-10-15"
  },
@@ -146,7 +147,8 @@ export default [
   "license": "Personal use; prints and clips may be shared with credit to Verse (a-to-mind.com)",
   "tier": "personal",
   "origin": "v01d",
-  "status": "live",
+  "status": "needs-gumroad",
+  "wouldBe": "$15.00",
   "published": "2026-10-15",
   "bytes": 20682758,
   "contents": [
@@ -211,7 +213,7 @@ export default [
   "license": "Personal and commercial use on sites you own or may test",
   "tier": "commercial",
   "origin": "v01d",
-  "status": "live",
+  "status": "needs-gumroad",
   "published": "2026-10-15",
   "bytes": 26836,
   "contents": [
@@ -220,7 +222,7 @@ export default [
    "README.txt",
    "steps.json"
   ],
-  "wouldBe": "$24.00",
+  "wouldBe": "$24.00"
  },
  {
   "id": "remix-kit",
@@ -237,7 +239,8 @@ export default [
   "license": "Personal use; prints and clips may be shared with credit to Verse (a-to-mind.com)",
   "tier": "personal",
   "origin": "v01d",
-  "status": "live",
+  "status": "needs-gumroad",
+  "wouldBe": "$9.00",
   "published": "2026-10-21",
   "bytes": 5650231,
   "contents": [
