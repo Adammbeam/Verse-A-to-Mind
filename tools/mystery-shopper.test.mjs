@@ -16,6 +16,10 @@ test('a visit is judged as broken, hard to use, or fine', () => {
   assert.ok(judgeVisit({ path: '/', width: 'desktop', status: 200, ms: 10, html: html('<p>Uncaught TypeError on the page for everyone to see here.</p>') }).some((f) => f.tag === 'js'));
   assert.equal(judgeVisit({ path: '/', width: 'desktop', status: 200, ms: 10, html: html('<input id="input">'), gate: 'uni' })[0].rank, 'broken');
   assert.equal(judgeVisit({ path: '/', width: 'phone', status: 200, ms: 20, html: html('<input id="input">') }).length, 0);
+  assert.equal(judgeVisit({ path: '/team/', width: 'desktop', status: 200, ms: 10, html: html('<p>Sign in on the stage with your passkey, then come back.</p>') })[0].tag, 'locked');
+  assert.equal(judgeVisit({ path: '/shopper/', width: 'desktop', status: 404, ms: 10, html: '<title>Not found</title>Not found' })[0].keep, true);
+  assert.equal(judgeVisit({ path: '/shopper/', width: 'desktop', status: 404, ms: 10, html: '<title>Not found</title>Not found' }, 'member').length, 0);
+  assert.ok(judgeVisit({ path: '/x/', width: 'desktop', status: 200, ms: 10, html: html('<img src="/a.png"><button style="height:20px"></button><meta name="viewport" content="width=device-width, maximum-scale=1">') }).some((f) => f.tag === 'alt' || f.tag === 'zoom' || f.tag === 'name' || f.tag === 'tap'));
   assert.equal(checkoutSeen('<button id="pay">Checkout</button>'), true);
   const paths = walkPaths('<a href="/log/">Log</a>', '<a href="/credits/">Credits</a>', 'see /games/brand-new/ too');
   for (const g of ['/games/star-tap/', '/games/memory-pairs/', '/games/number-climb/', '/games/color-match/', '/games/stack-tower/', '/games/maze-dash/', '/games/pong/']) assert.ok(paths.includes(g), g);
@@ -54,7 +58,7 @@ test('the walk is a stranger: both widths, no cookie, no payment, pong that 404s
   const again = pack({ trend: [{ at: '2026-01-01T00:00:00.000Z', score: 70 }], findings: report.findings }, report, Date.parse('2026-06-01T00:00:00Z'));
   assert.equal(again.trend.at(-1).score, report.score);
   assert.equal(newBreaks({ findings: report.findings }, report.findings).length, 0);
-  assert.ok(jobsOf(report.findings, 1)[0].target.startsWith('shopper:broken:'));
+  assert.ok(jobsOf(report.findings, 1, 'stranger')[0].target.startsWith('shopper:stranger:broken:'));
 });
 
 test('a new break is filed and said once, and the page escapes what it shows', async () => {
