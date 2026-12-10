@@ -35,7 +35,7 @@ export const TOOLS = Object.freeze({
 // pages /tools/ lists that TOOLS does not (no "Use with" row reaches them yet): the Tools page and its stage card list them both, from here
 export const MORE_PAGES = Object.freeze([['/prizes/', 'Prize Wheel'], ['/is-it/christmas', 'Is it…?'], ['/code-review/', 'Code review'], ['/fix/', 'Fix a broken automation'],
   ['/books/', 'Books'], ['/films/', 'Videos'], ['/cpan/', 'CPAN Testers'], ['/identity/', 'Sign-In Demo'],
-  ['/hosting/', 'Hosting Calculator'], ['/lab/', 'Lab'], ['/autopilot/', 'Status'], ['/progress/', 'Progress'],
+  ['/hosting/', 'Hosting Calculator'], ['/lab/', 'Lab'], ['/autopilot/', 'Status'], ['/progress/', 'Progress'], ['/username/', 'Username finder'],
   // pages a search engine found nothing linking to (tools/seo-audit.mjs orphans, 2026-11-29): linked here so each has a way in
   ['/budget/', 'Budget & Subscriptions'], ['/resume/', 'Resume & Cover Letter'], ['/line-speed/', 'Line Speed Check'],
   ['/games/orbit-catch/', 'Orbit Catch'], ['/nes/', 'NES Emulator'], ['/lab/v86/', 'v86 Lab'], ['/phase/', 'Phase'], ['/internet-history/', 'Internet History']].map(Object.freeze));
