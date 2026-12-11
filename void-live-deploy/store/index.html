@@ -21,17 +21,17 @@ h1{font-size:clamp(30px,6vw,48px);margin:26px 0 6px;line-height:1.1}.sub{color:v
 .view svg{width:56px;height:56px;color:#a99bff}
 .view canvas{width:100%!important;height:100%!important;display:block}
 .tag{position:absolute;top:10px;left:10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;background:#0009;border:1px solid var(--line);padding:2px 8px;border-radius:99px;color:var(--muted)}
-.body{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}.body h3{margin:0;font-size:17px}.body p{margin:0;color:var(--muted);font-size:14px;flex:1}
+.body{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}.body h2{margin:0;font-size:17px}.body p{margin:0;color:var(--muted);font-size:14px;flex:1}.body a.note{display:inline-block;padding:10px 0}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.price{font-weight:700;font-size:18px}
-button,.btn{font:inherit;border:0;border-radius:10px;padding:8px 14px;background:var(--accent);color:var(--on-accent,#07080f);cursor:pointer;text-decoration:none;font-weight:600}
+button,.btn{font:inherit;border:0;border-radius:10px;padding:8px 14px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:var(--on-accent,#07080f);cursor:pointer;text-decoration:none;font-weight:600}
 button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}button:disabled{opacity:.5;cursor:default}
 #cartbtn{position:relative}#count{background:#fff;color:#000;border-radius:99px;padding:0 7px;margin-left:6px;font-size:13px}
 aside#cart{position:fixed;right:16px;top:70px;width:min(360px,calc(100vw - 32px));background:#0c0c12f2;border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(8px);z-index:5;box-shadow:0 20px 60px #0008}
-#cart ul{list-style:none;padding:0;margin:8px 0}#cart li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+#cart ul{list-style:none;padding:0;margin:8px 0}#cart li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}#cart a[data-rm]{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;text-decoration:none}
 .note{font-size:13px;color:var(--muted)}.ok{color:#56d364}
-.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}.controls label{font-size:13px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}.controls label{font-size:13px;color:var(--muted)}.controls input,.controls select{min-height:44px;padding:8px 12px}
 .step{padding:2px 0}.step b{color:var(--accent)}
-.qbtn{padding:2px 9px;font-size:14px}
+.qbtn{min-width:44px;min-height:44px;padding:6px 10px;font-size:16px}
 #lookup label{font-size:13px;color:var(--muted)}#lookup input{min-height:40px}
 .avail{font-size:12px;color:var(--muted)}
 section.lookup{margin-top:40px;border-top:1px solid var(--line);padding-top:20px}
@@ -101,6 +101,7 @@ function draw() {
   const lines = cart.map((c) => ({ ...c, p: products.find((p) => p.id === c.id) })).filter((l) => l.p);
   $('#items').innerHTML = lines.map((l) => `<li><span>${esc(l.p.name)}<br><span class="note">${esc(usdCents(l.p.cents))} each${l.p.every ? ' · ' + esc(l.p.every) + 'ly' : ''}</span></span><span><button type="button" class="ghost qbtn" data-dec="${l.id}" aria-label="One fewer">−</button> Qty ${l.qty} <button type="button" class="ghost qbtn" data-inc="${l.id}" aria-label="One more">+</button> <b>${esc(usdCents(l.p.cents * l.qty))}</b> <a href="#" data-rm="${l.id}">✕</a></span></li>`).join('') || '<li class="note">Empty for now. Everything here is digital: nothing ships.</li>'; // void-review: ok (names and amounts are escaped)
   const t = cartTotals(lines.map((l) => ({ cents: l.p.cents, qty: l.qty }))), n = lines.reduce((a, l) => a + l.qty, 0);
+  $('#count').textContent = n;
   $('#subtotal').textContent = usdCents(t.subtotal); $('#total').textContent = usdCents(t.total);
   $('#cartlink').href = cartUrl(lines); $('#cartlink').textContent = lines.length ? 'Share this cart (' + n + ' item' + (n > 1 ? 's' : '') + ')' : 'Share this cart';
   $('#pay').disabled = !lines.length;
@@ -131,7 +132,7 @@ function renderGrid() {
   $('#csv').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(catalogCsv(products));
   $('#offlinenote').hidden = !offline;
   $('#grid').innerHTML = list.map((p) => `<article class="card" id="${p.id}" data-id="${p.id}"><div class="view" ${p.preview ? `data-glb="${p.preview}"` : ''}><span class="tag">${esc(p.status === 'needs-gumroad' ? 'coming soon · ' + (p.wouldBe || '') : p.soon ? 'coming soon' : p.pack ? 'made by Verse' : p.kind)}</span>${p.preview ? '' : ICON[p.kind] || ICON.membership}</div>
-    <div class="body"><h3>${esc(p.name)}</h3><p>${esc(p.blurb)}</p><div class="row"><span class="price">${esc(p.price)}</span><span class="avail">${p.soon ? 'Coming soon' : 'Available now'}</span>
+    <div class="body"><h2>${esc(p.name)}</h2><p>${esc(p.blurb)}</p><div class="row"><span class="price">${esc(p.price)}</span><span class="avail">${p.soon ? 'Coming soon' : 'Available now'}</span>
     ${p.soon ? '<button disabled>Soon</button>' : p.share ? `<button data-share="${p.id}">Pay ${esc(usd(p.cents))}</button>` : p.cents === 0 ? `<button data-free="${p.id}">Download</button>` : `<button data-add="${p.id}">Add to cart</button>`}</div>
     ${p.buy && !p.soon ? `<a class="note" href="${p.buy}" target="_blank" rel="noopener">or buy on Gumroad</a>` : ''}${p.share ? shareBox(p) : ''}${p.id === 'join-the-team' ? `<a class="note" href="${TIP}" target="_blank" rel="noopener">Tip more</a>` : ''}${p.license ? `<span class="note">${esc(p.license)}</span>` : ''}</div></article>`).join('');
 }
