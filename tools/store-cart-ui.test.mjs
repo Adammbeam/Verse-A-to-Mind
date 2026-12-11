@@ -14,5 +14,6 @@ test('an empty cart hides Checkout and the drawer can close', () => {
   assert.match(page, /\$\('#pay'\)\.disabled = !once\.length/);
   assert.ok(!page.includes('Checkout on Gumroad ('), 'no Gumroad N-tabs button in the cart');
   assert.match(page, /data-subscribe=/, 'subscriptions get their own subscribe button, labelled by their period');
+  assert.match(page, /async function load\(\) \{[\s\S]*?\n\s*draw\(\);/, 'load renders the persisted cart: header count and drawer survive a reload (cart-count-sync)');
   assert.match(page, /\$\('#cartx'\)\.onclick = \(\) => \{ \$\('#cart'\)\.hidden = true; \}/);
 });
