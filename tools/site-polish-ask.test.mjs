@@ -1,4 +1,4 @@
-// Unit tests for site-polish-ask (items #1-#5): non-empty welcome stage, stable non-clashing card art, compact full offers list, echoed prompt.
+// Unit tests for site-polish-ask (items #1-#5): clean homepage with no floating welcome block, stable non-clashing card art, compact full offers list, echoed prompt.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -41,13 +41,11 @@ test('ask polish: void-cosmos starfield fades in at HOME instead of 0 opacity', 
   assert.match(src, /clamp\(\.72\s*\+\s*\(cam\.scaleLog\s*-\s*LOG_MIN\)/);
 });
 
-test('ask polish: home page copies match, show welcome stage cleanly, and preserve dataset.ask', () => {
+test('ask polish: home page copies match, no floating welcome block, and preserve dataset.ask', () => {
   const a = read('void.html');
   assert.equal(a, read('void-live-deploy/index.html'));
   assert.equal(a, read('void-live-deploy/void.html'));
-  const m = a.match(/<div id="void-welcome"[\s\S]*?<\/div><\/div>/);
-  assert.ok(m, '#void-welcome missing');
-  assert.doesNotMatch(m[0], /<a\b/i, 'no <a> links inside empty stage welcome');
-  assert.doesNotMatch(m[0], /\btry:/i, 'no try: copy inside empty stage welcome');
+  assert.doesNotMatch(a, /id="void-welcome"/, 'no floating welcome block over the clean homepage');
+  assert.doesNotMatch(a, /void-has-content/, 'no welcome visibility class left behind');
   assert.match(a, /el\.dataset\.ask\s*=\s*currentAsk/);
 });
