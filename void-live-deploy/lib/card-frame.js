@@ -133,10 +133,13 @@ export const CARD_CSS = [
   // ("written by Verse" read 4.3:1 on it). A card's own foil hairline is its edge, so the card leaves the rim out.
   '.vpage.vcard::before{content:none}',
   '.vpage.vcard[data-rarity=mythic]{--foil:' + FOIL(RARITY.proven) + '}.vpage.vcard[data-rarity=rare]{--foil:' + FOIL(RARITY.checked) + '}.vpage.vcard[data-rarity=uncommon]{--foil:' + FOIL(RARITY.tested) + '}.vpage.vcard[data-rarity=common]{--foil:' + FOIL(RARITY.experiment) + '}',
-  '.vcard>*:not(.vc-art):not(.vc-type):not(.vc-foot):not(.vc-adds):not(.vc-title):not(style){margin-left:18px;margin-right:18px}',
-  '.vcard .vc-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 16px 0!important;padding:0;background:none;border:0;border-radius:0;font-weight:650;letter-spacing:-.01em;color:#eef0f6;font-size:20px;line-height:1.2;min-height:36px;overflow-wrap:anywhere;min-width:0}',
+  '.vcard>*:not(.vc-asked):not(.vc-art):not(.vc-type):not(.vc-foot):not(.vc-adds):not(.vc-title):not(style){margin-left:18px;margin-right:18px}',
+  '.vcard .vc-asked,.vcard-plain .vc-asked{display:flex;align-items:baseline;gap:8px;margin:12px 54px 2px 16px;padding:6px 10px;border-radius:10px;background:rgba(139,123,255,.10);border:1px solid rgba(139,123,255,.24);font-size:13px;line-height:1.35;color:#eef0fb}',
+  '.vc-asked-lbl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#a99bff;flex:none}.vc-asked-q{font-weight:500;overflow-wrap:anywhere}',
+  '.vcard .vc-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 16px 0!important;padding:0;background:none;border:0;border-radius:0;font-weight:650;letter-spacing:-.01em;color:#eef0f6;font-size:20px;line-height:1.2;min-height:36px;overflow-wrap:anywhere;min-width:0}',
   '.vcard .vc-title::after{content:attr(data-cost);font-size:12px;font-weight:500;letter-spacing:.14em;color:hsl(var(--h) 40% 72%);white-space:nowrap}',
-  '.vcard .vc-art{display:flex;align-items:center;justify-content:center;height:auto;aspect-ratio:16/10;max-height:min(380px,46vh);margin:10px 12px 0;border:1px solid rgba(255,255,255,.06);border-radius:10px;background:radial-gradient(ellipse at 50% 120%,hsl(var(--h) 50% 40% / .32),transparent 70%),linear-gradient(180deg,hsl(var(--h) 18% 9%),hsl(var(--h) 20% 13%));overflow:hidden}.vcard .vc-art{position:relative}.vcard .vc-art svg{display:block;width:100%;height:100%}.vpage.vcard .vc-art img.vc-art-photo{position:absolute!important;inset:0;float:none!important;margin:0!important;max-width:none!important;max-height:none!important;width:100%!important;height:100%!important;border-radius:0!important;object-fit:cover;object-position:50% 35%;filter:none}.vcard .vc-art.has-photo::before{content:none}.vpage.skyc .vc-art{height:72px}',
+  '.vcard .vc-art{display:flex;align-items:center;justify-content:center;height:auto;aspect-ratio:16/10;max-height:min(220px,30vh);margin:10px 12px 0;border:1px solid rgba(255,255,255,.06);border-radius:10px;background:radial-gradient(ellipse at 50% 120%,hsl(var(--h) 50% 40% / .32),transparent 70%),linear-gradient(180deg,hsl(var(--h) 18% 9%),hsl(var(--h) 20% 13%));overflow:hidden}.vcard .vc-art{position:relative}.vcard .vc-art svg{display:block;width:100%;height:100%}.vpage.vcard .vc-art img.vc-art-photo{position:absolute!important;inset:0;float:none!important;margin:0!important;max-width:none!important;max-height:none!important;width:100%!important;height:100%!important;border-radius:0!important;object-fit:cover;object-position:50% 35%;filter:none}.vcard .vc-art.has-photo::before{content:none}.vpage.skyc .vc-art{height:72px}',
+  '.vpage.vcard[data-card-compact]{top:calc((100dvh - var(--dock-space,118px)) / 2)!important;transform:translate(-50%,-50%) scale(1)!important;width:min(760px,calc(100vw - 28px));max-height:calc(100vh - var(--dock-space,118px) - 20px);max-height:calc(100dvh - var(--dock-space,118px) - 20px)}.vpage.vcard[data-card-compact] .vc-art{height:0!important;max-height:0!important;min-height:0!important;margin:0!important;border:0!important;overflow:hidden!important}.vpage.vcard[data-card-compact] .vc-type{margin:6px 16px}.vpage.vcard[data-card-compact] h3{margin:8px 18px 4px;font-size:15px}.vpage.vcard[data-card-compact] ul{margin:0 18px 8px;padding-left:18px;display:grid;gap:4px}@media (min-width:640px){.vpage.vcard[data-card-compact] ul{grid-template-columns:1fr 1fr;gap:5px 18px}}.vpage.vcard[data-card-compact] ul li{margin:0!important;font-size:13px;line-height:1.32}.vpage.vcard[data-card-compact] ul li .sub{display:block;font-size:11.5px;margin:1px 0 0}.vpage.vcard[data-card-compact] p{margin:4px 18px 6px;font-size:13px}',
   '.vcard .vc-type{display:flex;align-items:center;justify-content:space-between;margin:10px 16px 10px;padding:0;background:none;border:0;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:hsl(var(--h) 18% 66%)}',
   '.vcard .vc-gem{width:8px;height:8px;transform:rotate(45deg);border-radius:2px;box-shadow:0 0 8px currentColor}',
   '.vcard .vc-kws{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px;font-style:normal}.vcard .vc-kw{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;border-radius:999px;border:1px solid rgba(255,255,255,.12);color:hsl(var(--h) 30% 80%)}.vcard .vc-adds{margin:8px 16px 0;padding:10px 0 4px;border-top:1px solid rgba(255,255,255,.07);font-size:12.5px;color:hsl(var(--h) 10% 72%)}.vcard .vc-adds b{font-style:normal;letter-spacing:.08em;text-transform:uppercase;font-size:11px;color:hsl(var(--h) 55% 72%);margin-right:6px}',
@@ -296,11 +299,24 @@ export const ownPageOf = (name, hrefs) => {
 /** the link to a skill's full page, or '' when it has none. Pure. */
 export const pageLinkHtml = (name, esc, page = '') => { const p = pageOfCard(name, page); return p ? '<a class="vc-page" href="' + esc(p[0]) + '" style="display:inline-block;margin-top:6px;margin-bottom:2px;font-size:13px;font-weight:600">Open the full ' + esc(p[1]) + ' page →</a>' : ''; };
 
+/** keep the asked question visible at the top of the card across frame rebuilds. */
+function syncAsked(el, esc) {
+  const q = String((el && el.dataset && el.dataset.ask) || '').trim();
+  const cur = el.querySelector(':scope > .vc-asked');
+  if (!q) { if (cur) cur.remove(); return; }
+  const box = cur || document.createElement('div');
+  if (box.dataset.q !== q) {
+    box.className = 'vc-asked'; box.dataset.q = q;
+    box.innerHTML = '<span class="vc-asked-lbl">Asked</span><span class="vc-asked-q">' + esc(q) + '</span>'; // void-review: ok: q is escaped
+  }
+  if (box !== el.firstElementChild) el.prepend(box);
+}
+
 /** put the card's frame on a page, or refresh it: idempotent, and safe to call from a MutationObserver (it only writes when it changes). */
 export function keep(el, esc, stats) {
   if (!el || !el.classList) return;
-  if (el.dataset && el.dataset.noShare !== undefined) { el.classList.add('vcard-plain'); return; } // a game card: no copy-card row over the buttons
-  if (el.dataset && el.dataset.cardPlain !== undefined) { plain(el); return; } // a utility card asks for no collectible frame (data-card-plain)
+  if (el.dataset && el.dataset.noShare !== undefined) { el.classList.add('vcard-plain'); syncAsked(el, esc); return; } // a game card: no copy-card row over the buttons
+  if (el.dataset && el.dataset.cardPlain !== undefined) { plain(el, esc); return; } // a utility card asks for no collectible frame (data-card-plain)
   if (!el.classList.contains('vcard')) el.classList.add('vcard');
   // a minted collectible (skills/collectible.js) stays the card of its subject, not of the skill that minted it
   const name = el.dataset.collect ? '' : el.dataset.skill || '', srcLinks = el.querySelectorAll(SOURCE_LINKS).length, src = el.querySelector(SOURCE_BOX);
@@ -337,7 +353,7 @@ export function keep(el, esc, stats) {
   // the page keeps its own lines last (a product line, the Tell Verse link): the arrows sit before them, never after, or the two keep moving past each other forever
   const trailing = (n) => n.classList.contains('vtail') || n.classList.contains('vtell') || n.classList.contains('vtell-box');
   let last = el.lastElementChild; while (last && trailing(last)) last = last.previousElementSibling;
-  if (el.dataset.cardKey === key && el.querySelector(':scope > .vc-type') && el.querySelector(':scope > .vc-arrows') === last) return;
+  if (el.dataset.cardKey === key && el.querySelector(':scope > .vc-type') && el.querySelector(':scope > .vc-arrows') === last) { syncAsked(el, esc); return; }
   for (const n of el.querySelectorAll(':scope > .vc-art, :scope > .vc-type, :scope > .vc-adds, :scope > .vc-foot, :scope > .vc-arrows')) n.remove();
   el.style.setProperty('--h', String(c.hue));
   el._vcard = c; el.dataset.cardKey = key; el.dataset.rarity = c.rarity ? c.rarity.name.toLowerCase() : 'answer';
@@ -372,6 +388,7 @@ export function keep(el, esc, stats) {
   { const box = el.querySelector(':scope > .vc-art'); if (box && !c.isSkill && !own) { const m = notFound ? '' : kindTitle === 'Person' ? 'a neutral portrait' : (motifsFor(c.nouns)[0] || ''), label = (notFound ? 'Neutral picture' : 'Picture of ' + (m ? m + ' for ' : '') + (h2t ? h2t.textContent.trim() : c.key)); box.setAttribute('role', 'img'); box.setAttribute('aria-label', label); box.dataset.subject = m || (c.nouns || []).slice(0, 3).join(' '); } }
   forge(el, c, !!photo); // the Art Forge (lib/card-forge.js): painted art for an answer or merged card, or a "paint this card" button
   accordion(el); // a very long body: sections behind one-line summaries
+  syncAsked(el, esc); // asked prompt stays cleanly visible above the card title
   shareBar(el); // copy card / save card (lib/card-share.js)
   // no "Evolved" note on cards any more (owner, 2026-10-18: "get rid of the evolved stuff"); evolved() and noteTier() stay for the ratings
 }
@@ -379,9 +396,10 @@ export function keep(el, esc, stats) {
 /** a utility card (owner, 2026-10-18, the spectators card: "make sure its perfect i dont like it at all"): a page that sets data-card-plain keeps
  *  the plain glass page, with no foil frame, rarity, art, type line, stats or arrows; only the share bar (copy / save) is added, and its saved
  *  picture is the plain one (lib/card-image.js plainSvg). Idempotent. */
-function plain(el) {
+function plain(el, esc) {
   el.classList.remove('vcard'); el.classList.add('vcard-plain'); el._vcard = null;
   for (const n of el.querySelectorAll(':scope > .vc-art, :scope > .vc-type, :scope > .vc-adds, :scope > .vc-foot, :scope > .vc-arrows')) n.remove();
+  if (esc) syncAsked(el, esc);
   shareBar(el);
 }
 

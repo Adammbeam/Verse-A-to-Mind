@@ -80,7 +80,7 @@ export function mount(opts = {}) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, cbuf); gl.enableVertexAttribArray(ac); gl.vertexAttribPointer(ac, 4, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, sbuf); gl.enableVertexAttribArray(as); gl.vertexAttribPointer(as, 1, gl.FLOAT, false, 0, 0); gl.uniform1f(uDpr, dpr);
-    gl.uniform3f(uCam, cam.x, cam.y, cam.z); gl.uniform2f(uAng, cam.yaw, cam.pitch); gl.uniform2f(uR, W, H); gl.uniform1f(uZoom, zoomOf(cam.scaleLog)); gl.uniform1f(uFade, clamp((cam.scaleLog - LOG_MIN) / 1.2, 0, 1)); gl.drawArrays(gl.POINTS, 0, uni.count);
+    gl.uniform3f(uCam, cam.x, cam.y, cam.z); gl.uniform2f(uAng, cam.yaw, cam.pitch); gl.uniform2f(uR, W, H); gl.uniform1f(uZoom, zoomOf(cam.scaleLog)); gl.uniform1f(uFade, clamp(.72 + (cam.scaleLog - LOG_MIN) / 1.2, .72, 1)); gl.drawArrays(gl.POINTS, 0, uni.count);
     // the trail and the visited rings are faint hairlines (.12), drawn only on demand: while you steer the map or point at a landmark
     if (ln && (drag || hud._ask || Object.keys(keys).length)) { gl.disableVertexAttribArray(as); gl.vertexAttrib1f(as, 1); gl.bindBuffer(gl.ARRAY_BUFFER, lbuf); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, lcbuf); gl.enableVertexAttribArray(ac); gl.vertexAttribPointer(ac, 3, gl.FLOAT, false, 0, 0); gl.uniform1f(uFade, .12); gl.drawArrays(gl.LINES, 0, ln / 3); }
     if (Object.keys(keys).length && !reduce.matches && !document.hidden) raf = requestAnimationFrame(draw); };
