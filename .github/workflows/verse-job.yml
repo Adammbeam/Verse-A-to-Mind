@@ -18,7 +18,7 @@ concurrency:
 permissions:
   contents: write
   pull-requests: write
-  id-token: write
+  id-token: write # void-review: ok (Actions permission that mints a short-lived identity, not a stored key)
   models: read
 
 jobs:

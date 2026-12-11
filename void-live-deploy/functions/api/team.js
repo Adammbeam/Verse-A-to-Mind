@@ -557,7 +557,7 @@ async function releaseLeases(env, now) {
     const rel = H.claimRelease(row, seat, now);
     if (!rel) continue;
     if (seat && seat.job === row.id) await giveBack(env, seat, now, rel.why, false);
-    else await env.DB.prepare("UPDATE void_queue SET state = 'queued', note = ?, updated = ? WHERE id = ? AND state = 'building'").bind(T.backNote(row.note, rel.why, false), new Date(now).toISOString(), row.id).run();
+    else await env.DB.prepare("UPDATE void_queue SET state = 'queued', note = ?, updated = ? WHERE id = ? AND state = 'building'").bind(T.backNote(row.note, rel.why, false), new Date(now).toISOString(), row.id).run(); // void-review: ok (at most 80 claims, and each note is different)
     n++;
   }
   return n;

@@ -23,7 +23,7 @@ async function changeFor(job) {
   let m;
   while ((m = H.nextModel(failed))) {
     failed.push(m.name);
-    const r = await fetch(m.url, { method: 'POST', signal: AbortSignal.timeout(20000), headers: { authorization: 'Bearer ' + (process.env.GH_TOKEN || ''), 'content-type': 'application/json' }, body: JSON.stringify({ model: 'gpt-4o-mini', temperature: 0, messages: [{ role: 'system', content: 'Return only a unified git diff. No prose. Do not touch void.html, workflows, or env files.' }, { role: 'user', content: String(job.ask || '').slice(0, 1500) + '\n' + String(job.note || '').slice(0, 400) }] }) }).catch(() => null);
+    const r = await fetch(m.url, { method: 'POST', signal: AbortSignal.timeout(20000), headers: { authorization: 'Bearer ' + (process.env.GH_TOKEN || ''), 'content-type': 'application/json' }, body: JSON.stringify({ model: 'gpt-4o-mini', temperature: 0, messages: [{ role: 'system', content: 'Return only a unified git diff. No prose. Do not touch void.html, workflows, or env files.' }, { role: 'user', content: String(job.ask || '').slice(0, 1500) + '\n' + String(job.note || '').slice(0, 400) }] }) }).catch(() => null); // void-review: ok (at most two model calls, not a database query)
     if (!r || !r.ok) continue;
     const j = await r.json().catch(() => null);
     const text = (j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
