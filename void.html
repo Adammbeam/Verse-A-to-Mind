@@ -1298,7 +1298,6 @@
       const root = document.documentElement, dock = document.getElementById('dock');
       const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
       const isEmpty = () => !document.querySelector('#stage .thing, .vpage.on');
-      const syncWelcome = () => document.body.classList.toggle('void-has-content', !isEmpty()); syncWelcome();
       // -- the link: the browser's flag plus our own same-origin requests that never reached the network (no new requests are made)
       const link = E.createLinkState();
       const paint = () => { const v = E.offlineView(link.offline); root.classList.toggle('void-offline', !!v.halo); if (!input.value || link.offline) input.placeholder = v.placeholder; };
@@ -1322,7 +1321,7 @@
       const focusBar = () => { const a = document.activeElement || {}; if (E.mayAutofocus({ finePointer: fine(), activeTag: a.tagName === 'INPUT' && a === input ? 'BODY' : a.tagName, activeEditable: !!a.isContentEditable, inDialog: !!(a.closest && a.closest('[role="dialog"], dialog')) || !!document.querySelector('dialog[open], [role="dialog"]:not([hidden])') })) input.focus({ preventScroll: true }); };
       focusBar();
       let was = isEmpty();
-      const emptied = () => { const now = isEmpty(); syncWelcome(); if (now && !was) setTimeout(focusBar, 60); was = now; };
+      const emptied = () => { const now = isEmpty(); if (now && !was) setTimeout(focusBar, 60); was = now; };
       addEventListener('void:stage-change', emptied); try { new MutationObserver(emptied).observe(stage, { childList: true }); new MutationObserver(emptied).observe(document.body, { childList: true }); } catch (_) {}
     })();
     const go = document.getElementById('go');
@@ -2647,7 +2646,6 @@ say('nothing selected to remove');
       el.classList.remove('on');
       el.remove(); // gone at once, so a card that is closing is not still the one a chip or a form types into
       clearUnderPage(); // what stepped aside for it comes back
-      document.body.classList.toggle('void-has-content', !!(Object.keys(things).length || document.querySelector('#stage .thing, .vpage.on')));
       return true;
     }
     // Dated sources: every sourced answer says when it was fetched.
@@ -2785,7 +2783,6 @@ say('nothing selected to remove');
       // the same ask already has a card (the article page bouncing to the answer): fill that one, so one typed line never opens two
       if (prev && prev.isConnected && sameAsk(prev._ask, currentAsk)) {
         if (currentAsk) prev.dataset.ask = currentAsk;
-        document.body.classList.add('void-has-content');
         build(prev);
         stampSources(prev); keepTail(prev); keepRead(prev); keepTell(prev); keepCard(prev);
         return prev;
@@ -2798,7 +2795,6 @@ say('nothing selected to remove');
       const el = document.createElement('div');
       el.className = 'vpage';
       if (currentAsk) el.dataset.ask = currentAsk;
-      document.body.classList.add('void-has-content');
       build(el);
       el.setAttribute('role', 'region');
       const older = document.querySelector('.vpage'); if (older) older.before(el); else document.body.appendChild(el); // the newest answer is the first .vpage; earlier cards stay open behind it
@@ -6418,6 +6414,14 @@ say('nothing selected to remove');
         const ptitle = clipLine(text, 120);
         showPage((p) => { p.innerHTML = '<h2>' + esc(ptitle) + '</h2>' + fx.fixPriceHtml(esc); });
         loopLog({ domain: 'void.fix', ask: ptitle, score: 'pass', note: 'priced' });
+        return true;
+      }
+      // a request to set up booking reminders is a buyer: the $100 First Automation Setup and its buy link (lib/meta-ask.js isReminderSetupAsk)
+      if (fx.isReminderSetupAsk && fx.isReminderSetupAsk(full) && !fx.hasDetails(full)) {
+        currentAsk = text; lastAsk = text;
+        const rtitle = clipLine(text, 120);
+        showPage((p) => { p.innerHTML = '<h2>' + esc(rtitle) + '</h2>' + fx.reminderSetupHtml(esc); });
+        loopLog({ domain: 'void.fix', ask: rtitle, score: 'pass', note: 'reminders sold' });
         return true;
       }
       if (!fx.isFixAsk(full)) return false;

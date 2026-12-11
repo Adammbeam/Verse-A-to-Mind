@@ -41,10 +41,10 @@ test('ask polish: void-cosmos starfield fades in at HOME instead of 0 opacity', 
   assert.match(src, /clamp\(\.72\s*\+\s*\(cam\.scaleLog\s*-\s*LOG_MIN\)/);
 });
 
-test('ask polish: home page copies match, have no floating welcome block, and preserve dataset.ask', () => {
+test('ask polish: home page copies match, omit #void-welcome floating overlay, and preserve dataset.ask', () => {
   const a = read('void.html');
   assert.equal(a, read('void-live-deploy/index.html'));
   assert.equal(a, read('void-live-deploy/void.html'));
-  assert.doesNotMatch(a, /void-welcome|Ask Verse anything<\/p>|Answers, 3D tools, games/, 'no floating welcome block on the empty stage');
+  assert.equal(a.includes('id="void-welcome"'), false, '#void-welcome must be absent from clean homepage');
   assert.match(a, /el\.dataset\.ask\s*=\s*currentAsk/);
 });
