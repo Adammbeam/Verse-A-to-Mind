@@ -55,6 +55,21 @@ export function isConversational(raw) {
   return TALK.test(t);
 }
 
+const BUYER_TASK = /\b(automat\w*|set up|setting up|bookings?|reminders?|appointments?|scheduling)\b/i;
+const BUYER_ME = /\b(my|mine|our|us|can you|could you|for me|i run|i own|business|salon|shop|clinic|studio|restaurant|clients?|customers?)\b/i;
+const DIY_HOW = /^\s*(?:please\s+)?how\s+(?:do|can|would|could)\s+i\b/i;
+
+/** a buyer ask ("automate my salon bookings", "can you set up booking reminders"): the Verse service that fits, or null. A how-do-I-yourself ask is never a buyer. Pure. */
+export function buyerServiceOf(raw) {
+  const t = tidy(raw);
+  if (!t || DIY_HOW.test(t) || isCardCorrection(t)) return null;
+  if (!BUYER_TASK.test(t) || !BUYER_ME.test(t)) return null;
+  if (/\b(audit|review all|check all|look over everything|full[- ]stack)\b/i.test(t)) return 'full-stack-audit';
+  if (/\b(watch|monitor|keep (?:it|them|things|everything) running|look after|maintain)\b/i.test(t)) return 'keep-it-running';
+  if (/\b(fix|repair|broken|not working|stopped working)\b/i.test(t)) return 'one-time-fix';
+  return 'first-automation-setup';
+}
+
 /** a pasted passage: long prose with no interrogative and no instruction, and not a correction addressed to Verse. Pure. */
 export function isPassage(raw) {
   const t = tidy(raw);

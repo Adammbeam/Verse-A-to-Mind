@@ -6416,14 +6416,6 @@ say('nothing selected to remove');
         loopLog({ domain: 'void.fix', ask: ptitle, score: 'pass', note: 'priced' });
         return true;
       }
-      // a request to set up booking reminders is a buyer: the $100 First Automation Setup and its buy link (lib/meta-ask.js isReminderSetupAsk)
-      if (fx.isReminderSetupAsk && fx.isReminderSetupAsk(full) && !fx.hasDetails(full)) {
-        currentAsk = text; lastAsk = text;
-        const rtitle = clipLine(text, 120);
-        showPage((p) => { p.innerHTML = '<h2>' + esc(rtitle) + '</h2>' + fx.reminderSetupHtml(esc); });
-        loopLog({ domain: 'void.fix', ask: rtitle, score: 'pass', note: 'reminders sold' });
-        return true;
-      }
       if (!fx.isFixAsk(full)) return false;
       currentAsk = text; lastAsk = text;
       if (fx.hasDetails(full)) { showFix(full.split('\n')[0], full); return true; }

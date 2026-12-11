@@ -59,6 +59,12 @@ assert.equal(x.j.mode, 'gumroad'); assert.deepEqual(x.j.urls.map((u) => u.split(
     assert.equal(total, 2500 * 2 + 500, 'one session at the cart total');
     y = await callS({ items: ['void-monthly'] });
     assert.equal(y.j.mode, 'stripe'); assert.equal(sent.at(-1).get('mode'), 'subscription'); assert.equal(sent.at(-1).get('line_items[0][price_data][recurring][interval]'), 'month');
+    y = await callS({ items: ['first-automation-setup'], intake: { businessType: 'Salon', tool: 'Vagaro', contact: 'a@b.co' } });
+    assert.equal(y.j.mode, 'stripe'); assert.match(sent.at(-1).get('metadata[intake]'), /Vagaro/); assert.match(sent.at(-1).get('metadata[intake]'), /Salon/, 'the intake rides the session metadata to the order note (service-one-door-intake)');
+    y = await callS({ items: ['first-automation-setup'], intake: { businessType: 'Salon', tool: 'carrier pigeon', contact: 'a@b.co' } });
+    assert.equal(y.s, 400); assert.match(y.j.error, /intake/);
+    y = await callS({ items: ['first-automation-setup'], intake: { businessType: '', tool: 'Square', contact: 'not-a-contact' } });
+    assert.equal(y.s, 400, 'a service checkout without a usable intake is refused');
   } finally { globalThis.fetch = origFetch; }
 }
 x = await call('free', { method: 'POST', body: JSON.stringify({ id: 'chess-set-glb' }) });
