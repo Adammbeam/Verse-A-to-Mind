@@ -5,15 +5,15 @@ End-to-end v2 ad campaign for **Verse** (`https://a-to-mind.com`), re-recorded a
 Every finished file passes:
 - `30 fps` H.264 (`yuv420p`) + AAC `192k` (`48 kHz`), zero watermarks, `$0` spend
 - `freezedetect`: **0 freezes > 1.5s** (`freezes=[]`)
-- `volumedetect`: calibrated peaks around **`-1.5 dB`** (`-1.10 dB` to `-2.40 dB`, zero `0.0 dB` clipping)
+- `volumedetect`: calibrated peaks around **`-1.5 dB`** (`-1.40 dB` to `-2.40 dB`, zero `0.0 dB` clipping)
 - Hook in the first `1.0s`, captions >= `1.6s` in dedicated dark safe bars outside UI, animated `2.5s` end card with one clear verb + URL
 
 ## Finished Ads (v2)
 
 | File | Format | Dimensions | Duration | Peak Volume | Features Shown (100% Real UI) |
 |---|---|---|---:|---:|---|
-| `ad1-ask-verse-vertical.mp4` | 9:16 Vertical | `1080×1920` | `11.27s` | `-1.10 dB` | Phone & Desktop Ask Verse live answer (`Try it free at a-to-mind.com`) |
-| `ad1-ask-verse-wide.mp4` | 16:9 Wide | `1920×1080` | `11.27s` | `-1.10 dB` | Desktop & Phone Ask Verse live answer (`Try it free at a-to-mind.com`) |
+| `ad1-ask-verse-vertical.mp4` | 9:16 Vertical | `1080×1920` | `11.27s` | `-1.80 dB` | Phone & Desktop Ask Verse live answer (`Try it free at a-to-mind.com`) |
+| `ad1-ask-verse-wide.mp4` | 16:9 Wide | `1920×1080` | `11.27s` | `-1.80 dB` | Desktop & Phone Ask Verse live answer (`Try it free at a-to-mind.com`) |
 | `ad2-store-3d-vertical.mp4` | 9:16 Vertical | `1080×1920` | `11.27s` | `-2.40 dB` | 32-piece 3D Chess spin, custom SVG store art, clean cart & Stripe pay page (`Shop a-to-mind.com/store`) |
 | `ad2-store-3d-wide.mp4` | 16:9 Wide | `1920×1080` | `11.27s` | `-2.40 dB` | 32-piece 3D Chess spin, custom SVG store art, clean cart & Stripe pay page (`Shop a-to-mind.com/store`) |
 | `ad3-arcade-vertical.mp4` | 9:16 Vertical | `1080×1920` | `11.27s` | `-1.40 dB` | Phone 8-row & Desktop widescreen `Verse Breaker` gameplay + clean HUD (`Play free at a-to-mind.com/arcade`) |
