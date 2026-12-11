@@ -2,7 +2,7 @@
 # For AI agents and the people who run them. Plain text; the same facts in llms.txt (/llms.txt), with more detail.
 
 Site: Verse by A-to-Mind
-What: one box that does whatever anyone asks. Type an ask and the answer appears; there is nothing to sign up for.
+What: one box that does whatever anyone asks. Type an ask and the answer appears; a Verse account keeps your saved work, character memory and order status.
 
 # How to use Verse as an agent
 Ask-by-link: https://a-to-mind.com/?q=<url-encoded ask>

@@ -1,10 +1,10 @@
 # A-to-Mind
 
-> Verse by A-to-Mind does whatever anyone asks: ask for something and it appears. Nothing is shown until someone asks, and there is nothing to sign up for.
+> Verse by A-to-Mind does whatever anyone asks: ask for something and it appears. Nothing is shown until someone asks. A Verse account keeps your saved work, character memory, order status and balances.
 
 ## Start here
 - [Ask Verse](https://a-to-mind.com/): one box; type what you want and it appears. A link can carry the ask: https://a-to-mind.com/?q=5+miles+in+km
-- [All tool pages](https://a-to-mind.com/tools/): every tool as its own page, free, nothing to sign up for
+- [All tool pages](https://a-to-mind.com/tools/): every tool as its own page, free to try
 - [MCP server](https://a-to-mind.com/api/mcp): every Verse skill as an MCP tool (Streamable HTTP, JSON-RPC); [server card](https://a-to-mind.com/api/mcp/server-card)
 - [OpenAPI 3.1](https://a-to-mind.com/openapi.json): the HTTP API; [API catalog (RFC 9727)](https://a-to-mind.com/.well-known/api-catalog)
 - [Tools as JSON](https://a-to-mind.com/tools.json): every tool page with its asks
@@ -32,7 +32,7 @@
 - "menu" or "what can I do" lists every skill, clickable.
 
 ## Tool pages
-Each tool is a page of its own, free, with nothing to sign up for and no ads; all of them on one page: https://a-to-mind.com/tools/. A link can carry the setting (https://a-to-mind.com/convert/?q=100+c+to+f, https://a-to-mind.com/time/?c=tokyo, https://a-to-mind.com/base64/?mode=decode), and each page's "Common asks" row shows the ones people want most. This list is written from lib/seo.js by tools/seo-pages.mjs.
+Each tool is a page of its own, free to try, with no ads; all of them on one page: https://a-to-mind.com/tools/. A link can carry the setting (https://a-to-mind.com/convert/?q=100+c+to+f, https://a-to-mind.com/time/?c=tokyo, https://a-to-mind.com/base64/?mode=decode), and each page's "Common asks" row shows the ones people want most. This list is written from lib/seo.js by tools/seo-pages.mjs.
 <!-- tools -->
 - Photo Editor: compress, convert, edit, strip EXIF: Compress and convert photos to JPEG, PNG, WebP or AVIF with a quality slider, a before and after slider and the size saved; resize, crop with shapes, rotate and flip; brightness, contrast, saturation, blur and sharpen, filters, text and drawing with undo and redo; see and strip EXIF and GPS; many photos at once as one zip. In English and German, on your device: nothing is uploaded. https://a-to-mind.com/photos/
 - Color Picker: hex, RGB, HSL, CMYK, shades and palettes: Type a colour as hex, RGB, HSL or a name and get it in every model, its nearest name, tints, shades and tones, five colour schemes and whether text on it can be read. Palettes made from it, your own saved palettes, colour-blind views and the 216 web-safe colours. Nothing sent anywhere. https://a-to-mind.com/color/
