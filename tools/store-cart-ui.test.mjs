@@ -1,4 +1,4 @@
-// The cart drawer hides Checkout while it is empty and has a close control. The checkout request itself is unchanged.
+// The cart drawer hides Checkout while it has no one-off items (one Stripe session; subscriptions go separately) and has a close control.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,7 +10,9 @@ const page = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../v
 test('an empty cart hides Checkout and the drawer can close', () => {
   assert.match(page, /id="cartx"/);
   assert.match(page, /aria-label="Close cart"/);
-  assert.match(page, /\$\('#pay'\)\.hidden = !lines\.length/);
-  assert.match(page, /\$\('#pay'\)\.disabled = !lines\.length/);
+  assert.match(page, /\$\('#pay'\)\.hidden = !once\.length \|\| provider !== 'stripe'/);
+  assert.match(page, /\$\('#pay'\)\.disabled = !once\.length/);
+  assert.ok(!page.includes('Checkout on Gumroad ('), 'no Gumroad N-tabs button in the cart');
+  assert.match(page, /data-subscribe=/, 'subscriptions get their own subscribe button, labelled by their period');
   assert.match(page, /\$\('#cartx'\)\.onclick = \(\) => \{ \$\('#cart'\)\.hidden = true; \}/);
 });

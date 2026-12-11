@@ -63,8 +63,10 @@ export async function onRequest(ctx) {
     if (path === 'checkout' && m === 'POST') {
       const b = await request.json().catch(() => ({}));
       // product ids only: any price, amount, discount or coupon in the body is ignored, every amount comes from lib/store.js (lib/price-lock.js)
-      const items = [...new Set([].concat(b.items || []).filter((x) => typeof x === 'string'))].slice(0, 20).map(productOf).filter((p) => p && !p.soon && p.cents > 0);
+      const qtyMap = b.qty && typeof b.qty === 'object' && !Array.isArray(b.qty) ? b.qty : {};
+      const items = [...new Set([].concat(b.items || []).filter((x) => typeof x === 'string'))].slice(0, 20).map(productOf).filter((p) => p && !p.soon && p.cents > 0).map((p) => ({ ...p, qty: Math.max(1, Math.min(9, Math.floor(Number(qtyMap[p.id])) || 1)) })); // counts only; every price still comes from the catalog
       if (!items.length) return J({ ok: false, error: 'nothing to buy in the cart' }, 400);
+      if (items.some((p) => p.every) && items.some((p) => !p.every)) return J({ ok: false, error: 'subscriptions check out separately' }, 400);
       const email = /^[^@\s]{1,64}@[^@\s]{1,190}$/.test(String(b.email || '')) ? String(b.email) : '';
       const s = providerOf(env), amounts = {}, meta = {}, share = items.filter(isShareProduct);
       if (share.length) { // a pay-a-share product checks out alone, so Stripe's amount_total is that product's verified amount

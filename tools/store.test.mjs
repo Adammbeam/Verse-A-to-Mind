@@ -42,7 +42,25 @@ const env = { SALT: K, ASSETS: { fetch: async () => new Response('glTF', { statu
 const call = async (path, init = {}) => { const r = await onRequest({ request: new Request('https://a-to-mind.com/api/store/' + path, init), env, params: { path: path.split('?')[0].split('/') } }); return { s: r.status, j: r.headers.get('content-type')?.includes('json') ? await r.json() : await r.text(), r }; };
 let x = await call('status'); assert.equal(x.j.provider, 'gumroad'); assert.equal(x.j.stripe_keys, false); assert.ok(!JSON.stringify(x.j).includes(K), 'no secret values');
 x = await call('checkout', { method: 'POST', body: JSON.stringify({ items: ['one-time-fix', 'void-monthly', 'voidquest-minis'] }) });
-assert.equal(x.j.mode, 'gumroad'); assert.deepEqual(x.j.urls.map((u) => u.split('?')[0]), ['https://moonbeam846.gumroad.com/l/eozcma', 'https://moonbeam846.gumroad.com/l/yinmj']); assert.ok(x.j.urls.every((u) => u.includes('utm_medium=checkout')));
+assert.equal(x.s, 400); assert.match(x.j.error, /subscriptions check out separately/, 'a subscription never mixes into the one-off cart session (cart-one-checkout)');
+x = await call('checkout', { method: 'POST', body: JSON.stringify({ items: ['one-time-fix'] }) });
+assert.equal(x.j.mode, 'gumroad'); assert.deepEqual(x.j.urls.map((u) => u.split('?')[0]), ['https://moonbeam846.gumroad.com/l/eozcma']); assert.ok(x.j.urls.every((u) => u.includes('utm_medium=checkout')));
+{ // one session for the whole one-off cart at the right total; a subscription alone is a subscription session (cart-one-checkout)
+  const sent = [], origFetch = globalThis.fetch;
+  globalThis.fetch = async (_u, init) => { sent.push(new URLSearchParams(init.body)); return Response.json({ url: 'https://checkout.stripe.com/c/pay/cs_cart' }); };
+  try {
+    const envStripe = { ...env, STORE_PROVIDER: 'stripe', STRIPE_SECRET_KEY: 'sk_test', STRIPE_WEBHOOK_SECRET: 'whsec' }; // secret-scan: ok
+    const callS = async (body) => { const r = await onRequest({ request: new Request('https://a-to-mind.com/api/store/checkout', { method: 'POST', body: JSON.stringify(body) }), env: envStripe, params: { path: ['checkout'] } }); return { s: r.status, j: await r.json() }; };
+    let y = await callS({ items: ['one-time-fix', 'chess-set-glb'], qty: { 'one-time-fix': 2 } });
+    assert.equal(y.j.mode, 'stripe'); assert.equal(sent.at(-1).get('mode'), 'payment');
+    assert.equal(sent.at(-1).get('line_items[0][quantity]'), '2'); assert.equal(sent.at(-1).get('line_items[1][quantity]'), '1');
+    assert.equal(sent.at(-1).get('metadata[items]'), 'one-time-fix,chess-set-glb');
+    const total = [0, 1].reduce((a, i) => a + (+sent.at(-1).get(`line_items[${i}][price_data][unit_amount]`)) * (+sent.at(-1).get(`line_items[${i}][quantity]`)), 0);
+    assert.equal(total, 2500 * 2 + 500, 'one session at the cart total');
+    y = await callS({ items: ['void-monthly'] });
+    assert.equal(y.j.mode, 'stripe'); assert.equal(sent.at(-1).get('mode'), 'subscription'); assert.equal(sent.at(-1).get('line_items[0][price_data][recurring][interval]'), 'month');
+  } finally { globalThis.fetch = origFetch; }
+}
 x = await call('free', { method: 'POST', body: JSON.stringify({ id: 'chess-set-glb' }) });
 assert.equal(x.s, 400, 'paid items are never free');
 x = await call('download?t=' + tok); assert.equal(x.s, 200); assert.match(x.r.headers.get('content-disposition'), /attachment/);

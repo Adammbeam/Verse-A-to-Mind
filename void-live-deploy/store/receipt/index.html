@@ -53,6 +53,8 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}
 <link rel="modulepreload" href="/lib/store-products.js">
 <link rel="modulepreload" href="/lib/pay-share.js">
 <link rel="modulepreload" href="/lib/alt-pay.js">
+<link rel="modulepreload" href="/lib/chess-preview.js">
+<link rel="modulepreload" href="/lib/store-art.js">
 <!-- /modulepreload -->
 </head>
 <body>
@@ -72,7 +74,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}
 <section class="lookup" id="delivery"><h2 style="font-size:20px;margin:0 0 6px">How a Verse order arrives</h2><p class="note">Everything sold here is digital: <b>nothing ships</b>. Your receipt, found any time by your email and the 8-letter order code, marks each step:</p><ol id="steps" class="note" style="padding-left:18px"></ol><p class="note">Downloads are signed links that last 24 hours — open your receipt any time for fresh ones. The license key is checked on this page, not only in an email.</p></section>
 <footer>Checkout runs on a hosted payment page (<span id="prov">Gumroad</span>): Verse never sees your card. Downloads are signed links that expire after 24 hours; open your receipt any time for fresh ones. Like what Verse makes? <a href="https://moonbeam846.gumroad.com/l/join-the-team?utm_source=a-to-mind&amp;utm_medium=store-footer&amp;utm_campaign=v01d-store" target="_blank" rel="noopener">Tip the crew $1</a>. Ask Verse "what can I buy" on the <a href="/">home page</a>. No ads, no trackers, no account: your cart and orders are kept on this device, the cart is shared as a link, and this page works offline after your first visit.</footer>
 </main>
-<aside id="cart" hidden><div class="row"><b>Your cart</b><button type="button" id="cartx" class="ghost" aria-label="Close cart" style="min-height:44px;min-width:44px">×</button></div><ul id="items"></ul><div class="row"><span>Subtotal</span><b id="subtotal">$0</b></div><div class="row"><span>Total</span><span class="price" id="total">$0</span></div><p class="note">The payment page shows the final total, with any tax, before you confirm. No account needed here; the cart is kept on this device.</p><p class="note"><a id="cartlink" href="/store/">Share this cart</a> — a link that carries exactly what is in it.</p>
+<aside id="cart" hidden><div class="row"><b>Your cart</b><button type="button" id="cartx" class="ghost" aria-label="Close cart" style="min-height:44px;min-width:44px">×</button></div><ul id="items"></ul><div class="row" id="subrow"><span>Subtotal</span><b id="subtotal">$0</b></div><div class="row" id="totrow"><span>Total</span><span class="price" id="total">$0</span></div><p class="note">The payment page shows the final total, with any tax, before you confirm. No account needed here; the cart is kept on this device.</p><p class="note"><a id="cartlink" href="/store/">Share this cart</a> — a link that carries exactly what is in it.</p>
 <input id="email" type="email" placeholder="email for your receipt (optional)" style="width:100%;margin:10px 0">
 <button id="pay" style="width:100%">Checkout</button><p class="note" id="paynote"></p></aside>
 <script type="module">
@@ -104,14 +106,19 @@ let products = [], provider = 'gumroad', cart = [], q = '', kind = '', sort = 'f
 const save = () => { localStorage.setItem('v01d-cart', JSON.stringify(cart)); draw(); };
 function draw() {
   const lines = cart.map((c) => ({ ...c, p: products.find((p) => p.id === c.id) })).filter((l) => l.p);
-  $('#items').innerHTML = lines.map((l) => `<li><div class="cart-top"><span class="cart-name">${esc(l.p.name)}</span><a href="#" data-rm="${l.id}" aria-label="Remove ${esc(l.p.name)}">✕</a></div><div class="cart-bot"><span><button type="button" class="ghost qbtn" data-dec="${l.id}" aria-label="One fewer">−</button> Qty ${l.qty} <button type="button" class="ghost qbtn" data-inc="${l.id}" aria-label="One more">+</button></span><span><b>${esc(usdCents(l.p.cents * l.qty))}</b></span></div><div class="note">${esc(usdCents(l.p.cents))} each${l.p.every ? ' · ' + esc(l.p.every) + 'ly' : ''}${l.p.stripeLink && /^https:\/\/buy\.stripe\.com\//.test(l.p.stripeLink) ? ` · <a href="${esc(l.p.stripeLink)}" target="_blank" rel="noopener">Buy with Stripe</a>` : ''}</div></li>`).join('') || '<li class="note">Empty for now. Everything here is digital: nothing ships.</li>'; // void-review: ok (names and amounts are escaped)
-  const t = cartTotals(lines.map((l) => ({ cents: l.p.cents, qty: l.qty }))), n = lines.reduce((a, l) => a + l.qty, 0);
+  const once = lines.filter((l) => !l.p.every), subs = lines.filter((l) => l.p.every); // subscriptions never mix into the one-off total (cart-one-checkout)
+  $('#items').innerHTML = once.map((l) => `<li><div class="cart-top"><span class="cart-name">${esc(l.p.name)}</span><a href="#" data-rm="${l.id}" aria-label="Remove ${esc(l.p.name)}">✕</a></div><div class="cart-bot"><span><button type="button" class="ghost qbtn" data-dec="${l.id}" aria-label="One fewer">−</button> Qty ${l.qty} <button type="button" class="ghost qbtn" data-inc="${l.id}" aria-label="One more">+</button></span><span><b>${esc(usdCents(l.p.cents * l.qty))}</b></span></div><div class="note">${esc(usdCents(l.p.cents))} each</div></li>`).join('')
+    + subs.map((l) => `<li><div class="cart-top"><span class="cart-name">${esc(l.p.name)}</span><a href="#" data-rm="${l.id}" aria-label="Remove ${esc(l.p.name)}">✕</a></div><div class="cart-bot"><span class="note">${esc(usdCents(l.p.cents))}/${esc(l.p.every)}${l.qty > 1 ? ' · Qty ' + l.qty : ''}</span><button type="button" data-subscribe="${l.id}">Subscribe</button></div></li>`).join('')
+    || '<li class="note">Empty for now. Everything here is digital: nothing ships.</li>'; // void-review: ok (names and amounts are escaped)
+  const t = cartTotals(once.map((l) => ({ cents: l.p.cents, qty: l.qty }))), n = lines.reduce((a, l) => a + l.qty, 0);
   $('#count').textContent = String(n);
   $('#subtotal').textContent = usdCents(t.subtotal); $('#total').textContent = usdCents(t.total);
+  $('#subrow').hidden = !once.length; $('#totrow').hidden = !once.length;
   $('#cartlink').href = cartUrl(lines); $('#cartlink').textContent = lines.length ? 'Share this cart (' + n + ' item' + (n > 1 ? 's' : '') + ')' : 'Share this cart';
-  $('#pay').disabled = !lines.length;
-  $('#pay').hidden = !lines.length || (provider !== 'stripe' && !lines.some((l) => l.p.gumroad));
-  $('#pay').textContent = provider === 'stripe' ? 'Checkout securely' : lines.length > 1 ? 'Checkout on Gumroad (' + lines.length + ' tabs)' : 'Checkout on Gumroad';
+  $('#pay').disabled = !once.length;
+  $('#pay').hidden = !once.length || provider !== 'stripe'; // one Stripe session for the whole one-off cart; Gumroad stays on the item cards
+  $('#pay').textContent = 'Checkout · ' + usdCents(t.total);
+  $('#paynote').textContent = provider !== 'stripe' && once.length ? 'Pay on each item’s card for now.' : '';
 }
 async function load() {
   const r = await fetch('/api/store/catalog').then((r) => r.json()).catch(() => ({ products: [] }));
@@ -154,6 +161,12 @@ document.addEventListener('click', async (e) => {
   if (sb) { e.preventDefault(); const id = sb.dataset.share, pay = +document.querySelector(`[data-slide="${id}"]`).value;
     const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: [id], pay, email: $('#email').value }) }).then((r) => r.json()).catch(() => null);
     if (r && r.mode === 'stripe') { location.href = r.url; return; } const u = (r && r.urls && r.urls[0]) || (products.find((p) => p.id === id) || {}).buy; if (u) window.open(u, '_blank', 'noopener'); return; }
+  const sub = e.target.closest('[data-subscribe]');
+  if (sub) { e.preventDefault(); const id = sub.dataset.subscribe;
+    const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: [id], email: $('#email').value }) }).then((r) => r.json()).catch(() => null);
+    if (r && r.mode === 'stripe') { location.href = r.url; return; }
+    const p = products.find((x) => x.id === id), u = (r && r.urls && r.urls[0]) || (p && p.stripeLink) || (p && p.buy);
+    if (u) window.open(u, '_blank', 'noopener'); else $('#paynote').textContent = 'Subscribe is busy; try the item card.'; return; }
   const t = e.target.closest('[data-add],[data-rm],[data-free],[data-inc],[data-dec]'); if (!t) return; e.preventDefault();
   if (t.dataset.add) { const l = cart.find((c) => c.id === t.dataset.add); if (l) l.qty = Math.min(9, l.qty + 1); else cart.push({ id: t.dataset.add, qty: 1 }); save(); $('#cart').hidden = false; }
   if (t.dataset.rm) { cart = cart.filter((c) => c.id !== t.dataset.rm); save(); }
@@ -164,12 +177,12 @@ document.addEventListener('click', async (e) => {
 $('#cartbtn').onclick = () => { $('#cart').hidden = !$('#cart').hidden; };
 $('#cartx').onclick = () => { $('#cart').hidden = true; };
 $('#pay').onclick = async () => {
+  const once = cart.map((c) => ({ ...c, p: products.find((p) => p.id === c.id) })).filter((l) => l.p && !l.p.every);
+  if (!once.length) return;
   $('#paynote').textContent = 'Opening the checkout…';
-  const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: cart.map((c) => c.id), email: $('#email').value }) }).then((r) => r.json()).catch(() => null);
+  const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: once.map((l) => l.id), qty: Object.fromEntries(once.map((l) => [l.id, l.qty])), email: $('#email').value }) }).then((r) => r.json()).catch(() => null);
   if (r && r.mode === 'stripe') { location.href = r.url; return; }
-  const urls = (r && r.urls) || cart.map((id) => (products.find((p) => p.id === id) || {}).buy).filter(Boolean);
-  urls.forEach((u) => window.open(u, '_blank', 'noopener'));
-  $('#paynote').innerHTML = 'Checkout opened on Gumroad: it sends your files and license keys by email. ' + urls.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">link ${i + 1}</a>`).join(' · '); // void-review: ok (every url is escaped)
+  $('#paynote').textContent = (r && r.error) || 'Checkout is busy; try again in a minute.';
 };
 function showReceipt(r) {
   const el = $('#receipt'); el.hidden = false; $('#rlead').hidden = false;
