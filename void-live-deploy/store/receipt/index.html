@@ -128,6 +128,7 @@ async function load() {
   provider = r.provider || 'gumroad'; $('#prov').textContent = provider === 'stripe' ? 'Stripe' : 'Gumroad';
   const spec = new URLSearchParams(location.search).get('cart');
   if (spec) { const next = cartLines(products, spec); if (next.length) { cart = next.map((l) => ({ id: l.id, qty: l.qty })); save(); $('#cart').hidden = false; } } // a cart that arrived as a link
+  draw(); // the persisted cart renders on load too: header count, drawer and totals share this one path (cart-count-sync)
   $('#steps').innerHTML = DELIVERY_STEPS.map((st) => '<li>' + esc(st) + '</li>').join('');
   $('#q').oninput = (e) => { q = e.target.value; renderGrid(); };
   $('#kind').onchange = (e) => { kind = e.target.value; renderGrid(); };
