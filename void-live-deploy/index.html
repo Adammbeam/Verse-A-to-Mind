@@ -1207,7 +1207,7 @@
 <body>
   <noscript><main style="max-width:640px;margin:20vh auto;padding:0 16px;color:#cfcfcf;font:15px/1.5 system-ui,sans-serif">
     <p style="font-weight:400">Verse</p>
-    <p>Verse by A-to-Mind is one quiet input. Ask for anything and it appears: a clock, a timer, notes, a list, a street map, the weather, a translation, a calculation, or a page about any topic. Nothing to sign up for. It needs JavaScript to run.</p>
+    <p>Verse by A-to-Mind is one quiet input. Ask for anything and it appears: a clock, a timer, notes, a list, a street map, the weather, a translation, a calculation, or a page about any topic. It needs JavaScript to run.</p>
     <p>Link straight to an answer: <a style="color:#fff" href="/?q=weather%20in%20Tokyo">a-to-mind.com/?q=weather in Tokyo</a>. More in <a style="color:#fff" href="/llms.txt">llms.txt</a>.</p>
   </main></noscript>
   <div id="void-depth" aria-hidden="true"><div id="void-lens"></div></div><div id="void-glow" aria-hidden="true"></div><canvas id="void-stars-far" aria-hidden="true"></canvas><canvas id="void-stars" aria-hidden="true"></canvas><div id="void-backdrop" aria-hidden="true"></div>
@@ -6407,6 +6407,14 @@ say('nothing selected to remove');
       if (pendingFix) {
         const pf = pendingFix; pendingFix = null;
         if (Date.now() < pf.until && (fx.hasDetails(full) || fx.isFixAsk(full))) { currentAsk = text; lastAsk = text; showFix(pf.ask, full, true); return true; }
+      }
+      // what it costs to fix is answered with the offers and a link to start, before any free walk-through (lib/meta-ask.js isFixPriceAsk)
+      if (fx.isFixPriceAsk && fx.isFixPriceAsk(full) && !fx.hasDetails(full)) {
+        currentAsk = text; lastAsk = text;
+        const ptitle = clipLine(text, 120);
+        showPage((p) => { p.innerHTML = '<h2>' + esc(ptitle) + '</h2>' + fx.fixPriceHtml(esc); });
+        loopLog({ domain: 'void.fix', ask: ptitle, score: 'pass', note: 'priced' });
+        return true;
       }
       if (!fx.isFixAsk(full)) return false;
       currentAsk = text; lastAsk = text;
