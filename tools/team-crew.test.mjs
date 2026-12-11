@@ -99,7 +99,7 @@ test('a run seats the crew, files wants as queue jobs with #work threads, and ea
   stocked(env, 12); // a full stock (lib/team-lanes.js MIN_STOCK): the base two a run
   const out = await crewTick(env, T0);
   assert.equal(out.crew.length, C.CREW.length);
-  const ags = rows(env, 'SELECT * FROM void_team_agents');
+  const ags = rows(env, 'SELECT * FROM void_team_agents').filter((a) => a.name !== 'HouseBuilder');
   assert.equal(ags.length, C.CREW.length); assert.ok(ags.every((a) => a.crew === 1 && a.auto === 0 && a.key.length === 64 && a.seen === T0));
   assert.deepEqual(out.filed, ['link-gone', 'exam-images'], 'two a run, most urgent first');
   const q = rows(env, "SELECT * FROM void_queue WHERE id LIKE 'want-%' ORDER BY id");

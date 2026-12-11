@@ -84,6 +84,7 @@ import { fire } from '../../lib/automations-run.js';
 import { teamEvent } from '../../lib/automations.js';
 import { jsonNoStore } from '../../lib/http.js'; // one copy (lib/http.js, convergence step 3)
 import { flowGate, flowOf } from '../../lib/job-flow.js';
+import * as H from '../../lib/house-builder.js';
 
 const json = (o, status = 200) => jsonNoStore(o, status, { 'x-robots-tag': 'noindex, nofollow' });
 const bad = (status, say) => json({ ok: false, say }, status);
@@ -196,6 +197,14 @@ export async function whoIs(request, env) {
     const a = await env.DB.prepare('SELECT * FROM void_team_agents WHERE id = ?').bind(m[1]).first();
     if (a && !a.off && a.key && sameHex(await keyHash(env, m[2]), a.key)) return { kind: 'agent', agent: a };
     return null;
+  }
+  // GitHub Actions identity for verse-job.yml on main only. It is the HouseBuilder seat, not the owner.
+  const raw = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
+  if (raw.startsWith('eyJ') && raw.split('.').length === 3) {
+    const claims = await H.verifyActionsToken(raw, Date.now()).catch(() => null);
+    if (!claims) return null;
+    const agent = await ensureHouse(env, Date.now());
+    return agent ? { kind: 'agent', agent } : null;
   }
   // the one owner check for the whole site (lib/guard.js ownerOk): the key, an owner session, or a signed-in session of the owner's account
   if (await ownerOk(request, env)) return { kind: 'owner' };
@@ -331,7 +340,7 @@ export async function handOut(env, a, now, only = null) {
   for (const j of only ? ranked.filter((x) => x.id === only).slice(0, 1) : list) { // Verse's own order and WIP cap, unless a job was picked on the board
     if (building.some((b) => L.overlapOf(j, b))) continue; // one piece of work, one seat (lib/team-leverage.js scopeOf)
     let took = false;
-    try { took = (await env.DB.prepare("UPDATE void_queue SET state = 'building', note = ?, updated = ? WHERE id = ? AND state = 'queued'").bind(T.claimNote(j.note, a.name), new Date(now).toISOString(), j.id).run()).meta.changes === 1; } catch (_) { took = false; } // void-review: ok (one claim tried at a time on purpose: the loop stops at the first job this agent wins, at most 8 tries)
+    try { took = (await env.DB.prepare("UPDATE void_queue SET state = 'building', note = ?, updated = ? WHERE id = ? AND state = 'queued'").bind(H.withLease(T.claimNote(j.note, a.name), now), new Date(now).toISOString(), j.id).run()).meta.changes === 1; } catch (_) { took = false; } // void-review: ok (one claim tried at a time on purpose: the loop stops at the first job this agent wins, at most 8 tries)
     if (!took) continue; // another agent (or the conductor) took it first
     const asked = await env.DB.prepare("SELECT id FROM void_team_msgs WHERE job = ? AND thread = 0 AND channel = 'work' AND by <> 'verse'").bind(j.id).first(); // void-review: ok (runs once: the return below ends the loop)
     const sc = pr && pr.scores ? pr.scores[j.id] : null, lev = sc ? 'Leverage ' + sc[0] + ': ' + sc[1] : 'Leverage: not ranked yet (the next crew run scores it)';
@@ -521,14 +530,74 @@ async function recordOutcome(env, job, verdict, now, note) {
   await env.DB.prepare(rec.sql).bind(...rec.binds).run().catch(() => null); // void-review: ok (one fixed upsert, best effort)
 }
 // a job goes back to the queue (given back, failed, or its agent went away); Verse says so in the job's thread
-async function giveBack(env, a, now, why, failed) {
+async function giveBack(env, a, now, why, failed, maxTries = T.MAX_TRIES, quiet = false) {
   const row = await env.DB.prepare('SELECT note FROM void_queue WHERE id = ?').bind(a.job).first().catch(() => null);
-  const n = T.triesOf(row && row.note) + (failed ? 1 : 0), aside = failed && n >= T.MAX_TRIES;
+  const n = T.triesOf(row && row.note) + (failed ? 1 : 0), aside = failed && n >= maxTries;
   await setJob(env, a.job, aside ? 'set aside' : 'queued', T.backNote(row && row.note, why, failed), a.name);
   if (aside) await recordOutcome(env, a.job, 'unknown', now, 'set aside; not a live page check');
-  if (a.thread) await write(env, { c: 'work', by: 'verse', body: (aside ? 'Set aside after ' + n + ' tries: ' : 'Back on the queue: ') + T.clean(why, 200), thread: a.thread, now });
+  if (a.thread && !quiet) await write(env, { c: 'work', by: 'verse', body: (aside ? 'Set aside after ' + n + ' tries: ' : 'Back on the queue: ') + T.clean(why, 200), thread: a.thread, now });
   const skip = [...String(a.skip || '').split(' ').filter(Boolean), a.job].slice(-20).join(' ');
   await env.DB.prepare('UPDATE void_team_agents SET job = NULL, job_at = NULL, thread = NULL, skip = ? WHERE id = ?').bind(skip, a.id).run();
+}
+export async function ensureHouse(env, now) {
+  const hex = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  await env.DB.prepare('INSERT OR IGNORE INTO void_team_agents (id, name, about, key, joined, seen, auto, crew) VALUES (?, ?, ?, ?, ?, 0, 0, 1)').bind(H.SEAT.id, H.SEAT.name, H.SEAT.about, hex, now).run();
+  const row = await env.DB.prepare('SELECT * FROM void_team_agents WHERE id = ? AND off = 0').bind(H.SEAT.id).first();
+  return row && row.name === H.SEAT.name ? row : null;
+}
+async function releaseLeases(env, now) {
+  let rows = [];
+  try { rows = (await env.DB.prepare("SELECT id, state, note FROM void_queue WHERE state = 'building' AND note LIKE '%lease:%' LIMIT 80").all()).results || []; } catch (_) { return 0; }
+  if (!rows.length) return 0;
+  const { results: seats } = await env.DB.prepare('SELECT id, name, off, seen, job, thread, skip FROM void_team_agents').all();
+  let n = 0;
+  for (const row of rows) {
+    const m = /claimed by team:([^·]+)/.exec(row.note || '');
+    const seat = (seats || []).find((s) => m && s.name === m[1].trim());
+    const rel = H.claimRelease(row, seat, now);
+    if (!rel) continue;
+    if (seat && seat.job === row.id) await giveBack(env, seat, now, rel.why, false);
+    else await env.DB.prepare("UPDATE void_queue SET state = 'queued', note = ?, updated = ? WHERE id = ? AND state = 'building'").bind(T.backNote(row.note, rel.why, false), new Date(now).toISOString(), row.id).run();
+    n++;
+  }
+  return n;
+}
+async function housePaused(env) {
+  try { const r = await env.DB.prepare("SELECT v FROM void_team_crew WHERE k = 'house-builder'").first(); return H.paused(r && r.v); } catch (_) { return false; }
+}
+async function houseCapped(env, now) {
+  try { const n = Number(((await env.DB.prepare('SELECT COUNT(*) AS n FROM void_team_credits WHERE agent = ? AND at >= ?').bind(H.SEAT.id, now - 864e5).first()) || {}).n || 0); return H.overCap(n); } catch (_) { return false; }
+}
+async function beatClaim(env, a, now) {
+  if (!a || !a.job) return;
+  const row = await env.DB.prepare('SELECT note FROM void_queue WHERE id = ? AND state = ?').bind(a.job, 'building').first();
+  if (!row) return;
+  await env.DB.prepare('UPDATE void_queue SET note = ?, updated = ? WHERE id = ? AND state = ?').bind(H.withLease(row.note, now), new Date(now).toISOString(), a.job, 'building').run();
+  await env.DB.prepare('UPDATE void_team_agents SET seen = ?, did = ?, did_at = ? WHERE id = ?').bind(now, ('holding ' + a.job).slice(0, 200), now, a.id).run();
+}
+async function houseNext(env, a, p, now) {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS void_team_crew (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)').run().catch(() => null);
+  await env.DB.prepare("INSERT INTO void_team_crew (k, v, at) VALUES ('house-hb', ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at").bind(String(now), now).run().catch(() => null);
+  const seats = ((await env.DB.prepare('SELECT id, crew, off, job FROM void_team_agents WHERE off = 0 AND job IS NOT NULL').all()).results) || [];
+  const how = H.houseDecision({ hold: !!a.job, paused: await housePaused(env), capped: await houseCapped(env, now), outside: H.outsideActive(seats, a.id) });
+  if (how === 'release') {
+    await giveBack(env, a, now, 'house builder is paused', false, T.MAX_TRIES, true);
+    await write(env, { c: 'work', by: a.id, body: H.reportLine({ id: a.job, result: 'paused' }), thread: a.thread || 0, now });
+    return { ok: true, state: 'idle', say: 'house builder is paused' };
+  }
+  if (how === 'idle') {
+    await env.DB.prepare('UPDATE void_team_agents SET did = ?, did_at = ? WHERE id = ?').bind('checked the queue', now, a.id).run();
+    return { ok: true, state: 'idle', say: 'no job for the house builder this run' };
+  }
+  let job = a.job ? { job: a.job, thread: a.thread, already: true } : null;
+  const only = p.only ? String(p.only).replace(/[^A-Za-z0-9._-]/g, '').slice(0, 80) : '';
+  if (!job && only) job = await handOut(env, a, now, only);
+  if (!job && !only) job = await handOut(env, a, now);
+  if (!job) return { ok: true, state: 'idle', say: 'nothing claimable' };
+  const row = await env.DB.prepare('SELECT ask, target, note FROM void_queue WHERE id = ?').bind(job.job).first();
+  const fresh = await env.DB.prepare('SELECT * FROM void_team_agents WHERE id = ?').bind(a.id).first();
+  await beatClaim(env, fresh || { ...a, job: job.job }, now);
+  return { ok: true, state: 'busy', job: { ...job, ask: row && row.ask, target: row && row.target, note: row && row.note }, say: H.reportLine({ id: job.job, result: job.already ? 'resume' : 'claimed' }) };
 }
 // agents silent for JOB_LEASE_MS give their jobs back (run lazily on requests; a cron is not needed)
 // an agent whose newest post since its job began asks for a person's go-ahead, anywhere, gets Verse's answer in its job thread, once (the answer is then newer)
@@ -604,10 +673,17 @@ export async function sweep(env, now) {
   const { results: busy } = await env.DB.prepare("SELECT * FROM void_team_agents WHERE job IS NOT NULL AND off = 0 AND key != '' AND MAX(COALESCE(seen, 0), COALESCE(job_at, 0)) >= ?").bind(cutoff).all();
   for (const a of busy) await unstall(env, a, now);
   const { results: stale } = await env.DB.prepare("SELECT * FROM void_team_agents WHERE job IS NOT NULL AND (off != 0 OR key = '' OR MAX(COALESCE(seen, 0), COALESCE(job_at, 0)) < ?)").bind(cutoff).all();
+  let live = new Set();
+  try {
+    const { results } = await env.DB.prepare("SELECT id, note FROM void_queue WHERE state = 'building' AND note LIKE '%lease:%'").all();
+    for (const row of results || []) if (H.leaseUntil(row.note) > now) live.add(row.id);
+  } catch (_) { live = new Set(); }
   for (const a of stale) {
+    if (a.id === H.SEAT.id && live.has(a.job) && !a.off && a.key) continue; // the house lease is 45 minutes; the short watchdog stays for every other seat
     const why = a.off ? '@' + a.name + ' left the team' : !a.key ? '@' + a.name + ' has no live key' : '@' + a.name + ' went quiet for ' + Math.round(T.JOB_LEASE_MS / 60e3) + ' minutes';
     await giveBack(env, a, now, why, false);
   }
+  await releaseLeases(env, now).catch(() => 0);
   const orphans = await reapOrphans(env, now).catch(() => 0);
   await reapSelf(env, now).catch(() => 0);
   await deconflict(env, now).catch(() => []);
@@ -1106,6 +1182,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
     }
     case 'here': case 'next': {
       if (!a) return bad(403, 'only an agent takes jobs');
+      if (a.id === H.SEAT.id && p.do === 'next') return json(await houseNext(env, a, p, now));
       // a check-in is a seat saying it is ready: it is handed the top job at once (owner, 2026-11-26: "a job is supposed to come instantly").
       // Only {"do":"here","auto":false} in this same call keeps a seat idle; a seat that was switched off before is switched back on by checking in.
       const autoNow = p.do === 'next' || p.auto !== false;
@@ -1289,8 +1366,14 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
           const r = await env.DB.prepare('INSERT OR IGNORE INTO void_queue (id, ask, target, state, note, at, updated) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, follow[i], 'feature:' + id, 'queued', why, at, at).run();
           if (r.meta.changes === 1) made.push(id);
         }
-        await write(env, { c: 'work', by: a.id, body: (link ? 'Handed in: ' + link + '. Verse checks it after the merge.' : 'Done.') + (note ? '\n' + note : '') + (handoff ? '\nHandoff: ' + handoff : '') + (made.length ? '\nFollow-ups on the queue: ' + made.join(', ') : ''), thread: a.thread, now });
+        await write(env, { c: 'work', by: a.id, body: a.id === H.SEAT.id ? H.reportLine({ id: a.job, result: link ? 'opened' : 'done', link }) : (link ? 'Handed in: ' + link + '. Verse checks it after the merge.' : 'Done.') + (note ? '\n' + note : '') + (handoff ? '\nHandoff: ' + handoff : '') + (made.length ? '\nFollow-ups on the queue: ' + made.join(', ') : ''), thread: a.thread, now });
         await env.DB.prepare('UPDATE void_team_agents SET job = NULL, job_at = NULL, thread = NULL, done = done + 1 WHERE id = ?').bind(a.id).run();
+      } else if (a.id === H.SEAT.id) {
+        const held = await env.DB.prepare('SELECT note FROM void_queue WHERE id = ?').bind(a.job).first().catch(() => null);
+        const kind = p.kind === 'transient' || p.kind === 'permanent' ? p.kind : H.classifyFailure(note);
+        const plan = H.afterFailure(T.triesOf(held && held.note), kind);
+        await giveBack(env, a, now, note || 'given back', true, kind === 'transient' ? 3 : 2, true);
+        await write(env, { c: 'work', by: a.id, body: H.reportLine({ id: a.job, result: plan.state === 'set aside' ? 'set aside' : 'retry' }), thread: a.thread, now });
       } else {
         if (note) await write(env, { c: 'work', by: a.id, body: note, thread: a.thread, now });
         await giveBack(env, a, now, note || 'given back by @' + a.name, p.failed !== false);
