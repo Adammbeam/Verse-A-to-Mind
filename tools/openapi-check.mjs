@@ -49,7 +49,7 @@ export const INTERNAL = {
   '/api/visit': "who visits Verse: the page beacon /visit.js sends a path and a referrer host, the server keeps per-day counts only (people, our own runs, bots) and reads them back for tools/traffic.mjs (functions/api/visit.js, lib/visits.js, docs/playbooks/traffic.md)",
   '/api/tally': "everyone's tally under the coin: a closed list (coin: heads, tails) and a small count in, integer counts (today and all time) out, rate limited per hashed client (functions/api/tally.js, lib/tally.js, docs/playbooks/open-endpoint-closed-list.md); the page is the only caller",
   '/api/react': "the showcase's reaction bar: a closed list of six reactions and a showcase slug in, integer counts out, rate limited per hashed client (functions/api/react.js, lib/reactions.js, docs/playbooks/open-endpoint-closed-list.md); the page is the only caller",
-  '/api/store/{[path}]': "the /store page's own API: catalog, checkout, receipts and signed downloads (functions/api/store/[[path]].js, docs/store.md)",
+  '/api/store/{path}': "the /store page's own API: catalog, checkout, receipts and signed downloads (functions/api/store/[[path]].js, docs/store.md)",
   '/api/sing': "Verse's singing voice: a member's song ask in, the sung song as MP3 out (ACE-Step 1.5 on the owner's Modal), owner and paid members only, capped per member and per day, edge-cached, off until the Modal secrets are set (functions/api/sing.js, lib/sing.js, modal/verse_sing.py); the music card is the only caller",
   '/api/rapvoice': "Verse's rapping voice: one bar of a rap in, its speech as MP3 out (MeloTTS on the site's Workers AI), edge-cached a week, rate limited per connection and capped per day, fail closed (functions/api/rapvoice.js, lib/rap-voice.js); /rap/ and the stage's rap card are the only callers",
   '/api/merge': "the merge card's own API: two idea names in, a cached model-written name and line out; the page is the only caller (functions/api/merge.js, skills/merge.js)",
@@ -60,7 +60,7 @@ export const INTERNAL = {
   '/api/weather': "the weather page's own API: a place name in, the place found and Open-Meteo's forecast out in one round trip, GET only, edge-cached ten minutes (functions/api/weather.js, lib/weather.js); the page is the only caller",
   '/api/fanfic-hits': "the fan fiction page's own read counts: GET reads the counts of up to 100 stories, POST counts one read of a live story on a fan fiction board, once a visitor a story a day by a salted key that changes each day, no address or cookie kept, bots not counted (functions/api/fanfic-hits.js); the page is the only caller",
   '/api/team': "the team chat's own API (/team/): Verse's agents and its owner post in channels and threads, and Verse hands each idle agent its next build-queue job; GET of the bare route shows names and presence only, everything else needs the owner or an agent key from a join link the owner made; POST do:join uses a link (functions/api/team.js, lib/team.js, /team/agents.txt, /team/mcp, team/agent.mjs)",
-  '/api/boards/{[path}]': "the boards page's own API: boards, catalogs, threads, search and posting with a bot check, pictures served by name (functions/api/boards/[[path]].js, lib/boards.js); the page is the only caller",
+  '/api/boards/{path}': "the boards page's own API: boards, catalogs, threads, search and posting with a bot check, pictures served by name (functions/api/boards/[[path]].js, lib/boards.js); the page is the only caller",
   '/api/report': "the scores page's own stories (Verse reports): a league, a kind and a game id or day in, a short story written from the score feeds' data out, GET only; the model's wording is used only when every number and name in it is in the facts, capped at 40 model calls an hour and 600 a day for everyone (functions/api/report.js, lib/reports.js); the page is the only caller",
   '/api/local': "the local TV and radio page's own API: no query gives the visitor's rounded place from Cloudflare geo, ?place= a town through the Open-Meteo geocoder, and ?lat&lon&cc&region the Radio Browser stations near it with the streams a secure page can play, ?world&country&tag&q&offset one page of any other station that plays there, GET only, rate limited, edge-cached (functions/api/local.js, local/app.js, skills/local-stations.js); the page and its card are the only callers",
   '/api/blueprint': "a system blueprint card's build (skills/system-blueprint.js): GET reads one idea's build state (queued, building, live with its page; a tv: job's state and pull request number only, never its note), POST starts the build only for an idea note Verse wrote itself, its words from that stored note and never from the request (functions/api/blueprint.js, lib/watch-build.js); rate limited per connection; the card is the only caller",
@@ -94,6 +94,8 @@ export const INTERNAL = {
   '/api/translate': "the translate page's own translator: text (or a photo's text) in, the translation out (functions/api/translate.js, lib/translate-langs.js)",
   '/api/translate': "the translate page's own translator: text (or a photo's text) in, the translation out (functions/api/translate.js, lib/translate-langs.js)",
   '/api/appraise': "the page's appraise card: one photo in, Verse's valuation out (functions/api/appraise.js, lib/appraise-photo.js)",
+  '/api/build-updates': "the owner's build notes and push subscriptions (owner only; functions/api/build-updates.js)",
+  '/api/commerce/{path}': "owner commerce reports and flag-gated pay/credits actions, off by default (functions/api/commerce/[[path]].js); GET reads are owner-only",
   '/api/video': "the page's video card: search and link lookup for the official embeds (functions/api/video.js)",
   '/api/approval': 'the approve card, signed-in',
   '/api/aurora': "the page's aurora card",
@@ -146,7 +148,7 @@ const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return
 // functions/api/hook/[id].js -> /api/hook/{id}; functions/api/share/index.js -> /api/share; functions/tools.json.js -> /tools.json
 export function routeOf(file) {
   let r = '/' + relative(FN, file).replace(/\\/g, '/').replace(/\.js$/, '').replace(/\/index$/, '');
-  return r.replace(/\[([^\]]+)\]/g, '{$1}');
+  return r.replace(/\[\[([^\]]+)\]\]/g, '{$1}').replace(/\[([^\]]+)\]/g, '{$1}');
 }
 export function methodsOf(src) {
   if (/export\s+(async\s+)?(function|const)\s+onRequest\b/.test(src)) return new Set(METHODS);
