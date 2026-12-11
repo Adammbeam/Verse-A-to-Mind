@@ -43,6 +43,7 @@ function run(text, api) {
   if (previewAsk(text)) return runPreview(text, api);
   const { showPage, esc } = api, a = buyAnswer();
   showPage((el) => {
+    el.dataset.noForge = '1'; el.dataset.cardCompact = '1';
     el.innerHTML = '<h2>' + esc(a.lead) + '</h2><ul style="padding-left:18px">' +
       a.rows.map((r) => '<li style="margin:6px 0"><a href="' + esc(r.url) + '" target="_blank" rel="noopener"><b>' + esc(r.name) + '</b></a> · ' + esc(r.price) + '<br><span class="sub">' + esc(r.blurb) + '</span></li>').join('') +
       '</ul>' + (a.made && a.made.length ? '<h3>Made by Verse</h3><ul style="padding-left:18px">' + a.made.map((r) => '<li style="margin:6px 0"><a href="' + esc(r.url) + '"><b>' + esc(r.name) + '</b></a> · ' + esc(r.price) + '<br><span class="sub">' + esc(r.blurb) + '</span></li>').join('') + '</ul>' : '') + '<p><a href="/store/">Open the Verse store</a>: 3D previews, a cart and signed downloads.</p><div class="src">Source: Verse\u2019s own catalog (domains/store.products.json) \u00b7 checkout on Gumroad today</div>';
