@@ -33,7 +33,7 @@ test('the server answers these before any search, skips the search for a make as
   const src = readFileSync(new URL('../void-live-deploy/functions/api/answer.js', import.meta.url), 'utf8');
   assert.match(src, /\{ const m = metaAnswer\(ask\); if \(m\) \{ edge\.mark = BYPASS; return Response\.json\(\{ \.\.\.m, at: new Date\(\)\.toISOString\(\) \}\); \} \}/);
   assert.ok(src.indexOf('metaAnswer(ask)') < src.indexOf('askShape(ask)'), 'before the shape, so a test request is never filed as a build job');
-  assert.match(src, /let src = self \|\| isPaste\(ask\) \|\| note \|\| isMakeAsk\(ask\) \? \[\]/);
+  assert.match(src, /let src = self \|\| isPaste\(ask\) \|\| note \|\| isMakeAsk\(ask\) \|\| aboutMe \? \[\]/);
   assert.match(src, /!\(isMakeAsk\(ask\) && hit\.sources !== '\[\]'\)/);
 });
 

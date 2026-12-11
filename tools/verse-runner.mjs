@@ -91,7 +91,7 @@ export function foldServedLedger(dir) {
 
 /** the wrangler command for this machine: Windows needs cmd.exe to run the npx.cmd shim. Pure. */
 export function deployCommand(sha, platform = process.platform) {
-  const args = ['--yes', 'wrangler', 'pages', 'deploy', 'void-live-deploy', '--project-name', PROJECT(), '--branch', 'main', '--commit-hash', sha, '--commit-message', 'verse-runner ' + sha.slice(0, 9)];
+  const args = ['--yes', 'wrangler', 'pages', 'deploy', '.', '--project-name', PROJECT(), '--branch', 'main', '--commit-hash', sha, '--commit-message', 'verse-runner ' + sha.slice(0, 9)];
   return platform === 'win32' ? { cmd: 'cmd.exe', args: ['/c', 'npx', ...args] } : { cmd: 'npx', args };
 }
 /** deploy `dir`/void-live-deploy to Pages production, then the newest deployment's id and url */
@@ -99,7 +99,8 @@ export async function deploy(dir, sha, { run = sh, f = fetch } = {}) {
   try { foldServedLedger(dir); }
   catch (e) { return { ok: false, why: 'changelog fold failed: ' + String(e && e.message || e).slice(0, 300) }; }
   const { cmd, args } = deployCommand(sha);
-  const d = run(cmd, args, { cwd: dir, env: process.env });
+  // wrangler reads functions/ and wrangler.toml from where it runs, and both live in void-live-deploy: run there, or the upload has the files and no API (404 on /api/health)
+  const d = run(cmd, args, { cwd: join(dir, 'void-live-deploy'), env: process.env });
   if (!d.ok) return { ok: false, why: 'wrangler pages deploy failed: ' + tail(d.out) };
   const list = await cf('/deployments?env=production&per_page=1', { f }), top = (list || [])[0];
   return top ? { ok: true, deployment: top.id, url: top.url } : { ok: false, why: 'deployed, but the deployment list was empty' };
