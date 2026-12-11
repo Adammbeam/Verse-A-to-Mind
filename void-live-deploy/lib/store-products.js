@@ -32,6 +32,9 @@ export default [
   "id": "one-time-fix",
   "name": "Automation Cleanup (One-Time Fix)",
   "cents": 2500,
+  "special": [
+   "cashapp"
+  ],
   "kind": "service",
   "gumroad": "eozcma",
   "blurb": "One broken Zap, Make or n8n flow fixed, with proof.",
@@ -43,6 +46,9 @@ export default [
   "id": "first-automation-setup",
   "name": "First Automation Setup",
   "cents": 10000,
+  "special": [
+   "cashapp"
+  ],
   "kind": "service",
   "gumroad": "first-automation-setup",
   "blurb": "Your first automation built for you, end to end.",
@@ -54,6 +60,9 @@ export default [
   "id": "full-stack-audit",
   "name": "Full Stack Audit",
   "cents": 30000,
+  "special": [
+   "cashapp"
+  ],
   "kind": "service",
   "gumroad": "full-stack-audit",
   "blurb": "Every automation reviewed, with a ranked repair plan.",
@@ -65,6 +74,9 @@ export default [
   "id": "keep-it-running",
   "name": "Keep-It-Running Plan",
   "cents": 4900,
+  "special": [
+   "cashapp"
+  ],
   "kind": "service",
   "gumroad": "keep-it-running-membership",
   "blurb": "Automations watched around the clock, fixed when they break.",
@@ -89,6 +101,9 @@ export default [
   "id": "join-the-team",
   "name": "Join the Team",
   "cents": 100,
+  "special": [
+   "cashapp"
+  ],
   "kind": "support",
   "gumroad": "join-the-team",
   "blurb": "The tip jar: a dollar to back the crew.",
@@ -101,6 +116,9 @@ export default [
   "id": "chess-set-glb",
   "name": "Verse Wooden Chess Set (GLB)",
   "cents": 500,
+  "special": [
+   "cashapp"
+  ],
   "kind": "download",
   "files": [
    {
@@ -135,6 +153,9 @@ export default [
   "id": "v01d-forge-printables",
   "name": "VERSE Forge Printables (10 STLs)",
   "cents": 1500,
+  "special": [
+   "cashapp"
+  ],
   "kind": "download",
   "pack": "print-set",
   "files": [
@@ -200,6 +221,9 @@ export default [
   "id": "site-tester",
   "name": "Verse Site Tester",
   "cents": 2400,
+  "special": [
+   "cashapp"
+  ],
   "kind": "download",
   "pack": "sdk",
   "files": [
@@ -220,12 +244,15 @@ export default [
    "README.txt",
    "steps.json"
   ],
-  "wouldBe": "$24.00",
+  "wouldBe": "$24.00"
  },
  {
   "id": "remix-kit",
   "name": "Verse Remix Kit",
   "cents": 900,
+  "special": [
+   "cashapp"
+  ],
   "kind": "download",
   "pack": "templates",
   "files": [
