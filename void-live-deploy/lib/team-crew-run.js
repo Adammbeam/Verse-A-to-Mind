@@ -13,7 +13,8 @@ import { slugOf, categoryOf, CATEGORIES } from './watch-build.js';
 import { TEAM_KINDS, kindOf, rank } from './team.js';
 import * as LN from './team-lanes.js';
 import { readStatus } from '../functions/api/status.js';
-import { crewReady, crewWrite, pushAll, handIdle } from '../functions/api/team.js';
+import { crewReady, crewWrite, pushAll, handIdle, ensureHouse, sweep } from '../functions/api/team.js';
+import { quiet as houseQuiet } from './house-builder.js';
 
 const ORIGIN = 'https://a-to-mind.com', REPO = 'Adammbeam/Verse-A-to-Mind';
 const TABLES = [
@@ -235,7 +236,8 @@ const duties = {
     const guards = (ev.guards || []), down = guards.filter((g) => g.now === 'down');
     const say = 'Probed ' + ev.probe.length + ' pages on a-to-mind.com: ' + ok.length + ' answered 200, median ' + median(ok.map((p) => p.ms)) + ' ms' + (slow ? ', slowest ' + slow.path + ' ' + slow.ms + ' ms' : '') + '.'
       + (bad.length ? '\nFailing: ' + bad.map((p) => p.path + ' (' + (p.status || 'no answer') + ')').join(', ') + '. Filed as heal wants.' : '')
-      + '\nHourly guards: ' + (guards.length ? guards.map((g) => g.name + ' ' + g.now).join(', ') : 'no record read') + '.';
+      + '\nHourly guards: ' + (guards.length ? guards.map((g) => g.name + ' ' + g.now).join(', ') : 'no record read') + '.'
+      + (ev.houseQuiet ? '\nHouse builder has been quiet for over an hour.' : '');
     return { say, line: 'probed ' + ev.probe.length + ' pages: ' + ok.length + ' up' + (bad.length ? ', ' + bad.length + ' failing' : '') + (down.length ? ', ' + down.length + ' guard down' : ''), lane: bad.length || down.length ? say : '' };
   },
   'site-operator': (env, ev) => async () => {
@@ -322,6 +324,8 @@ export async function crewTick(env, now = Date.now()) {
   await crewReady(env, now);
   for (const t of TABLES) await env.DB.prepare(t).run();
   const bots = await seat(env, now), run = ((await getState(env, 'run')) || 0) + 1;
+  await ensureHouse(env, now).catch(() => null); // the house seat, same insert as the other crew seats; it claims from the workflow, not from this tick
+  await sweep(env, now).catch(() => 0);
   // hand out queued jobs to idle agents on the clock too, so the build queue drains even when nobody reads /api/team
   try { await pushAll(env, now); } catch (_) { /* a push that fails is not fatal to the crew run */ }
   try { await handIdle(env, now); } catch (_) { /* an idle agent that cannot be handed a job is not fatal */ }
@@ -360,6 +364,9 @@ export async function crewTick(env, now = Date.now()) {
   // the turn is taken before the work, so a run cut short does not repeat a job; the members work side by side
   for (const b of due) next[b.slug] = now + b.every * 60e3 - 60e3; // a minute early, so the 15-minute clock does not slip a turn
   await setState(env, 'next', next, now);
+  let houseHb = 0;
+  try { const r = await env.DB.prepare("SELECT v FROM void_team_crew WHERE k = 'house-hb'").first(); houseHb = Number(r && r.v) || 0; } catch (_) { houseHb = 0; }
+  ev.houseQuiet = houseQuiet(houseHb, now);
   const jobs = await Promise.all(due.filter((b) => duties[b.slug]).map((b) => job(env, b, run, TITLES[b.slug], duties[b.slug](env, ev, run, now), now)));
   const prio = await prioritizeRun(env, ev, now, { force: !!(await getState(env, 'override-new')) }).catch(() => null);
   await env.DB.prepare("DELETE FROM void_team_crew WHERE k = 'override-new'").run().catch(() => null);
