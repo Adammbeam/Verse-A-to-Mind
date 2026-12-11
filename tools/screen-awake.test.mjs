@@ -46,6 +46,34 @@ test('there is no button, and a typed choice holds the lock only while the page 
   delete globalThis.localStorage;
 });
 
+test('MutationObserver bursts coalesce into one sync and stop() cancels pending timer', async () => {
+  const prevMO = globalThis.MutationObserver;
+  const callbacks = [];
+  globalThis.MutationObserver = class { constructor(cb) { callbacks.push(cb); } observe() {} disconnect() {} };
+  const requests = [];
+  const nav = { wakeLock: { request: async (kind) => { requests.push(kind); return { addEventListener() {}, release: async () => {} }; } } };
+  const page = fakeDoc('');
+  globalThis.localStorage = { getItem: () => null, setItem() {} };
+  try {
+    const handle = mountScreenAwake(page.doc, nav);
+    await tick();
+    assert.equal(requests.length, 0);
+    page.doc.documentElement.className = 'void-thinking';
+    for (let i = 0; i < 5; i++) callbacks[0]();
+    assert.equal(requests.length, 0, 'debounced: does not run synchronously on burst');
+    await new Promise((r) => setTimeout(r, 140));
+    assert.equal(requests.length, 1, 'coalesces rapid MutationObserver bursts into one sync');
+    page.doc.documentElement.className = '';
+    callbacks[0]();
+    handle.stop();
+    await new Promise((r) => setTimeout(r, 140));
+    assert.equal(requests.length, 1, 'stop() cancels pending debounced timer');
+  } finally {
+    if (prevMO === undefined) delete globalThis.MutationObserver; else globalThis.MutationObserver = prevMO;
+    delete globalThis.localStorage;
+  }
+});
+
 function tick() { return new Promise((r) => setTimeout(r, 0)); }
 function fakeDoc(className) {
   const listeners = {};

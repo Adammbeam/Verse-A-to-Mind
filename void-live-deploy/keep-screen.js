@@ -41,14 +41,19 @@ export function mountScreenAwake(doc, nav = navigator) {
     else if (mode === 'off') setWant(false);
     else if (mode === 'toggle') setWant(!want);
   };
+  let timer = null;
+  const scheduleSync = () => {
+    if (timer) return;
+    timer = setTimeout(() => { timer = null; sync(); }, 100);
+  };
   doc.addEventListener('verse:screen-awake', onCmd);
   const Watch = globalThis.MutationObserver || class { observe() {} disconnect() {} };
-  const mo = new Watch(() => { sync(); });
+  const mo = new Watch(() => { scheduleSync(); });
   mo.observe(doc.documentElement, { attributes: true, attributeFilter: ['class'] });
   mo.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   doc.addEventListener('visibilitychange', () => { sync(); });
   sync();
-  return { stop() { mo.disconnect(); doc.removeEventListener('verse:screen-awake', onCmd); if (lock) { lock.release().catch(() => {}); lock = null; } } };
+  return { stop() { if (timer) { clearTimeout(timer); timer = null; } mo.disconnect(); doc.removeEventListener('verse:screen-awake', onCmd); if (lock) { lock.release().catch(() => {}); lock = null; } } };
 }
 
 if (typeof document !== 'undefined' && document.body) mountScreenAwake(document);
