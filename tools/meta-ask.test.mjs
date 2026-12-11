@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { metaAnswer, isReasoningTest, isMemoryAsk, isMakeAsk, isAccountAsk, isFixPriceAsk, isReminderSetupAsk, fixPriceHtml, ACCOUNT_ANSWER, FIX_OFFERS, MEMORY_ANSWER, REASONING_ANSWER } from '../void-live-deploy/lib/meta-ask.js';
+import { metaAnswer, isReasoningTest, isMemoryAsk, isMakeAsk, isAccountAsk, isFixPriceAsk, fixPriceHtml, ACCOUNT_ANSWER, FIX_OFFERS, MEMORY_ANSWER, REASONING_ANSWER } from '../void-live-deploy/lib/meta-ask.js';
 import { isSelfAsk } from '../void-live-deploy/lib/self-context.js';
 
 test('a request for a reasoning test gets a puzzle, with no source', () => {
@@ -88,22 +88,4 @@ test('the page prices a fix ask before it offers a free walk-through, and the th
   assert.doesNotMatch(page, /[Nn]othing to sign up for/);
   for (const p of ['../void-live-deploy/void.html', '../void-live-deploy/index.html']) assert.equal(readFileSync(new URL(p, import.meta.url), 'utf8'), page, p);
   for (const f of ['llms.txt', 'agents.txt', 'self.json']) assert.doesNotMatch(readFileSync(new URL('../void-live-deploy/' + f, import.meta.url), 'utf8'), /nothing to sign up/i, f);
-});
-
-// live, 2026-12-11: "can you set up booking reminders" got "nothing on the web": a salon owner ready to pay, answered with nothing.
-test('"can you set up booking reminders" is a buyer: $100 First Automation Setup with the way to buy, never homework', () => {
-  for (const a of ['can you set up booking reminders', 'set up appointment reminders', 'automate booking reminders', 'can you automate appointment reminders for my salon', 'I need booking reminders sent to my clients, can you build that']) {
-    assert.equal(isReminderSetupAsk(a), true, a);
-    const m = metaAnswer(a);
-    assert.match(m.answer, /\$100/, a); assert.match(m.answer, /First Automation Setup/, a);
-    assert.match(m.answer, /https:\/\/a-to-mind\.com\/first-automation-setup\//, a); assert.match(m.answer, /https:\/\/a-to-mind\.com\/store\//, a);
-    assert.doesNotMatch(m.answer, /digital calendar|use a |free|yourself/i, a);
-  }
-  for (const a of ['how do I set up appointment reminders in google calendar', 'set a reminder for my appointment', 'how to set up booking reminders with calendly', 'what is a reminder', 'remind me about my booking tomorrow']) assert.equal(isReminderSetupAsk(a), false, a);
-});
-
-test('the page answers a booking-reminder request with the offer and its buy link, before the free fix walk-through, in all three copies', () => {
-  const page = readFileSync(new URL('../void.html', import.meta.url), 'utf8');
-  assert.ok(page.indexOf('fx.isReminderSetupAsk(full)') > 0 && page.indexOf('fx.isReminderSetupAsk(full)') < page.indexOf('if (!fx.isFixAsk(full)) return false;'));
-  for (const p of ['../void-live-deploy/void.html', '../void-live-deploy/index.html']) assert.equal(readFileSync(new URL(p, import.meta.url), 'utf8'), page, p);
 });

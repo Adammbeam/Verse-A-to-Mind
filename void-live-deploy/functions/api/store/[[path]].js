@@ -26,7 +26,7 @@ import { REGISTRY } from '../../../lib/rails/payment-methods.js';
 
 const J = (b, s = 200, cache = 'no-store') => Response.json(b, { status: s, headers: { 'cache-control': cache } });
 const DAY = 24 * 3600e3;
-const db = async (env) => { if (!env.DB) return null; await env.DB.prepare(ORDERS_TABLE).run(); await env.DB.prepare(CREDITS_TABLE).run(); return env.DB; };
+const db = async (env) => { if (!env.DB) return null; await env.DB.prepare(ORDERS_TABLE).run(); await env.DB.prepare(CREDITS_TABLE).run(); try { await env.DB.prepare('ALTER TABLE store_orders ADD COLUMN note TEXT').run(); } catch (_) {} return env.DB; };
 const usd = (c) => '$' + (c % 100 ? (c / 100).toFixed(2) : String(c / 100));
 // a Gumroad order is live while no refund/dispute ping for its sale has landed (gumroad.js records every ping in void_sales)
 async function gumroadLive(D, ref) {
@@ -69,6 +69,13 @@ export async function onRequest(ctx) {
       if (items.some((p) => p.every) && items.some((p) => !p.every)) return J({ ok: false, error: 'subscriptions check out separately' }, 400);
       const email = /^[^@\s]{1,64}@[^@\s]{1,190}$/.test(String(b.email || '')) ? String(b.email) : '';
       const s = providerOf(env), amounts = {}, meta = {}, share = items.filter(isShareProduct);
+      if (b.intake !== undefined) { // service intake (service-one-door-intake): validated here, rides the session metadata to the order note
+        const bi = b.intake && typeof b.intake === 'object' && !Array.isArray(b.intake) ? b.intake : {}, TOOLS = { square: 'Square', vagaro: 'Vagaro', calendly: 'Calendly', 'paper book': 'paper book', other: 'other' };
+        const businessType = String(bi.businessType || '').trim().slice(0, 60), tool = TOOLS[String(bi.tool || '').trim().toLowerCase()] || '', contact = String(bi.contact || '').trim().slice(0, 60);
+        const contactOk = /^[^@\s]{1,64}@[^@\s]{1,190}$/.test(contact) || /^\+?[0-9][0-9 ()-]{6,19}$/.test(contact);
+        if (!businessType || !tool || !contactOk) return J({ ok: false, error: 'check the intake fields: business type, what you use now, and a phone or email' }, 400);
+        meta.intake = JSON.stringify({ businessType, tool, contact }).slice(0, 300);
+      }
       if (share.length) { // a pay-a-share product checks out alone, so Stripe's amount_total is that product's verified amount
         if (items.length > 1) return J({ ok: false, error: 'a pay-what-you-want pack checks out on its own' }, 400);
         const p = share[0];
@@ -105,8 +112,8 @@ export async function onRequest(ctx) {
       if (settled) {
         const id = 'ord_' + crypto.randomUUID().replace(/-/g, '');
         const email = (o.customer_details && o.customer_details.email) || o.customer_email || '';
-        await D.prepare('INSERT OR IGNORE INTO store_orders (id, provider, ref, email_hash, items, cents, status, created, pi) VALUES (?,?,?,?,?,?,?,?,?)')
-          .bind(id, 'stripe', o.id, await emailHash(signingKey(env), email), (o.metadata && o.metadata.items) || '', o.amount_total || 0, 'paid', new Date().toISOString(), o.payment_intent || '').run();
+        await D.prepare('INSERT OR IGNORE INTO store_orders (id, provider, ref, email_hash, items, cents, status, created, pi, note) VALUES (?,?,?,?,?,?,?,?,?,?)')
+          .bind(id, 'stripe', o.id, await emailHash(signingKey(env), email), (o.metadata && o.metadata.items) || '', o.amount_total || 0, 'paid', new Date().toISOString(), o.payment_intent || '', String((o.metadata && o.metadata.intake) || '').slice(0, 300)).run();
       }
       if (ev.type === 'charge.refunded' && o.payment_intent) await D.prepare("UPDATE store_orders SET status='refunded', refunded=? WHERE pi=?").bind(new Date().toISOString(), o.payment_intent).run();
       await note();

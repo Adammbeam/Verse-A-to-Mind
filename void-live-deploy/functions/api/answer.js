@@ -11,7 +11,7 @@
 // the models off. With models on, D1 is written: the answer cache, the route log (void_routes), the shortfall counts.
 // An ask about Verse itself ("what's next?", "what are you building?") skips Wikipedia and the cache: it is answered from
 // Verse's own facts, its skills, growth inbox and will (lib/self-context.js), so the answer is about this project, not generic.
-import { isPriceChangeAsk, priceLockAnswer } from '../../lib/price-lock.js';
+import { isPriceChangeAsk, priceLockAnswer, serviceOffer } from '../../lib/price-lock.js';
 import { keepCited } from '../../lib/cite.js';
 import { PERSONA } from '../../lib/persona.js';
 import { isPayAsk, payAnswer, HONEST_RULE } from '../../lib/pay-honest.js';
@@ -64,7 +64,7 @@ import { metaAnswer, isMakeAsk } from '../../lib/meta-ask.js';
 import { everydayAnswer } from '../../lib/everyday-answer.js';
 import { worldAnswer } from '../../lib/world-answer.js';
 import { beforeOf, carries, points, FOLLOW_RULE, beforeBlock, mergeSources } from '../../lib/follow-ask.js';
-import { askShape, fileDirective, DIRECTIVE_SAY, DIRECTIVE_DUP, DIRECTIVE_HELD, TALK_LINE } from '../../lib/ask-shape.js';
+import { askShape, fileDirective, buyerServiceOf, DIRECTIVE_SAY, DIRECTIVE_DUP, DIRECTIVE_HELD, TALK_LINE } from '../../lib/ask-shape.js';
 import { asksIn, isInstruction, documentRead, fitAsk, stitchAsks } from '../../lib/paste-read.js';
 import { askWords, grounded, isNameAsk, isNoAnswer, sourcesMatch, suggestedGuess, guessOf, listRedirect, sectionHit, sectionText, linked } from '../../lib/no-answer.js';
 import { recentLines, byMeaning, mergeRecall } from '../../lib/meaning-recall.js';
@@ -522,6 +522,8 @@ async function answerPost({ request, env, waitUntil }, edge = { cache: null, mar
   // the input's shape, read before classify or any self or errata path (lib/ask-shape.js): a passage or a directive never falls through to the fallback model
   const shape = askShape(ask);
   if (shape !== 'question') edge.mark = BYPASS; // a passage, a directive or talk is answered here and never kept, so the header says it went past the cache
+  { const offer = (() => { const b = buyerServiceOf(ask); return b ? serviceOffer(b) : null; })(); // a buyer hears the matching service first, never DIY steps (ask-sells-services)
+    if (offer) { edge.mark = BYPASS; return Response.json({ answer: `Yes — ${offer.name}, ${offer.priceLabel}, done for you. ${offer.blurb}\n\n[Buy ${offer.name}](${offer.buy})`, sources: [], at: new Date().toISOString(), route: 'buy' }); } }
   if (shape === 'passage' && !isNote(rawAsk) && !isInstruction(rawAsk)) return Response.json({ answer: documentRead(rawAsk), sources: [], at: new Date().toISOString(), route: 'read' });
   if (shape === 'directive') {
     const filed = await fileDirective(env, ask);
