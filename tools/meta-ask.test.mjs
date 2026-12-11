@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { metaAnswer, isReasoningTest, isMemoryAsk, isMakeAsk, MEMORY_ANSWER, REASONING_ANSWER } from '../void-live-deploy/lib/meta-ask.js';
+import { metaAnswer, isReasoningTest, isMemoryAsk, isMakeAsk, isAccountAsk, isFixPriceAsk, fixPriceHtml, ACCOUNT_ANSWER, FIX_OFFERS, MEMORY_ANSWER, REASONING_ANSWER } from '../void-live-deploy/lib/meta-ask.js';
 import { isSelfAsk } from '../void-live-deploy/lib/self-context.js';
 
 test('a request for a reasoning test gets a puzzle, with no source', () => {
@@ -51,4 +51,41 @@ test('a pasted card code is read field by field, never taken for a passage (live
   assert.match(cardCodeAnswer('VERSE-CARD:abcdefghij'), /did not decode/);
   assert.equal(cardCodeAnswer('who wrote the odyssey'), null);
   assert.equal(metaAnswer('explain: ' + code).route, 'meta');
+});
+
+// live, 2026-12-11: "Do I need an account?" was answered "No, there is nothing to sign up for", and "How much to fix my broken Zapier automation?"
+// was answered "I'll fix it as it is. Paste the error": Verse abolishing its own customer, then giving its labour away.
+test('"Do I need an account?" says what an account keeps, and never brags that there is nothing to sign up for', () => {
+  for (const a of ['Do I need an account?', 'do i need to sign up', 'do I have to log in', 'Can I use this without an account', 'is an account required', 'Do I need an account to use Verse?']) {
+    assert.equal(isAccountAsk(a), true, a);
+    const m = metaAnswer(a);
+    assert.equal(m.answer, ACCOUNT_ANSWER, a);
+    assert.deepEqual(m.sources, []);
+  }
+  for (const a of ['do I need an account for gmail', 'should i make an account on github', 'what is an account manager', 'bank account number format']) assert.equal(isAccountAsk(a), false, a);
+  assert.match(ACCOUNT_ANSWER, /^Free to try\./);
+  for (const k of ['saved work', 'character memory', 'order status', 'balances', 'paid plans']) assert.ok(ACCOUNT_ANSWER.includes(k), k);
+  assert.doesNotMatch(ACCOUNT_ANSWER, /nothing to sign up|no sign-?up|no account|whatever anyone asks/i);
+});
+
+test('"How much to fix my broken Zapier automation?" quotes the real prices with a link to start, never free labour', () => {
+  for (const a of ['How much to fix my broken Zapier automation?', 'what do you charge to set up an n8n workflow', 'how much does it cost to fix my Make scenario', 'price to build an automation']) {
+    assert.equal(isFixPriceAsk(a), true, a);
+    const m = metaAnswer(a);
+    assert.match(m.answer, /\$25/); assert.match(m.answer, /Automation Cleanup/); assert.match(m.answer, /\$100/); assert.match(m.answer, /\$300/); assert.match(m.answer, /\$49\/month/);
+    assert.match(m.answer, /https:\/\/a-to-mind\.com\/fix\/one-time\//);
+    assert.doesNotMatch(m.answer, /as it is|paste (?:the|what)|free|for nothing|zapier support|freelanc/i);
+  }
+  for (const a of ['how much does zapier cost', 'price of gold', 'how much to build a house', 'fix my broken zapier automation']) assert.equal(isFixPriceAsk(a), false, a);
+  assert.equal(metaAnswer('fix my broken zapier automation'), null, 'a fix with no price word is still the fix flow');
+  const html = fixPriceHtml((x) => String(x));
+  for (const o of FIX_OFFERS) { assert.ok(html.includes(o.name) && html.includes(o.price) && html.includes(o.url), o.name); }
+});
+
+test('the page prices a fix ask before it offers a free walk-through, and the three page copies stay identical', () => {
+  const page = readFileSync(new URL('../void.html', import.meta.url), 'utf8');
+  assert.ok(page.indexOf('fx.isFixPriceAsk(full)') > 0 && page.indexOf('fx.isFixPriceAsk(full)') < page.indexOf('if (!fx.isFixAsk(full)) return false;'));
+  assert.doesNotMatch(page, /[Nn]othing to sign up for/);
+  for (const p of ['../void-live-deploy/void.html', '../void-live-deploy/index.html']) assert.equal(readFileSync(new URL(p, import.meta.url), 'utf8'), page, p);
+  for (const f of ['llms.txt', 'agents.txt', 'self.json']) assert.doesNotMatch(readFileSync(new URL('../void-live-deploy/' + f, import.meta.url), 'utf8'), /nothing to sign up/i, f);
 });
