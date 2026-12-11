@@ -172,7 +172,7 @@ document.addEventListener('click', async (e) => {
   if (pay1) { e.preventDefault(); const panel = document.getElementById('intake-' + pay1.dataset.pay), f = (k) => panel.querySelector(`[data-field="${k}"]`)?.value || '', note = panel.querySelector('.intake-note');
     const intake = { businessType: f('business').trim(), tool: f('tool'), contact: f('contact').trim() }, email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(intake.contact) ? intake.contact : '';
     pay1.disabled = true; note.textContent = 'Opening the checkout…';
-    const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: [pay1.dataset.pay], email, intake }) }).then((r) => r.json()).catch(() => null);
+    const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: [pay1.dataset.pay], email, intake }) }).then((r) => r.json()).catch(() => null); // void-review: ok (a failed or non-JSON reply becomes null, and the lines below fall back to the product's own checkout link)
     pay1.disabled = false;
     if (r && r.mode === 'stripe') { location.href = r.url; return; }
     const p = products.find((x) => x.id === pay1.dataset.pay), u = (r && r.urls && r.urls[0]) || (p && p.stripeLink) || (p && p.buy);
