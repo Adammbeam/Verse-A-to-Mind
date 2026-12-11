@@ -1201,15 +1201,7 @@
     .thing :is(input,textarea,select,a,button),.vpage :is(input,textarea,select,a,button){touch-action:manipulation}
     .vpage.placed,.vpage.kept,.thing.card-glide{transition:left .32s cubic-bezier(.2,.7,.2,1),top .32s cubic-bezier(.2,.7,.2,1)}
     .vpage.tossing,.thing.tossing{transition:none !important}
-    #void-welcome{position:fixed;inset:0 0 92px;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 18px;text-align:center;pointer-events:none;transition:opacity .28s ease}
-    body.void-has-content #void-welcome{opacity:0;visibility:hidden}
-    .vw-mark{width:34px;height:34px;margin-bottom:12px;color:#554c91}
-    .vw-h{margin:0 0 6px;font:600 clamp(20px,3.6vw,26px)/1.18 ui-sans-serif,system-ui,sans-serif;letter-spacing:-.02em;color:#666c86}
-    .vw-sub{margin:0 0 16px;max-width:400px;font:13.5px/1.45 ui-sans-serif,system-ui,sans-serif;color:#525870}
-    .vw-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;pointer-events:auto}
-    .vw-chip{appearance:none;border:1px solid rgba(94,102,146,.24);background:rgba(12,14,24,.72);color:#656c86;border-radius:999px;padding:7px 14px;min-height:36px;font:500 13px/1.2 ui-sans-serif,system-ui,sans-serif;cursor:pointer}
-    .vw-chip:hover,.vw-chip:focus-visible{border-color:#7c6ef0;background:rgba(32,28,62,.82);color:#d6dbef;outline:none}
-    @media (prefers-reduced-motion:reduce){.vpage.placed,.vpage.kept,.thing.card-glide,#void-welcome{transition:none}}
+    @media (prefers-reduced-motion:reduce){.vpage.placed,.vpage.kept,.thing.card-glide{transition:none}}
   </style>
 </head>
 <body>
@@ -1219,7 +1211,6 @@
     <p>Link straight to an answer: <a style="color:#fff" href="/?q=weather%20in%20Tokyo">a-to-mind.com/?q=weather in Tokyo</a>. More in <a style="color:#fff" href="/llms.txt">llms.txt</a>.</p>
   </main></noscript>
   <div id="void-depth" aria-hidden="true"><div id="void-lens"></div></div><div id="void-glow" aria-hidden="true"></div><canvas id="void-stars-far" aria-hidden="true"></canvas><canvas id="void-stars" aria-hidden="true"></canvas><div id="void-backdrop" aria-hidden="true"></div>
-  <div id="void-welcome" aria-label="Welcome to Verse"><svg class="vw-mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 12L24 36L36 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 7l1.3 3.3L28.6 11.6l-3.3 1.3L24 16.2l-1.3-3.3-3.3-1.3 3.3-1.3z" fill="#3a6e8f"/></svg><p class="vw-h">Ask Verse anything</p><p class="vw-sub">Answers, 3D tools, games and automation fixes with no sign-up.</p><div class="vw-chips"><button type="button" class="vw-chip" data-ask="what can i buy">What can I buy</button><button type="button" class="vw-chip" data-ask="play breaker">Play Breaker</button><button type="button" class="vw-chip" data-ask="fix my automation">Fix my automation</button></div></div>
   <div id="stage" role="region" aria-label="your stage"></div>
   <!-- screen readers hear each answer page here (its title and first lines), so asking never ends in silence -->
   <div id="sr-say" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"></div>
@@ -1332,7 +1323,6 @@
       focusBar();
       let was = isEmpty();
       const emptied = () => { const now = isEmpty(); syncWelcome(); if (now && !was) setTimeout(focusBar, 60); was = now; };
-      const wel = document.getElementById('void-welcome'); if (wel) wel.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[data-ask]'); if (b) { warmAskLibs(); handle(b.dataset.ask); } });
       addEventListener('void:stage-change', emptied); try { new MutationObserver(emptied).observe(stage, { childList: true }); new MutationObserver(emptied).observe(document.body, { childList: true }); } catch (_) {}
     })();
     const go = document.getElementById('go');
