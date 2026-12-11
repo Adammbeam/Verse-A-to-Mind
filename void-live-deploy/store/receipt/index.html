@@ -69,12 +69,12 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}
 <section class="lookup" id="delivery"><h2 style="font-size:20px;margin:0 0 6px">How a Verse order arrives</h2><p class="note">Everything sold here is digital: <b>nothing ships</b>. Your receipt, found any time by your email and the 8-letter order code, marks each step:</p><ol id="steps" class="note" style="padding-left:18px"></ol><p class="note">Downloads are signed links that last 24 hours — open your receipt any time for fresh ones. The license key is checked on this page, not only in an email.</p></section>
 <footer>Checkout runs on a hosted payment page (<span id="prov">Gumroad</span>): Verse never sees your card. Downloads are signed links that expire after 24 hours; open your receipt any time for fresh ones. Like what Verse makes? <a href="https://moonbeam846.gumroad.com/l/join-the-team?utm_source=a-to-mind&amp;utm_medium=store-footer&amp;utm_campaign=v01d-store" target="_blank" rel="noopener">Tip the crew $1</a>. Ask Verse "what can I buy" on the <a href="/">home page</a>. No ads, no trackers, no account: your cart and orders are kept on this device, the cart is shared as a link, and this page works offline after your first visit.</footer>
 </main>
-<aside id="cart" hidden><b>Your cart</b><ul id="items"></ul><div class="row"><span>Subtotal</span><b id="subtotal">$0</b></div><div class="row"><span>Total</span><span class="price" id="total">$0</span></div><p class="note">The payment page shows the final total, with any tax, before you confirm. No account needed here; the cart is kept on this device.</p><p class="note"><a id="cartlink" href="/store/">Share this cart</a> — a link that carries exactly what is in it.</p>
+<aside id="cart" hidden><div class="row"><b>Your cart</b><button type="button" id="cartx" class="ghost" aria-label="Close cart" style="min-height:44px;min-width:44px">×</button></div><ul id="items"></ul><div class="row"><span>Subtotal</span><b id="subtotal">$0</b></div><div class="row"><span>Total</span><span class="price" id="total">$0</span></div><p class="note">The payment page shows the final total, with any tax, before you confirm. No account needed here; the cart is kept on this device.</p><p class="note"><a id="cartlink" href="/store/">Share this cart</a> — a link that carries exactly what is in it.</p>
 <input id="email" type="email" placeholder="email for your receipt (optional)" style="width:100%;margin:10px 0">
 <button id="pay" style="width:100%">Checkout</button><p class="note" id="paynote"></p></aside>
 <script type="module">
 import { plainWhat } from '/lib/store-log.js'; // the changelog in plain words (lib/store-log.js)
-import { cartLines, cartTotals, usdCents, cartUrl, catalogCsv, searchProducts, kindsOf, sortProducts, DELIVERY_STEPS, deliveryDone } from '/lib/store.js';
+import { cartLines, cartTotals, usdCents, cartUrl, checkoutOptions, catalogCsv, searchProducts, kindsOf, sortProducts, DELIVERY_STEPS, deliveryDone } from '/lib/store.js';
 const $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const TIP = 'https://moonbeam846.gumroad.com/l/join-the-team?utm_source=a-to-mind&utm_medium=store-pwyw&utm_campaign=v01d-store';
 // the picture on a card with no 3D preview: drawn line icons, one per kind (never an emoji or another product's picture: tools/card-art.test.mjs)
@@ -99,11 +99,12 @@ let products = [], provider = 'gumroad', cart = [], q = '', kind = '', sort = 'f
 const save = () => { localStorage.setItem('v01d-cart', JSON.stringify(cart)); draw(); };
 function draw() {
   const lines = cart.map((c) => ({ ...c, p: products.find((p) => p.id === c.id) })).filter((l) => l.p);
-  $('#items').innerHTML = lines.map((l) => `<li><span>${esc(l.p.name)}<br><span class="note">${esc(usdCents(l.p.cents))} each${l.p.every ? ' · ' + esc(l.p.every) + 'ly' : ''}</span></span><span><button type="button" class="ghost qbtn" data-dec="${l.id}" aria-label="One fewer">−</button> Qty ${l.qty} <button type="button" class="ghost qbtn" data-inc="${l.id}" aria-label="One more">+</button> <b>${esc(usdCents(l.p.cents * l.qty))}</b> <a href="#" data-rm="${l.id}">✕</a></span></li>`).join('') || '<li class="note">Empty for now. Everything here is digital: nothing ships.</li>'; // void-review: ok (names and amounts are escaped)
+  $('#items').innerHTML = lines.map((l) => `<li><span>${esc(l.p.name)}<br><span class="note">${esc(usdCents(l.p.cents))} each${l.p.every ? ' · ' + esc(l.p.every) + 'ly' : ''}</span>${l.p.stripeLink && /^https:\/\/buy\.stripe\.com\//.test(l.p.stripeLink) ? `<br><a class="note" href="${esc(l.p.stripeLink)}" target="_blank" rel="noopener">Buy with Stripe</a>` : ''}</span><span><button type="button" class="ghost qbtn" data-dec="${l.id}" aria-label="One fewer">−</button> Qty ${l.qty} <button type="button" class="ghost qbtn" data-inc="${l.id}" aria-label="One more">+</button> <b>${esc(usdCents(l.p.cents * l.qty))}</b> <a href="#" data-rm="${l.id}">✕</a></span></li>`).join('') || '<li class="note">Empty for now. Everything here is digital: nothing ships.</li>'; // void-review: ok (names and amounts are escaped)
   const t = cartTotals(lines.map((l) => ({ cents: l.p.cents, qty: l.qty }))), n = lines.reduce((a, l) => a + l.qty, 0);
   $('#subtotal').textContent = usdCents(t.subtotal); $('#total').textContent = usdCents(t.total);
   $('#cartlink').href = cartUrl(lines); $('#cartlink').textContent = lines.length ? 'Share this cart (' + n + ' item' + (n > 1 ? 's' : '') + ')' : 'Share this cart';
   $('#pay').disabled = !lines.length;
+  $('#pay').hidden = !lines.length || (provider !== 'stripe' && !lines.some((l) => l.p.gumroad));
   $('#pay').textContent = provider === 'stripe' ? 'Checkout securely' : lines.length > 1 ? 'Checkout on Gumroad (' + lines.length + ' tabs)' : 'Checkout on Gumroad';
 }
 async function load() {
@@ -132,7 +133,7 @@ function renderGrid() {
   $('#grid').innerHTML = list.map((p) => `<article class="card" id="${p.id}" data-id="${p.id}"><div class="view" ${p.preview ? `data-glb="${p.preview}"` : ''}><span class="tag">${esc(p.status === 'needs-gumroad' ? 'coming soon · ' + (p.wouldBe || '') : p.soon ? 'coming soon' : p.pack ? 'made by Verse' : p.kind)}</span>${p.preview ? '' : ICON[p.kind] || ICON.membership}</div>
     <div class="body"><h3>${esc(p.name)}</h3><p>${esc(p.blurb)}</p><div class="row"><span class="price">${esc(p.price)}</span><span class="avail">${p.soon ? 'Coming soon' : 'Available now'}</span>
     ${p.soon ? '<button disabled>Soon</button>' : p.share ? `<button data-share="${p.id}">Pay ${esc(usd(p.cents))}</button>` : p.cents === 0 ? `<button data-free="${p.id}">Download</button>` : `<button data-add="${p.id}">Add to cart</button>`}</div>
-    ${p.buy && !p.soon ? `<a class="note" href="${p.buy}" target="_blank" rel="noopener">or buy on Gumroad</a>` : ''}${p.share ? shareBox(p) : ''}${p.id === 'join-the-team' ? `<a class="note" href="${TIP}" target="_blank" rel="noopener">Tip more</a>` : ''}${p.license ? `<span class="note">${esc(p.license)}</span>` : ''}</div></article>`).join('');
+    ${checkoutOptions(p).map((o) => `<a class="note" href="${esc(o.url)}" target="_blank" rel="noopener">Buy ${o.id === 'stripe' ? 'with Stripe' : 'on Gumroad'}</a> <span class="badges">${o.badges.map((b) => `<span class="badge">${esc(b)}</span>`).join(' ')}</span>`).join(' ')}${p.share ? shareBox(p) : ''}${p.id === 'join-the-team' ? `<a class="note" href="${TIP}" target="_blank" rel="noopener">Tip more</a>` : ''}${p.license ? `<span class="note">${esc(p.license)}</span>` : ''}</div></article>`).join('');
 }
 document.addEventListener('input', (e) => {
   const id = e.target.dataset && e.target.dataset.slide; if (!id) return; const p = products.find((x) => x.id === id), pay = +e.target.value;
@@ -155,6 +156,7 @@ document.addEventListener('click', async (e) => {
   if (t.dataset.free) { t.disabled = true; const r = await fetch('/api/store/free', { method: 'POST', body: JSON.stringify({ id: t.dataset.free }) }).then((r) => r.json()); showReceipt(r); t.disabled = false; }
 });
 $('#cartbtn').onclick = () => { $('#cart').hidden = !$('#cart').hidden; };
+$('#cartx').onclick = () => { $('#cart').hidden = true; };
 $('#pay').onclick = async () => {
   $('#paynote').textContent = 'Opening the checkout…';
   const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: cart.map((c) => c.id), email: $('#email').value }) }).then((r) => r.json()).catch(() => null);

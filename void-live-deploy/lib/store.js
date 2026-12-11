@@ -15,6 +15,18 @@ export const STORE_PRODUCTS = CATALOG.filter((p) => p.status !== 'unpublished').
 export const productOf = (id) => STORE_PRODUCTS.find((p) => p.id === id) || null;
 // UTM on every link we hand out, so Gumroad's analytics show which Verse surface sold it
 export const gumroadUrl = (p, medium = 'store') => 'https://moonbeam846.gumroad.com/l/' + p.gumroad + '?utm_source=a-to-mind&utm_medium=' + medium + '&utm_campaign=v01d-store';
+// The checkouts that work right now for a product, best first. The order follows how widely the payment methods each
+// checkout offers are used worldwide: cards and wallets (Apple Pay, Google Pay) first, then PayPal, then crypto; a
+// checkout is listed only when it works now; new checkouts slot in by that rule; the on-site Stripe adapter stays
+// and is not a button while its keys are blank. Scores: stripe 3 (cards and wallets), gumroad 2 (card and PayPal),
+// crypto 1 (never listed while it is off on the live store, like every stub adapter).
+export function checkoutOptions(p) {
+  if (!p || p.soon || p.status === 'soon' || p.status === 'needs-gumroad' || p.status === 'unpublished') return [];
+  const out = [];
+  if (/^https:\/\/buy\.stripe\.com\//.test(p.stripeLink || '')) out.push({ id: 'stripe', label: 'Stripe', url: p.stripeLink, badges: ['Card: Visa, Mastercard, Amex, Discover', 'Apple Pay', 'Google Pay', 'Link', 'Cash App Pay'], score: 3 });
+  if (p.gumroad) out.push({ id: 'gumroad', label: 'Gumroad', url: p.buy || gumroadUrl(p), badges: ['Card', 'PayPal'], score: 2 });
+  return out.sort((a, b) => b.score - a.score).map(({ score, ...o }) => o);
+}
 // what a product costs, in words: the fixed price (every price is fixed now, 2026-11-21), a subscription's period, or Free. A
 // pay-what-you-want product from before the fixed prices still reads honestly, so an old catalog entry cannot print a blank price.
 export const price = (p) => {
