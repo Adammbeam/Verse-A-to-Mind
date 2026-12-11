@@ -91,5 +91,14 @@ test('Verse ranks and the conductor starts in the same cycle; a blocked feature 
 test('team kinds and their weights agree with the conductor, including open GitHub work', async () => {
   const C = await import('./conductor-core.mjs');
   for (const k of T.TEAM_KINDS) assert.equal(T.WEIGHT[k], C.WEIGHT[k], k);
-  assert.deepEqual(T.rank([feature, pr, issue], NOW).map((j) => j.id), [issue.id, pr.id, feature.id]);
+  assert.deepEqual(T.rank([feature, pr, issue], NOW).map((j) => j.id), [feature.id, issue.id, pr.id], 'money band before the GitHub-flow tier: a band-3 feature ahead of band-5 issue and PR jobs, issue before PR inside the band');
+});
+
+test('money impact before the GitHub-flow tier in rank(): a payment job beats an open issue job, and inside the band the tier still decides', () => {
+  const pay = J('pay-1', 'feature:checkout', 'the store checkout is down', { updated: '2026-01-01T00:00:00Z' });
+  const iss = J('issue-9', 'issue:9', 'clear the open issue', { updated: '2026-11-29T00:00:00Z' });
+  assert.deepEqual(T.rank([iss, pay], NOW).map((j) => j.id), ['pay-1', 'issue-9'], 'an old payment block beats a newer open issue');
+  assert.deepEqual(T.board([iss, pay], NOW).map((j) => j.id), ['pay-1', 'issue-9'], 'and on the board');
+  const payIss = J('pay-issue', 'issue:10', 'the stripe webhook is broken');
+  assert.deepEqual(T.rank([pay, payIss], NOW).map((j) => j.id), ['pay-issue', 'pay-1'], 'inside money band 1 the issue tier still goes first');
 });

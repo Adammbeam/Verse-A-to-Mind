@@ -9,7 +9,7 @@
  */
 import { briefOf } from './job-guide.js';
 import { tierOf } from './job-flow.js';
-import { compareJobs, isFlakeJob } from './queue-money.js';
+import { compareJobs, isFlakeJob, moneyBand } from './queue-money.js';
 
 export const CODE_RE = /^[a-z0-9][a-z0-9-]{0,20}$/;
 export const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,23}$/;
@@ -93,13 +93,14 @@ export const offeredTo = (job, name) => {
   if (!n) return false;
   return new RegExp('(?:^|[·\\s])offered to team:' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:\\s|·|$)', 'i').test(String((job && job.note) || ''));
 };
-/** the queued jobs an agent may take, best first. Open issues, then open pull requests (lib/job-flow.js), then money impact
- *  (lib/queue-money.js): a payment block, income, a visitor feature or fix, a hand-in review, then housekeeping. Recency breaks a tie.
+/** the queued jobs an agent may take, best first. Money impact first (owner, 2026-12-10: money problems come first;
+ *  lib/queue-money.js: a payment block, income, a visitor feature or fix, a hand-in review, then housekeeping), then the
+ *  GitHub-flow tier (lib/job-flow.js: open issues, then open pull requests, then other work). Recency breaks a tie.
  *  flake: jobs are left off the list. skip: jobs this agent gave back. */
 export function rank(jobs, now, skip = []) {
   const no = new Set(skip);
   return (jobs || []).filter((j) => j && j.state === 'queued' && TEAM_KINDS.includes(kindOf(j.target)) && !no.has(j.id) && triesOf(j.note) < MAX_TRIES && !isFlakeJob(j))
-    .map((j) => ({ j, tier: tierOf(j) })).sort((a, b) => a.tier - b.tier || compareJobs(a.j, b.j)).map((x) => x.j);
+    .map((j) => ({ j, tier: tierOf(j), band: moneyBand(j) })).sort((a, b) => a.band - b.band || a.tier - b.tier || compareJobs(a.j, b.j)).map((x) => x.j);
 }
 /** a queue note with "claimed by team:<name> ·" in front (the API checks a job is still an agent's by that start), the rest (tries and reasons) kept, at most 300 characters (the queue's cap) */
 export const claimNote = (note, name) => { const rest = String(note || '').replace(/^claimed by [^·]*·?\s*/i, '').trim(); return ('claimed by team:' + name + ' ·' + (rest ? ' ' + rest : '')).slice(0, 300); };
