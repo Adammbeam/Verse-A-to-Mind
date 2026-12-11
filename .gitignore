@@ -15,8 +15,9 @@ tools/exam-holdout.json
 domains/void.jobs.json
 dist/
 
-# Void's own recordings of its experiments (tools/record.mjs): made in CI and kept as run artifacts, never committed
-media/
+# Void's own recordings of its experiments (tools/record.mjs): made in CI and kept as run artifacts, except committed campaign ads under media/ads/
+media/*
+!media/ads/
 .store-tmp/
 site-test-shots/
 stranger-out/
