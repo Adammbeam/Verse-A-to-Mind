@@ -101,3 +101,9 @@ test('"can you set up booking reminders" is a buyer: $100 First Automation Setup
   }
   for (const a of ['how do I set up appointment reminders in google calendar', 'set a reminder for my appointment', 'how to set up booking reminders with calendly', 'what is a reminder', 'remind me about my booking tomorrow']) assert.equal(isReminderSetupAsk(a), false, a);
 });
+
+test('the page answers a booking-reminder request with the offer and its buy link, before the free fix walk-through, in all three copies', () => {
+  const page = readFileSync(new URL('../void.html', import.meta.url), 'utf8');
+  assert.ok(page.indexOf('fx.isReminderSetupAsk(full)') > 0 && page.indexOf('fx.isReminderSetupAsk(full)') < page.indexOf('if (!fx.isFixAsk(full)) return false;'));
+  for (const p of ['../void-live-deploy/void.html', '../void-live-deploy/index.html']) assert.equal(readFileSync(new URL(p, import.meta.url), 'utf8'), page, p);
+});

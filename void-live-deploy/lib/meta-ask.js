@@ -89,6 +89,10 @@ export function isReminderSetupAsk(ask) {
 export const reminderSetupText = () => 'Yes, that is the First Automation Setup: $100, built for you end to end, so your clients get booking reminders without you sending them. Buy it here: '
   + FIX_OFFERS[1].url + ' (all offers: https://a-to-mind.com/store/).';
 
+/** the same answer as a card: the offer and its buy link; esc is the page's own escaper. */
+export const reminderSetupHtml = (esc) => '<p>Yes. That is the <b>' + esc(FIX_OFFERS[1].name) + '</b> · ' + esc(FIX_OFFERS[1].price) + ': built for you end to end, so your clients get their booking reminders without you sending them.</p>'
+  + '<p><a href="' + esc(FIX_OFFERS[1].url) + '" target="_blank" rel="noopener">Buy it · ' + esc(FIX_OFFERS[1].price) + '</a> · <a href="https://a-to-mind.com/store/" target="_blank" rel="noopener">All offers</a></p>';
+
 /** the reply for a test-or-memory ask or a card code, or null when the ask is none of those. */
 export function metaAnswer(ask) {
   const answer = cardCodeAnswer(ask) || (isMemoryAsk(ask) ? MEMORY_ANSWER : isReasoningTest(ask) ? REASONING_ANSWER : isAccountAsk(ask) ? ACCOUNT_ANSWER : isFixPriceAsk(ask) ? fixPriceText() : isReminderSetupAsk(ask) ? reminderSetupText() : null);
