@@ -76,8 +76,25 @@ export const fixPriceText = () => 'Fixing a broken automation is $25: ' + FIX_OF
 /** the same offers as card rows; esc is the page's own escaper. */
 export const fixPriceHtml = (esc) => '<ul>' + FIX_OFFERS.map((o) => '<li><b>' + esc(o.name) + '</b> · ' + esc(o.price) + ' — ' + esc(o.what) + ' · <a href="' + esc(o.url) + '" target="_blank" rel="noopener">Start</a></li>').join('') + '</ul>';
 
+// A business owner asking for booking reminders ("can you set up booking reminders") is a buyer: the First Automation Setup is exactly that job, so the answer is
+// the price and the way to buy it, never a how-to that sends them to do it themselves. Asks that name another tool ("in Google Calendar") stay how-tos.
+const REMINDER_VERB = /\b(?:set ?up|setting up|automate|automating|build|create|make|run|handle|do|send|text|schedule|get)\b/;
+const REMINDER_THING = /\b(?:booking|bookings|appointment|appointments|reservation|reservations|client|clients|customer|customers|patient|patients|salon|class|no-?show)\s+(?:\w+\s+){0,2}?(?:reminders?|confirmations?|texts|emails|follow-?ups?)\b/;
+const REMINDER_OTHER_TOOL = /\b(?:in|on|with|using|via|inside)\s+(?:my |the |an? )?(?:google|gmail|outlook|iphone|android|ical|apple|excel|sheets?|calendly|notion|zapier|make|n8n|ifttt|wix|square|acuity|word|calendar)\b|\bhow (?:do|can|to)\b/;
+/** a request to set up (or automate) booking or appointment reminders for a business. */
+export function isReminderSetupAsk(ask) {
+  const t = String(ask || '').toLowerCase().replace(/[^\w\s'-]/g, ' ').replace(/\s+/g, ' ').trim();
+  return !!t && t.split(' ').length <= 16 && REMINDER_VERB.test(t) && REMINDER_THING.test(t) && !REMINDER_OTHER_TOOL.test(t);
+}
+export const reminderSetupText = () => 'Yes, that is the First Automation Setup: $100, built for you end to end, so your clients get booking reminders without you sending them. Buy it here: '
+  + FIX_OFFERS[1].url + ' (all offers: https://a-to-mind.com/store/).';
+
+/** the same answer as a card: the offer and its buy link; esc is the page's own escaper. */
+export const reminderSetupHtml = (esc) => '<p>Yes. That is the <b>' + esc(FIX_OFFERS[1].name) + '</b> · ' + esc(FIX_OFFERS[1].price) + ': built for you end to end, so your clients get their booking reminders without you sending them.</p>'
+  + '<p><a href="' + esc(FIX_OFFERS[1].url) + '" target="_blank" rel="noopener">Buy it · ' + esc(FIX_OFFERS[1].price) + '</a> · <a href="https://a-to-mind.com/store/" target="_blank" rel="noopener">All offers</a></p>';
+
 /** the reply for a test-or-memory ask or a card code, or null when the ask is none of those. */
 export function metaAnswer(ask) {
-  const answer = cardCodeAnswer(ask) || (isMemoryAsk(ask) ? MEMORY_ANSWER : isReasoningTest(ask) ? REASONING_ANSWER : isAccountAsk(ask) ? ACCOUNT_ANSWER : isFixPriceAsk(ask) ? fixPriceText() : null);
+  const answer = cardCodeAnswer(ask) || (isMemoryAsk(ask) ? MEMORY_ANSWER : isReasoningTest(ask) ? REASONING_ANSWER : isAccountAsk(ask) ? ACCOUNT_ANSWER : isFixPriceAsk(ask) ? fixPriceText() : isReminderSetupAsk(ask) ? reminderSetupText() : null);
   return answer ? { answer, sources: [], route: 'meta', self: true } : null;
 }
