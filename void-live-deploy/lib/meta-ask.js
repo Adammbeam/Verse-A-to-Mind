@@ -39,8 +39,45 @@ export function cardCodeAnswer(ask) {
   return 'That is a Verse card code: everything after VERSE-CARD: is base64url-encoded JSON. Its fields:\n' + lines.join('\n') + '\nIt carries nothing about who made it and no numbers; pasting the whole line here opens the card again.';
 }
 
+// An account question ("Do I need an account?") is answered from what an account is for, never from a boast that there is nothing to sign up for:
+// owner, 2026-12-11: free to try is fine, but accounts are how Verse keeps character memory, balances, order status, saved work and paid plans.
+const ACCOUNT_NEED = /\b(?:need|needs|require[sd]?|have to|has to|must|got to|supposed to|should i (?:make|create|get|have|use)|do i make)\b[^.?!]{0,30}\b(?:an? |my |the )?(?:account|sign ?up|sign ?in|log ?in|login|register|registration|membership)\b/;
+const ACCOUNT_IS = /\b(?:is|are) (?:an? )?(?:account|sign ?up|sign ?in|log ?in|login|registration|accounts) (?:required|needed|necessary|mandatory)\b|\bis there (?:an? )?(?:sign ?up|sign ?in|log ?in|login|account)\b|\b(?:without|with no) (?:an? )?(?:account|sign ?up|login|logging in)\b/;
+const ACCOUNT_OTHER = /\b(?:for|on|at|with|in|to use|using) (?!(?:verse|void|a-to-mind|you|your|this|it|here|the site|an?|account|sign|log|my|the|to|use)\b)\w+/;
+const ACCOUNT_TARGET = /\b(?:verse|void|a-to-mind|you|your|this|here|it)\b/;
+/** a question about whether Verse needs an account or a sign-up. Short asks only; a question about some other site's account is not this. */
+export function isAccountAsk(ask) {
+  const t = String(ask || '').toLowerCase().replace(/[^\w\s'-]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t || t.split(' ').length > 14) return false;
+  if (!ACCOUNT_NEED.test(t) && !ACCOUNT_IS.test(t)) return false;
+  if (ACCOUNT_OTHER.test(t)) return false; // "an account for gmail" names another site
+  return t.split(' ').length <= 7 || ACCOUNT_TARGET.test(t);
+}
+export const ACCOUNT_ANSWER = 'Free to try. A Verse account is what keeps things yours: your saved work, character memory, order status, agent balances and paid plans all live on it, so signing in is how they follow you from one device to the next.';
+
+// What fixing an automation costs ("How much to fix my broken Zapier automation?"): the real offers with a link to start, never free labour and never another
+// tool in Verse's place. Needs a price word, a service verb and an automation word, so "how much does Zapier cost" stays Zapier's own price question.
+const FIX_PRICE_WORD = /\b(?:how much|cost|costs|price|prices|pricing|quote|charge|charges|rate|rates|fee|fees|pay you)\b/;
+const FIX_VERB = /\b(?:fix|fixing|repair|repairing|debug|debugging|troubleshoot|set ?up|setting up|build|building|create|automate|clean ?up|audit|hire)\b/;
+const FIX_THING = /\b(?:automations?|zaps?|zapier|make\.com|make scenario|n8n|ifttt|power automate|workflows?|integrations?|webhooks?|scenarios?|cron|flows?|setup)\b/;
+/** a question about what it costs to fix, set up or build an automation. */
+export function isFixPriceAsk(ask) {
+  const t = String(ask || '').toLowerCase().replace(/[^\w\s'.-]/g, ' ').replace(/\s+/g, ' ').trim();
+  return !!t && t.split(' ').length <= 30 && FIX_PRICE_WORD.test(t) && FIX_VERB.test(t) && FIX_THING.test(t);
+}
+export const FIX_OFFERS = [
+  { name: 'Automation Cleanup', price: '$25', url: 'https://a-to-mind.com/fix/one-time/', what: 'one broken automation diagnosed and repaired, with proof it runs again' },
+  { name: 'First Automation Setup', price: '$100', url: 'https://a-to-mind.com/first-automation-setup/', what: 'your first automation built end to end, from the task you do by hand' },
+  { name: 'Full Stack Audit', price: '$300', url: 'https://a-to-mind.com/store/', what: 'every automation you have reviewed, with a written repair plan ranked by priority' },
+  { name: 'Void Monthly', price: '$49/month', url: 'https://a-to-mind.com/members/', what: 'Verse on call every month' },
+];
+export const fixPriceText = () => 'Fixing a broken automation is $25: ' + FIX_OFFERS[0].name + ', ' + FIX_OFFERS[0].url + '. '
+  + 'A first automation built for you is $100 (' + FIX_OFFERS[1].url + '), a full audit of everything you run is $300 (' + FIX_OFFERS[2].url + '), and ' + FIX_OFFERS[3].name + ' is $49/month (' + FIX_OFFERS[3].url + ').';
+/** the same offers as card rows; esc is the page's own escaper. */
+export const fixPriceHtml = (esc) => '<ul>' + FIX_OFFERS.map((o) => '<li><b>' + esc(o.name) + '</b> · ' + esc(o.price) + ' — ' + esc(o.what) + ' · <a href="' + esc(o.url) + '" target="_blank" rel="noopener">Start</a></li>').join('') + '</ul>';
+
 /** the reply for a test-or-memory ask or a card code, or null when the ask is none of those. */
 export function metaAnswer(ask) {
-  const answer = cardCodeAnswer(ask) || (isMemoryAsk(ask) ? MEMORY_ANSWER : isReasoningTest(ask) ? REASONING_ANSWER : null);
+  const answer = cardCodeAnswer(ask) || (isMemoryAsk(ask) ? MEMORY_ANSWER : isReasoningTest(ask) ? REASONING_ANSWER : isAccountAsk(ask) ? ACCOUNT_ANSWER : isFixPriceAsk(ask) ? fixPriceText() : null);
   return answer ? { answer, sources: [], route: 'meta', self: true } : null;
 }
