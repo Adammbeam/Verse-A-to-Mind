@@ -27,12 +27,13 @@ const WANTS = [
 
 test('impact ÷ effort × confidence: breakage and evidence first, a retried job falls, each score says why', () => {
   const p = P.prioritize(JOBS, WANTS, {}, null, T0);
-  assert.equal(p.ranked[0].id, 'want-page-x'); assert.match(p.ranked[0].drivers[0], /breakage/); assert.equal(p.ranked[0].evidence[0].url, 'https://a-to-mind.com/x/');
+  assert.equal(p.ranked[0].id, 'f2', 'money band before tier and score: the store checkout bundle (band 1) leads');
   const s = (id) => p.ranked.find((r) => r.id === id);
+  assert.match(s('want-page-x').drivers[0], /breakage/); assert.equal(s('want-page-x').evidence[0].url, 'https://a-to-mind.com/x/'); assert.match(s('f2').drivers.join(' '), /revenue/);
   assert.ok(s('f2').score > s('f1').score, 'revenue beats a plain feature');
   assert.ok(s('old').confidence < 0.5 && s('old').effort === 3, 'two tries: lower confidence, more effort');
   assert.equal(s('n1').lane, 'research');
-  assert.ok(p.bets.length >= 1 && p.bets.length <= 3); assert.equal(p.bets[0].id, 'want-page-x');
+  assert.ok(p.bets.length >= 1 && p.bets.length <= 3); assert.equal(p.bets[0].id, 'f2');
   assert.ok(p.bets.every((b) => b.score >= p.bets[0].score * 0.5));
 });
 
@@ -51,7 +52,7 @@ test('the owner overrides with one message: first, last, reset; a week later it 
   let o = P.mergeOverride(null, { pin: 'f1' }, T0); o = P.mergeOverride(o, { drop: 'want-page-x' }, T0);
   const p = P.prioritize(JOBS, WANTS, {}, o, T0);
   assert.equal(p.order[0], 'f1'); assert.equal(p.order.at(-1), 'want-page-x'); assert.equal(p.bets[0].id, 'f1'); assert.equal(p.bets[0].override, 'pinned by the owner');
-  assert.equal(P.prioritize(JOBS, WANTS, {}, o, T0 + P.OVERRIDE_MS + 1).order[0], 'want-page-x', 'a week later Verse ranks again');
+  assert.equal(P.prioritize(JOBS, WANTS, {}, o, T0 + P.OVERRIDE_MS + 1).order[0], 'f2', 'a week later Verse ranks again: the money-band job first');
   assert.deepEqual(P.mergeOverride(o, { reset: true }, T0).pin, []);
 });
 
@@ -75,17 +76,17 @@ test('the run ranks the queue, pins a brief only when the bets change, hands job
   const w = DB.raw.prepare("INSERT INTO void_team_wants (key, lane, title, label, baseline, cite, job, state) VALUES (?, ?, ?, ?, ?, ?, ?, 'open')");
   for (const x of WANTS) w.run(x.key, x.lane, x.title, x.label, x.baseline, x.cite, x.job);
   const r1 = await prioritizeRun(env, {}, T0);
-  assert.equal(r1.changed, true); assert.equal(r1.bets[0], 'want-page-x');
+  assert.equal(r1.changed, true); assert.equal(r1.bets[0], 'f2');
   const brief = DB.raw.prepare('SELECT * FROM void_team_msgs WHERE id = ?').get(r1.brief);
-  assert.equal(brief.by, 'verse'); assert.match(brief.body, /Bet 1: want-page-x .*score/); assert.match(brief.body, /Evidence: probe https:\/\/a-to-mind.com\/x\//); assert.match(brief.body, /priority: <job>/);
+  assert.equal(brief.by, 'verse'); assert.match(brief.body, /Bet 1: f2 .*score/); assert.match(brief.body, /priority: <job>/);
   assert.equal((await prioritizeRun(env, {}, T0 + 15 * 60e3)).changed, false, 'nothing moved: no re-rank, no post');
   const n = DB.raw.prepare('SELECT COUNT(*) AS n FROM void_team_msgs').get().n;
   assert.equal((await prioritizeRun(env, {}, T0 + 864e5)).why, 'the daily ranking');
   assert.equal(DB.raw.prepare('SELECT COUNT(*) AS n FROM void_team_msgs').get().n, n, 'the same bets: the brief is not posted again');
-  // an agent is handed the top bet first
+  // an agent is handed the money-band job first
   const inv = await post(env, { do: 'invite', name: 'Worker' }, OWNER); const j = await post(env, { do: 'join', code: T.joinCode(inv.join) });
   const got = await post(env, { do: 'next' }, j.key, T0 + 864e5 + 1000);
-  assert.equal(got.job.job, 'want-page-x');
+  assert.equal(got.job.job, 'f2');
   // the owner's one message: f1 first, at once
   const o = await post(env, { do: 'post', c: 'general', body: 'priority: f1' }, OWNER, T0 + 864e5 + 2000);
   assert.equal(o.status, 201); assert.equal(o.job, undefined, 'an override is not a job');
