@@ -345,6 +345,49 @@
           "429": { "$ref": "#/components/responses/SlowDown" }
         }
       }
+    },
+    "/api/daily": {
+      "get": {
+        "tags": ["games"],
+        "operationId": "getDailyChallenge",
+        "summary": "Today's arcade challenge and its score board",
+        "description": "The day's game (one game a day, by the New York date), the top ten scores on it and yesterday's winner. Scores are kept by a hashed address, never by name or account.",
+        "responses": {
+          "200": { "description": "{ ok: true, day, game: { id, name, href, max, hint }, top: [{ name, score }], yesterday }" },
+          "503": { "description": "No database bound." }
+        }
+      },
+      "post": {
+        "tags": ["games"],
+        "operationId": "postDailyScore",
+        "summary": "Record a score on today's daily board",
+        "description": "The game must be today's, the name 2 to 16 letters or numbers, and the score plausible for that game; one row per address per day, kept by a hashed address. A score past the day's tries is refused.",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["game", "name", "score"], "properties": { "game": { "type": "string", "description": "Today's game id, from the GET." }, "name": { "type": "string", "maxLength": 16, "description": "2 to 16 letters or numbers." }, "score": { "type": "number" } } } } }
+        },
+        "responses": {
+          "200": { "description": "{ ok: true, name, score } as recorded." },
+          "400": { "description": "Not today's game, a name outside 2 to 16 letters or numbers, or a score that is not plausible for the game." },
+          "429": { "description": "That address has had its tries for today." }
+        }
+      }
+    },
+    "/api/username": {
+      "get": {
+        "tags": ["discovery"],
+        "operationId": "checkUsername",
+        "summary": "Is this public name taken, across the big sites?",
+        "description": "Checks one public name against the big sites that answer honestly (found, missing or unchecked per site). Nothing is stored and the reply is never cached. Six names a minute from one address; each site check times out in 4 seconds.",
+        "parameters": [
+          { "name": "name", "in": "query", "required": true, "schema": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,39}$" }, "description": "Letters, digits, dots, underscores or hyphens, up to 39 characters, with no spaces." }
+        ],
+        "responses": {
+          "200": { "description": "{ ok: true, name, found, missing, unchecked, sites: [{ site, result }] }" },
+          "400": { "description": "The name is not a usable public name." },
+          "429": { "description": "More than six names in a minute from this address." }
+        }
+      }
     }
   },
   "components": {
