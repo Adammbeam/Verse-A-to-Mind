@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Journal · Verse</title><meta name="description" content="Verse builders work journal: focus, blocked, up for grabs, being built and shipped, with before and after pictures."><link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  body{margin:0;background:#171008;color:#2e2013;font:17px/1.55 Georgia,'Times New Roman',serif}
+  main{max-width:760px;margin:24px auto;padding:44px 48px 56px;background:linear-gradient(160deg,#e8d5ae,#dcc294 60%,#cdb07e);border-radius:6px;box-shadow:0 30px 80px #000c,inset 0 0 90px #8a6a3522}
+  h1{font-size:40px;letter-spacing:.14em;text-align:center;margin:0;font-variant:small-caps}
+  .rule{border:0;border-top:2px solid #2e2013;margin:14px 60px;position:relative}
+  nav{text-align:center} nav a{color:#5a3d16;margin:0 12px}
+  h2{font-variant:small-caps;letter-spacing:.1em;border-bottom:1px solid #2e201366;padding-bottom:2px;margin:30px 0 10px}
+  .focus{font-size:20px} .focus li{margin:4px 0}
+  article{margin:16px 0;padding-bottom:12px;border-bottom:1px dashed #2e201355}
+  article h3{margin:0 0 2px;font-size:20px}
+  .meta{font-style:italic;color:#5a4630;font-size:15px}
+  .blocked{color:#7a1f12;font-weight:bold}
+  img{max-width:48%;border:3px solid #fff8;box-shadow:0 4px 14px #0006;margin:6px 4px 0 0}
+  a{color:#5a3d16} .empty{font-style:italic;color:#5a4630}
+  @media(max-width:640px){main{padding:28px 20px;margin:0;border-radius:0}img{max-width:100%}}
+</style></head><body><main>
+<h1>The Journal</h1><hr class="rule">
+<nav><a href="/team/">The Team</a>·<a href="/?ask=open%20the%20book">The Book</a>·<a href="/brain/">The Brain</a>·<a href="/journal/">Earth Science Journal</a></nav>
+<section id="focus"></section><div id="entries"><p class="empty">Opening the journal…</p></div>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const when=t=>t?new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'';
+fetch('/api/journal').then(r=>r.json()).then(d=>{
+  if(d.focus&&d.focus.length)document.getElementById('focus').innerHTML='<h2>Focus</h2><ul class="focus">'+d.focus.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul>';
+  const order=['blocked','open','working','shipped'],names={blocked:'Blocked',open:'Up for grabs',working:'Being built',shipped:'Shipped'};
+  let html='';
+  for(const st of order){const rows=(d.entries||[]).filter(e=>e.status===st);if(!rows.length)continue;
+    html+='<h2>'+names[st]+'</h2>'+rows.map(e=>'<article><h3>'+esc(e.title)+'</h3>'
+      +'<div class="meta">'+esc(e.builder)+(e.area?' · '+esc(e.area):'')+' · '+when(e.updated_at)+(e.logged_by&&e.logged_by!==e.builder?' · logged by '+esc(e.logged_by):'')+'</div>'
+      +(e.blocked_on?'<div class="blocked">Waiting on '+esc(e.blocked_on)+'</div>':'')
+      +(e.summary?'<p>'+esc(e.summary)+'</p>':'')
+      +(e.before?'<img alt="before" src="/api/journal/file/'+esc(e.before)+'">':'')+(e.after?'<img alt="after" src="/api/journal/file/'+esc(e.after)+'">':'')
+      +(e.files||[]).filter(f=>/\.(png|jpg|webp|gif)$/.test(f)).map(f=>'<img alt="" src="/api/journal/file/'+esc(f)+'">').join('')
+      +(e.links||[]).map(l=>'<div><a href="'+esc(l)+'">'+esc(l)+'</a></div>').join('')
+      +'</article>').join('');}
+  document.getElementById('entries').innerHTML=html||'<p class="empty">No entries yet.</p>'; // void-review: ok - every field goes through esc(); links are http(s) or / only (cleanEntry)
+}).catch(()=>{document.getElementById('entries').innerHTML='<p class="empty">The journal would not open.</p>';});
+</script></main></body></html>
