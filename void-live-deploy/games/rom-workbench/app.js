@@ -4,10 +4,11 @@ import { validatePatch, patchContainsRomBytes } from '../../lib/rom-workbench/pa
 import { createManifest, validateManifest, checkZeroRomBytes } from '../../lib/rom-workbench/versepack.js';
 import { RamWatcher } from '../../lib/rom-workbench/ram-watcher.js';
 import { ShelfStore, createShelfItem } from '../../lib/rom-workbench/rom-shelf.js';
+import { Renderer } from '../../lib/rom-workbench/render.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('c');
-const ctx = canvas.getContext('2d');
+const renderer = new Renderer(canvas);
 
 let adapter = null;
 let memory = new Uint8Array(256);
@@ -45,12 +46,9 @@ listShaders().forEach((s) => {
 
 // backend detection
 (async () => {
-  let webgpu = false;
-  try { if (navigator.gpu) { const a = await navigator.gpu.requestAdapter(); webgpu = !!a; } } catch (e) { webgpu = false; }
-  const webgl2 = !!canvas.getContext('webgl2');
-  backend = selectBackend({ webgpuAvailable: webgpu, webgl2Available: webgl2 });
+  const b = await renderer.init();
   const msg = $('msg');
-  msg.textContent = 'Backend: ' + backend + (backend === 'none' ? ' (no GPU)' : '');
+  msg.textContent = 'Backend: ' + b;
 })();
 
 function loadRomFile(file) {
@@ -146,9 +144,13 @@ $('turbo').addEventListener('click', () => {
   $('msg').textContent = 'turbo ' + (speed > 1 ? 'on' : 'off');
 });
 $('restyle').addEventListener('click', () => {
-  // pause-and-restyle snapshot: capture current canvas
   const snap = canvas.toDataURL('image/png');
   $('msg').textContent = 'frame captured for restyle';
+});
+$('compare').addEventListener('click', () => {
+  const on = !renderer.compare;
+  renderer.setCompare(on);
+  $('msg').textContent = on ? 'compare on' : 'compare off';
 });
 
 $('export').addEventListener('click', () => {
@@ -158,7 +160,7 @@ $('export').addEventListener('click', () => {
     targetHash: '0'.repeat(64),
     patches: [],
     shaders: [shaderSel.value],
-    palette: { backend },
+    palette: { backend: renderer.backend },
     previewImage: ''
   });
   const v = validateManifest(manifest);
@@ -244,19 +246,9 @@ renderShelf();
 function loop() {
   if (running) {
     frame++;
-    ctx.fillStyle = '#07060f';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    // demo rendering: grid + moving bar colored by shader selection
     const t = frame / 60;
-    ctx.strokeStyle = '#7aa7ff';
-    ctx.lineWidth = 1;
-    for (let x = 0; x < canvas.width; x += 16) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
-    for (let y = 0; y < canvas.height; y += 16) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
-    ctx.fillStyle = '#4fe3e3';
-    ctx.fillRect((t * 120) % canvas.width, canvas.height / 2 - 8, 60, 16);
-    ctx.fillStyle = '#e8e6f5';
-    ctx.font = '12px monospace';
-    ctx.fillText('shader: ' + shaderSel.value + '  backend: ' + backend + '  speed: ' + speed + 'x', 8, 14);
+    renderer.setShader(shaderSel.value);
+    renderer.render(t);
   }
   ram.tick();
   if (frame % 30 === 0) renderRam();
