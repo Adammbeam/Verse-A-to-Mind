@@ -378,6 +378,7 @@ export const SPECS = {
   '/markets/?mode=screener': async (t) => { await t.clickText('Screen'); await t.p.waitForTimeout(3000); t.ok((await t.p.locator('main tr, main li').count()) > 3, 'the screener returns rows'); },
   '/metronome/': async (t) => { await t.fill('#bpmIn', '90'); await t.p.keyboard.press('Enter'); await t.p.waitForTimeout(200); t.ok((await t.text('#bpmOut')).trim() === '90', 'tempo set to 90'); await t.click('#play'); await t.p.waitForTimeout(800); t.ok((await t.act()).sound > 0, 'Start makes a click sound'); await t.click('#play'); await t.share('#shareBtn'); },
   '/news/': async (t) => { await t.waitText('#status', /stories/, 20000); t.ok(/\d+ stories/.test(await t.text('#status')), 'real stories loaded: ' + (await t.text('#status'))); },
+  '/journal/work/': async (t) => { await t.waitText('#entries', /Shipped|Being built|Up for grabs|Blocked|No entries yet|would not open/, 15000); t.ok(/The Journal/.test(await t.text('h1')), 'the builders journal opens'); await t.links(); },
   '/journal/': async (t) => {  // the papers come from the DOI registry (live), the length of a paper is worked out here (never live)
     await t.waitText('#latestNote', /papers read live|registry did not answer|Offline/, 25000);
     const note = await t.text('#latestNote'), papers = await t.p.locator('#latestList .paper').count();
