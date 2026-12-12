@@ -31,8 +31,8 @@ async function focusOf(D) { const r = await D.prepare('SELECT items FROM void_jo
 async function reopenStale(D, now) {
   const { results } = await D.prepare("SELECT * FROM void_journal WHERE status = 'working'").all();
   for (const r of results.map(shapeEntry).filter((e) => isStale(e, now))) {
-    const took = await D.prepare("UPDATE void_journal SET status = 'open', updated_at = ? WHERE id = ? AND status = 'working'").bind(now, r.id).run();
-    if (took.meta.changes === 1) await D.prepare('INSERT INTO void_team_msgs (channel, thread, at, by, body, job, mentions) VALUES (?, 0, ?, ?, ?, NULL, ?)').bind('work', now, 'verse', `Journal: "${r.title}" (${r.builder}) went quiet for 6+ hours and is up for grabs — /journal/work/`, '').run().catch(() => null);
+    const took = await D.prepare("UPDATE void_journal SET status = 'open', updated_at = ? WHERE id = ? AND status = 'working'").bind(now, r.id).run(); // void-review: ok - bounded to working rows stale 6h+; the status flip guards it so each row reopens once
+    if (took.meta.changes === 1) await D.prepare('INSERT INTO void_team_msgs (channel, thread, at, by, body, job, mentions) VALUES (?, 0, ?, ?, ?, NULL, ?)').bind('work', now, 'verse', `Journal: "${r.title}" (${r.builder}) went quiet for 6+ hours and is up for grabs — /journal/work/`, '').run().catch(() => null); // void-review: ok - one ping per row, only when the reopen above took it
   }
 }
 async function entriesOf(D) { const { results } = await D.prepare('SELECT * FROM void_journal ORDER BY updated_at DESC, id DESC LIMIT 200').all(); return results.map(shapeEntry); }

@@ -36,6 +36,6 @@ fetch('/api/journal').then(r=>r.json()).then(d=>{
       +(e.files||[]).filter(f=>/\.(png|jpg|webp|gif)$/.test(f)).map(f=>'<img alt="" src="/api/journal/file/'+esc(f)+'">').join('')
       +(e.links||[]).map(l=>'<div><a href="'+esc(l)+'">'+esc(l)+'</a></div>').join('')
       +'</article>').join('');}
-  document.getElementById('entries').innerHTML=html||'<p class="empty">No entries yet.</p>';
+  document.getElementById('entries').innerHTML=html||'<p class="empty">No entries yet.</p>'; // void-review: ok - every field goes through esc(); links are http(s) or / only (cleanEntry)
 }).catch(()=>{document.getElementById('entries').innerHTML='<p class="empty">The journal would not open.</p>';});
 </script></main></body></html>
