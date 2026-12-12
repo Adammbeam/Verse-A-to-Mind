@@ -71,6 +71,7 @@
    "id": "keep-it-running",
    "name": "Keep-It-Running Plan",
    "cents": 4900,
+   "every": "month",
    "kind": "service",
    "gumroad": "keep-it-running-membership",
    "stripeLink": "https://buy.stripe.com/aFa6oAb1LbthbEn25X0gw05",
