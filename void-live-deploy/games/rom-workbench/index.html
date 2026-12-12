@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" class="vs-tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Verse ROM Workbench · Verse</title>
+<link rel="canonical" href="https://a-to-mind.com/games/rom-workbench/">
+<meta property="og:title" content="Verse ROM Workbench">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Client-side emulator workbench: drag-and-drop your own ROMs, shaders, sprite packs, save states, rewind, turbo, and RAM watcher.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  html,body{margin:0;background:#05050a;color:#e8e6f5;font:13px/1.4 ui-monospace,monospace;overflow:hidden}
+  #c{position:absolute;inset:0 auto auto 0;image-rendering:pixelated;background:#07060f;touch-action:none}
+  #bar{position:absolute;left:8px;top:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;z-index:5}
+  button,select,input[type=file]{font:inherit;background:#151a33;color:#e8e6f5;border:1px solid #7aa7ff;border-radius:6px;padding:6px 9px;min-height:36px;cursor:pointer}
+  #title{font-weight:700;margin-right:8px}
+  #canvasWrap{position:absolute;inset:48px 0 0 0}
+  #ram{position:absolute;right:8px;bottom:8px;width:min(360px,40vw);max-height:40vh;overflow:auto;background:#0b1020dd;border:1px solid #7aa7ff;padding:6px;font-size:11px;z-index:5}
+  #msg{position:absolute;left:8px;bottom:8px;background:#0b1020ee;border:1px solid #a58bff;padding:4px 8px;font-size:11px;z-index:5}
+</style>
+</head>
+<body>
+<h1 style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Verse ROM Workbench</h1>
+<div id="bar">
+  <span id="title">ROM Workbench</span>
+  <input id="rom" type="file" accept=".nes,.sfc,.smc,.gb,.gbc,.gba,.md,.gen,.bin,.z64,.n64,.v64" />
+  <select id="core"></select>
+  <select id="shader"></select>
+  <select id="websr"><option value="off">WebSR off</option><option value="real-life">WebSR real-life</option><option value="3d">WebSR 3d</option><option value="animation">WebSR animation</option></select>
+  <button id="play">Play</button>
+  <button id="pause">Pause</button>
+  <button id="save">Save state</button>
+  <button id="load">Load state</button>
+  <button id="rewind">Rewind</button>
+  <button id="turbo">Turbo</button>
+  <button id="restyle">Restyle frame</button>
+  <button id="export">Export .versepack</button>
+  <button id="demo">Demo ROM</button>
+  <button id="demoNes">Load NES sample</button>
+</div>
+<div id="canvasWrap"><canvas id="c"></canvas></div>
+<div id="msg">Drop a ROM or click Demo ROM. Your ROM stays in browser memory.</div>
+<div id="ram"><b>RAM watcher</b><div id="ramBody"></div></div>
+<script type="module" src="/games/rom-workbench/app.js"></script>
+</body>
+</html>
