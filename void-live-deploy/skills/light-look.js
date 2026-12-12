@@ -7,7 +7,7 @@
 import { cleanLower } from '../lib/ask-text.js';
 export const LOOK_KEY = 'a2m.void.look.v1';
 export const STYLE_FX_KEY = 'a2m.void.stylefx.v1';
-export const LIGHT = { bg: '#f4f1ea', glow: '#fffdf8', stars: 'off', quiet: false, scale: 1, fx: 'off', theme: 'light' };
+export const LIGHT = { bg: '#f4f1ea', glow: '#fffdf8', fg: '#1c1c1c', bgPage: '#f7f4ee', muted: '#5e5a52', line: '#d9d3c7', scheme: 'light', stars: 'off', quiet: false, scale: 1, fx: 'off', theme: 'light' };
 
 const CLEAN = cleanLower; // shared: lib/ask-text.js
 
@@ -45,11 +45,11 @@ export function paintLight(doc, store) {
     const r = doc.documentElement.style;
     r.setProperty('--void-bg', LIGHT.bg);
     r.setProperty('--void-glow', LIGHT.glow);
-    r.setProperty('--fg', '#1c1c1c');
-    r.setProperty('--bg', '#f7f4ee');
-    r.setProperty('--muted', '#5e5a52');
-    r.setProperty('--line', '#d9d3c7');
-    r.colorScheme = 'light';
+    r.setProperty('--fg', LIGHT.fg);
+    r.setProperty('--bg', LIGHT.bgPage);
+    r.setProperty('--muted', LIGHT.muted);
+    r.setProperty('--line', LIGHT.line);
+    r.colorScheme = LIGHT.scheme;
     if (doc.body) {
       doc.body.classList.toggle('void-quiet', !!LIGHT.quiet);
       if (LIGHT.scale) doc.body.style.fontSize = (15 * (LIGHT.scale || 1)) + 'px';
