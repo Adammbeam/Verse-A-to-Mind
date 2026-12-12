@@ -17,6 +17,8 @@ export const SHADERS = [
   { id: 'neon', name: 'Neon', backend: 'any' },
   { id: 'cel', name: 'Cel-shaded', backend: 'any' },
   { id: 'pbr', name: 'Realistic lighting / PBR post', backend: 'webgpu' },
+  { id: 'real-world', name: 'Real-World (WebSR Real Life + 3D lighting)', backend: 'webgpu', tier: 'free' },
+  { id: 'real-world-premium', name: 'Real-World Premium (cloud GPU photoreal)', backend: 'cloud', tier: 'paid' },
   { id: 'palette', name: 'Custom color palette', backend: 'any' },
   { id: 'fsr', name: 'AMD FSR 1.0 (EASU + RCAS)', backend: 'any' }
 ];
@@ -50,4 +52,22 @@ export function selectShaderBackend(shaderId, backend) {
 
 export function fsrPasses() {
   return ['EASU', 'RCAS'];
+}
+
+export function shaderTier(id) {
+  const s = getShader(id);
+  return s ? (s.tier || 'free') : null;
+}
+
+export function isPaidShader(id) {
+  return shaderTier(id) === 'paid';
+}
+
+export function isShaderRunnable(id, backend, { premiumUnlocked = false } = {}) {
+  const s = getShader(id);
+  if (!s) return false;
+  if (isPaidShader(id) && !premiumUnlocked) return false;
+  if (s.backend === 'any') return backend !== 'none';
+  if (s.backend === 'cloud') return premiumUnlocked;
+  return s.backend === backend;
 }

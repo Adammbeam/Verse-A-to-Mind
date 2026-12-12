@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { listCores, getCore, validateRom, CoreAdapter } from '../void-live-deploy/lib/rom-workbench/core-adapter.js';
-import { selectBackend, listShaders, getShader, isShaderAvailable, selectShaderBackend, WEBSR_PRESETS, fsrPasses } from '../void-live-deploy/lib/rom-workbench/shader-fallback.js';
+import { selectBackend, listShaders, getShader, isShaderAvailable, selectShaderBackend, WEBSR_PRESETS, fsrPasses, shaderTier, isPaidShader, isShaderRunnable } from '../void-live-deploy/lib/rom-workbench/shader-fallback.js';
 import { parseIps, applyIps, createIps, validatePatch, applyBps, parseBps, patchContainsRomBytes } from '../void-live-deploy/lib/rom-workbench/patch.js';
 import { validateManifest, createManifest, checkZeroRomBytes, manifestHasRomBytes } from '../void-live-deploy/lib/rom-workbench/versepack.js';
 import { RamWatcher, findAddresses } from '../void-live-deploy/lib/rom-workbench/ram-watcher.js';
@@ -40,6 +40,16 @@ test('core adapter load/unload and speed', async () => {
   assert.throws(() => a.setSpeed(0), /invalid speed/);
   a.unload();
   assert.equal(a.loaded, false);
+});
+
+test('real-world shader has free base and paid premium tier', () => {
+  assert.equal(shaderTier('real-world'), 'free');
+  assert.equal(shaderTier('real-world-premium'), 'paid');
+  assert.equal(isPaidShader('real-world'), false);
+  assert.equal(isPaidShader('real-world-premium'), true);
+  assert.equal(isShaderRunnable('real-world-premium', 'webgpu', { premiumUnlocked: false }), false);
+  assert.equal(isShaderRunnable('real-world-premium', 'webgpu', { premiumUnlocked: true }), true);
+  assert.equal(isShaderRunnable('real-world', 'webgpu', {}), true);
 });
 
 test('shader backend selection prefers webgpu then webgl2 then none', () => {
