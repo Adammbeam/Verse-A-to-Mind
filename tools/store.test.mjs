@@ -13,10 +13,15 @@ assert.equal(new Set(STORE_PRODUCTS.map((p) => p.id)).size, STORE_PRODUCTS.lengt
 for (const p of STORE_PRODUCTS) assert.ok(p.soon || p.cents > 0 || p.gumroad, p.id + ' has no price or checkout');
 assert.ok(STORE_PRODUCTS.find((p) => p.id === 'code-review-pro').alt.includes('dkmcjk'));
 assert.ok(publicCatalog().every((p) => typeof p.files === 'number'), 'file keys never leave the server');
-// provider: Gumroad unless Stripe is asked for AND both keys exist
+// provider: Gumroad until both Stripe keys exist, then Stripe on its own; explicit gumroad still wins
 assert.equal(providerOf({}).provider, 'gumroad');
 assert.equal(providerOf({ STORE_PROVIDER: 'stripe', STRIPE_SECRET_KEY: 'x' }).provider, 'gumroad');
 assert.equal(providerOf({ STORE_PROVIDER: 'stripe', STRIPE_SECRET_KEY: 'x', STRIPE_WEBHOOK_SECRET: 'y' }).provider, 'stripe');
+assert.equal(providerOf({ STRIPE_SECRET_KEY: 'x', STRIPE_WEBHOOK_SECRET: 'y' }).provider, 'stripe', 'keys alone switch cart checkout on');
+assert.equal(providerOf({ STORE_PROVIDER: 'gumroad', STRIPE_SECRET_KEY: 'x', STRIPE_WEBHOOK_SECRET: 'y' }).provider, 'gumroad', 'explicit gumroad holds');
+// Keep-It-Running is a monthly plan everywhere the catalog speaks
+const kir = publicCatalog().find((p) => p.id === 'keep-it-running');
+assert.equal(kir.every, 'month'); assert.equal(kir.price, '$49 a month'); assert.equal(kir.kind, 'service', 'intake path stays');
 // tokens
 const tok = await signToken(K, { o: 'free_1', p: 'chess-set-glb', f: 0, e: Date.now() + 60e3 });
 assert.equal((await verifyToken(K, tok)).p, 'chess-set-glb');
