@@ -6,6 +6,7 @@ import { selectBackend, listShaders, getShader, isShaderAvailable, selectShaderB
 import { parseIps, applyIps, createIps, validatePatch, applyBps, parseBps, patchContainsRomBytes } from '../void-live-deploy/lib/rom-workbench/patch.js';
 import { validateManifest, createManifest, checkZeroRomBytes, manifestHasRomBytes } from '../void-live-deploy/lib/rom-workbench/versepack.js';
 import { RamWatcher, findAddresses } from '../void-live-deploy/lib/rom-workbench/ram-watcher.js';
+import { createShelfItem, validateShelfItem, MemoryShelfStore } from '../void-live-deploy/lib/rom-workbench/rom-shelf.js';
 
 test('core adapter lists ready 2D cores and planned 3D cores', () => {
   const all = listCores();
@@ -186,6 +187,29 @@ test('RAM watcher find/freeze/tweak/tick', () => {
   w.unfreeze(2);
   assert.equal(w.write(2, 1), true);
   assert.equal(findAddresses(mem, 5).length >= 1, true);
+});
+
+test('ROM shelf create/validate and memory store round trips', async () => {
+  const bytes = new Uint8Array([1, 2, 3, 4]);
+  const item = createShelfItem({ name: 'demo.nes', coreId: 'nes', size: 4, bytes, shader: 'neon', websr: 'off' });
+  assert.equal(validateShelfItem(item).ok, true);
+  const bad = { ...item, bytes: [1, 2] };
+  assert.equal(validateShelfItem(bad).ok, false);
+  const store = new MemoryShelfStore();
+  await store.put(item);
+  const list = await store.list();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].name, 'demo.nes');
+  const got = await store.get(item.id);
+  assert.deepEqual(Array.from(got.bytes), [1, 2, 3, 4]);
+  await store.rename(item.id, 'renamed.nes');
+  assert.equal((await store.get(item.id)).name, 'renamed.nes');
+  await store.updatePreset(item.id, { shader: 'crt', websr: '3d' });
+  const updated = await store.get(item.id);
+  assert.equal(updated.shader, 'crt');
+  assert.equal(updated.websr, '3d');
+  await store.delete(item.id);
+  assert.equal((await store.list()).length, 0);
 });
 
 // helper for sync test style

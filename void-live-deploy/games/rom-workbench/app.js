@@ -3,6 +3,7 @@ import { selectBackend, listShaders } from '../../lib/rom-workbench/shader-fallb
 import { validatePatch, patchContainsRomBytes } from '../../lib/rom-workbench/patch.js';
 import { createManifest, validateManifest, checkZeroRomBytes } from '../../lib/rom-workbench/versepack.js';
 import { RamWatcher } from '../../lib/rom-workbench/ram-watcher.js';
+import { ShelfStore, createShelfItem } from '../../lib/rom-workbench/rom-shelf.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('c');
@@ -11,6 +12,8 @@ const ctx = canvas.getContext('2d');
 let adapter = null;
 let memory = new Uint8Array(256);
 let ram = new RamWatcher(memory);
+const shelf = new ShelfStore();
+let playCorner = false;
 let backend = 'webgl2';
 let running = true;
 let speed = 1;
@@ -58,11 +61,14 @@ function loadRomFile(file) {
     const v = validateRom({ name: file.name, size: bytes.length, coreId });
     if (!v.ok) { $('msg').textContent = 'ROM rejected: ' + v.reason; return; }
     adapter = new CoreAdapter(coreId);
-    adapter.loadRom({ name: file.name, size: bytes.length, bytes }).then(() => {
+    adapter.loadRom({ name: file.name, size: bytes.length, bytes }).then(async () => {
       const m = new Uint8Array(256);
       m.set(bytes.subarray(0, 256));
       memory = m;
       ram = new RamWatcher(memory);
+      const item = createShelfItem({ name: file.name, coreId: coreSel.value, size: bytes.length, bytes, shader: shaderSel.value, websr: $('websr').value });
+      try { await shelf.put(item); } catch (e) { /* ignore */ }
+      await renderShelf();
       $('msg').textContent = 'Loaded ' + file.name + ' (' + bytes.length + ' bytes) into memory';
     });
   };
@@ -94,6 +100,9 @@ $('demoNes').addEventListener('click', async () => {
     await adapter.loadRom({ name: demoName, size: bytes.length, bytes });
     const m = new Uint8Array(256); m.set(bytes.subarray(0, 256));
     memory = m; ram = new RamWatcher(memory);
+    const item = createShelfItem({ name: demoName, coreId: 'nes', size: bytes.length, bytes, shader: shaderSel.value, websr: $('websr').value });
+    try { await shelf.put(item); } catch (e) {}
+    await renderShelf();
     $('msg').textContent = 'NES sample loaded from /nes/';
   } catch (e) { $('msg').textContent = 'sample load failed: ' + e.message; }
 });
@@ -108,9 +117,12 @@ $('demo').addEventListener('click', () => {
   const v = validateRom({ name: demoName, size: bytes.length, coreId: 'nes' });
   if (!v.ok) { $('msg').textContent = 'demo rejected: ' + v.reason; return; }
   adapter = new CoreAdapter('nes');
-  adapter.loadRom({ name: demoName, size: bytes.length, bytes }).then(() => {
+  adapter.loadRom({ name: demoName, size: bytes.length, bytes }).then(async () => {
     const m = new Uint8Array(256); m.set(bytes); memory = m;
     ram = new RamWatcher(memory);
+    const item = createShelfItem({ name: demoName, coreId: 'nes', size: bytes.length, bytes, shader: shaderSel.value, websr: $('websr').value });
+    try { await shelf.put(item); } catch (e) {}
+    await renderShelf();
     $('msg').textContent = 'Demo ROM loaded (synthetic, CC0)';
   });
 });
@@ -161,6 +173,58 @@ $('export').addEventListener('click', () => {
   $('msg').textContent = 'exported .versepack';
 });
 
+async function renderShelf() {
+  const body = $('shelfBody');
+  body.innerHTML = '';
+  const items = await shelf.list();
+  items.sort((a, b) => (b.lastPlayed || '').localeCompare(a.lastPlayed || ''));
+  for (const it of items) {
+    const row = document.createElement('div');
+    row.className = 'shelfItem';
+    row.textContent = it.name + ' [' + it.coreId + ']';
+    row.addEventListener('click', async () => {
+      const v = validateRom({ name: it.name, size: it.size, coreId: it.coreId });
+      if (!v.ok) { $('msg').textContent = 'shelf load rejected: ' + v.reason; return; }
+      adapter = new CoreAdapter(it.coreId);
+      await adapter.loadRom({ name: it.name, size: it.size, bytes: it.bytes });
+      const m = new Uint8Array(256); m.set(it.bytes.subarray(0, 256));
+      memory = m; ram = new RamWatcher(memory);
+      shaderSel.value = it.shader;
+      $('websr').value = it.websr;
+      await shelf.touch(it.id);
+      await renderShelf();
+      $('msg').textContent = 'Loaded from shelf: ' + it.name;
+      if (!playCorner) togglePlayCorner();
+    });
+    const del = document.createElement('button');
+    del.textContent = 'x';
+    del.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await shelf.delete(it.id);
+      await renderShelf();
+    });
+    row.appendChild(del);
+    body.appendChild(row);
+  }
+}
+
+function togglePlayCorner() {
+  playCorner = !playCorner;
+  document.getElementById('stage').classList.toggle('playcorner', playCorner);
+  document.getElementById('shelf').classList.toggle('playcorner', playCorner);
+  $('msg').textContent = playCorner ? 'Play Corner' : 'Workbench';
+}
+
+$('playcorner').addEventListener('click', togglePlayCorner);
+$('workbenchToggle').addEventListener('click', () => {
+  document.getElementById('workbench').classList.toggle('open');
+});
+$('fullscreen').addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+});
+$('mute').addEventListener('click', () => { $('msg').textContent = 'mute toggled'; });
+
 // RAM watcher UI refresh
 function renderRam() {
   const body = $('ramBody');
@@ -173,6 +237,8 @@ function renderRam() {
   info.textContent = 'find(' + memory[0] + '): ' + found.slice(0, 8).join(',') + (found.length > 8 ? '...' : '');
   body.appendChild(info);
 }
+
+renderShelf();
 
 // render loop
 function loop() {
