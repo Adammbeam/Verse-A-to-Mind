@@ -469,6 +469,24 @@ export const SPECS = {
     await t.fill('#text', 'The quick brown fox jumps.'); await t.p.waitForTimeout(200); t.ok(/^5 words · 26 characters/.test(await t.text('#big')), '"The quick brown fox jumps." is 5 words, 26 characters');
     await t.click('#upper'); t.ok((await t.val('#text')) === 'THE QUICK BROWN FOX JUMPS.', 'UPPERCASE'); await t.share('#link');
   },
+  '/credit-score/': async (t) => {
+    await t.fill('#q-balance', '8000'); await t.fill('#q-limit', '10000'); await t.fill('#q-late', '2');
+    await t.fill('#q-collections', '1'); await t.fill('#q-inquiries', '3'); await t.fill('#q-age', '2');
+    await t.p.waitForTimeout(200);
+    t.ok(/^\d{3}-\d{3}$/.test((await t.text('#s-fico')).trim()), 'the FICO estimate is a range: ' + (await t.text('#s-fico')));
+    t.ok((await t.p.locator('#f-list li').count()) === 5, 'five factors are shown');
+    const before = await t.text('#w-result');
+    await t.p.locator('#w-pay').evaluate((e) => { e.value = '5000'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    await t.p.waitForTimeout(150);
+    t.ok(before !== (await t.text('#w-result')), 'a paydown changes the what-if answer');
+    await t.click('#tab-report');
+    await t.fill('#r-text', 'Account Name: TEST CARD\nBalance: $1,000\nCredit Limit: $2,000\nDate Opened: 01/15/2020\nInquiries:\n06/01/2026 BANK Inquiry');
+    await t.click('#r-read'); await t.p.waitForTimeout(200);
+    t.ok(/1 accounts, 0 collections, 1 inquiries read/.test(await t.text('#r-status')), 'the pasted report is read: ' + (await t.text('#r-status')));
+    await t.fill('#l-name', 'Ada Lovelace'); await t.fill('#l-creditor', 'MIDLAND FUNDING'); await t.fill('#l-account', '1234');
+    t.ok(/Ada Lovelace/.test(await t.val('#l-out')), 'the letter carries the name');
+    await t.download('#l-download', /dispute-letter\.txt$/);
+  },
   '/is-it/christmas': async (t) => { t.ok(/\b(YES|NO)\b/i.test(await t.p.locator('body').innerText()), 'it answers yes or no'); },
   '/versus/': async (t) => { t.ok(await t.p.locator('a[href="/rotate-letters/"]').isVisible(), 'lists rotate letters'); t.ok(await t.p.locator('a[href="/track-times/"]').isVisible(), 'lists track times'); },
   '/rotate-letters/': async (t) => { await t.fill('#text', 'Ab!'); await t.fill('#shift', '1'); await t.p.waitForTimeout(100); t.ok((await t.text('#out')) === 'Bc!', 'Ab! shifted by 1 is Bc!'); },
