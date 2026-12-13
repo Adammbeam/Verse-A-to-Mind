@@ -30,3 +30,6 @@ tools/.art-text-scan/
 
 # capability-sweep screenshots (kept as CI artifacts, not in git)
 tools/capability-sweep/shots/
+
+# cat translator eval: licensed clips are fetched on demand, never committed
+tools/.cat-eval-clips/
