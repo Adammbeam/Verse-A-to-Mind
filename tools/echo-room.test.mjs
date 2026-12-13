@@ -20,3 +20,7 @@ test('every failure has words', () => {
   assert.equal(errorText({ code: 'blocked' }), 'Mic blocked.');
   assert.throws(() => buildRoom(take(3, []), R), (e) => e.code === 'short');
 });
+test('talking is cut out of the bed and is never an object; with no bed left the room is marked', () => {
+  const x = take(10), a = buildRoom(x, R, 12, [[2.8, 3.8]]); assert.equal(a.objects.length, 1); assert.equal(a.voices, false); assert.ok(a.spans.every(([s, e]) => e <= 2.8 || s >= 3.8));
+  const b = buildRoom(x, R, 12, [[0, 9.5]]); assert.equal(b.voices, true); assert.ok(b.seconds >= 3);
+});
