@@ -8,6 +8,8 @@
  * ("remind me to bring an umbrella in 110 minutes"), timed to the hour before it starts, so a visitor gets a countdown on the
  * stage at once (the remind skill's "remind me at 2pm" is the owner's: it goes to the confirm line and needs the key).
  */
+import { fetchWithRetry, renderFailureCard } from '../lib/empty-state.js';
+
 const WX = {
   0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Overcast',
   45: 'Fog', 48: 'Fog', 51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle',
@@ -159,7 +161,7 @@ async function run(text, api) {
       const { placeTries } = await import('../lib/where.js'); // the place lookup loads with a weather ask, not with the routing order (owner 2026-10-30)
       let away = false;
       for (const q of placeTries(place)) {
-        const g = await getJson('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(q)).catch(() => null); // void-review: ok: tried in order, stops at the first name that resolves (a fallback, not a batch)
+        const g = await fetchWithRetry('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(q), undefined, { fetchFn: api.fetch || fetch }).then((r) => (r.ok ? r.json() : null)).catch(() => null); // void-review: ok: tried in order, stops at the first name that resolves (a fallback, not a batch)
         if (!g) { away = true; break; } // the geocoder did not answer in time: Verse's own edge copy below, not a hang
         const r0 = g.results && g.results[0];
         if (r0) { loc = { latitude: r0.latitude, longitude: r0.longitude, name: r0.name + (r0.admin1 && r0.admin1 !== r0.name ? ', ' + r0.admin1 : '') + (r0.country ? ', ' + r0.country : '') }; break; }
@@ -174,7 +176,7 @@ async function run(text, api) {
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
         const city = tz.includes('/') ? tz.split('/').pop().replace(/_/g, ' ') : '';
         if (city) {
-          const g = await getJson('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(city)).catch(() => null);
+          const g = await fetchWithRetry('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(city), undefined, { fetchFn: api.fetch || fetch }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
           const r0 = g && g.results && g.results[0];
           if (r0) loc = { latitude: r0.latitude, longitude: r0.longitude, name: r0.name + (r0.country ? ', ' + r0.country : ''), guessed: true };
         }
@@ -194,7 +196,7 @@ async function run(text, api) {
     // fetch and draw, in place: the first time here, then every 15 minutes while the card is up (skills/live.js), so a
     // card left open shows the weather now, not the weather when it was asked
     const draw = async () => {
-      const w = first || await forecastOf(u, place);
+      const w = first || await forecastOf(u, place, api.fetch || fetch);
       first = null; // the 15-minute refresh asks for a fresh forecast
       if (!api._pageStill(el)) return;
       const c = w.current, d = w.daily, hAll = w.hourly;
@@ -229,7 +231,7 @@ async function run(text, api) {
     return 'weather';
   } catch (_) {
     if (!api._pageStill(el)) return 'none';
-    el.innerHTML = '<h2>Weather</h2><p>The weather service didn\'t answer just now. Ask again in a moment.</p>';
+    renderFailureCard(el, { title: place || 'Weather', what: 'the weather service', esc, onRetry: () => run(text, api) });
     return 'none';
   }
 }

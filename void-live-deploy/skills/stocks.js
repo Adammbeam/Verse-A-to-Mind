@@ -7,6 +7,7 @@
  * ticker (TSLA, $tsla). Read-only: no trades, no advice.
  */
 import { resolve, NAMES, fmtPrice, fmtMove, fmtDay, sparkD } from '../lib/markets.js';
+import { fetchWithRetry, renderFailureCard } from '../lib/empty-state.js';
 
 const SYMS = new Set(NAMES.map(([s]) => s));
 // tickers that are also everyday words ("spot price" of gold, "uber price" of a ride, "cost price"): a stock only with a stock word or typed as a ticker
@@ -73,10 +74,14 @@ async function run(text, api) {
   if (!r) return 'none';
   const el = showPage((p) => { p.innerHTML = '<h2>' + esc(r.name || r.sym) + '</h2><div class="sub">…</div>'; if (p.dataset) p.dataset.page = pageOfStock(r); });
   let j = null;
-  try { j = await fetch('/api/markets?s=' + encodeURIComponent(r.sym) + '&r=5d').then((x) => x.json()); } catch (_) { j = null; }
+  try {
+    const res = await fetchWithRetry('/api/markets?s=' + encodeURIComponent(r.sym) + '&r=5d', undefined, { fetchFn: api.fetch || fetch });
+    if (res && res.ok) j = await res.json();
+  } catch (_) { j = null; }
   if (!api._pageStill(el)) return 'stocks';
+  if (!j) { renderFailureCard(el, { title: r.name || r.sym, what: 'stock quote', esc, onRetry: () => run(text, api) }); return 'none'; }
   el.innerHTML = cardHtml(r, j, esc);
-  return j && j.ok && j.price != null ? 'stocks' : 'none';
+  return j.ok && j.price != null ? 'stocks' : 'none';
 }
 
 export default {

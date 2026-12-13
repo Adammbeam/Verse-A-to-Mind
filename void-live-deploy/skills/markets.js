@@ -4,6 +4,8 @@
  * (mempool.space public API), and Ethereum or Solana addresses (PublicNode's keyless RPC). Read-only by design: no wallets held, no keys or seed phrases, no trades, no advice.
  * Contract: { name, examples, nearMisses, match(lower, text), run(text, api) }. Single-coin asks ("bitcoin price") stay with crypto.js.
  */
+import { fetchWithRetry, renderFailureCard } from '../lib/empty-state.js';
+
 export const BTC_ADDR = /^(?:bc1[a-z0-9]{25,62}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/;
 // Ethereum and Solana public addresses (wishlist #15, lists run 23): read through PublicNode's keyless RPC (CORS open, no account), the same
 // read-only stance as the Bitcoin lookup. An EVM address is 0x and 40 hex digits; a Solana address is 32 to 44 base58 characters.
@@ -30,10 +32,10 @@ export function unitsOf(chain, raw) {
 }
 /** the JSON-RPC body that reads one address's balance. Pure. */
 export const balanceCall = (chain, addr) => ({ jsonrpc: '2.0', id: 1, method: chain === 'eth' ? 'eth_getBalance' : 'getBalance', params: chain === 'eth' ? [addr, 'latest'] : [addr] });
-async function balanceOf(chain, addr) {
+async function balanceOf(chain, addr, fetchFn = fetch) {
   for (const url of CHAIN[chain].rpc) {
     try {
-      const j = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(balanceCall(chain, addr)) }).then((r) => { if (!r.ok) throw 0; return r.json(); }); // void-review: ok (a fallback, not a batch: the second public node is asked only when the first fails)
+      const j = await fetchWithRetry(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(balanceCall(chain, addr)) }, { fetchFn }).then((r) => { if (!r.ok) throw 0; return r.json(); }); // void-review: ok (a fallback, not a batch: the second public node is asked only when the first fails)
       const v = chain === 'eth' ? j && j.result : j && j.result && j.result.value;
       if (v != null) return unitsOf(chain, v);
     } catch (_) {}
@@ -113,49 +115,51 @@ async function run(text, api) {
   if (q.grocery) {
     const [, id, label, unit] = q.grocery;
     const el = showPage((p) => { p.innerHTML = '<h2>' + esc(label) + '</h2><p class="g-sub">looking up…</p>'; }) || document.querySelector('.vpage');
+    const retry = () => run(text, api);
     try {
-      const j = await (api.fetch || fetch)('https://api.bls.gov/publicAPI/v1/timeseries/data/' + id).then((r) => { if (!r.ok) throw 0; return r.json(); });
+      const j = await fetchWithRetry('https://api.bls.gov/publicAPI/v1/timeseries/data/' + id, undefined, { fetchFn: api.fetch || fetch }).then((r) => { if (!r.ok) throw 0; return r.json(); });
       const d = (((j.Results || {}).series || [])[0] || {}).data || [], now = d[0], ago = d.find((x) => now && x.period === now.period && +x.year === +now.year - 1);
       if (!now || !(+now.value > 0)) throw 0;
       const ch = ago ? (now.value / ago.value - 1) * 100 : null;
       el.innerHTML = '<h2>' + esc(label) + '</h2><div style="font-size:40px;font-weight:300">' + esc(money(+now.value)) + '</div><p>US average for ' + esc(unit) + ', ' + esc(now.periodName + ' ' + now.year)
         + (ch == null ? '' : ' · ' + (ch >= 0 ? 'up ' : 'down ') + Math.abs(ch).toFixed(1) + '% from a year before') + '. Prices in your store vary by city and brand.</p>'
         + '<div class="src">Source: <a href="https://data.bls.gov/timeseries/' + esc(id) + '" target="_blank" rel="noopener">US Bureau of Labor Statistics, average prices</a></div>';
-    } catch (_) { el.innerHTML = '<h2>' + esc(label) + '</h2><p>The price service didn\'t answer just now. Ask again in a moment.</p>'; }
+    } catch (_) { renderFailureCard(el, { title: label, what: 'the price service', esc, onRetry: retry }); }
     return 'markets';
   }
   if (q.refuse) { showPage((el) => { el.innerHTML = '<h2>Keep that to yourself</h2><p>Never type a seed phrase or private key into any site, Verse included. Verse only reads public prices and public addresses; it never holds keys or funds.</p>'; }); return 'markets'; }
   if (q.addr && q.chain) {
     const c = CHAIN[q.chain], title = c.name + ' address';
     const el = showPage((p) => { p.innerHTML = '<h2>' + esc(title) + '</h2><p class="g-sub">looking up…</p>'; }) || document.querySelector('.vpage');
-    const amt = await balanceOf(q.chain, q.addr);
-    el.innerHTML = amt == null ? '<h2>' + esc(title) + '</h2><p>The lookup service didn\'t answer. Try again in a moment.</p>'
-      : '<h2>' + esc(title) + '</h2><p style="word-break:break-all;font-size:12px">' + esc(q.addr) + '</p><div style="font-size:40px;font-weight:300">' + esc(amt) + ' ' + c.unit + '</div><p class="g-sub">the native ' + c.unit + ' balance only; tokens are on the explorer</p><div class="src">Source: <a href="https://www.publicnode.com/" target="_blank" rel="noopener">PublicNode</a> public RPC · <a href="' + esc(c.explorer + q.addr) + '" target="_blank" rel="noopener">open on ' + (q.chain === 'eth' ? 'Etherscan' : 'Solscan') + '</a> · public data, read-only · not advice</div>';
+    const amt = await balanceOf(q.chain, q.addr, api.fetch || fetch);
+    if (amt == null) { renderFailureCard(el, { title, what: 'the lookup service', esc, onRetry: () => run(text, api) }); return 'markets'; }
+    el.innerHTML = '<h2>' + esc(title) + '</h2><p style="word-break:break-all;font-size:12px">' + esc(q.addr) + '</p><div style="font-size:40px;font-weight:300">' + esc(amt) + ' ' + c.unit + '</div><p class="g-sub">the native ' + c.unit + ' balance only; tokens are on the explorer</p><div class="src">Source: <a href="https://www.publicnode.com/" target="_blank" rel="noopener">PublicNode</a> public RPC · <a href="' + esc(c.explorer + q.addr) + '" target="_blank" rel="noopener">open on ' + (q.chain === 'eth' ? 'Etherscan' : 'Solscan') + '</a> · public data, read-only · not advice</div>';
     return 'markets';
   }
   if (q.addr) {
     const el = showPage((p) => { p.innerHTML = '<h2>Bitcoin address</h2><p class="g-sub">looking up…</p>'; }) || document.querySelector('.vpage');
     try {
-      const j = await fetch('https://mempool.space/api/address/' + q.addr).then((r) => { if (!r.ok) throw 0; return r.json(); });
+      const j = await fetchWithRetry('https://mempool.space/api/address/' + q.addr, undefined, { fetchFn: api.fetch || fetch }).then((r) => { if (!r.ok) throw 0; return r.json(); });
       const c = j.chain_stats || {}, sats = (c.funded_txo_sum || 0) - (c.spent_txo_sum || 0);
       el.innerHTML = '<h2>Bitcoin address</h2><p style="word-break:break-all;font-size:12px">' + esc(q.addr) + '</p><div style="font-size:40px;font-weight:300">' + (sats / 1e8).toLocaleString('en-US', { maximumFractionDigits: 8 }) + ' BTC</div><p>' + (c.tx_count || 0) + ' confirmed transactions</p><div class="src">Source: <a href="https://mempool.space/address/' + esc(q.addr) + '" target="_blank" rel="noopener">mempool.space</a> · public data, read-only · not advice</div>';
-    } catch (_) { el.innerHTML = '<h2>Bitcoin address</h2><p>The lookup service didn\'t answer. Try again in a moment.</p>'; }
+    } catch (_) { renderFailureCard(el, { title: 'Bitcoin address', what: 'the lookup service', esc, onRetry: () => run(text, api) }); }
     return 'markets';
   }
   showPage((p) => { p.className += ' markets-card'; p.innerHTML = '<h2>Crypto</h2><p class="g-sub">loading prices…</p>'; });
   const el = document.querySelector('.vpage.markets-card') || document.querySelector('.vpage');
   try {
-    let j = await fetch('/api/markets').then((r) => r.json()).catch(() => null);
+    const fn = api.fetch || fetch;
+    let j = await fetchWithRetry('/api/markets', undefined, { fetchFn: fn }).then((r) => r.json()).catch(() => null);
     // CoinGecko refuses some calls from Cloudflare's network (live 2026-10-21: /api/markets got nothing); then the page asks
     // CoinGecko's same keyless public API itself, from the visitor's own connection (CORS is open), and slims it the same way
-    if (!j || !j.ok || !j.coins || !j.coins.length) j = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=' + DEFAULT_IDS + '&sparkline=true&price_change_percentage=24h').then((r) => r.json()).then((rows) => ({ ok: Array.isArray(rows), coins: (Array.isArray(rows) ? rows : []).map(slimRow) }));
+    if (!j || !j.ok || !j.coins || !j.coins.length) j = await fetchWithRetry('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=' + DEFAULT_IDS + '&sparkline=true&price_change_percentage=24h', undefined, { fetchFn: fn }).then((r) => r.json()).then((rows) => ({ ok: Array.isArray(rows), coins: (Array.isArray(rows) ? rows : []).map(slimRow) }));
     if (!j.ok || !j.coins.length) throw 0;
     el.innerHTML = '<h2>Crypto</h2><div class="mk-rows">' + j.coins.map((c) => { const up = (c.change24h || 0) >= 0, col = up ? '#7fd6a0' : '#ff8a8a';
       return '<div class="mk-row" style="display:flex;align-items:center;gap:10px;margin:6px 0"><span style="width:52px;font-weight:600">' + esc(c.symbol) + '</span><span style="flex:1">' + esc(money(c.price)) + '</span>'
         + '<svg width="120" height="32" viewBox="0 0 120 32" aria-hidden="true"><path d="' + sparkPath(c.spark) + '" fill="none" stroke="' + col + '" stroke-width="1.5"/></svg>'
         + '<span style="width:64px;text-align:right;color:' + col + '">' + (c.change24h == null ? '' : (up ? '+' : '') + c.change24h.toFixed(2) + '%') + '</span></div>'; }).join('')
       + '</div><p class="g-sub" style="font-size:12px">7-day lines · 24-hour change · ask "bitcoin wallet &lt;address&gt;", "ethereum wallet 0x…" or "solana wallet &lt;address&gt;" to read a public address</p><div class="src">Source: <a href="https://www.coingecko.com/" target="_blank" rel="noopener">CoinGecko</a> · refreshed every 2 minutes · read-only · not financial advice</div>';
-  } catch (_) { el.innerHTML = '<h2>Crypto</h2><p>The price service didn\'t answer just now. Ask again in a moment.</p>'; }
+  } catch (_) { renderFailureCard(el, { title: 'Crypto', what: 'the price service', esc, onRetry: () => run(text, api) }); }
   return 'markets';
 }
 export default {

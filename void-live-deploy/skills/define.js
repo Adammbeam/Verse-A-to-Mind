@@ -3,6 +3,8 @@
  * Contract: { name, examples, nearMisses, match(lower, text), run(text, api) }
  * "define serendipity", "what does ephemeral mean", "meaning of saudade", "definition of hubris".
  */
+import { fetchWithRetry, renderFailureCard } from '../lib/empty-state.js';
+
 const ABBR_HELD = new Set(['lol', 'asap', 'brb', 'btw', 'fyi', 'imo', 'imho', 'tbh', 'idk', 'omg', 'rsvp', 'eta', 'faq', 'diy', 'aka', 'tba', 'tbd', 'fomo', 'smh', 'irl', 'dm', 'afaik', 'tldr', 'ootd', 'nvm', 'ttyl', 'rofl', 'jk', 'ikr', 'ftw', 'goat', 'ama', 'eod', 'ooo', 'wfh', 'pto', 'roi', 'kpi', 'cc', 'bcc', 'ps', 'nb', 'ie', 'eg', 'etc']);
 // typo-tolerant key words (issue #792: "menaing of saudade"): a word within a small edit distance of meaning/definition/define is read as it. Pure.
 function lev(a, b) { const d = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i;
@@ -70,7 +72,7 @@ async function runEtymology(word, api) {
   const { showPage, esc } = api;
   const el = showPage((p) => { p.innerHTML = '<h2>' + esc(word) + '</h2><div class="sub">…</div>'; });
   const page = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(word.replace(/ /g, '_'));
-  const get = (q) => (api.fetch || fetch)(WIKT + encodeURIComponent(word.replace(/ /g, '_')) + q).then((r) => { if (!r.ok) throw 0; return r.json(); });
+  const get = (q) => fetchWithRetry(WIKT + encodeURIComponent(word.replace(/ /g, '_')) + q, undefined, { fetchFn: api.fetch || fetch }).then((r) => { if (!r.ok) throw 0; return r.json(); });
   let e = null, reached = false;
   try {
     const s = await get('&prop=sections'); reached = true;
@@ -79,8 +81,9 @@ async function runEtymology(word, api) {
   } catch (_) {}
   if (!api._pageStill(el)) return 'define';
   if (!e || !e.text) {
-    el.innerHTML = '<h2>' + esc(word) + '</h2><p>' + (reached ? 'Wiktionary has no word history for “' + esc(word) + '”. Ask “define ' + esc(word) + '” for what it means.' : 'The dictionary didn\'t answer just now. Ask again in a moment.') + '</p>';
-    return reached ? 'define' : 'none';
+    if (!reached) { renderFailureCard(el, { title: word, what: 'the dictionary', esc, onRetry: () => runEtymology(word, api) }); return 'none'; }
+    el.innerHTML = '<h2>' + esc(word) + '</h2><p>Wiktionary has no word history for “' + esc(word) + '”. Ask “define ' + esc(word) + '” for what it means.</p>';
+    return 'define';
   }
   el.innerHTML = '<h2>' + esc(word) + '</h2>' + (e.from ? '<p style="font-size:20px">From ' + esc(e.from) + '.</p>' : '') + '<p>' + esc(e.text) + '</p>'
     + '<div class="src">Source: <a href="' + esc(page) + '#Etymology" target="_blank" rel="noopener">Wiktionary</a></div>';
@@ -100,14 +103,14 @@ async function run(text, api) {
   const page = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(word.replace(/ /g, '_'));
   let j = null;
   let reached = false; // the dictionary answered at all (a 404 is an answer: no such word); a network failure is not
-  try { const r = await (api.fetch || fetch)(url); reached = r.ok || r.status === 404; if (r.ok) j = await r.json(); } catch (_) {}
+  try { const r = await fetchWithRetry(url, undefined, { fetchFn: api.fetch || fetch }); reached = r.ok || r.status === 404; if (r.ok) j = await r.json(); } catch (_) {}
   if (!api._pageStill(el)) return 'define';
   let senses = (j && (j.en || j[Object.keys(j)[0]])) || [];
   senses = senses.map((s) => ({ pos: s.partOfSpeech, defs: (s.definitions || []).map((d) => strip(d.definition)).filter(Boolean).slice(0, 3),
     // one example sentence per sense, when the dictionary has one ("use serendipity in a sentence" is answered by it)
     ex: (s.definitions || []).flatMap((d) => (d.examples || []).map(strip)).find((e) => e && e.length <= 220) || '' })).filter((s) => s.defs.length).slice(0, 3);
   if (!senses.length && !reached) {
-    el.innerHTML = '<h2>' + esc(word) + '</h2><p>The dictionary didn\'t answer just now. Ask again in a moment.</p>';
+    renderFailureCard(el, { title: word, what: 'the dictionary', esc, onRetry: () => run(text, api) });
     return 'none';
   }
   // a word from another language whose entry is one English word ("serendipia" is Spanish for serendipity): name it, then give that word's meanings
