@@ -21,5 +21,5 @@ test('an empty cart hides Checkout and the drawer can close', () => {
   assert.ok(!page.includes('Tip more'), 'no tip prompt on the site checkout');
   assert.match(page, /p\.price\.replace\(' a ' \+ p\.every, '\/' \+ p\.every\)/, 'recurring card prices show /month');
   assert.match(page, /async function load\(\) \{[\s\S]*?\n\s*draw\(\);/, 'load renders the persisted cart: header count and drawer survive a reload (cart-count-sync)');
-  assert.match(page, /\$\('#cartx'\)\.onclick = \(\) => \{ \$\('#cart'\)\.hidden = true; \}/);
+  assert.match(page, /closeCart\(\)/, 'the drawer close control closes it');
 });

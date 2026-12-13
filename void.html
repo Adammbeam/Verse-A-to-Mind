@@ -1231,6 +1231,8 @@
     <div id="whisper" aria-live="polite"></div>
     <div id="away-note" role="status" aria-live="polite"></div>
   </div>
+  <!-- answers land right after the Ask bar in reading and Tab order (blind / keyboard QA, 2026-12-13); the cards are position:fixed, so nothing moves on screen -->
+  <div id="ask-answers" aria-live="polite" aria-label="Answer"></div>
   <script>
     // Private learning log — never shown as product claims.
     // freerEnglishParse — natural-language intent for clock (+ sticky)
@@ -2803,7 +2805,7 @@ say('nothing selected to remove');
       if (currentAsk) el.dataset.ask = currentAsk;
       build(el);
       el.setAttribute('role', 'region');
-      const older = document.querySelector('.vpage'); if (older) older.before(el); else document.body.appendChild(el); // the newest answer is the first .vpage; earlier cards stay open behind it
+      const older = document.querySelector('.vpage'); if (older) older.before(el); else (document.getElementById('ask-answers') || document.body).appendChild(el); // the newest answer is the first .vpage; earlier cards stay open behind it
       vpageEl = el;
       try { document.dispatchEvent(new CustomEvent('void:cards')); } catch (_) {}
       srAnnounce(el);
@@ -7463,7 +7465,11 @@ say('nothing selected to remove');
     input.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown' && hintList.length) { e.preventDefault(); hintSel = (hintSel + 1) % hintList.length; markHint(); return; }
       if (e.key === 'ArrowUp' && hintList.length) { e.preventDefault(); hintSel = hintSel <= 0 ? hintList.length - 1 : hintSel - 1; markHint(); return; }
-      if (e.key === 'Tab' && hintList.length) { e.preventDefault(); input.value = hintList[Math.max(0, hintSel)]; drawHints(); return; }
+      // Tab and Shift+Tab always move focus (blind / keyboard QA, 2026-12-13): a suggestion is taken with ArrowRight at the end of what was typed
+      if (e.key === 'ArrowRight' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && hintList.length && input.value && input.selectionStart === input.value.length && input.selectionEnd === input.value.length) {
+        const h = hintList[Math.max(0, hintSel)];
+        if (h && h.length > input.value.length && h.toLowerCase().startsWith(input.value.toLowerCase())) { e.preventDefault(); input.value = h; input.setSelectionRange(h.length, h.length); drawHints(); return; }
+      }
       if (e.key === 'Escape' && hintList.length) { e.stopPropagation(); hintList = []; hintsEl.classList.remove('on'); return; }
       if (e.key === 'Enter' && e.altKey && !e.isComposing) {
         e.preventDefault();
