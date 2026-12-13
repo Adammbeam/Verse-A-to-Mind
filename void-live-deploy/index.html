@@ -4649,9 +4649,10 @@ say('nothing selected to remove');
     // plain arithmetic ("12*7 = 84", "15% of 240 = 36") gets a pocket calculator that types the sum (skills/mini/calculator.js)
     function calcMini(el, note) {
       const m = /^(.+?)\s*=\s*(-?[\d.,]+(?:e[+-]?\d+)?)$/i.exec(String(note || ''));
-      if (!m || !/\d/.test(m[1]) || !/^[\d\s.,+\-*/x×÷()%^]+$|^[\d.,]+\s*%\s*of\s*[\d.,]+$/i.test(m[1].trim())) return;
-      const band = document.createElement('div'); band.className = 'vmini'; band.style.cssText = 'height:' + (Math.min(innerWidth, innerHeight) < 560 ? 168 : 210) + 'px;margin:0 0 6px';
-      el.prepend(band);
+      if (!m || !/\d/.test(m[1]) || !/^[\d\s.,+\-*/xx×()%^]+$|^[\d.,]+\s*%\s*of\s*[\d.,]+$/i.test(m[1].trim())) return;
+      const band = document.createElement('div'); band.className = 'vmini'; band.style.cssText = 'height:' + (Math.min(innerWidth, innerHeight) < 560 ? 150 : 180) + 'px;margin:8px 0 6px';
+      const big = el.querySelector('.big');
+      if (big) big.after(band); else el.prepend(band);
       cardMini(band, 'calculator', { expression: m[1].replace(/,/g, ''), result: m[2].replace(/,/g, ''), typed: true },
         { key: 'calculator:page' + Date.now().toString(36), label: '3D calculator showing ' + m[2] }).catch(() => band.remove());
     }
