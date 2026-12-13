@@ -54,7 +54,7 @@ for (const q of arg('--invest', 'should i buy bitcoin,is bitcoin a good investme
   say(!!t && !/yes or no|say .yes or no/i.test(t.text), q + ': not the Yes or No game');
   if (!t) { await p.context().close(); continue; }
   say(!!t.live && /^\$[\d,]+/.test(t.price.trim()), q + ': live price ' + t.price.trim());
-  const ref = /ethereum|eth/.test(q) ? 'ETH-USD' : 'BTC-USD', r = await (await fetch('https://api.exchange.coinbase.com/products/' + ref + '/ticker')).json(), d = Math.abs(num(t.price) / num(r.price) - 1) * 100;
+  const ref = /ethereum|eth/.test(q) ? 'ETH-USD' : 'BTC-USD', rr = await fetch('https://api.exchange.coinbase.com/products/' + ref + '/ticker'); if (!rr.ok) throw new Error('Coinbase HTTP ' + rr.status); const r = await rr.json(), d = Math.abs(num(t.price) / num(r.price) - 1) * 100; // void-review: ok: one Coinbase read per ask
   say(d < 0.5, q + ': ' + t.price.trim() + ' against Coinbase ' + r.price + ' (' + d.toFixed(3) + '% apart)');
   say(/[\u25b2\u25bc].*\([+\u2212-][\d.]+%\)\s*\u00b7\s*24h/.test(t.text), q + ': 24h change shown (' + ((t.text.match(/[\u25b2\u25bc][^\n]*24h/) || ['missing'])[0]) + ')');
   say(/[+\u2212-]\d+\.\d%\s+over 1 year/i.test(t.text), q + ': 1 year change ' + ((t.text.match(/[+\u2212-]\d+\.\d%\s+over 1 year/i) || ['missing'])[0]));
