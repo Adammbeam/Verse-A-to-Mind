@@ -42,14 +42,14 @@ export function mount({ root, M, LQ, api, sym = '', store = localStorage, notify
     aList.replaceChildren(...book.alerts.map((a) => { const q = now[a.sym], go = q ? B.toGo(a, q.price) : null;
       return h('li', {}, h('div', { class: 'open', style: 'display:flex;justify-content:space-between;gap:8px;width:100%;align-items:center' },
         h('div', {}, h('b', { text: a.sym }), h('small', { text: ' ' + (a.dir === 'above' ? 'at or above ' : 'at or below ') + money(a.price) })),
-        h('div', { class: 'n', style: 'text-align:right' }, h('div', { text: q ? money(q.price) : '\u2013' }), h('small', { class: a.fired ? 'up' : '', text: a.fired ? 'Rang ' + new Date(a.fired).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : go == null ? '' : plain(Math.max(go, 0), 2) + '% to go' })),
+        h('div', { class: 'n', style: 'text-align:right;flex:1' }, h('div', { text: q ? money(q.price) : '\u2013' }), h('small', { class: a.fired ? 'up' : '', text: a.fired ? 'Rang ' + new Date(a.fired).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : go == null ? '' : plain(Math.max(go, 0), 2) + '% to go' })),
         a.fired ? h('button', { type: 'button', text: 'Set again', onclick: () => { book = B.rearm(book, a.id); keep(); sync(); } }) : null,
         h('button', { type: 'button', 'aria-label': 'Remove the ' + a.sym + ' alert', text: '\u00d7', onclick: () => { book = B.removeAlert(book, a.id); keep(); sync(); } }))); }));
     pList.replaceChildren(...book.holdings.map((x) => { const q = now[x.sym], v = B.valueOf(x, q);
       const staking = x.staked ? h('small', { text: 'Staked ' + plain(x.staked) + (x.apy != null ? ' at ' + plain(x.apy, 2) + '% a year' + (v.perYear != null ? ' \u00b7 about ' + plain(v.perYear) + ' ' + x.sym + ' a year (' + money(v.perYearValue) + '), ' + plain(v.perDay, 6) + ' a day' : '') : ' \u00b7 add a rate to see the reward') }) : null;
       return h('li', {}, h('div', { class: 'open', style: 'display:flex;justify-content:space-between;gap:8px;width:100%;align-items:center' },
         h('div', {}, h('b', { text: x.sym }), h('small', { text: ' ' + plain(x.qty) + (x.cost != null ? ' at ' + money(x.cost) : '') }), staking ? h('div', {}, staking) : null),
-        h('div', { class: 'n', style: 'text-align:right' }, h('div', { text: v.value == null ? '\u2013' : money(v.value) }),
+        h('div', { class: 'n', style: 'text-align:right;flex:1' }, h('div', { text: v.value == null ? '\u2013' : money(v.value) }),
           h('small', { class: col(v.gain), text: v.gain == null ? (v.day == null ? '' : 'today ' + sg(v.day) + money(Math.abs(v.day))) : sg(v.gain) + money(Math.abs(v.gain)) + ' (' + pct(v.gainPct) + ')' })),
         h('button', { type: 'button', 'aria-label': 'Remove ' + x.sym, text: '\u00d7', onclick: () => { book = B.removeHolding(book, x.sym); keep(); sync(); } }))); }));
     const t = B.totals(book, now); tot.replaceChildren();

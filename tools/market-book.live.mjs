@@ -16,8 +16,8 @@ p.on('pageerror', (e) => errs.push(String(e).slice(0, 120)));
 const open = async () => { await p.goto(base + '/markets/?s=BTC', { waitUntil: 'load' }); await p.waitForSelector('#book input[name=asym]', { timeout: 60000 }); await p.waitForTimeout(1500); };
 const fill = async (n, v) => { await p.fill('#book input[name=' + n + ']', v); };
 await open();
-await fill('asym', 'BTC'); await fill('aprice', String(Math.round(ref * 0.5))); await p.selectOption('#book select', 'above'); await p.click('text=Set alert');
-await fill('aprice', String(Math.round(ref * 0.5))); await p.selectOption('#book select', 'below'); await p.click('text=Set alert');
+await fill('asym', 'BTC'); await fill('aprice', String(Math.round(ref * 0.5))); await p.selectOption('#book select', 'below'); await p.click('text=Set alert');
+await fill('aprice', String(Math.round(ref * 0.5))); await p.selectOption('#book select', 'above'); await p.click('text=Set alert'); // the one that rings is set last, so its notice is the one left on the page
 await p.waitForTimeout(6000);
 const al = await p.$$eval('#alerts li', (l) => l.map((x) => x.innerText.replace(/\s+/g, ' ')));
 say(al.length === 2, 'two alerts listed: ' + JSON.stringify(al));
