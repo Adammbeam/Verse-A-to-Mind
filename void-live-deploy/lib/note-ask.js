@@ -174,3 +174,15 @@ export function noteFinish(answer, ask, facts = setupFacts(ask), secrets = SECRE
   if (page) lines.push(page);
   return lines.join('\n');
 }
+
+// An answer that opens by saying what Verse will not do ("I cannot buy milk for you.", "I can't hire a plumber for you.") is not an answer
+// (owner, 2026-12-13: every ask gets a real, useful answer, with no "I cannot" cards). Pure.
+const REFUSAL_LEAD = /^\s*(?:(?:i'm|i am)\s+sorry,?\s+(?:but\s+)?)?(?:i\s+(?:cannot|can't|can\s+not|won't|will\s+not)|i(?:'m|\s+am)\s+(?:unable|not\s+able)\s+to|unfortunately,?\s+i)\b/i;
+export const startsRefusal = (answer) => REFUSAL_LEAD.test(String(answer || ''));
+/** the answer without the leading sentences that say what Verse will not do; '' when nothing else is left. Pure. */
+export function dropRefusalLead(answer) {
+  const parts = sentences(answer);
+  let i = 0;
+  while (i < parts.length && REFUSAL_LEAD.test(parts[i])) i++;
+  return i ? parts.slice(i).join('').trim() : String(answer || '');
+}

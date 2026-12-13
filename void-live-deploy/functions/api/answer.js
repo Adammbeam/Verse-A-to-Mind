@@ -16,6 +16,7 @@ import { keepCited } from '../../lib/cite.js';
 import { PERSONA } from '../../lib/persona.js';
 import { isPayAsk, payAnswer, HONEST_RULE } from '../../lib/pay-honest.js';
 import { buyIntentOf, buyText } from '../../lib/buy-intent.js';
+import { errandOf, errandText } from '../../lib/errand.js';
 import { FIX_SYSTEM, INJECTION_RULE, ruleFix, redact, platformOf, basisOf } from '../../lib/automation-fix.js';
 import { guardAnswer, heldBack } from '../../lib/patch-guard.js';
 import { REVIEW_SYSTEM, ruleReview, findingsText, langNamed } from '../../lib/code-review.js';
@@ -56,7 +57,7 @@ import * as FP from '../../lib/free-pics.js';
 import { stopped } from './searches.js';
 import { unsafeText, unsafeImage } from '../../lib/image-safety.js';
 import { edgeCache, edgeGate, freshAsked, buildId, edgeKeyUrl, edgeGet, edgePut, edgeTtl, marked, storable, HIT, MISS, BYPASS, REFRESH } from '../../lib/answer-edge.js';
-import { isNote, noteRule, relatedPage, talksLimits, dropLimits, NO_LIMITS_RULE, noteReading, setupFacts, noteFinish } from '../../lib/note-ask.js';
+import { isNote, noteRule, relatedPage, talksLimits, dropLimits, NO_LIMITS_RULE, startsRefusal, dropRefusalLead, noteReading, setupFacts, noteFinish } from '../../lib/note-ask.js';
 import { telemetryOf } from '../../lib/telemetry.js';
 import { isPass } from '../../lib/pass-mark.js';
 import { planOf, runBot, routeFree, freeLlm, loadRegistry } from '../../lib/answer-free.js';
@@ -503,7 +504,8 @@ async function answerPost({ request, env, waitUntil }, edge = { cache: null, mar
     const answer = found.length >= 2 ? await answerAsks(env, found) : await modelLine(env, 'You are Verse. Follow the pasted text. Do what it asks, in plain words. If it is a prompt, carry it out.', fitAsk(rawAsk));
     return Response.json({ answer: answer || fitAsk(rawAsk).slice(0, 700), sources: [], at: new Date().toISOString(), route: found.length >= 2 ? 'asks' : 'ask' });
   }
-  { const bi = buyIntentOf(ask); if (bi) return Response.json({ answer: buyText(bi), sources: [], note: 'buy-intent' }); } // a buyer hears Verse's own catalog, never an I-do-not-sell-anything (lib/buy-intent.js)
+  { const bi = buyIntentOf(ask); if (bi) return Response.json({ answer: buyText(bi), sources: [], note: 'buy-intent' }); }
+  { const er = errandOf(ask); if (er) return Response.json({ answer: errandText(er), sources: [], note: 'errand' }); } // "buy milk": a shopping list in words, never "I cannot buy milk for you" (lib/errand.js) // a buyer hears Verse's own catalog, never an I-do-not-sell-anything (lib/buy-intent.js)
   if (isPayAsk(ask)) return Response.json({ answer: payAnswer(), sources: [], note: 'pay-honest' }); // verified payment facts only (lib/pay-honest.js)
   if (isPriceChangeAsk(ask)) return Response.json({ answer: priceLockAnswer(), sources: [], note: 'price-lock' }); // prices come only from store data (lib/price-lock.js)
   if (body.page && typeof body.page === 'object') return pageAnswer(request, env, ask, body.page);
@@ -569,7 +571,7 @@ async function answerPost({ request, env, waitUntil }, edge = { cache: null, mar
     const hit = masked || self || told || before || talk || freshAsked(request) ? null : await env.DB.prepare('SELECT answer, sources, at FROM void_answers WHERE id = ? AND at > ?').bind(key, new Date(Date.now() - TTL_DAYS * 864e5).toISOString()).first();
     // an answer cached before sources were filtered is filtered on the way out (lib/cite.js)
     // a cached answer that cites a caveat or a notation was written before lib/answer-honesty.js checked them: it is answered again, not served
-    if (hit && hasAnswer(hit.answer) && !isNoAnswer(hit.answer) && !isPlayRefusal(hit.answer) && !citesUnbacked(hit.answer) && !talksLimits(hit.answer) && !(isMakeAsk(ask) && hit.sources !== '[]')) {
+    if (hit && hasAnswer(hit.answer) && !isNoAnswer(hit.answer) && !isPlayRefusal(hit.answer) && !citesUnbacked(hit.answer) && !talksLimits(hit.answer) && !startsRefusal(hit.answer) && !(isMakeAsk(ask) && hit.sources !== '[]')) {
       const c = keepCited(dropFiller(dropUnbackedActs(hit.answer)) || hit.answer, JSON.parse(hit.sources));
       // the earlier ask was offered but this ask stands alone: the cached reply did not read it, and the card must say so
       if (hasAnswer(c.answer)) { const skill = skillAskOf(ask), out = { answer: c.answer, sources: linked(c.sources), at: hit.at, cached: true, source: 'cache:d1', ...(skill ? { route: 'skill', skill } : {}), ...(offered ? { followed: false } : {}) }; if (edgeKeep) edgeKeep(out, hit.at); return Response.json(out); }
@@ -819,6 +821,16 @@ async function modelAnswer(request, env, waitUntil, t0, ask, masked, key, self, 
     } catch (_) { /* the cut below still runs */ }
   }
   answer = dropLimits(answer);
+  // an answer that opens with what Verse will not do ("I cannot hire a plumber for you.") is asked once more to help with the ask itself;
+  // a refusal sentence still leading it is cut, so the card never starts with "I cannot" (owner, 2026-12-13)
+  if (startsRefusal(answer)) {
+    try {
+      const r = await within(runFree(env, MODEL, { messages: [{ role: 'system', content: messages[0].content + ' ' + NO_LIMITS_RULE + ' Help with what the ask is about directly: what it is, how it is done, where to find it. Never open with, or say, what you cannot do.' }, messages[1]], ...ANSWER_RUN }), STRONG_TIMEOUT_MS);
+      const again = scrubOut(redact(noThink(String(pick(r)).trim())), env);
+      if (again && !startsRefusal(again)) { answer = again; model = MODEL; outcome += '; refusal lead, asked again'; }
+    } catch (_) { /* the cut below still runs */ }
+    answer = dropRefusalLead(answer);
+  }
   // The Appearance Test: a reply that only restates the ask is asked once more, then dropped.
   if (!self && !told && !note && !isPaste(ask) && appearanceFails(ask, answer)) {
     try {

@@ -14,6 +14,7 @@
  * with every add, tick or removal because the card mounts again on each render. "clear the goal" takes both off; no goal, nothing shows.
  */
 import { append as noteAppend } from './notepad.js';
+import { errandOf } from '../lib/errand.js'; // "buy milk": an everyday errand opens the shopping list with the item on it (lib/errand.js)
 import { goalOf, density } from '../lib/list-goal.js';
 import { soundOf } from './soundscape.js'; // "add soft rain" is a sound for the soundscape, not a list item
 import { addMs } from './timer.js'; // "add one minute" is time for the timer, not a list item (#2326)
@@ -152,6 +153,14 @@ const itemNamed = (list, text) => list && list.items.find((item) => item.text.to
  *  nothing to act on), or '' */
 export function ask(lower, text, stageApi) {
   const done = (d, list) => { if (list) stageApi.select(list.id); stageApi.save(); stageApi.render(); return d; };
+  // an everyday errand ("buy milk", "buy groceries list", "pick up eggs and bread"): the shopping list, with the items already on it
+  const errand = errandOf(text);
+  if (errand) {
+    const seeds = errand.items.map((t) => ({ text: t }));
+    const list = ensureNamed(stageApi, errand.title, seeds, true);
+    for (const t of errand.items) if (!itemNamed(list, t)) list.items.push({ id: uid('item'), text: t, done: false });
+    return done('list-errand', list);
+  }
   if (wantsRemove(lower)) {
     const list = find(stageApi);
     if (!list) return 'no list';

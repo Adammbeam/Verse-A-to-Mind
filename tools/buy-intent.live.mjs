@@ -50,11 +50,14 @@ const g = await pool(J.guards, (q) => ask(q).then((r) => ({ q, r })));
 for (const { q, r } of g) {
   const hijacked = !!r.card && /\$\d/.test(r.card) && /Buy/.test(r.card) && !/store/i.test(q);
   const hasCard = !!(r.shown && r.shown.trim()); // a guard left alone must still get a non-empty answer card, never silence
-  console.log((hijacked ? 'HIJACKED ' : 'left alone ') + (hasCard ? 'answered ' : 'SILENT ') + JSON.stringify(q) + ' -> ' + (r.shown || r.any || '').slice(0, 110));
+  // ...and a useful one: the answer itself must not open with a refusal ("I cannot buy milk for you")
+  const body = String(r.shown || '').replace(/^ASKED\s+/i, '').replace(new RegExp('^' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*', 'i'), '');
+  const refused = /(?:^|[.!?]\s|ANSWER.{0,60}?)(?:I cannot|I can't|I can’t|I'm unable|I’m unable|I am unable|I won't|I will not|Sorry,? I)\b/i.test(body.slice(0, 400));
+  console.log((hijacked ? 'HIJACKED ' : 'left alone ') + (hasCard ? (refused ? 'REFUSED ' : 'answered ') : 'SILENT ') + JSON.stringify(q) + ' -> ' + (r.shown || r.any || '').slice(0, 110));
   if (!hijacked) held++;
-  if (hasCard) answered++; else silent.push(q);
+  if (hasCard && !refused) answered++; else silent.push(q + (refused ? ' (refusal)' : ''));
 }
 console.log('guards: ' + held + ' of ' + J.guards.length + ' left alone');
-console.log('guards answered: ' + answered + ' of ' + J.guards.length + (silent.length ? ' (silent: ' + silent.join(' | ') + ')' : ''));
+console.log('guards answered (non-empty, not a refusal): ' + answered + ' of ' + J.guards.length + (silent.length ? ' (silent: ' + silent.join(' | ') + ')' : ''));
 await b.close();
 process.exit(pass >= 18 && held === J.guards.length && answered === J.guards.length ? 0 : 1);
