@@ -1422,16 +1422,16 @@ try {
   // the photo resizer (lib/imgfit.js, /resize-image/, skills/imgfit.js; owner, 2026-10-24: back to the easy sites): a real picture in, an exact size and a size limit out
   if (want("photo resizer: a photo becomes an exact size under a size limit as a JPEG and a PDF, on the device, and the ask opens it filled in")) {
     const R = await fresh(); const origin = new URL(R.p.url()).origin, pg = await R.ctx.newPage(), reqs = []; pg.on('request', (q) => reqs.push(q.url().replace(origin, '')));
-    await pg.goto(origin + '/resize-image/'); await pg.waitForSelector('#file', { timeout: 10000 }); const loaded = reqs.length;
+    await pg.goto(origin + '/resize-image/', { waitUntil: 'networkidle' }); await pg.waitForSelector('#file', { timeout: 10000 }); const loaded = reqs.length;
     const png = await pg.evaluate(async () => { const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const x = c.getContext('2d'); for (let i = 0; i < 3000; i++) { x.fillStyle = 'hsl(' + (i * 7 % 360) + ',70%,' + (30 + i % 40) + '%)'; x.fillRect((i * 37) % 1200, (i * 91) % 900, 40, 30); } const b = await new Promise((r) => c.toBlob(r, 'image/png')); const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); });
     await pg.setInputFiles('#file', { name: 'me.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
     await pg.fill('#w', '3.5'); await pg.fill('#h', '2.5'); await pg.selectOption('#u', 'cm'); await pg.fill('#dpi', '200'); await pg.fill('#kb', '12');
-    await until(async () => (await pg.$eval('#line', (e) => e.textContent).catch(() => '')).includes('limit'), 8000); await pg.waitForTimeout(300);
+    await pg.waitForFunction(() => document.getElementById('pv')?.width === 276 && document.getElementById('result')?.dataset.fits === 'true' && (document.getElementById('line')?.textContent || '').includes('limit'), null, { timeout: 8000 }).catch(() => {});
     const out = await pg.evaluate(() => ({ line: document.getElementById('line').textContent, cls: document.getElementById('line').className, bytes: +document.getElementById('result').dataset.bytes, fits: document.getElementById('result').dataset.fits, w: document.getElementById('pv').width, h: document.getElementById('pv').height }));
     const dj = pg.waitForEvent('download', { timeout: 15000 }); await pg.click('#dj'); const jd = await dj, jb = fs.readFileSync(await jd.path());
     const dp = pg.waitForEvent('download', { timeout: 15000 }); await pg.click('#dp'); const pd = await dp, pb = fs.readFileSync(await pd.path());
     const jsz = await pg.evaluate(async (b64) => { const u = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); const bm = await createImageBitmap(new Blob([u], { type: 'image/jpeg' })); return [bm.width, bm.height]; }, jb.toString('base64'));
-    await pg.fill('#kb', '1'); await pg.waitForTimeout(600); const tight = await pg.evaluate(() => ({ cls: document.getElementById('line').className, note: document.getElementById('note').textContent }));
+    await pg.fill('#kb', '1'); await pg.waitForFunction(() => document.getElementById('line')?.className === 'bad' && /Even at the lowest quality/.test(document.getElementById('note')?.textContent || ''), null, { timeout: 8000 }).catch(() => {}); const tight = await pg.evaluate(() => ({ cls: document.getElementById('line').className, note: document.getElementById('note').textContent }));
     if (process.env.VOID_SHOTS) await pg.screenshot({ path: path.join(process.env.VOID_SHOTS, 'resize-image.png') }).catch(() => {});
     check('photo resizer: a 1200x900 PNG becomes 3.5 x 2.5 cm at 200 dpi (276 x 197 px) under 12 KB, the JPEG download is that size and under the limit, the PDF download is a PDF, a 1 KB limit says plainly it cannot be met, and no request leaves the page',
       toolLoads(reqs, loaded) <= 3 && out.w === 276 && out.h === 197 && out.cls === 'ok' && out.fits === 'true' && out.bytes <= 12000 && jb.length === out.bytes && jb[0] === 0xff && jsz[0] === 276 && jsz[1] === 197 && pb.slice(0, 5).toString() === '%PDF-' && /Even at the lowest quality/.test(tight.note) && tight.cls === 'bad' && reqs.every((u) => u.startsWith('/')) && !R.errors.length,
@@ -1450,9 +1450,9 @@ try {
     const pix = () => pg.evaluate(() => { const c = document.getElementById('pv'), d = c.getContext('2d').getImageData(Math.floor(c.width / 2), Math.floor(c.height / 2), 1, 1).data; return d[0] > 200 && d[2] < 80 ? 'red' : d[2] > 200 && d[0] < 80 ? 'blue' : d.join(','); });
     const form = await pg.evaluate(() => [w.value, h.value, u.value, dpi.value, kb.value].join('|')), size = await pg.evaluate(() => [pv.width, pv.height].join('x')), before = await pix();
     await pg.$eval('#pv', (e) => e.scrollIntoView({ block: 'center' })); const r = await (await pg.$('#pv')).boundingBox();
-    await pg.mouse.move(r.x + r.width * 0.7, r.y + r.height / 2); await pg.mouse.down(); await pg.mouse.move(r.x + r.width * 0.3, r.y + r.height / 2, { steps: 6 }); await pg.mouse.up(); await pg.waitForTimeout(500);
+    await pg.mouse.move(r.x + r.width * 0.7, r.y + r.height / 2); await pg.mouse.down(); await pg.mouse.move(r.x + r.width * 0.3, r.y + r.height / 2, { steps: 6 }); await pg.mouse.up(); await until(async () => (await pix()) === 'blue', 5000);
     const dragged = await pix(); await pg.fill('#zoom', '2'); await pg.dispatchEvent('#zoom', 'input'); await pg.waitForTimeout(500); const zoomed = await pix();
-    await pg.click('#recrop'); await pg.click('#rotr'); await pg.waitForTimeout(500); const turned = await pix(), turnedSize = await pg.evaluate(() => [pv.width, pv.height].join('x'));
+    await pg.click('#recrop'); await pg.click('#rotr'); await until(async () => (await pix()) === 'red', 5000); const turned = await pix(), turnedSize = await pg.evaluate(() => [pv.width, pv.height].join('x'));
     check("photo resizer: a PAN photo preset fills the size, rotate turns the picture, and dragging the zoomed crop moves what is kept",
       form === '2.5|3.5|cm|200|50' && size === '197x276' && before === 'red' && dragged === 'blue' && zoomed === 'blue' && turned === 'red' && turnedSize === '197x276' && !R.errors.length,
       JSON.stringify({ form, size, before, dragged, zoomed, turned, turnedSize, errors: R.errors }));
