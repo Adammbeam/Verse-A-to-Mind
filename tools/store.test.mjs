@@ -64,11 +64,19 @@ assert.equal(x.j.mode, 'gumroad'); assert.deepEqual(x.j.urls.map((u) => u.split(
     assert.equal(total, 2500 * 2 + 500, 'one session at the cart total');
     y = await callS({ items: ['void-monthly'] });
     assert.equal(y.j.mode, 'stripe'); assert.equal(sent.at(-1).get('mode'), 'subscription'); assert.equal(sent.at(-1).get('line_items[0][price_data][recurring][interval]'), 'month');
-    y = await callS({ items: ['first-automation-setup'], intake: { businessType: 'Salon', tool: 'Vagaro', contact: 'a@b.co' } });
-    assert.equal(y.j.mode, 'stripe'); assert.match(sent.at(-1).get('metadata[intake]'), /Vagaro/); assert.match(sent.at(-1).get('metadata[intake]'), /Salon/, 'the intake rides the session metadata to the order note (service-one-door-intake)');
-    y = await callS({ items: ['first-automation-setup'], intake: { businessType: 'Salon', tool: 'carrier pigeon', contact: 'a@b.co' } });
+    y = await callS({ items: ['first-automation-setup'], intake: { businessType: 'Studio', tool: 'Zapier', contact: 'a@b.co' } });
+    assert.equal(y.j.mode, 'stripe'); assert.match(sent.at(-1).get('metadata[intake]'), /Zapier/); assert.match(sent.at(-1).get('metadata[intake]'), /Studio/, 'the intake rides the session metadata to the order note (service-one-door-intake)');
+    // every tool the form offers is one the server knows: the page's options and the checkout's map must not drift
+    const offered = [...readFileSync(new URL('../void-live-deploy/store/index.html', import.meta.url), 'utf8').matchAll(/<option>([^<]+)<\/option>/g)].map((m) => m[1]);
+    assert.deepEqual(offered, ['Zapier', 'Make', 'n8n', 'custom', 'other'], 'the service intake offers the automation tools people use');
+    for (const tool of offered) {
+      const z = await callS({ items: ['first-automation-setup'], intake: { businessType: 'Studio', tool, contact: 'a@b.co' } });
+      assert.equal(z.j.mode, 'stripe', tool + ' is a tool the form offers and the server knows');
+      assert.match(sent.at(-1).get('metadata[intake]'), new RegExp(tool), tool + ' rides the order note');
+    }
+    y = await callS({ items: ['first-automation-setup'], intake: { businessType: 'Studio', tool: 'carrier pigeon', contact: 'a@b.co' } });
     assert.equal(y.s, 400); assert.match(y.j.error, /intake/);
-    y = await callS({ items: ['first-automation-setup'], intake: { businessType: '', tool: 'Square', contact: 'not-a-contact' } });
+    y = await callS({ items: ['first-automation-setup'], intake: { businessType: '', tool: 'Zapier', contact: 'not-a-contact' } });
     assert.equal(y.s, 400, 'a service checkout without a usable intake is refused');
   } finally { globalThis.fetch = origFetch; }
 }
