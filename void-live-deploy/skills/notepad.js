@@ -134,6 +134,12 @@ export function ask(lower, text, stageApi) {
   }
   const more = appendOf(text);
   if (more) { append(stageApi, more); return 'notepad'; }
+  // "store this note", "save a note", "keep this note": the notepad, where a note is kept on this device (owner, 2026-12-13: no "I cannot" cards)
+  if (/^\s*(?:please\s+)?(?:store|save|keep|jot\s+down)\s+(?:this|that|a|my|the)?\s*notes?\s*(?:down|for\s+me)?\s*[.!?]?\s*$/i.test(String(text || ''))) {
+    ensure(stageApi);
+    stageApi.save(); stageApi.render();
+    return 'notepad';
+  }
   if (wantsCreate(lower, text)) {
     ensure(stageApi, textOf(text));
     stageApi.save(); stageApi.render();

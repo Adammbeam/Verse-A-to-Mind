@@ -57,7 +57,7 @@ import * as FP from '../../lib/free-pics.js';
 import { stopped } from './searches.js';
 import { unsafeText, unsafeImage } from '../../lib/image-safety.js';
 import { edgeCache, edgeGate, freshAsked, buildId, edgeKeyUrl, edgeGet, edgePut, edgeTtl, marked, storable, HIT, MISS, BYPASS, REFRESH } from '../../lib/answer-edge.js';
-import { isNote, noteRule, relatedPage, talksLimits, dropLimits, NO_LIMITS_RULE, startsRefusal, dropRefusalLead, noteReading, setupFacts, noteFinish } from '../../lib/note-ask.js';
+import { isNote, noteRule, relatedPage, talksLimits, dropLimits, NO_LIMITS_RULE, startsRefusal, dropRefusals, noteReading, setupFacts, noteFinish } from '../../lib/note-ask.js';
 import { telemetryOf } from '../../lib/telemetry.js';
 import { isPass } from '../../lib/pass-mark.js';
 import { planOf, runBot, routeFree, freeLlm, loadRegistry } from '../../lib/answer-free.js';
@@ -829,7 +829,7 @@ async function modelAnswer(request, env, waitUntil, t0, ask, masked, key, self, 
       const again = scrubOut(redact(noThink(String(pick(r)).trim())), env);
       if (again && !startsRefusal(again)) { answer = again; model = MODEL; outcome += '; refusal lead, asked again'; }
     } catch (_) { /* the cut below still runs */ }
-    answer = dropRefusalLead(answer);
+    answer = dropRefusals(answer);
   }
   // The Appearance Test: a reply that only restates the ask is asked once more, then dropped.
   if (!self && !told && !note && !isPaste(ask) && appearanceFails(ask, answer)) {
