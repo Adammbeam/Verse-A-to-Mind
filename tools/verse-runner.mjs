@@ -76,13 +76,18 @@ export async function wipeOf(dir, run = sh) {
   const del = await g(['diff', '--name-only', '--diff-filter=D', 'origin/main', 'HEAD']), tree = await g(['ls-tree', '-r', '--name-only', 'HEAD']);
   return wipeRefusal({ deleted: deletedNames(del.ok ? del.out : '').length, treeSize: tree.ok ? tree.out.split('\n').filter(Boolean).length : 0, allow: allowWipe() }) || '';
 }
+/** the "where the time went" lines a gate printed (tools/merge-gate.mjs), or []. Pure. */
+export function phasesOf(text) {
+  const lines = String(text || '').split('\n'), i = lines.findIndex((l) => /^merge-gate: where the time went/.test(l));
+  return i < 0 ? [] : lines.slice(i + 1).filter((l) => /^\s+\S+\s+\d+%\s/.test(l)).map((l) => l.trimEnd());
+}
 /** the gates, in order, stopping at the first red. Always both: the review gate (review-pr.mjs --gate, in full) and the merge gate. env: given to the gates (a runner running several gates side by side tells each to share the machine). */
 export async function runGates(dir, { run = sh, env = null, T = null, label = '', gates = GATES } = {}) {
   const out = [];
   for (const [name, cmd, args] of gates) {
     const t = Date.now(), r = await run(cmd, args, env ? { cwd: dir, env } : { cwd: dir }), ms = Date.now() - t;
     if (T) T.add(name + (label ? ' ' + label : ''), ms);
-    out.push({ name, ok: r.ok, ms, why: r.ok ? '' : tail(r.out) });
+    out.push({ name, ok: r.ok, ms, why: r.ok ? '' : tail(r.out), phases: phasesOf(r.out) });
     if (!r.ok) return { ok: false, why: name + ': ' + out[out.length - 1].why, gates: out };
   }
   return { ok: true, why: 'green', gates: out };
@@ -190,6 +195,7 @@ export async function runBatch({ checkOnly = false, only = null, key = CS.keyOf(
       if (!add.ok) return { cr, check: { ok: false, why: 'worktree: ' + tail(add.out, 1), gates: [], runnerError: true } };
       try {
         const c = await check(wt, cr, { run, env: gateEnv, T });
+        for (const gt of c.gates || []) if (gt.phases && gt.phases.length) { say(cr.name.replace('refs/heads/', '') + ' ' + gt.name + ' (' + (gt.ms / 1000).toFixed(1) + 's), slowest first:'); for (const l of gt.phases.slice(0, 5)) say(l); }
         say((c.ok ? 'checked: ' : 'red: ') + cr.name + ' ' + cr.sha.slice(0, 9) + (c.ok ? '' : ' (' + c.why + ')'));
         if (!c.ok && !checkOnly) {
           await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: c.why }, f);

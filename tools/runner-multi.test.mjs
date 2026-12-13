@@ -228,3 +228,10 @@ test('the review gate is always in the runner gates, first, and the merge gate k
   seen.length = 0; const red = await R.runGates('.', { run: async (c, a) => { seen.push(a[0]); return a[0].includes('review') ? { ok: false, out: 'Blocking: bug' } : { ok: true, out: '' }; } });
   assert.equal(red.ok, false); assert.match(red.why, /^review: /); assert.deepEqual(seen, ['tools/review-pr.mjs'], 'a red review stops before the merge gate');
 });
+
+test('the gate phases a merge gate printed are carried into the runner output', async () => {
+  const { phasesOf } = await import('./verse-runner.mjs');
+  const out = ["ok x", "merge-gate: where the time went (slowest first; 52s timed):", "   43.0s   83%  checks.mjs --changed", "    5.0s   10%  vision-judge (browser)", ""].join(String.fromCharCode(10));
+  assert.deepEqual(phasesOf(out), ['   43.0s   83%  checks.mjs --changed', '    5.0s   10%  vision-judge (browser)']);
+  assert.deepEqual(phasesOf('nothing here'), []); assert.deepEqual(phasesOf(''), []);
+});
