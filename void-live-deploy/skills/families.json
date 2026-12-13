@@ -14,7 +14,7 @@
  "bench_at": "2026-11-24",
  "totals": {
   "experiment": 3,
-  "tested": 29,
+  "tested": 30,
   "checked": 20,
   "proven": 458
  },
@@ -630,7 +630,7 @@
    "for": "board games, card games, arcade and puzzle games and play: one picker (\"games\"), one Verse strength, one 3D stage",
    "count": {
     "experiment": 0,
-    "tested": 4,
+    "tested": 5,
     "checked": 10,
     "proven": 47
    },
@@ -895,6 +895,13 @@
      "last_tested_by": "the benchmark",
      "success_rate": 1,
      "streak": 33
+    },
+    {
+     "name": "verse-game",
+     "tier": "tested",
+     "why": "a self-test",
+     "last_tested": "2026-12-11",
+     "last_tested_by": "its tests"
     },
     {
      "name": "gap-glide",
@@ -4380,9 +4387,9 @@
     {
      "name": "store",
      "tier": "proven",
-     "why": "a self-test, 14 browser-suite mentions, 3 real asks in the benchmark",
-     "last_tested": "2026-11-24",
-     "last_tested_by": "the benchmark",
+     "why": "a self-test, 15 browser-suite mentions, 3 real asks in the benchmark",
+     "last_tested": "2026-12-11",
+     "last_tested_by": "its tests",
      "success_rate": 1
     },
     {

@@ -3,9 +3,11 @@
 // Run: node --test tools/ask-usable-results.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import birthday, { birthdayAsk, cardMessage } from '../void-live-deploy/skills/birthday-card.js';
+import { birthdayAsk, cardMessage } from '../void-live-deploy/lib/birthday-card.js';
+import poster from '../void-live-deploy/skills/poster.js';
 import list, { GROCERY_DEFAULTS, groceryAsk } from '../void-live-deploy/skills/list.js';
 import instantGame, { instantGameOf } from '../void-live-deploy/skills/instant-game.js';
+import games from '../void-live-deploy/skills/games.js';
 
 const stage = () => {
   const things = {}, said = [];
@@ -26,20 +28,24 @@ const stage = () => {
   };
 };
 
-test('birthday card: matches card asks, always produces a Happy Birthday card without questions', () => {
-  for (const a of birthday.examples) assert.ok(birthday.match(a.toLowerCase(), a), a);
-  for (const m of birthday.nearMisses) assert.equal(birthday.match(m.toLowerCase(), m), false, m);
+test('birthday card: matches card asks on poster, always produces a Happy Birthday card without questions', async () => {
+  for (const a of ['make a birthday card', 'make me a birthday card', 'birthday card for Sarah', 'make a happy birthday card for Mom turning 50']) {
+    assert.ok(poster.match(a.toLowerCase(), a), a);
+  }
+  for (const m of ['when is my birthday', 'birthday countdown', 'how do you say happy birthday in spanish', 'plan a birthday party', 'what is a birthday card']) {
+    assert.equal(birthdayAsk(m), null, m);
+  }
   const parsed = birthdayAsk('make a happy birthday card for Mom turning 50');
   assert.equal(parsed.to, 'Mom');
   assert.equal(parsed.age, '50');
   const msg = cardMessage(parsed);
   assert.match(msg.title, /Happy 50th Birthday, Mom!/);
   let html = '';
-  const r = birthday.run('birthday card for Sarah', {
+  const r = await poster.run('birthday card for Sarah', {
     esc: (s) => String(s),
     showPage(fn) { const el = { dataset: {}, innerHTML: '' }; fn(el); html = el.innerHTML; return el; },
   });
-  assert.equal(r, 'birthday-card');
+  assert.equal(r, 'poster');
   assert.match(html, /Happy Birthday, Sarah!/);
   assert.match(html, /Download PNG/);
 });
@@ -59,12 +65,12 @@ test('grocery list: matches phrasing variants and seeds an instant tickable groc
   assert.deepEqual(card.items.map((i) => i.text), GROCERY_DEFAULTS);
 });
 
-test('instant game: builds an immediately playable canvas game instead of outputting code', () => {
-  for (const a of instantGame.examples) assert.equal(instantGame.match(a.toLowerCase(), a), true, a);
+test('instant game: builds an immediately playable canvas game inside games family instead of outputting code', () => {
+  for (const a of instantGame.examples) assert.equal(games.part(a.toLowerCase(), a), 'instant-game', a);
   for (const m of instantGame.nearMisses) assert.equal(instantGame.match(m.toLowerCase(), m), false, m);
   assert.equal(instantGameOf('make me a simple game'), true);
   let html = '';
-  const r = instantGame.run('make me a game', {
+  const r = games.run('make me a game', {
     showPage(fn) { const el = { dataset: {}, innerHTML: '' }; fn(el); html = el.innerHTML; return el; },
   });
   assert.equal(r, 'instant-game');

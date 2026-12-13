@@ -2231,7 +2231,7 @@ try {
     const text = async () => S.p.evaluate(() => document.body.innerText);
     await until(async () => (await S.p.evaluate(() => document.querySelectorAll('#grid .card').length)) >= 4, 8000);
     const page = await text();
-    check('store: the catalogue shows its products, every card naming its price', /\$49 a month/.test(page) && /\$10 a month/.test(page), JSON.stringify({ head: page.slice(0, 500), errs: S.logs }));
+    check('store: the catalogue shows its products, every card naming its price', /\$49\/month/.test(page) && /\$10\/month/.test(page), JSON.stringify({ head: page.slice(0, 500), errs: S.logs }));
     check('store: a link carries the cart — subscriptions sit on their own /month lines outside any one-off total', /Qty 2/.test(page) && /\$10\.00\/month/.test(page) && /\$49\.00\/month/.test(page) && /Subscribe/.test(page) && !/Subtotal\s*\$69/.test(page) && /before you confirm/.test(page), (page.split('Your cart')[1] || '').slice(0, 300));
     const link = await S.p.$eval('#cartlink', (e) => e.getAttribute('href'));
     check('store: the share link carries exactly that cart', decodeURIComponent(link) === '/store/?cart=void-monthly,code-review-pro:2', link);
@@ -2241,11 +2241,13 @@ try {
     const prices = await S.p.evaluate(() => [...document.querySelectorAll('#grid .card .price')].map((e) => parseFloat(String(e.textContent).replace(/[^0-9.]/g, ''))).filter((n) => Number.isFinite(n)));
     check('store: sorting by price orders the grid', prices.length > 2 && prices.every((v, i) => i === 0 || prices[i - 1] <= v), JSON.stringify(prices));
     await S.p.selectOption('#sort', 'featured');
-    await S.p.click('[data-add="one-time-fix"]'); await S.p.waitForTimeout(300);
+    await S.p.click('[data-buy="one-time-fix"]'); await S.p.waitForTimeout(250);
+    check('store: a service card opens its one intake instead of the cart', await S.p.$eval('#intake-one-time-fix', (e) => !e.hidden && !!e.querySelector('[data-field="business"]') && !!e.querySelector('[data-field="tool"]') && !!e.querySelector('[data-field="contact"]') && !!e.querySelector('a[href*="gumroad"]')), '');
+    await S.p.click('[data-add="chess-set-glb"]'); await S.p.waitForTimeout(300);
     const bumped = await text();
-    check('store: adding a one-off starts the one-off total while the subscriptions keep their own lines', /\$49\.00\/month/.test(bumped) && /Subtotal\s*\$25\.00/.test(bumped) && /Total\s*\$25\.00/.test(bumped), (bumped.match(/Subtotal\s*\$25\.00/) || [''])[0]);
-    await S.p.click('#items [data-rm="one-time-fix"]'); await S.p.waitForTimeout(300);
-    check('store: removing the one-off hides the one-off total again', !/Total\s*\$25\.00/.test(await text()), '');
+    check('store: adding a one-off starts the one-off total while the subscriptions keep their own lines', /\$49\.00\/month/.test(bumped) && /Subtotal\s*\$5\.00/.test(bumped) && /Total\s*\$5\.00/.test(bumped), (bumped.match(/Subtotal\s*\$5\.00/) || [''])[0]);
+    await S.p.click('#items [data-rm="chess-set-glb"]'); await S.p.waitForTimeout(300);
+    check('store: removing the one-off hides the one-off total again', !/Total\s*\$5\.00/.test(await text()), '');
     const csv = await S.p.$eval('#csv', (e) => e.getAttribute('href'));
     check('store: the price list is a CSV anyone can take, no account and no api key', /^data:text\/csv/.test(csv) && decodeURIComponent(csv).includes('id,name,kind,cents,price,every,availability'), String(csv).slice(0, 80));
     check('store: delivery is told as steps — nothing ships, signed downloads, license keys — and the honest lines stand', /nothing ships/i.test(page) && /Signed downloads/.test(page) && /License key/.test(page) && /last 24 hours/.test(page) && /no trackers/.test(page) && /works offline/.test(page) && /no ads/i.test(page), JSON.stringify({ ships: /nothing ships/i.test(page), dl: /Signed downloads/.test(page), key: /License key/.test(page), h24: /last 24 hours/.test(page), track: /no trackers/.test(page), off: /works offline/.test(page), ads: /no ads/i.test(page) }));

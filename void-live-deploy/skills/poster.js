@@ -8,6 +8,7 @@
  * miss-board-4" read the film's metadata (skills/films.js filmMeta, /api/films) and add a 9:16 phone-story size for promo.
  */
 import { filmMeta } from './films.js';
+import { birthdayAsk, runBirthdayCard } from '../lib/birthday-card.js';
 export const DPI = 150;
 export const POSTER_SIZES = [[12, 18], [18, 24], [24, 36]].map(([w, h]) => ({ w, h, name: `${w}×${h} in`, px: [w * DPI, h * DPI] }));
 
@@ -207,6 +208,7 @@ async function filmPoster(want, api) {
 
 async function run(text, api) {
   const { showPage } = api;
+  if (birthdayAsk(text)) return runBirthdayCard(text, api);
   const film = filmPosterOf(text);
   if (film) return filmPoster(film, api);
   const themed = themedPosterOf(text);
@@ -242,8 +244,8 @@ function showPoster(card, api, sizes, heading, from) {
 
 export default {
   name: 'poster',
-  examples: ['make this a poster', 'print this card as a poster', 'turn this into a poster', 'make a poster of this card', 'poster of this', 'film poster', 'make a poster for the newest film', 'make a cyberpunk poster', 'create a poster of a dragon', 'poster about jazz'],
-  nearMisses: ['what is a poster', 'poster sizes', 'share this card', 'how do I hang a poster', 'order this as a poster'],
-  match(lower, text) { return posterOf(text) || !!filmPosterOf(text) || !!themedPosterOf(text); },
+  examples: ['make this a poster', 'print this card as a poster', 'turn this into a poster', 'make a poster of this card', 'poster of this', 'film poster', 'make a poster for the newest film', 'make a cyberpunk poster', 'create a poster of a dragon', 'poster about jazz', 'make a birthday card', 'birthday card for Sarah'],
+  nearMisses: ['what is a poster', 'poster sizes', 'share this card', 'how do I hang a poster', 'order this as a poster', 'when is my birthday', 'plan a birthday party'],
+  match(lower, text) { return posterOf(text) || !!filmPosterOf(text) || !!themedPosterOf(text) || !!birthdayAsk(text || lower); },
   run,
 };

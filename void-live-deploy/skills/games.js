@@ -5,7 +5,7 @@
  * one card frame (skills/side-card.js). Every old name still opens its game ("play chess", "connect 4", "play solar quest" ->
  * VoidQuest), asked in the members' old order (lib/skill-family.js), and the page still logs skill:<member>.
  * Names stay trademark-free per domains/void.board-game-law.md (Four in a Row, Reversi, Sea Battle, The Landlord's Game, VoidQuest).
- * parts: ['aggravation', 'sorry', 'connect4', 'ringer', 'tictactoe', 'othello', 'mancala', 'chess', 'checkers', 'go', 'monopoly', 'battleship', 'poker', 'fireworks', 'rack', 'eightball']
+ * parts: ['aggravation', 'sorry', 'connect4', 'ringer', 'tictactoe', 'othello', 'mancala', 'chess', 'checkers', 'go', 'monopoly', 'battleship', 'poker', 'fireworks', 'rack', 'eightball', 'instant-game']
  */
 import { family } from '../lib/skill-family.js';
 import aggravation from './aggravation.js';
@@ -24,5 +24,6 @@ import poker from './poker.js';
 import fireworks from './fireworks.js';
 import rack from './rack.js';
 import eightball from './eightball.js';
+import instantGame from './instant-game.js';
 
-export default family('games', [aggravation, sorry, connect4, ringer, tictactoe, othello, mancala, chess, checkers, go, monopoly, battleship, poker, fireworks, rack, eightball]);
+export default family('games', [aggravation, sorry, connect4, ringer, tictactoe, othello, mancala, chess, checkers, go, monopoly, battleship, poker, fireworks, rack, eightball, instantGame]);

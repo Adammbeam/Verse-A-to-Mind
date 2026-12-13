@@ -1,9 +1,4 @@
-/**
- * birthday-card skill — "make a birthday card", "birthday card for Sarah": renders a usable, downloadable
- * birthday card right on the stage with a "Happy Birthday" message, live recipient/note editing, theme toggle,
- * copy-text button, and PNG download. Zero follow-up questions.
- * Contract: { name, examples, nearMisses, match(lower, text), run(text, api) }
- */
+// Usable instant birthday-card generator ("make a birthday card", "birthday card for Sarah"), mounted by skills/poster.js.
 const NOT_RE = /^(?:what|when|where|who|why|how)\b|\b(?:countdown|days\s+until|in\s+spanish|translate|party|plan|ideas?|history|meaning|etiquette|template)\b/i;
 const ASK_RE = /^(?:please\s+)?(?:(?:can|could|will|would)\s+you\s+)?(?:(?:make|create|design|write|build|generate|draw|give|send)\s+(?:me\s+)?)?(?:a\s+|an\s+|my\s+|some\s+)?(?:happy\s+)?birthday\s+(?:greeting\s+)?card(?:\s+(?:for|to)\s+(.+))?$/i;
 
@@ -56,7 +51,7 @@ export function drawBirthdayCard(canvas, { title, body, from = '', theme = 'star
   return true;
 }
 
-function run(text, api) {
+export function runBirthdayCard(text, api) {
   const d = birthdayAsk(text);
   if (!d) return 'none';
   const msg = cardMessage(d);
@@ -89,16 +84,5 @@ function run(text, api) {
     el.querySelector('.bc-dl').addEventListener('click', () => { const a = document.createElement('a'); a.download = 'happy-birthday-card.png'; a.href = cv.toDataURL('image/png'); a.click(); });
     paint();
   }
-  return 'birthday-card';
+  return 'poster';
 }
-
-export default {
-  name: 'birthday-card',
-  birthdayAsk,
-  cardMessage,
-  drawBirthdayCard,
-  examples: ['make a birthday card', 'make me a birthday card', 'birthday card for Sarah', 'make a happy birthday card for Mom turning 50'],
-  nearMisses: ['when is my birthday', 'birthday countdown', 'how do you say happy birthday in spanish', 'plan a birthday party', 'what is a birthday card'],
-  match(lower, text) { return !!birthdayAsk(text || lower); },
-  run,
-};
