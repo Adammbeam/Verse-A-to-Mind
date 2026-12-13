@@ -178,8 +178,15 @@ export function noteFinish(answer, ask, facts = setupFacts(ask), secrets = SECRE
 // An answer that opens by saying what Verse will not do ("I cannot buy milk for you.", "I can't hire a plumber for you.") is not an answer
 // (owner, 2026-12-13: every ask gets a real, useful answer, with no "I cannot" cards). Pure.
 const REFUSAL_LEAD = /^\s*(?:(?:i'm|i am)\s+sorry,?\s+(?:but\s+)?)?(?:i\s+(?:cannot|can't|can\s+not|won't|will\s+not)|i(?:'m|\s+am)\s+(?:unable|not\s+able)\s+to|unfortunately,?\s+i)\b/i;
-export const startsRefusal = (answer) => REFUSAL_LEAD.test(String(answer || ''));
-/** the answer without the leading sentences that say what Verse will not do; '' when nothing else is left. Pure. */
+export const startsRefusal = (answer) => sentences(answer).some((x) => REFUSAL_LEAD.test(x));
+const OPENERS = /^\s*(?:i\s+have\s+not\s+done\s+that|i\s+haven(?:'|’)t\s+done\s+that|sorry|unfortunately)\b/i;
+/** the answer without every sentence that says what Verse will not do, and a bare "I have not done that" beside it. Pure. */
+export function dropRefusals(answer) {
+  const parts = sentences(answer);
+  const kept = parts.filter((x) => !REFUSAL_LEAD.test(x) && !(parts.some((y) => REFUSAL_LEAD.test(y)) && OPENERS.test(x)));
+  return kept.length === parts.length ? String(answer || '') : kept.join('').trim();
+}
+/** (kept for callers) the answer without the leading sentences that say what Verse will not do; '' when nothing else is left. Pure. */
 export function dropRefusalLead(answer) {
   const parts = sentences(answer);
   let i = 0;
