@@ -64,7 +64,7 @@ export const ITEMS = {
   grille: scenery('grille', ['grille', 'vent', 'screws'], (c) => (c.flag('fed') ? 'A square floor grille held down by four little screws. Something small glints underneath.' : 'A floor grille, mostly hidden under a ginger cat.'), 'greenhouse'),
   crystal: thing('crystal', ['crystal', 'gem'], 'A palm-sized crystal that holds a little light inside it, like a captured dawn.', 'nowhere'),
   drawer: scenery('drawer', ['drawer', 'cupboard', 'counter'], 'A drawer in the counter.', 'galley', { container: true, openable: true }),
-  mittens: thing('oven mittens', ['mittens', 'mitts', 'oven', 'woolly'], 'Thick, woolly oven mittens with a pattern of tiny comets.', 'in:drawer', { wearable: true }),
+  mittens: thing('oven mittens', ['mittens', 'mitts', 'oven', 'woolly'], 'Thick, woolly oven mittens with a pattern of tiny comets.', 'in:drawer', { wearable: true, plural: true }),
   tin: thing('tin of sardines', ['tin', 'sardines', 'fish', 'sardine', 'can'], 'A tin of moon-sardines, the good kind. The lid is already peeled back.', 'galley'),
   kettle: scenery('kettle', ['kettle', 'stand'], 'It ticks the way a kettle does when it is thinking about boiling.', 'galley'),
   boiler: scenery('boiler', ['boiler', 'machine'], 'A cheerful, glowing machine. It hums when you look at it.', 'boiler'),

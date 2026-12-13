@@ -21,7 +21,7 @@ export function createGame(world, { seed = 1, io = {} } = {}) {
   const load = (text) => { S = JSON.parse(text); rng.state = S.rng; };
 
   const the = (id) => (items[id].proper ? items[id].name : 'the ' + items[id].name);
-  const a = (id) => (items[id].proper ? items[id].name : (/^[aeiou]/i.test(items[id].name) ? 'an ' : 'a ') + items[id].name);
+  const a = (id) => (items[id].proper ? items[id].name : items[id].plural ? 'some ' + items[id].name : (/^[aeiou]/i.test(items[id].name) ? 'an ' : 'a ') + items[id].name);
   const isOpen = (id) => items[id].open === true || !!S.flags['open:' + id];
   const held = (id) => { const l = S.loc[id]; return l === 'inv' || l === 'worn' || (typeof l === 'string' && l.startsWith('in:') && isOpen(l.slice(3)) && held(l.slice(3))); };
   const here = (id, room = S.room) => { const l = S.loc[id]; return l === room || (typeof l === 'string' && l.startsWith('in:') && isOpen(l.slice(3)) && here(l.slice(3), room)); };
@@ -119,8 +119,15 @@ export function createGame(world, { seed = 1, io = {} } = {}) {
   }
   function act(verb, d, i, cmd) {
     const c = ctx({ cmd });
-    if (d && NEEDS_HELD.has(verb) && !held(d) && !items[d].fixed) { c.move(d, 'inv'); c.say('(first taking ' + the(d) + ')'); }
-    if (i && ['clean', 'unscrew', 'focus'].includes(verb) && items[i] && !held(i) && !items[i].fixed) { c.move(i, 'inv'); c.say('(first taking ' + the(i) + ')'); }
+    const takeFirst = (id) => { // the same rules as a TAKE you typed, so nothing is picked up that could not be
+      const t = ctx({ verb: 'take', d: id, i: null });
+      if (!rule(t, 'take', id, null)) fallback(t, 'take', id, null);
+      if (held(id)) c.out.push('(first taking ' + the(id) + ')', ...t.out.filter((l) => l.startsWith('[')));
+      else c.out.push(...t.out);
+      return held(id);
+    };
+    if (d && NEEDS_HELD.has(verb) && !held(d) && !items[d].fixed && !takeFirst(d)) return c.out;
+    if (i && ['clean', 'unscrew', 'focus'].includes(verb) && items[i] && !held(i) && !items[i].fixed && !takeFirst(i)) return c.out;
     Object.assign(c, { verb, d, i });
     if (!rule(c, verb, d, i)) fallback(c, verb, d, i);
     return c.out;
@@ -162,6 +169,10 @@ export function createGame(world, { seed = 1, io = {} } = {}) {
       if (cmd.verb === 'wait') { out.push(rng.pick(IDLE)); continue; }
       const ids = [];
       let iobj = null;
+      if (cmd.verb === 'give' && !cmd.iobj && cmd.objs.length === 1 && cmd.objs[0].length > 1 && resolve(cmd.objs[0], 'give', cmd).none) {
+        const w = cmd.objs[0], k = [...w.keys()].slice(1).find((x) => !resolve(w.slice(0, x), 'give', cmd).none && !resolve(w.slice(x), 'give', cmd).none);
+        if (k) { cmd.iobj = w.slice(0, k); cmd.objs = [w.slice(k)]; }
+      }
       for (const words of cmd.all ? [] : cmd.objs) {
         const r = resolve(words, cmd.verb, cmd);
         if (r.none) { out.push(r.none); ids.length = 0; ids.push(null); break; }
@@ -170,7 +181,7 @@ export function createGame(world, { seed = 1, io = {} } = {}) {
       }
       if (ids[0] === null) continue;
       if (cmd.all) {
-        const pool = Object.keys(items).filter((id) => (cmd.verb === 'take' ? here(id) && S.loc[id] === S.room && !items[id].fixed && !items[id].scenery : held(id)));
+        const pool = Object.keys(items).filter((id) => (cmd.verb === 'take' ? here(id) && S.loc[id] !== 'in:beacon' && !items[id].fixed && !items[id].scenery : held(id)));
         if (!['take', 'drop'].includes(cmd.verb)) { out.push('You can only use ALL with TAKE and DROP.'); continue; }
         if (!pool.length) { out.push(cmd.verb === 'take' ? 'There is nothing here to take.' : 'You are not carrying anything.'); continue; }
         ids.push(...pool);
