@@ -1,6 +1,7 @@
 import { drive } from '/lib/studio-play.js';
 import { HOST } from '/arcade/host.js';
 import { GAMES, MORE, labelOf } from '/lib/arcade-list.js';
+import { limitLine } from '/lib/daily-challenge.js';
 
 const $ = (id) => document.getElementById(id);
 const games = $('games'), play = $('play'), how = $('how');
@@ -75,12 +76,12 @@ async function dailyBoard() {
   const res = await fetch('/api/daily').then((r) => r.ok ? r.json() : null).catch(() => null);
   if (!res || !res.ok || !res.game) return;
   box.hidden = false;
-  $('daily-game').textContent = res.game.name + '. ' + res.game.hint + '. Up to ' + res.game.max + '.';
+  $('daily-game').textContent = res.game.name + '. ' + res.game.hint + '. ' + limitLine(res.game);
   const go = $('daily-go'); go.href = res.game.href; go.textContent = 'Play ' + res.game.name;
   const score = $('daily-score'); score.max = String(res.game.max);
   const ol = $('daily-top'); ol.replaceChildren();
   const rows = res.top && res.top.length ? res.top : [];
-  if (!rows.length) { const li = document.createElement('li'); li.textContent = 'No scores yet today.'; ol.append(li); }
+  if (!rows.length) { const li = document.createElement('li'); li.textContent = 'No scores yet today.'; li.style.listStyle = 'none'; ol.append(li); }
   for (const row of rows) { const li = document.createElement('li'); li.textContent = row.name + ' — ' + row.score; ol.append(li); }
   const y = res.yesterday;
   $('daily-yest').textContent = y ? 'Yesterday’s winner (' + y.game + '): ' + y.name + ' — ' + y.score : 'No winner recorded yesterday.';

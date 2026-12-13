@@ -9,6 +9,7 @@ export const NAV = Object.freeze([
   { href: '/agent/', label: 'Agent', also: ['/agents/'] },
   { href: '/films/', label: 'Videos' },
   { href: '/arcade/', label: 'Arcade' },
+  { href: '/store/', label: 'Store' }, // the store from every page that carries the nav (owner QA, 2026-12-13: Store was missing from Arcade)
   { href: '/tools/', label: 'Tools' }, // every tool page, one click from any page (owner, 2026-11-20: could not get to the tools pages)
   { href: '/podcast/', label: 'Podcast' }, // Verse's daily podcast (owner, 2026-11-06: "where is my daily verse podcast")
   { href: '/treasury/', label: 'Treasury' }, { href: '/starboard/', label: 'Dashboard', also: ['/dashboard/'] },

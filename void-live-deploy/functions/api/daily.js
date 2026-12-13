@@ -15,7 +15,7 @@ export async function onRequest({ request, env }) {
   await env.DB.prepare(TABLE).run();
   const day = nyDay();
   const game = pick(day);
-  const face = { id: game.id, name: game.name, href: game.href, max: game.max, hint: game.hint };
+  const face = { id: game.id, name: game.name, href: game.href, max: game.max, unit: game.unit, hint: game.hint };
   if (request.method === 'GET') {
     const top = (await env.DB.prepare('SELECT name, score FROM void_daily_score WHERE day = ? AND game = ? ORDER BY score DESC, at ASC LIMIT 10').bind(day, game.id).all()).results || [];
     const yDay = prevDay(day);

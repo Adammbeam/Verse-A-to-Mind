@@ -1,4 +1,6 @@
-// One How to play card and a Start button, before the first move. A ?probe= link (the fun check) starts at once.
+// One How to play card and a Start button, before the first move, on a game's own page. A ?probe= link (the fun check) starts at once.
+// A game card on the homepage never opens this by itself: its own "How to play" button calls helpDialog, and only a click opens it.
+// There is only ever one dialog: opening it again replaces the one that is up. Escape, the close button, the backdrop and Start all remove it.
 
 export const HOW = {
   'null-sweep': { title: 'Null Sweep', lines: ['Tap a cell to open it. The first tap is always safe.', 'Switch on Flag to mark a mine.', 'Open every safe cell.'] },
@@ -23,6 +25,9 @@ const CSS = '.how-start{position:fixed;inset:0;z-index:30;display:flex;align-ite
   + '.how-start-card .how-start-title{margin:0 0 8px;font-size:22px;font-weight:700}'
   + '.how-start-card ul{margin:0 0 14px;padding-left:18px}'
   + '.how-start-card li{margin:4px 0}'
+  + '.how-start-card .how-start-x{position:absolute;top:8px;right:8px;width:44px;background:rgba(255,255,255,.1);color:#f4f1ea;font-size:22px;line-height:1}'
+  + '.how-start-card{position:relative}'
+  + '.how-start-btn{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;border-radius:999px;padding:3px 10px;font:600 11px/1.6 system-ui,sans-serif;cursor:pointer}'
   + '.how-start-card button{font:inherit;font-weight:700;min-height:44px;min-width:44px;width:100%;border:0;border-radius:12px;background:#7af5ff;color:#141028;cursor:pointer}';
 
 export function shouldWait(search) {
@@ -41,15 +46,20 @@ function style() {
   document.head.append(s);
 }
 
-/** Shows How to play and Start. Calls onStart when play may begin. A probe link starts immediately. */
-export function howToStart(id, onStart) {
+/** Removes the How to play dialog if one is up (there is never more than one). */
+export function closeHowTo() {
+  if (typeof document === 'undefined') return;
+  for (const b of document.querySelectorAll('.how-start')) { if (b._off) b._off(); b.remove(); }
+}
+
+function build(id, { start }) {
   const spec = HOW[id] || { title: 'Game', lines: ['Press Start when you are ready.'] };
-  const go = () => { if (typeof document !== 'undefined') document.documentElement.dataset.versePlay = '1'; if (onStart) onStart(); };
-  if (typeof document === 'undefined' || !shouldWait(location.search)) { go(); return null; }
+  closeHowTo(); // never a second one on top of the first
   style();
   const box = document.createElement('div');
   box.className = 'how-start';
   box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
   box.setAttribute('aria-label', 'How to play');
   const card = document.createElement('div');
   card.className = 'how-start-card';
@@ -62,10 +72,44 @@ export function howToStart(id, onStart) {
   for (const line of spec.lines) { const li = document.createElement('li'); li.textContent = line; ul.append(li); }
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.textContent = 'Start';
-  btn.addEventListener('click', (e) => { e.stopPropagation(); box.remove(); go(); });
-  card.append(h, name, ul, btn);
+  btn.className = 'how-start-go';
+  btn.textContent = start ? 'Start' : 'Got it';
+  const done = () => { if (box._off) box._off(); box.remove(); };
+  const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); done(); if (start) start(); } };
+  box._off = () => { document.removeEventListener('keydown', onKey, true); box._off = null; };
+  document.addEventListener('keydown', onKey, true);
+  btn.addEventListener('click', (e) => { e.stopPropagation(); done(); if (start) start(); });
+  const x = document.createElement('button');
+  x.type = 'button'; x.className = 'how-start-x'; x.textContent = '×'; x.setAttribute('aria-label', 'Close how to play');
+  x.addEventListener('click', (e) => { e.stopPropagation(); done(); if (start) start(); });
+  box.addEventListener('click', (e) => { if (e.target === box) { done(); if (start) start(); } }); // the backdrop
+  card.append(x, h, name, ul, btn);
   box.append(card);
   document.body.append(box);
+  try { btn.focus({ preventScroll: true }); } catch (_) { /* no focus */ }
   return box;
+}
+
+/** A game page's own How to play and Start, before the first move. Calls onStart when play may begin. A probe link starts immediately. */
+export function howToStart(id, onStart) {
+  const go = () => { if (typeof document !== 'undefined') document.documentElement.dataset.versePlay = '1'; if (onStart) onStart(); };
+  if (typeof document === 'undefined' || !shouldWait(location.search)) { go(); return null; }
+  return build(id, { start: go });
+}
+
+/** Opens the How to play dialog for a game card. Only a click on the card's own How to play button calls this. Never gates play. */
+export function helpDialog(id) {
+  if (typeof document === 'undefined') return null;
+  return build(id, { start: null });
+}
+
+/** The small "How to play" button for a game card's head. Clicking it opens the one help dialog; nothing else does. */
+export function helpButton(id) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'how-start-btn'; b.textContent = 'How to play';
+  b.style.marginLeft = 'auto';
+  style();
+  b.addEventListener('pointerdown', (e) => e.stopPropagation());
+  b.addEventListener('click', (e) => { e.stopPropagation(); helpDialog(id); });
+  return b;
 }

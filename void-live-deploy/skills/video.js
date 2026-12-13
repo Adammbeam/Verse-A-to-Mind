@@ -61,7 +61,7 @@ function paint(reloadPlayer) {
         frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:10px;background:#000';
         frame.addEventListener('load', () => { if (v.platform === 'youtube') post({ event: 'listening', id: 'void' }); if (v.platform === 'vimeo') post({ method: 'addEventListener', value: 'timeupdate' }); });
         box.appendChild(frame); }
-      else { frame = null; box.innerHTML = '<div class="vd-empty" style="position:absolute;inset:0;display:grid;place-items:center;opacity:.7;text-align:center;padding:12px">' + (v ? 'That video needs its link looked up · try pasting it again' : 'Search above, or paste a link from YouTube, Rumble, Vimeo, Dailymotion, the Archive, PeerTube, Odysee or Twitch') + '</div>'; }
+      else { frame = null; box.innerHTML = '<div class="vd-empty" style="position:absolute;inset:0;display:grid;place-items:center;opacity:.7;text-align:center;padding:12px">' + (v ? 'That video needs its link looked up · try pasting it again' : 'Search, or paste a link') + '</div>'; }
     }
   }
   // listen mode: a 200 x 200 square (the smallest the official players allow), still visible and playing; the full 16:9 player otherwise
@@ -107,9 +107,9 @@ function mount(th, stageApi) {
   load();
   const el = document.createElement('div'); cardEl = el;
   el.className = 'thing kept-card game-card video-card'; el.dataset.id = th.id; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Video player');
-  el.style.cssText = 'left:' + th.x + 'px;top:' + th.y + 'px;width:min(560px, calc(100vw - 20px))';
+  el.style.cssText = 'left:' + th.x + 'px;top:' + th.y + 'px;width:min(560px, calc(100vw - 20px));z-index:3'; // above the loose things (a clock, a note) so nothing sits on the source buttons
   const F = 'background:rgba(255,255,255,.06);color:inherit;border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:5px 8px;font:inherit;color-scheme:dark;';
-  el.innerHTML = '<div class="g-head"><span class="g-title">Video</span><span class="g-sub">official players · nothing downloaded</span></div>'
+  el.innerHTML = '<div class="g-head"><span class="g-title">Video</span></div>'
     + '<div class="vd-plats" style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0">' + Object.entries(PLATFORMS).map(([k, p]) => '<button type="button" class="g-btn vd-plat" data-p="' + k + '">' + esc(p.label) + '</button>').join('') + '</div>'
     + '<form class="vd-form" style="display:flex;gap:6px;margin:0 0 8px"><input class="vd-q" type="search" aria-label="Search videos or paste a link" placeholder="search, or paste a video link" style="' + F + 'flex:1;min-width:0"><button class="g-btn" type="submit">Go</button></form>'
     + '<div class="vd-player" style="position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden"></div>'
