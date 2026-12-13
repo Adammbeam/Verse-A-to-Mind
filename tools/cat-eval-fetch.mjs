@@ -16,7 +16,7 @@ mkdirSync(DIR, { recursive: true });
 async function get(url, to) {
   if (existsSync(to) && statSync(to).size > 0) return 'kept';
   for (let a = 0; a < 5; a++) {
-    const r = await fetch(url, { headers: UA });
+    const r = await fetch(url, { headers: UA }); // void-review: ok (one at a time on purpose: Wikimedia asks for polite, paced requests)
     if (r.ok) { writeFileSync(to, Buffer.from(await r.arrayBuffer())); return 'fetched'; }
     if (r.status !== 429 && r.status < 500) throw new Error(r.status + ' ' + url);
     await new Promise((ok) => setTimeout(ok, 5000 * (a + 1)));
