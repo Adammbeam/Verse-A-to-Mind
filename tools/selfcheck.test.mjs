@@ -28,6 +28,10 @@ test('what counts: a page that does not open stops there; errors, failed files, 
   assert.equal(pageProblems({ ...fine, bg: 'rgba(0, 0, 0, 0)' }).length, 0, 'transparent is not light');
   assert.equal(pageProblems({ ...fine, path: '/', text: '↵', controls: 4 }).length, 0, 'the front page is one box to type in: not empty');
 });
+test('owner-only requests failing for an anonymous check are not page bugs', () => {
+  assert.deepEqual(pageProblems({ ...fine, failed: [{ url: '/tower.ideas.json', status: 404 }] }), []);
+  assert.deepEqual(pageProblems({ ...fine, failed: [{ url: '/tower.ideas.json?x=1', status: 404 }, { url: '/api/news?s=1', status: 500 }] }).map((p) => p.why), ['500 /api/news?s=1']);
+});
 test('what looks unfinished: a loader alone on its line, filler text, a note left for a builder; a word inside a sentence or an honest coming soon is not', () => {
   const k = (text) => pageProblems({ ...fine, text }).filter((p) => p.kind === 'unfinished').map((p) => p.why);
   assert.equal(k('Verse Out Loud\nLoading\u2026\nRSS feed').length, 1); assert.equal(k('Prices\nLoading...').length, 1); assert.equal(k('Fetching').length, 1);

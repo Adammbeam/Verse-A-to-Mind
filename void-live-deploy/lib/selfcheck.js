@@ -4,6 +4,7 @@
 // skills/status.js) shows it and, for the owner, opens by itself when a page is broken. Honest by construction: the report says how many
 // pages were opened, when, on which deploy and how; a page is "broken" only for something it was seen to do, never for something guessed.
 // Pure: no fetch, no DOM. Tests: tools/selfcheck.test.mjs.
+import { ownerOnlyPath } from './owner-gate.js';
 
 // pages that are not tools, so a missing "Use with" row (lib/toolkit.js mountRelated, .tk-row, or a studio's nav.siblings) is not a gap on
 // them: the stage, Verse's own pages (the store, its films and its podcast, the privacy policy and the boards' rules among them), articles, the Versus page, and the services pages (/code-review/ and its family, every /fix/ page), which
@@ -42,7 +43,7 @@ export function pageProblems(seen) {
   const s = seen || {}, out = [], add = (kind, why) => out.push({ kind, why: clip(why) });
   if (!(s.status >= 200 && s.status < 400)) { add('status', 'answers ' + (s.status || 'nothing')); return out; }
   for (const e of (s.errors || []).slice(0, 2)) add('script', e);
-  for (const f of (s.failed || []).slice(0, 3)) add('request', (f.status || 'no answer') + ' ' + f.url);
+  for (const f of (s.failed || []).slice(0, 3)) { const u = String(f.url || ''); const path = u.split(/[?#]/)[0]; if (ownerOnlyPath(path)) continue; add('request', (f.status || 'no answer') + ' ' + u); }
   // a page made of a box to type in, a canvas or a picture is not empty (the front page is one prompt: "Ask Verse")
   if (String(s.text || '').replace(/\s+/g, '').length < 20 && !(s.controls > 0)) add('empty', 'under 20 characters of text and nothing to type in, press or see after it loaded');
   const l = luminance(s.bg); if (l !== null && l > 0.5) add('light', 'background ' + s.bg);
