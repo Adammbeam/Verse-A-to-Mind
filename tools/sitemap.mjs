@@ -39,9 +39,9 @@ const KEPT = [
   ['/keep-it-running/', 'weekly', '0.8', [D + 'keep-it-running/index.html']],
   ['/fix/audit/', 'weekly', '0.8', [D + 'fix/audit/index.html']],
   ['/first-automation-setup/', 'weekly', '0.8', [D + 'first-automation-setup/index.html']],
-  // pages the site links to that no other list holds: Verse's own films and podcast, the obituaries studio
+  // pages the site links to that no other list holds: Verse's own films, the obituaries studio
   ['/films/', 'weekly', '0.6', [D + 'films/index.html']],
-  ['/podcast/', 'weekly', '0.6', [D + 'podcast/index.html']],
+  // /podcast/ 301s to /podcasts/?show=verse (_redirects); /podcasts/ is already listed from TOOLS
   ['/progress/', 'daily', '0.6', [D + 'progress/index.html', D + 'exam/latest.json']],
   ['/self/', 'daily', '0.6', [D + 'self/index.html', D + 'lib/self-model.js']],
   ['/under-the-hood/', 'weekly', '0.5', [D + 'under-the-hood/index.html', D + 'under-the-hood/app.js']],
