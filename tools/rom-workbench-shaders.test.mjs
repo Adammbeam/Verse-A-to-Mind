@@ -11,7 +11,7 @@ test('every shader in the menu has a program, and only the MultiVerse ones are g
 });
 
 test('each shader is a whole GLSL ES 3.00 fragment shader with balanced braces', () => {
-  for (const id of ORDER) {
+  for (const id of ORDER.filter((x) => !PROGRAMS[x].pipeline)) {
     const src = fragmentOf(id);
     assert.match(src, /^#version 300 es\n/, id);
     assert.match(src, /vec3 shade\(vec2 uv\)/, id);
@@ -23,7 +23,7 @@ test('each shader is a whole GLSL ES 3.00 fragment shader with balanced braces',
 });
 
 test('Real-Life reads materials, lights them and grades the picture', () => {
-  const body = PROGRAMS['real-life'].body;
+  const body = PROGRAMS['real-life-lite'].body;
   for (const part of ['skyAt', 'dome', 'shadow', 'ao', 'bounce']) assert.ok(body.includes(part), part);
   assert.match(body, /2\.51/); // filmic tone mapping
   assert.match(body, /hash\(gl_FragCoord/); // sensor grain

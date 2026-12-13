@@ -1,6 +1,6 @@
 // verse-rom-workbench: who gets the full Real-Life and Claymation shaders. MultiVerse members and the owner get the whole screen;
 // everyone else gets the free preview (the right half). Same check as offers/offer.js: the owner's mark, or a signed-in paid member.
-export const GATED = ['real-life', 'claymation'];
+export const GATED = ['real-life', 'real-life-lite', 'claymation'];
 export const OWNER_KEY = 'a2m.void.owner.v1', ME_KEY = 'a2m.void.me.v1';
 export const isGated = (id) => GATED.includes(id);
 
