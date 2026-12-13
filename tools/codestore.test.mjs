@@ -162,7 +162,8 @@ test('GitHub-free landing: a change request is merged onto main, checked, lands 
     assert.equal(c.ok, false); assert.match(c.check.why, /does not merge onto main/);
     st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
     assert.equal(st.main, main0, 'main did not move'); assert.equal(st.checks[0].state, 'red');
-    assert.equal(R.nextChange(st).name, 'refs/heads/cr/seat/zclash', 'a red check is retried, not skipped');
+    assert.equal(R.nextChange(st), null, 'a red commit waits for a new push instead of holding a batch slot');
+    assert.equal(R.nextChange(st, 'cr/seat/zclash').name, 'refs/heads/cr/seat/zclash', 'an explicit --cr still runs it');
   } finally { for (const k of ['CODE_URL', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; } srv.close(); rmSync(src, { recursive: true, force: true }); }
 });
 
