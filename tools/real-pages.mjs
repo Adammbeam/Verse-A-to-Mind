@@ -456,7 +456,28 @@ export const SPECS = {
     await t.click('#sHole'); await t.waitText('#verdict', /Not watertight/, 8000); await t.copies('#copy', 'Open edges: 3'); await t.download('#dlTxt', /\.txt$/i); await t.download('#dlMend', /-mended\.stl$/i);
     await t.share('#link', async (p2) => { await p2.waitForFunction(() => /Not watertight/.test(document.getElementById('verdict').textContent), null, { timeout: 8000 }); return true; });
   },
-  '/store/': async (t) => { await t.fill('#q', 'board'); await t.p.waitForTimeout(400); t.ok(/Big Board/i.test(await t.p.locator('main').innerText()), 'a store search finds The Big Board'); },
+  '/store/': async (t) => {
+    await t.fill('#q', 'board'); await t.p.waitForTimeout(400); t.ok(/Big Board/i.test(await t.p.locator('main').innerText()), 'a store search finds The Big Board');
+    // a service's Buy opens the intake: it asks about the automation tools people use, and refuses to start checkout with blanks
+    await t.fill('#q', ''); await t.p.waitForTimeout(400);
+    const buy = t.p.locator('button[data-buy]').first();
+    await buy.waitFor({ timeout: 10000 }).catch(() => {});
+    t.ok((await buy.count()) > 0, 'a service is on the floor to test the intake');
+    if (await buy.count()) {
+      await buy.click();
+      const panel = t.p.locator('.intake:not([hidden])').first();
+      const opts = await panel.locator('[data-field="tool"] option').evaluateAll((os) => os.map((o) => o.textContent));
+      t.ok(opts.includes('Zapier') && opts.includes('n8n') && !opts.includes('Square'), 'the intake asks about automation tools: ' + opts.join(', '));
+      await panel.locator('[data-pay]').click(); await t.p.waitForTimeout(150);
+      t.ok(/Add your business type/.test(await panel.locator('.intake-note').innerText()), 'blank fields never start a checkout');
+      await panel.locator('[data-field="business"]').fill('Studio');
+      await panel.locator('[data-field="tool"]').selectOption('Zapier');
+      await panel.locator('[data-field="contact"]').fill('not-a-contact');
+      await panel.locator('[data-pay]').click(); await t.p.waitForTimeout(150);
+      t.ok(/phone or email/.test(await panel.locator('.intake-note').innerText()), 'a contact that is neither a phone nor an email is refused');
+    }
+    t.ok(/Stripe or Gumroad/.test(await t.p.locator('footer').innerText()), 'the footer names both checkout providers');
+  },
   '/time/': async (t) => {
     await t.fill('#d1', '2026-10-28'); await t.fill('#d2', '2026-11-27'); await t.p.waitForTimeout(200); t.ok(/^30 days \(4 weeks and 2 days\) · 22 weekdays/.test(await t.text('#dout')), 'Oct 28 to Nov 27 2026 is 30 days, 22 weekdays');
     await t.share('#link');
