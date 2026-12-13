@@ -11,6 +11,7 @@
 // the public repo (domains/void.queue.md), so a pasted transcript or a key never becomes a job.
 import { track } from './actions.js';
 import { isNoise } from './noise.js';
+import { buildMissCard, buildSiteCheckCard, isBlankOrWeak } from './job-card.js';
 
 export const OPEN_MAX = 3; // open miss jobs at once
 export const DAYS = 7; // how far back a sweep reads the board
@@ -47,7 +48,7 @@ export const originOf = (c) => (!(+c.agent > 0) ? 'people' : +c.agent >= (+c.cou
 // rank: asked more (by people), asked recently, and a game or a thing Verse itself said it hasn't built yet
 export function score(c, now = Date.now()) {
   const age = (now - Date.parse(c.last || 0)) / 864e5;
-  return peopleCount(c) + (c.variants.length ? 1 : 0) + (age < 2 ? 2 : age < 4 ? 1 : 0) + (unbuilt(c.fallback) ? 2 : 0);
+  return peopleCount(c) + (c.variants.length ? 1 : 0) + (age < 2 ? 2 : age < 4 ? 1 : 0) + (unbuilt(c.fallback) || isBlankOrWeak(c.fallback) ? 2 : 0);
 }
 
 // rows: the board (GET /api/misses); queue: { items } (GET /api/queue); known: asks already beaten or benched
@@ -86,7 +87,29 @@ export const jobOf = (c) => ({
     originOf(c) === 'people' ? '' : originOf(c) === 'agent' ? 'only agents asked it' : `${c.agent} of ${c.count} asks from agents`,
     'from the miss board',
   ].filter(Boolean).join('; ').slice(0, 300),
+  card: buildMissCard(c),
 });
+
+/** Turn one failed site-check row (`{ ask, why, skill }`) into a queue entry with an A1 card. Pure. */
+export const siteCheckJob = (r) => ({
+  target: ('visit:' + String((r && r.ask) || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32)),
+  ask: ('A visitor ask failed (' + ((r && r.why) || []).join('; ') + '): ' + (r && r.ask || '')).slice(0, 200),
+  priority: 'visible',
+  card: buildSiteCheckCard(r),
+});
+
+/** Convert failed site-check rows into deduplicated A1 queue jobs, skipping already open targets. Pure. */
+export function siteCheckCards(results, openTargets = []) {
+  const open = new Set((openTargets || []).map((t) => String(t)));
+  const out = [];
+  for (const r of results || []) {
+    if (!r || r.ok) continue;
+    const job = siteCheckJob(r);
+    if (open.has(job.target) || out.some((j) => j.target === job.target)) continue;
+    out.push(job);
+  }
+  return out;
+}
 
 // the lane a missed ask goes down (asked by Verse: the missed asks are a structured skill-building queue that creates the propose-fix job by
 // itself): the router named a skill that should have caught it -> "lane: propose-fix" (tools/propose-fix.mjs takes the job and proposes the
