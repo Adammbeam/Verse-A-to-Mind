@@ -45,6 +45,23 @@ export function seedsOf(raw) {
   return (match || plain)[1].split(plain ? /\s*(?:,|\band\b|&|\n)\s*/i : /[,\n]/).map(cleanText).filter(Boolean);
 }
 
+export const GROCERY_DEFAULTS = ['Fruit', 'Vegetables', 'Bread', 'Milk', 'Eggs', 'Cheese', 'Rice or pasta', 'Meat or beans', 'Coffee or tea', 'Something sweet'];
+
+/** matches grocery-list asks that belong on the list skill directly ("make me a grocery list", "grocery list for the week"). Pure. */
+export function groceryAsk(lower, raw = lower) {
+  const t = String(raw || lower || '').trim().replace(/[?!.]+$/, '').replace(/\s+/g, ' ');
+  if (!t || /\b(?:template|starter|store|shop|near\s+me|what\s+is|bill|budget|prices?)\b/i.test(t)) return false;
+  if (/^(?:clear|empty|remove|delete|check|tick|cross|mark|add|put|sort|dedupe)\b/i.test(t)) return false;
+  return /^(?:please\s+)?(?:(?:can|could|will|would)\s+you\s+)?(?:(?:make|build|create|write|give|start|open|need)\s+(?:me\s+)?)(?:a\s+|my\s+|new\s+)?(?:grocery|groceries)\s+list(?:\s+(?:for|with|containing|including)\s+.+|\s*:\s*.+)?$/i.test(t)
+    || /^(?:a\s+|my\s+)?(?:grocery|groceries)\s+list(?:\s+(?:for|with|containing|including)\s+.+|\s*:\s*.+)?$/i.test(t);
+}
+
+const wantsStarterGrocery = (text) => {
+  const t = String(text || '').trim().replace(/[?!.]+$/, '').replace(/\s+/g, ' ');
+  return /^(?:please\s+)?(?:(?:can|could|will|would)\s+you\s+)?(?:make|build|create|write|give|start|open|need)\s+(?:me\s+)?(?:a\s+|my\s+|new\s+)?(?:grocery|groceries)\s+list(?:\s+for\s+.+)?$/i.test(t)
+    || /^(?:a\s+|my\s+)?(?:grocery|groceries)\s+list\s+for\s+.+$/i.test(t);
+};
+
 /** the ask makes (or opens) a list. Pure. */
 export function wantsCreate(lower, raw = lower) {
   const t = String(raw || '').trim();
@@ -54,8 +71,8 @@ export function wantsCreate(lower, raw = lower) {
   if (/^list\s*:/i.test(t)) return true;
   if (/^(todo\s+list|list)(\s+please)?\s*[.!]?$/i.test(t)) return true;
   if (/^(?:a\s+)?(?:grocery|groceries|shopping|packing|todo|to-do|chores?)\s+list\s+(?:with|containing|including)\s+\S/i.test(t)) return true;
-  if (/^(?:a\s+)?(?:grocery|groceries|shopping|packing|todo|to-do|chores?)\s+list\s*[.!]?$/i.test(t) || /^list\s+(?:groceries|shopping|chores|todos?)\s*[.!]?$/i.test(t)) return true;
-  return /\b(make|add|create|show|spawn|put|place|drop|start|open)\s+(a\s+|my\s+|new\s+|a\s+new\s+)?(todo|to-do|grocery|groceries|shopping|packing|chores?)?\s*list\b/.test(lower);
+  if (/^(?:a\s+)?(?:grocery|groceries|shopping|packing|todo|to-do|chores?)\s+list(?:\s+for\s+\S.*)?\s*[.!]?$/i.test(t) || /^list\s+(?:groceries|shopping|chores|todos?)\s*[.!]?$/i.test(t)) return true;
+  return /\b(make|add|create|write|give|build|need|show|spawn|put|place|drop|start|open)\s+(?:me\s+)?(a\s+|my\s+|new\s+|a\s+new\s+)?(todo|to-do|grocery|groceries|shopping|packing|chores?)?\s*list\b/.test(lower);
 }
 
 /** the item an ask adds ("add item x", "list add x", "add x to the list", "make a list and add x", a bare "add milk"), or ''.
@@ -203,7 +220,17 @@ export function ask(lower, text, stageApi) {
     stageApi.say('already on the list');
     return done('list-item-already-exists', list);
   }
-  if (wantsCreate(lower, text)) { const kind = kindOf(text); if (kind) ensureNamed(stageApi, kind, seedsOf(text), adoptsOpen(text)); else ensure(stageApi, seedsOf(text)); return done('list'); }
+  if (wantsCreate(lower, text)) {
+    const kind = kindOf(text), seeds = seedsOf(text);
+    if (kind) {
+      const list = ensureNamed(stageApi, kind, seeds, adoptsOpen(text));
+      if (kind === 'Grocery list' && !seeds.length && !adoptsOpen(text) && wantsStarterGrocery(text) && !list.items.length) {
+        list.items = normalizeItems(GROCERY_DEFAULTS);
+        stageApi.say && stageApi.say('Grocery list ready on the stage');
+      }
+    } else ensure(stageApi, seeds);
+    return done('list');
+  }
   return '';
 }
 
@@ -348,10 +375,10 @@ if (typeof document !== 'undefined' && !globalThis.__voidListDrop) { globalThis.
 export default {
   name: 'list',
   decorate,
-  examples: ['make a list', 'list', 'todo list', 'set a goal of 10 on the list', 'goal: 10 items', 'the list is full at 8', 'clear the goal'],
-  nearMisses: ['list my routines', 'add a clock', 'what is a linked list', 'set a goal to run 5k', 'my goals', 'set a 10 minute timer'],
-  // the goal asks are claimed here (before the calendar reads "at 8" as a time); every other list ask reaches `ask` at the page's place
-  match(lower) { return plainList(lower) || !!goalOf(lower); },
+  examples: ['make a list', 'list', 'todo list', 'make me a grocery list', 'grocery list for the week', 'set a goal of 10 on the list', 'goal: 10 items', 'the list is full at 8', 'clear the goal'],
+  nearMisses: ['list my routines', 'add a clock', 'what is a linked list', 'grocery store near me', 'set a goal to run 5k', 'my goals', 'set a 10 minute timer'],
+  // the goal asks and direct grocery-list asks are claimed before fallback; other list asks reach `ask` at the page's place
+  match(lower, text) { return plainList(lower) || !!goalOf(lower) || groceryAsk(lower, text); },
   async run(text, api) { const d = ask(String(text || '').toLowerCase(), text, api.stage); return d && d !== 'no list' && d !== 'list-item-not-found' ? 'list' : 'none'; },
   // askAt: the page asks this kind's ask at its own place, after the calculator and before the notepad, as it always ran
   stageKinds: { list: { mount, ensure: (stageApi) => ensure(stageApi), ask, askAt: 'list' } },
