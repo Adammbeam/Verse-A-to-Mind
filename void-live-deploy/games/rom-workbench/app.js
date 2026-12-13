@@ -7,6 +7,7 @@ import { RamWatcher } from '../../lib/rom-workbench/ram-watcher.js';
 import { ShelfStore, createShelfItem } from '../../lib/rom-workbench/rom-shelf.js';
 import { Renderer } from '../../lib/rom-workbench/render.js';
 import { loadJsnes, NesCore } from '../../lib/rom-workbench/nes-core.js';
+import { Governor, isPhone } from '../../lib/rom-workbench/governor.js';
 
 const $ = (id) => document.getElementById(id);
 const say = (t) => { $('msg').textContent = t; };
@@ -15,6 +16,10 @@ const shelf = new ShelfStore();
 const state = { running: true, compare: false, member: false, adapter: null, core: null, ram: null, rom: null, name: '', saved: null, hits: [] };
 
 renderer.init();
+// a phone starts Real-Life at 3x; the governor lowers the size, then hands over to Real-Life Lite, if frames run slow
+const governor = new Governor({ start: isPhone() ? 3 : 4 });
+renderer.setScale(governor.scale);
+let lastTs = 0;
 for (const id of ORDER) {
   const o = document.createElement('option');
   o.value = id; o.textContent = PROGRAMS[id].name;
@@ -163,6 +168,11 @@ async function drawShelf() {
 }
 
 function loop(ts) {
+  const photo = PROGRAMS[renderer.shaderId] && PROGRAMS[renderer.shaderId].pipeline && !renderer.lite && renderer.mode === 'photo';
+  const step = photo && lastTs ? governor.push(ts - lastTs) : null;
+  lastTs = ts;
+  if (step === 'down') renderer.setScale(governor.scale);
+  if (step === 'lite') renderer.lite = true;
   const c = state.core;
   if (c && c.loaded && state.running) {
     c.pullRam();

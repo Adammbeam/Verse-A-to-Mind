@@ -3,7 +3,7 @@
 // shadows, ambient occlusion and bounce light, shot with a tilt-shift lens, bloom, filmic tone mapping and sensor grain.
 // Claymation: chunky hand-modelled clay with thumbprints, soft wrap light and a 12 fps stop-motion wobble.
 export const REAL = {
-  'real-life': { name: 'Real-Life', gated: true, body: String.raw`
+  'real-life-lite': { name: 'Real-Life Lite', gated: true, body: String.raw`
 float hl(vec2 uv, float r){ vec2 e = r / u_src;
   float lod = r;
   return L(TL(uv, lod)) * 0.36 + (L(TL(uv + vec2(e.x, 0.0), lod)) + L(TL(uv - vec2(e.x, 0.0), lod)) + L(TL(uv + vec2(0.0, e.y), lod)) + L(TL(uv - vec2(0.0, e.y), lod))) * 0.16; }
