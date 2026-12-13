@@ -685,6 +685,18 @@ SPECS['/games/roguelike/'] = async (t) => {
   await t.p.click('#new');
   t.ok(true, 'movement, abilities, the run card and a new run do not throw');
 };
+// /games/kaypro/: a green-phosphor text adventure: typed commands, tap shortcuts, the parser's "did you mean", and autosave
+SPECS['/games/kaypro/'] = async (t) => {
+  await t.p.reload();
+  await t.waitText('#log', /Lumen Station/, 10000);
+  for (const l of ['e', 'tkae tin', 'y', 'inventory']) { await t.p.fill('#in', l); await t.p.press('#in', 'Enter'); }
+  await t.waitText('#log', /tin of sardines/, 5000);
+  await t.p.click('#dirs button:has-text("Hint")');
+  await t.waitText('#log', /Hint 1 of 3/, 5000);
+  await t.p.reload();
+  await t.waitText('#log', /Welcome back/, 10000);
+  t.ok(/GALLEY/.test(await t.text('#room')), 'the autosave put you back in the galley');
+};
 // /games/merge-void/: a full-screen merge puzzle with combos, star tiles and undo
 SPECS['/games/merge-void/'] = async (t) => {
   await t.p.reload();

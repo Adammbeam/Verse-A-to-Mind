@@ -9,6 +9,7 @@ import { GAMES } from '../lib/arcade-list.js';
 
 const STANDALONE_IDS = new Set([
   'adventure',
+  'kaypro',
   'jrpg',
   'roguelike',
   'star-tap',

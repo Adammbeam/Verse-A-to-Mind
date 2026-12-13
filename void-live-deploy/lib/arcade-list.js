@@ -10,6 +10,7 @@ export const GAMES = [
   row('gap-glide', 'Gap Glide', 'vs', 'here', 'Tap or press space to lift through the gates. Verse is the ghost score to beat.'),
   row('void-breaker', 'Verse Breaker', 'solo', '/games/void-breaker/', 'Move the paddle and clear the wall. Space or a tap launches the ball.'),
   row('adventure', 'Verse Adventure', 'solo', '/games/adventure/', 'A branching story. Read a page, then pick what happens next.'),
+  row('kaypro', 'Beacon Keeper', 'solo', '/games/kaypro/', 'A text adventure in green phosphor. Type commands, solve the station, light the Beacon.'),
   row('dim-void', 'Dim the Verse', 'solo', '/games/dim-void/', 'Tap a lamp to flip it and its neighbours until the board is dark.'),
   row('jrpg', 'Verse JRPG', 'solo', '/games/jrpg/', 'A short role-playing journey. Walk with the keys and talk to people you meet.'),
   row('merge-void', 'Merge Verse', 'solo', '/games/merge-void/', 'Slide the board and fuse tiles of the same number.'),
