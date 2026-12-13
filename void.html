@@ -3134,9 +3134,15 @@ say('nothing selected to remove');
         try {
           // the stage keeps Verse's words only; what it did and when (since you last looked, asks, builds, numbers) is on its log page, /log/ (lib/verse-log.js)
           const words = (ss) => ss.filter((s) => s.id === 'words');
-          if (typeof SB.selfCard !== 'function') return SB.selfHtml(words(SB.selfSections(vv)), esc);
+          if (typeof SB.selfCard !== 'function') { const h = SB.selfHtml(words(SB.selfSections(vv)), esc); return h && h.trim() ? h : plain; }
           const r = SB.selfCard(vv, lastAtOpen, seenAtOpen, Date.now(), fam), w = words(r.sections);
-          bodyOf.shown = r.shown; return w.length ? SB.selfHtml(w, esc) : '<p class="sub">Nothing new from me since you last read this.</p>';
+          bodyOf.shown = r.shown;
+          if (w.length) return SB.selfHtml(w, esc);
+          // everything here was already read on this device: show the current reflection's own words unfiltered, never an empty fallback (fix-self-reflection-no-nothing-new)
+          const all = words(SB.selfSections(vv));
+          if (all.length) return SB.selfHtml(all, esc);
+          const t = ((es.find((e) => e && typeof e.thoughts === 'string' && e.thoughts.trim()) || {}).thoughts || '').trim();
+          return t ? '<p>' + esc(t) + '</p>' : plain;
         } catch (_) { return plain; } };
       let h = '<h2>What I think of myself</h2><div data-v-body>' + bodyOf(v, fam0) + '</div>';
       // what was built and when, skill by skill, the weekly chart and the tester trend are on the log page (/log/), linked here quietly
