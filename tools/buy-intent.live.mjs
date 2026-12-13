@@ -15,7 +15,7 @@ async function ask(q, n) {
   try {
     await p.goto(base + '/', { waitUntil: 'networkidle' }).catch(() => {});
     await p.waitForTimeout(3000);
-    await p.waitForSelector('#input', { timeout: 20000 });
+    await p.waitForSelector('#input', { timeout: 45000 });
     for (let k = 0; k < 3; k++) { // the bar is not always ready when the page is: type, check it took, else try again
       await p.click('#input'); await p.fill('#input', ''); await p.keyboard.type(q, { delay: 15 });
       if ((await p.inputValue('#input')) === q) break;
@@ -26,14 +26,18 @@ async function ask(q, n) {
     const r = await p.evaluate(() => {
       const cards = [...document.querySelectorAll('.thing, #ask-answers > *, .vpage')].filter((e) => e.getClientRects().length);
       const card = cards.find((e) => e.querySelector('a[href*="/store/#"]')) || null;
-      return { card: card ? card.innerText.replace(/\s+/g, ' ').trim().slice(0, 500) : '', hrefs: card ? [...card.querySelectorAll('a')].map((a) => a.getAttribute('href')) : [], any: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300) };
+      // every visible answer card, whether or not it is a store card: a guard ask must still get a real answer
+      const shown = cards.map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter((t) => t.length > 2);
+      return { card: card ? card.innerText.replace(/\s+/g, ' ').trim().slice(0, 500) : '', hrefs: card ? [...card.querySelectorAll('a')].map((a) => a.getAttribute('href')) : [], shown: shown.join(' | ').slice(0, 500), any: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300) };
     });
     if (shots && n != null) await p.screenshot({ path: shots + '/' + String(n).padStart(2, '0') + '.png' });
     return r;
-  } catch (e) { return { card: '', hrefs: [], any: String(e).slice(0, 120) }; } finally { await ctx.close(); }
+  } catch (e) { return { card: '', hrefs: [], shown: '', any: String(e).slice(0, 120) }; } finally { await ctx.close(); }
 }
 let pass = 0; const fails = [];
-const rows = await Promise.all(J.buy.map((x, i) => ask(x.ask, i + 1).then((r) => ({ x, r }))));
+// a few pages at a time: the starfield is heavy, and twenty at once starve each other
+async function pool(items, fn, n = 4) { const out = new Array(items.length); let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } })); return out; }
+const rows = await pool(J.buy, (x, i) => ask(x.ask, i + 1).then((r) => ({ x, r })));
 for (const { x, r } of rows) {
   const t = TITLE[x.kind];
   const ok = !!r.card && (!t || t.test(r.card)) && /\$\d/.test(r.card) && /https:\/\/buy\.stripe\.com|checkout/.test(r.hrefs.join(' ')) && (!x.id || r.hrefs.includes('/store/#' + x.id)) && !DENY.test(r.card);
@@ -41,9 +45,16 @@ for (const { x, r } of rows) {
   if (ok) pass++; else fails.push(x.ask);
 }
 console.log('live: ' + pass + ' of ' + J.buy.length + (fails.length ? ' (failed: ' + fails.join(' | ') + ')' : ''));
-let held = 0;
-const g = await Promise.all(J.guards.map((q) => ask(q).then((r) => ({ q, r }))));
-for (const { q, r } of g) { const hijacked = !!r.card && /\$\d/.test(r.card) && /Buy/.test(r.card) && !/store/i.test(q); console.log((hijacked ? 'HIJACKED ' : 'left alone ') + JSON.stringify(q)); if (!hijacked) held++; }
+let held = 0, answered = 0; const silent = [];
+const g = await pool(J.guards, (q) => ask(q).then((r) => ({ q, r })));
+for (const { q, r } of g) {
+  const hijacked = !!r.card && /\$\d/.test(r.card) && /Buy/.test(r.card) && !/store/i.test(q);
+  const hasCard = !!(r.shown && r.shown.trim()); // a guard left alone must still get a non-empty answer card, never silence
+  console.log((hijacked ? 'HIJACKED ' : 'left alone ') + (hasCard ? 'answered ' : 'SILENT ') + JSON.stringify(q) + ' -> ' + (r.shown || r.any || '').slice(0, 110));
+  if (!hijacked) held++;
+  if (hasCard) answered++; else silent.push(q);
+}
 console.log('guards: ' + held + ' of ' + J.guards.length + ' left alone');
+console.log('guards answered: ' + answered + ' of ' + J.guards.length + (silent.length ? ' (silent: ' + silent.join(' | ') + ')' : ''));
 await b.close();
-process.exit(pass >= 18 ? 0 : 1);
+process.exit(pass >= 18 && held === J.guards.length && answered === J.guards.length ? 0 : 1);
