@@ -65,3 +65,36 @@ export const PRODUCT_ART = {
 export function cardArt(p, fallbackIcons) {
   return (p && PRODUCT_ART[p.id]) || (fallbackIcons && (fallbackIcons[p && p.kind] || fallbackIcons.membership)) || '';
 }
+
+// Fresh picture galleries for the website store: three distinct pictures per product,
+// made for this storefront only (other storefronts carry their own sets).
+const img3 = (slug) => [1, 2, 3].map((n) => `/store/img/${slug}-${n}.webp`);
+export const PRODUCT_IMAGES = {
+  'void-monthly': img3('multiverse'),
+  'code-review-pro': img3('code-review-pro'),
+  'one-time-fix': img3('automation-cleanup'),
+  'first-automation-setup': img3('first-automation-setup'),
+  'full-stack-audit': img3('full-stack-audit'),
+  'keep-it-running': img3('keep-it-running'),
+  'big-board': img3('big-board'),
+  'join-the-team': img3('join-the-team'),
+  'chess-set-glb': img3('wooden-chess-set'),
+  'voidquest-minis': img3('voidquest-miniatures'),
+  'v01d-forge-printables': img3('forge-printables'),
+  'site-tester': img3('site-tester'),
+  'remix-kit': img3('remix-kit'),
+};
+
+const escAttr = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// The card picture: first gallery image big, thumbnails under it to swap.
+// Products with a 3D preview keep it: the canvas draws over the picture and a 3D
+// thumbnail brings it back. Returns '' when a product has no gallery (cardArt fallback).
+export function galleryArt(p) {
+  const imgs = p && PRODUCT_IMAGES[p.id];
+  if (!imgs || !imgs.length) return '';
+  const name = escAttr(p.name || p.id);
+  const thumbs = (p.preview ? `<button type="button" class="gal3d" data-gal3d="${escAttr(p.id)}" aria-pressed="true" aria-label="Show the 3D preview of ${name}">3D</button>` : '')
+    + imgs.map((src, i) => `<button type="button" data-gal="${escAttr(p.id)}" data-src="${src}" data-n="${i + 1}" aria-pressed="${!p.preview && i === 0}" aria-label="Show picture ${i + 1} of ${imgs.length} of ${name}"><img src="${src}" alt="" loading="lazy" decoding="async" width="52" height="36"></button>`).join('');
+  return { main: `<img class="gal-main" data-galmain="${escAttr(p.id)}" src="${imgs[0]}" alt="${name} — picture 1 of ${imgs.length}" loading="lazy" decoding="async">`, thumbs: `<div class="gal" role="group" aria-label="${name} pictures">${thumbs}</div>` };
+}
