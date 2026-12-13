@@ -149,7 +149,9 @@ export function readPayment(request, req) {
   if (!auth || String(auth.to || '').toLowerCase() !== want.payTo.toLowerCase()) return { bad: 'the authorization does not pay Verse\'s address' };
   let value; try { value = BigInt(auth.value); } catch (_) { return { bad: 'the authorization has no amount' }; }
   if (value < BigInt(req.units)) return { bad: 'the authorization is for less than ' + usdcText(req.units) + ' USDC' };
-  if (version === 2 && chosen.asset && String(chosen.asset).toLowerCase() !== USDC_BASE) return { bad: 'Verse takes USDC on Base only' };
+  if (chosen.asset && String(chosen.asset).toLowerCase() !== USDC_BASE) return { bad: 'Verse takes USDC on Base only' };
+  const now = Math.floor(Date.now() / 1000), va = auth.validAfter === undefined ? null : Number(auth.validAfter), vb = auth.validBefore === undefined ? null : Number(auth.validBefore);
+  if ((va !== null && (!Number.isInteger(va) || va > now)) || (vb !== null && (!Number.isInteger(vb) || vb <= now))) return { bad: 'the authorization is expired or not yet valid' };
   return { version, payload: p, requirements: want };
 }
 
@@ -169,8 +171,14 @@ export async function verify(env, pay, fetchImpl) {
 export async function settle(env, pay, fetchImpl) {
   const j = await ask(env, '/settle', pay, fetchImpl);
   const tx = String(j.transaction || '');
-  return j.success === true && /^0x[0-9a-fA-F]{64}$/.test(tx) ? { ok: true, transaction: tx, network: String(j.network || pay.requirements.network), payer: j.payer || null }
-    : { ok: false, reason: String(j.errorReason || j.error || 'not settled'), transaction: tx };
+  if (j.success !== true || !/^0x[0-9a-fA-F]{64}$/.test(tx)) return { ok: false, reason: String(j.errorReason || j.error || 'not settled'), transaction: tx };
+  // A settlement that looks right can still be the wrong payment: the chain and the payer must be the ones asked for.
+  const wantNet = String(pay.requirements.network || ''), gotNet = String(j.network || '');
+  const sameChain = !gotNet || gotNet === wantNet || (['base', 'eip155:8453'].includes(gotNet) && ['base', 'eip155:8453'].includes(wantNet));
+  if (!sameChain) return { ok: false, reason: 'settled on the wrong network', transaction: tx };
+  const from = String((pay.payload && pay.payload.payload && pay.payload.payload.authorization && pay.payload.payload.authorization.from) || '').toLowerCase();
+  if (j.payer && from && String(j.payer).toLowerCase() !== from) return { ok: false, reason: 'settled from a different payer', transaction: tx };
+  return { ok: true, transaction: tx, network: gotNet || wantNet, payer: j.payer || null };
 }
 /** The settlement header for the answer (X-PAYMENT-RESPONSE for v1, PAYMENT-RESPONSE for v2). Pure. */
 export const settlementHeader = (version, s) => [version === 2 ? 'payment-response' : 'x-payment-response', b64({ success: !!s.ok, transaction: s.transaction || '', network: s.network || (version === 2 ? NET.v2 : NET.v1), payer: s.payer || '' })];

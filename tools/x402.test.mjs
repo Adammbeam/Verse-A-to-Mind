@@ -58,6 +58,11 @@ const v2p = { x402Version: 2, resource: req.resourceInfo, accepted: req.v2, payl
 const ok2 = readPayment(R({ 'payment-signature': b64(v2p) }), req);
 assert.equal(ok2.version, 2); assert.equal(ok2.requirements, req.v2);
 assert.match(readPayment(R({ 'payment-signature': b64({ ...v2p, accepted: { ...req.v2, asset: OTHER } }) }), req).bad, /USDC/);
+assert.match(readPayment(R({ 'x-payment': b64(v1Pay({ top: { asset: OTHER } })) }), req).bad, /USDC/, 'the v1 asset is checked too');
+{ const expired = v1Pay(); expired.payload.authorization = { ...auth(), validBefore: '1' };
+  assert.match(readPayment(R({ 'x-payment': b64(expired) }), req).bad, /expired/, 'an expired authorization is refused before any facilitator call'); }
+{ const future = v1Pay(); future.payload.authorization = { ...auth(), validAfter: '9999999999' };
+  assert.match(readPayment(R({ 'x-payment': b64(future) }), req).bad, /not yet valid/, 'a not-yet-valid authorization is refused'); }
 
 // ---- the facilitator ----
 function facilitator({ valid = true, settled = true } = {}) {
@@ -81,6 +86,10 @@ function facilitator({ valid = true, settled = true } = {}) {
   assert.equal(settlementHeader(2, s)[0], 'payment-response');
   assert.equal((await verify({}, ok1, facilitator({ valid: false }).f)).reason, 'insufficient_funds');
   assert.equal((await settle({}, ok1, facilitator({ settled: false }).f)).ok, false);
+  const wrongNet = async (u) => u.endsWith('/settle') ? Response.json({ success: true, transaction: TX, network: 'eip155:11155111', payer: PAYER }) : Response.json({});
+  assert.equal((await settle({}, ok1, wrongNet)).ok, false, 'a settlement reported on another chain is not the payment Verse asked for');
+  const wrongPayer = async (u) => u.endsWith('/settle') ? Response.json({ success: true, transaction: TX, network: 'base', payer: OTHER }) : Response.json({});
+  assert.equal((await settle({}, ok1, wrongPayer)).ok, false, 'a settlement from a different payer is not accepted');
 }
 
 // ---- buyer guards: every field checked before a Verse agent signs (x402-buyer-guards) ----
