@@ -158,6 +158,8 @@
   <ul class="list" id="wl"><li class="empty" id="wlEmpty">Press “Add to watchlist” on a quote. The list stays on this device, refreshes while this page is open, and works with the last prices offline.</li></ul>
   <div class="row"><button type="button" id="wlRefresh">Refresh</button><button type="button" id="wlShare">Copy watchlist link</button><button type="button" id="wlKeep" hidden>Keep this shared list</button><span class="note" id="wlNote" style="margin:0" role="status"></span></div>
 
+  <section id="book" aria-label="Price alerts and portfolio"></section>
+
   <h2 id="mvH">Top movers</h2>
   <div class="two" id="movers"><div><div class="empty" style="margin-bottom:4px">Up</div><ul class="list" id="mvUp"></ul></div><div><div class="empty" style="margin-bottom:4px">Down</div><ul class="list" id="mvDown"></ul></div></div>
   <p class="note" id="mvNote">Among twelve large US stocks, over the last session.</p>
@@ -206,6 +208,7 @@
     const pad2 = (n) => String(n).padStart(2, '0');
     const clock = (ms) => { const d = new Date(ms); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
     const api = async (query, signal) => { try { const r = await fetch('/api/markets?' + query, { signal }); return await r.json(); } catch (e) { if (e && e.name === 'AbortError') throw e; return { ok: false, kind: 'offline' }; } };
+    import('/lib/market-book-ui.js').then((m) => m.mount({ root: $('book'), M, LQ, api, sym: first })).catch(() => {}); // alerts, portfolio and staking on this device (lib/market-book.js)
     const cur = (q) => (q.currency && q.currency !== 'pts' ? q.currency : '');
 
     // ---- the quote card
