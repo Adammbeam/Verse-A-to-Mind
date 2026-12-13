@@ -13,6 +13,39 @@ API-Catalog: https://a-to-mind.com/.well-known/api-catalog
 Tools: https://a-to-mind.com/tools.json
 Docs: https://a-to-mind.com/llms.txt
 
+# Paying (agents pay per call; people pay in the store)
+x402: https://a-to-mind.com/api/x402 (catalog: every paid call, its price, input, output and an example)
+Price: $0.05 USDC per call, on Base (eip155:8453), x402 versions 1 and 2. Facilitator: https://facilitator.payai.network
+How to pay: POST to a service with no payment and it answers 402 with the payment requirements. Sign them and send the same POST again with X-PAYMENT (v1) or PAYMENT-SIGNATURE (v2). The answer carries X-PAYMENT-RESPONSE or PAYMENT-RESPONSE with the settled transaction.
+Paid calls (9, $0.05 each):
+- review     POST https://a-to-mind.com/api/x402/review     code review
+- answer     POST https://a-to-mind.com/api/x402/answer     a direct answer with its source
+- fix        POST https://a-to-mind.com/api/x402/fix        a broken automation explained and fixed
+- translate  POST https://a-to-mind.com/api/x402/translate
+- digest     POST https://a-to-mind.com/api/x402/digest
+- appraise   POST https://a-to-mind.com/api/x402/appraise
+- image      POST https://a-to-mind.com/api/x402/image
+- backtest   POST https://a-to-mind.com/api/x402/backtest
+- arbitrage  POST https://a-to-mind.com/api/x402/arbitrage
+
+# Store (for people; the person pays at the checkout)
+Store: https://a-to-mind.com/store/
+Catalog JSON: https://a-to-mind.com/api/store/catalog (each product's price, Stripe link and Gumroad link)
+Checkout: card, Apple Pay and Google Pay through Stripe, or Gumroad, on every product
+- MultiVerse: $49 a month
+- Verse Code Review Pro: $10 a month
+- Automation Cleanup (One-Time Fix): $25
+- First Automation Setup: $100
+- Full Stack Audit: $300
+- Keep-It-Running Plan: $49 a month
+- The Big Board: $25 a month
+- Join the Team: $1
+- Verse Wooden Chess Set (GLB): $5
+- VERSE Forge Printables (10 STLs): $15
+- Verse Site Tester: $24
+- Verse Remix Kit: $9
+- VoidQuest Miniatures Pack (STL + 3MF): $9 (coming soon)
+
 # What is allowed
 Allowed: reading every public page, asking Verse, calling the MCP server and the public API, at a polite rate.
 Not allowed for agents: "remember me", "sign in", "sign out" and "forget me" (passkeys are for people, and need one present).

@@ -104,10 +104,12 @@ function shareBox(p) {
 }
 let products = [], provider = 'gumroad', cart = [], q = '', kind = '', sort = 'featured', offline = false; try { const c = JSON.parse(localStorage.getItem('v01d-cart') || '[]'); cart = (Array.isArray(c) ? c : []).map((x) => (typeof x === 'string' ? { id: x, qty: 1 } : x)).filter((x) => x && x.id); } catch (_) { cart = []; } // {id, qty} since the shopping floor; a plain id from before is one each
 const save = () => { localStorage.setItem('v01d-cart', JSON.stringify(cart)); draw(); };
+// a line's own checkout while the cart has no one-session Stripe checkout: its Stripe Payment Link (card, Apple Pay, Google Pay), else Gumroad
+const payLink = (p) => (p && (/^https:\/\/buy\.stripe\.com\//.test(p.stripeLink || '') ? p.stripeLink : p.buy)) || '';
 function draw() {
   const lines = cart.map((c) => ({ ...c, p: products.find((p) => p.id === c.id) })).filter((l) => l.p);
   const once = lines.filter((l) => !l.p.every), subs = lines.filter((l) => l.p.every); // subscriptions never mix into the one-off total (cart-one-checkout)
-  $('#items').innerHTML = once.map((l) => `<li><div class="cart-top"><span class="cart-name">${esc(l.p.name)}</span><a href="#" data-rm="${l.id}" aria-label="Remove ${esc(l.p.name)}">✕</a></div><div class="cart-bot"><span><button type="button" class="ghost qbtn" data-dec="${l.id}" aria-label="One fewer">−</button> Qty ${l.qty} <button type="button" class="ghost qbtn" data-inc="${l.id}" aria-label="One more">+</button></span><span><b>${esc(usdCents(l.p.cents * l.qty))}</b></span></div><div class="note">${esc(usdCents(l.p.cents))} each</div></li>`).join('')
+  $('#items').innerHTML = once.map((l) => `<li><div class="cart-top"><span class="cart-name">${esc(l.p.name)}</span><a href="#" data-rm="${l.id}" aria-label="Remove ${esc(l.p.name)}">✕</a></div><div class="cart-bot"><span><button type="button" class="ghost qbtn" data-dec="${l.id}" aria-label="One fewer">−</button> Qty ${l.qty} <button type="button" class="ghost qbtn" data-inc="${l.id}" aria-label="One more">+</button></span><span><b>${esc(usdCents(l.p.cents * l.qty))}</b></span></div><div class="note">${esc(usdCents(l.p.cents))} each</div>${provider !== 'stripe' && payLink(l.p) ? `<a class="btn" href="${esc(payLink(l.p))}" target="_blank" rel="noopener" data-cartpay="${l.id}">Pay ${esc(usdCents(l.p.cents * l.qty))}</a>` : ''}</li>`).join('')
     + subs.map((l) => `<li><div class="cart-top"><span class="cart-name">${esc(l.p.name)}</span><a href="#" data-rm="${l.id}" aria-label="Remove ${esc(l.p.name)}">✕</a></div><div class="cart-bot"><span class="note">${esc(usdCents(l.p.cents))}/${esc(l.p.every)}${l.qty > 1 ? ' · Qty ' + l.qty : ''}</span><button type="button" data-subscribe="${l.id}">Subscribe</button></div></li>`).join('')
     || '<li class="note">Empty for now. Everything here is digital: nothing ships.</li>'; // void-review: ok (names and amounts are escaped)
   const t = cartTotals(once.map((l) => ({ cents: l.p.cents, qty: l.qty }))), n = lines.reduce((a, l) => a + l.qty, 0);
@@ -116,9 +118,9 @@ function draw() {
   $('#subrow').hidden = !once.length; $('#totrow').hidden = !once.length;
   $('#cartlink').href = cartUrl(lines); $('#cartlink').textContent = lines.length ? 'Share this cart (' + n + ' item' + (n > 1 ? 's' : '') + ')' : 'Share this cart';
   $('#pay').disabled = !once.length;
-  $('#pay').hidden = !once.length || provider !== 'stripe'; // one Stripe session for the whole one-off cart; Gumroad stays on the item cards
+  $('#pay').hidden = !once.length; // one Stripe session for the whole cart once the Stripe key reaches the functions; until then each line's own card checkout
   $('#pay').textContent = 'Checkout · ' + usdCents(t.total);
-  $('#paynote').textContent = provider !== 'stripe' && once.length ? 'Pay on each item’s card for now.' : '';
+  if (!once.length) $('#paynote').textContent = '';
 }
 async function load() {
   const r = await fetch('/api/store/catalog').then((r) => r.json()).catch(() => ({ products: [] }));
@@ -200,9 +202,11 @@ $('#cartx').onclick = () => { $('#cart').hidden = true; };
 $('#pay').onclick = async () => {
   const once = cart.map((c) => ({ ...c, p: products.find((p) => p.id === c.id) })).filter((l) => l.p && !l.p.every);
   if (!once.length) return;
+  if (provider !== 'stripe') { const first = once.find((l) => payLink(l.p)); if (first) window.open(payLink(first.p), '_blank', 'noopener'); return; } // opened on the click itself, so no popup blocker; the other lines keep their Pay buttons
   $('#paynote').textContent = 'Opening the checkout…';
   const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: once.map((l) => l.id), qty: Object.fromEntries(once.map((l) => [l.id, l.qty])), email: $('#email').value }) }).then((r) => r.json()).catch(() => null);
   if (r && r.mode === 'stripe') { location.href = r.url; return; }
+  const u = (r && r.urls && r.urls[0]) || payLink(once[0].p); if (u) { window.open(u, '_blank', 'noopener'); $('#paynote').textContent = ''; return; }
   $('#paynote').textContent = (r && r.error) || 'Checkout is busy; try again in a minute.';
 };
 function showReceipt(r) {

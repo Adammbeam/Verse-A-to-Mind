@@ -5,7 +5,22 @@
  *                        _italic_, `code`, ~~struck~~; everything else escaped by esc (the page's own escaper)
  * Pure: no DOM. Code fences are handled before this (void.html fixHtml) and never pass through it.
  */
+// [label](url) in a model's answer is a real link (live QA, 2026-12-13: the salon buy link showed as raw text). Only https, http
+// and same-site "/" addresses become links; javascript:, data: and the rest keep only their words. The text is already escaped
+// by the page, so an address with a quote or < never reaches the href; an outside address opens in a new tab.
+const LINK = /\[([^\]\n]{1,200})\]\(\s*((?:https?:\/\/|\/(?!\/))[^\s()"'<>`]*)\s*\)/gi;
+const MDLINK_ANY = /\[([^\]\n]{1,200})\]\((?:[^()\n]|\([^()\n]*\))*\)/g;
+export function mdLinks(escaped, hold = (h) => h) {
+  return String(escaped).replace(LINK, (all, label, url) => hold('<a href="' + url + '"' + (/^\//.test(url) ? '' : ' target="_blank" rel="noopener"') + '>' + mdInlineText(label) + '</a>'))
+    .replace(MDLINK_ANY, '$1');
+}
+
 export function mdInline(escaped) {
+  const keep = [], hold = (h) => '\u0000' + (keep.push(h) - 1) + '\u0000';
+  return mdInlineText(mdLinks(String(escaped).replace(/\u0000/g, ''), hold)).replace(/\u0000(\d+)\u0000/g, (_, n) => keep[+n]);
+}
+
+function mdInlineText(escaped) {
   return String(escaped)
     .replace(/`([^`\n]+)`/g, '<code>$1</code>')
     .replace(/\*\*(?=\S)([^*\n]*?\S)\*\*/g, '<b>$1</b>')
