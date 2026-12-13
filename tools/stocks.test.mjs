@@ -66,7 +66,7 @@ test('run: no price says so and still opens Markets; a dead service; a page left
     const api = apiOf(); assert.equal(await stocks.run('apple stock price', api), 'none'); assert.ok(api.pages[0].innerHTML.includes('year-end record'));
   });
   await withFetch(new Error('offline'), async () => {
-    const api = apiOf(); assert.equal(await stocks.run('apple stock price', api), 'none'); assert.ok(api.pages[0].innerHTML.includes('did not answer just now'));
+    const api = apiOf(); assert.equal(await stocks.run('apple stock price', api), 'none'); assert.ok(api.pages[0].innerHTML.includes("didn't answer just now") && api.pages[0].innerHTML.includes('data-try-again'));
   });
   await withFetch({ ok: true, price: 1 }, async () => { const api = apiOf(false); assert.equal(await stocks.run('apple stock price', api), 'stocks'); assert.ok(api.pages[0].innerHTML.includes('…'), 'a page left keeps its placeholder'); });
   await withFetch({}, async (urls) => { const api = apiOf(); assert.equal(await stocks.run('stock market', api), 'none'); assert.equal(urls.length, 0); assert.equal(api.pages.length, 0); });
