@@ -9,10 +9,14 @@
 import { parseCsv, rowsFromAsk, sortedRows, mdTable } from '../lib/note-tools.js';
 import { toCsv } from '../lib/list-ops.js';
 import { addThing, cardEl, keepOut } from '../lib/stage-pack.js';
+import { CONTACT_FIELDS, guessContactMapping, mapRowsToContacts, mappingSummary, contactsToVcard, contactsToCsv } from '../lib/contacts-map.js';
 
 // "csv to table: a,b // 1,2" is list-tools' form (its data table card, tools pack 10) and is left to it: this skill takes "csv table:",
 // "paste csv:", "table from csv:" and a bare "csv:" (the two skills shipped the same day and the shorter rank took both until 2026-10-18)
 const MAKE = /^(?:please\s+)?(?:(?:make|build|create|show|give)\s+(?:me\s+)?(?:a\s+|an\s+)?)?(?:paste\s+csv|csv\s+(?:table|paste)|table\s+(?:from|of)\s+(?:a\s+)?csv|csv)\s*:\s*([\s\S]+)$/i;
+const BARE_TABLE = /^(?:please\s+)?(?:(?:open|make|build|create|show|start|give\s+me)\s+(?:me\s+)?(?:a\s+|an\s+)?)?(?:csv\s+table|paste\s+csv|table\s+from\s+csv)$/i;
+const CONTACT_MAP_WITH = /^(?:please\s+)?(?:(?:map|convert|turn)\s+(?:a\s+|this\s+|the\s+)?csv\s+(?:to|into)\s+contacts?(?:\s+fields?)?|csv\s+to\s+contacts?(?:\s+fields?)?|contacts?\s+from\s+(?:a\s+)?csv)\s*:\s*([\s\S]+)$/i;
+const CONTACT_MAP_BARE = /^(?:please\s+)?(?:(?:map|convert|turn)\s+(?:a\s+|this\s+|the\s+)?csv\s+(?:to|into)\s+contacts?(?:\s+fields?)?|csv\s+to\s+contacts?(?:\s+fields?)?|csv\s+contact\s+(?:map|mapper|mapping|fields)|contacts?\s+from\s+(?:a\s+)?csv)$/i;
 const SHOW_DROP = /^show\s+the\s+dropped\s+files?$/i;
 const HOW_DROP = /^(?:drop|drag)\s+(?:a\s+)?file\s+(?:on|onto)\s+(?:the\s+)?stage$|^(?:how\s+do\s+i\s+)?(?:drop|drag)\s+(?:a\s+)?file\s+(?:onto?\s+)?(?:the\s+stage|here)$/i;
 
@@ -22,6 +26,18 @@ export function csvIntent(raw) {
   if (!m) return null;
   const rows = rowsFromAsk(m[1]);
   return rows.length ? { rows } : null;
+}
+
+/** contact-mapping intent (with optional pasted CSV rows), or null. Pure. */
+export function contactMapIntent(raw) {
+  const t = String(raw || '').trim();
+  const mw = CONTACT_MAP_WITH.exec(t);
+  if (mw) {
+    const rows = rowsFromAsk(mw[1]);
+    return rows.length ? { rows, contactMode: true } : null;
+  }
+  if (CONTACT_MAP_BARE.test(t.replace(/[.!?]+$/, ''))) return { rows: null, contactMode: true };
+  return null;
 }
 
 // "make a table from a,b,c", "make a table from name, age, city" (2026-11-06, docs/GAPS.md row 16: the pipes came back as text in a
@@ -49,6 +65,95 @@ export function dropKind(name, mime) {
 }
 
 // ---- the table --------------------------------------------------------------------------------------------------------
+function downloadText(text, filename, mime) {
+  if (!text || typeof document === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return false;
+  const blob = new Blob([text], { type: mime });
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = href; a.download = filename; a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => { try { URL.revokeObjectURL(href); } catch (_) {} }, 1000);
+  return true;
+}
+
+function applyCsvText(th, text, stageApi) {
+  const rows = parseCsv(text);
+  if (!rows.length) return false;
+  th.rows = rows;
+  th.sort = null;
+  th.showPaste = false;
+  th.contactMap = guessContactMapping(rows[0] || [], rows.slice(1, 12));
+  stageApi.save(); stageApi.render();
+  return true;
+}
+
+function mountContactsPanel(el, th, rows, w, stageApi, copyFn) {
+  if (!Array.isArray(th.contactMap) || th.contactMap.length !== w) {
+    th.contactMap = guessContactMapping(rows[0] || [], rows.slice(1, 12));
+  }
+  const panel = document.createElement('div');
+  panel.className = 'csv-contacts-panel';
+  panel.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.16);font-size:12px';
+
+  const summary = mappingSummary(rows[0] || [], th.contactMap);
+  const sumEl = document.createElement('div');
+  sumEl.className = 'csv-contacts-map-summary';
+  sumEl.style.cssText = 'opacity:.85;margin-bottom:4px';
+  sumEl.textContent = summary || 'Pick a contact field for any column above';
+  panel.appendChild(sumEl);
+
+  const contacts = mapRowsToContacts(rows, th.contactMap);
+  const countEl = document.createElement('div');
+  countEl.className = 'csv-contacts-count';
+  countEl.style.cssText = 'opacity:.7;margin-bottom:6px';
+  countEl.textContent = contacts.length ? contacts.length + (contacts.length === 1 ? ' contact mapped' : ' contacts mapped') : 'No contact rows mapped yet';
+  panel.appendChild(countEl);
+
+  if (contacts.length) {
+    const list = document.createElement('ul');
+    list.className = 'csv-contacts-preview';
+    list.style.cssText = 'margin:0 0 6px;padding-left:16px;opacity:.9';
+    for (const c of contacts.slice(0, 5)) {
+      const li = document.createElement('li');
+      li.textContent = [c.name, c.email, c.phone, c.company, c.notes].filter(Boolean).join(' · ');
+      list.appendChild(li);
+    }
+    if (contacts.length > 5) {
+      const more = document.createElement('li');
+      more.style.opacity = '.65';
+      more.textContent = '+' + (contacts.length - 5) + ' more';
+      list.appendChild(more);
+    }
+    panel.appendChild(list);
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'csv-contacts-actions';
+  actions.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
+  const mkBtn = (cls, label, go) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = cls; b.textContent = label;
+    b.style.cssText = 'padding:3px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#e8e8e8;cursor:pointer;font:12px system-ui';
+    b.addEventListener('click', (e) => { e.stopPropagation(); go(b); });
+    keepOut(b); actions.appendChild(b); return b;
+  };
+  mkBtn('csv-download-vcf', 'Download vCard', (b) => {
+    const vcf = contactsToVcard(contacts);
+    if (!vcf) { b.textContent = 'nothing to export'; setTimeout(() => { b.textContent = 'Download vCard'; }, 1600); return; }
+    if (!downloadText(vcf, 'contacts.vcf', 'text/vcard;charset=utf-8')) copyFn(b, vcf, 'Download vCard');
+  });
+  mkBtn('csv-download-csv', 'Download CSV', (b) => {
+    const csv = contactsToCsv(contacts);
+    if (!csv) { b.textContent = 'nothing to export'; setTimeout(() => { b.textContent = 'Download CSV'; }, 1600); return; }
+    if (!downloadText(csv, 'contacts.csv', 'text/csv;charset=utf-8')) copyFn(b, csv, 'Download CSV');
+  });
+  mkBtn('csv-copy-vcf', 'Copy vCard', (b) => copyFn(b, contactsToVcard(contacts), 'Copy vCard'));
+  panel.appendChild(actions);
+  el.appendChild(panel);
+}
+
 function mountTable(th, stageApi) {
   const el = cardEl(th, stageApi, 'csv-table');
   el.style.maxWidth = 'min(94vw,640px)'; el.style.overflow = 'auto'; el.style.maxHeight = '70vh';
@@ -63,6 +168,9 @@ function mountTable(th, stageApi) {
   const sort = th.sort && th.sort.dir ? th.sort : null;
   const shown = sort ? sortedRows(rows, sort.col, sort.dir) : rows;
   const w = Math.max(1, ...rows.map((r) => r.length));
+  if (th.contactMode && (!Array.isArray(th.contactMap) || th.contactMap.length !== w)) {
+    th.contactMap = guessContactMapping(rows[0] || [], rows.slice(1, 12));
+  }
   shown.forEach((r, ri) => {
     const tr = document.createElement('tr');
     for (let ci = 0; ci < w; ci++) {
@@ -85,6 +193,29 @@ function mountTable(th, stageApi) {
       keepOut(c); tr.appendChild(c);
     }
     tbl.appendChild(tr);
+    if (ri === 0 && th.contactMode) {
+      const mapTr = document.createElement('tr');
+      mapTr.className = 'csv-map-row';
+      for (let ci = 0; ci < w; ci++) {
+        const mh = document.createElement('th');
+        mh.style.cssText = 'border:1px solid rgba(255,255,255,.16);padding:3px 4px;background:rgba(255,255,255,.04)';
+        const sel = document.createElement('select');
+        sel.className = 'csv-field-map';
+        sel.dataset.col = String(ci);
+        sel.setAttribute('aria-label', 'Contact field for ' + ((rows[0] && rows[0][ci]) || ('column ' + (ci + 1))));
+        sel.style.cssText = 'width:100%;font:11px system-ui;background:rgba(20,20,30,.95);color:#e8e8e8;border:1px solid rgba(255,255,255,.22);border-radius:5px;padding:2px 4px';
+        const blank = document.createElement('option'); blank.value = ''; blank.textContent = '— ignore —'; sel.appendChild(blank);
+        for (const f of CONTACT_FIELDS) {
+          const opt = document.createElement('option'); opt.value = f.id; opt.textContent = f.label; sel.appendChild(opt);
+        }
+        sel.value = (th.contactMap && th.contactMap[ci]) || '';
+        sel.addEventListener('change', (e) => { e.stopPropagation(); th.contactMap[ci] = sel.value; stageApi.save(); stageApi.render(); });
+        sel.addEventListener('click', (e) => e.stopPropagation());
+        sel.addEventListener('keydown', (e) => e.stopPropagation());
+        keepOut(sel); mh.appendChild(sel); mapTr.appendChild(mh);
+      }
+      tbl.appendChild(mapTr);
+    }
   });
   const foot = document.createElement('div'); foot.className = 'csv-foot'; foot.style.cssText = 'font-size:11px;opacity:.65;margin-top:6px';
   foot.textContent = Math.max(0, rows.length - 1) + ' rows × ' + w + ' columns · tap a heading to sort';
@@ -95,7 +226,56 @@ function mountTable(th, stageApi) {
   btn('csv-add', '+ row', () => { if (rows.length >= 200) return; rows.push(Array.from({ length: w }, () => '')); th.rows = rows; stageApi.save(); stageApi.render(); });
   btn('csv-copy', 'copy CSV', (b) => copy(b, toCsv(rows), 'copy CSV'));
   btn('csv-md', 'copy Markdown', (b) => copy(b, mdTable(rows), 'copy Markdown'));
-  el.append(cap, tbl, bar, foot);
+  const cBtn = btn('csv-contacts', 'Contacts', () => {
+    th.contactMode = !th.contactMode;
+    if (th.contactMode) th.contactMap = guessContactMapping(rows[0] || [], rows.slice(1, 12));
+    stageApi.save(); stageApi.render();
+  });
+  cBtn.setAttribute('aria-pressed', String(!!th.contactMode));
+  const pBtn = btn('csv-paste-btn', 'paste CSV', () => { th.showPaste = !th.showPaste; stageApi.save(); stageApi.render(); });
+  pBtn.setAttribute('aria-pressed', String(!!th.showPaste));
+  el.append(cap, tbl, bar);
+  if (th.showPaste) {
+    const pasteBox = document.createElement('textarea');
+    pasteBox.className = 'csv-paste-box';
+    pasteBox.rows = 3;
+    pasteBox.placeholder = 'Paste CSV here (first row = headers) or drop a .csv file on this card';
+    pasteBox.setAttribute('aria-label', 'Paste CSV text');
+    pasteBox.style.cssText = 'width:100%;margin-top:6px;font:12px/1.35 ui-monospace,Menlo,monospace;background:rgba(255,255,255,.06);color:#e8e8e8;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:6px 8px;box-sizing:border-box';
+    pasteBox.addEventListener('keydown', (e) => e.stopPropagation());
+    pasteBox.addEventListener('paste', (e) => {
+      const txt = e.clipboardData && e.clipboardData.getData('text');
+      if (txt && applyCsvText(th, txt, stageApi)) e.preventDefault();
+    });
+    const loadBtn = document.createElement('button');
+    loadBtn.type = 'button'; loadBtn.className = 'csv-paste-load'; loadBtn.textContent = 'Load CSV';
+    loadBtn.style.cssText = 'margin-top:4px;padding:3px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#e8e8e8;cursor:pointer;font:12px system-ui';
+    loadBtn.addEventListener('click', (e) => { e.stopPropagation(); applyCsvText(th, pasteBox.value, stageApi); });
+    keepOut(pasteBox); keepOut(loadBtn);
+    el.append(pasteBox, loadBtn);
+  }
+  if (th.contactMode) mountContactsPanel(el, th, rows, w, stageApi, copy);
+  el.appendChild(foot);
+  el.addEventListener('paste', (e) => {
+    const t = e.target;
+    if (t && t.closest && t.closest('td,[contenteditable="true"],textarea,input')) return;
+    const txt = e.clipboardData && e.clipboardData.getData('text');
+    if (txt && /[\n,;\t]/.test(txt) && applyCsvText(th, txt, stageApi)) e.preventDefault();
+  });
+  el.addEventListener('dragover', (e) => {
+    if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) { e.preventDefault(); e.stopPropagation(); }
+  });
+  el.addEventListener('drop', async (e) => {
+    const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+    const file = files.find((f) => dropKind(f.name, f.type) === 'table');
+    if (!file) return;
+    e.preventDefault(); e.stopPropagation();
+    try {
+      const text = await file.slice(0, 400000).text();
+      if (!th.title) th.title = file.name;
+      applyCsvText(th, text, stageApi);
+    } catch (_) {}
+  });
   stageApi.bindDrag(el, th);
   stageApi.stage.appendChild(el);
 }
@@ -163,11 +343,15 @@ if (typeof document !== 'undefined' && !window.__voidDropCard) {
 
 export default {
   name: 'csv-table',
-  examples: ['csv table: name,age ⏎ ann,30 ⏎ bo,25', 'paste csv: item;price ⏎ tea;3 ⏎ cake;5', 'table from csv: a,b ⏎ 1,2', 'show the dropped files', 'drag a file onto the stage', 'make a table from a,b,c', 'make a table from name, age, city'],
+  examples: ['csv table: name,age ⏎ ann,30 ⏎ bo,25', 'csv table', 'paste csv: item;price ⏎ tea;3 ⏎ cake;5', 'table from csv: a,b ⏎ 1,2', 'show the dropped files', 'drag a file onto the stage', 'make a table from a,b,c', 'make a table from name, age, city', 'map a csv to contact fields', 'map csv to contacts: name,email,phone ⏎ ann,ann@example.com,555-0100'],
   nearMisses: ['what is a csv file', 'convert this csv to json', 'csv', 'make a table of the planets', 'merge two csv files', 'drop me a line', 'drag the note to the left', 'make a table from wood', 'build a table with legs, top, and screws for my patio from oak'],
   csvIntent,
   headsIntent,
-  match(lower, text) { const t = text || lower; return !!csvIntent(t) || !!headsIntent(t) || SHOW_DROP.test(t.trim()) || HOW_DROP.test(t.trim()); },
+  contactMapIntent,
+  match(lower, text) {
+    const t = String(text || lower || '').trim();
+    return !!csvIntent(t) || !!headsIntent(t) || !!contactMapIntent(t) || BARE_TABLE.test(t.replace(/[.!?]+$/, '')) || SHOW_DROP.test(t) || HOW_DROP.test(t);
+  },
   async run(text, api) {
     const t = String(text || '').trim(), stageApi = api.stage;
     if (HOW_DROP.test(t)) { api.say('drag a file from your computer onto the stage: a csv becomes a table, other files a card'); return 'csv-table'; }
@@ -178,6 +362,38 @@ export default {
       for (const f of files) { try { await cardFor(f, stageApi); made++; } catch (_) {} }
       stageApi.save(); stageApi.render();
       api.say(made ? made + (made === 1 ? ' card' : ' cards') + ' from the dropped ' + (made === 1 ? 'file' : 'files') + ' · read here, sent nowhere' : 'I could not read that file');
+      return 'csv-table';
+    }
+    const cm = contactMapIntent(t);
+    if (cm) {
+      if (cm.rows) {
+        const contactMap = guessContactMapping(cm.rows[0] || [], cm.rows.slice(1, 12));
+        const th = addThing(stageApi, 'csvtable', { title: 'Contacts', rows: cm.rows, contactMode: true, contactMap });
+        const contacts = mapRowsToContacts(cm.rows, contactMap);
+        stageApi.select(th.id); stageApi.save(); stageApi.render();
+        api.say(contacts.length + (contacts.length === 1 ? ' contact mapped' : ' contacts mapped') + ' · adjust fields or download vCard');
+        return 'csv-table';
+      }
+      const things = stageApi.things();
+      const sel = things[stageApi.selected()];
+      const existing = (sel && sel.kind === 'csvtable') ? sel : Object.values(things).filter((x) => x && x.kind === 'csvtable').pop();
+      if (existing) {
+        existing.contactMode = true;
+        existing.contactMap = guessContactMapping((existing.rows || [])[0] || [], (existing.rows || []).slice(1, 12));
+        stageApi.select(existing.id); stageApi.save(); stageApi.render();
+        api.say('contacts mapping on · adjust fields or download vCard');
+        return 'csv-table';
+      }
+      const starter = [['Name', 'Email', 'Phone', 'Company', 'Notes'], ['', '', '', '', '']];
+      const th = addThing(stageApi, 'csvtable', { title: 'Contacts', rows: starter, contactMode: true, contactMap: ['name', 'email', 'phone', 'company', 'notes'], showPaste: true });
+      stageApi.select(th.id); stageApi.save(); stageApi.render();
+      api.say('paste or drop a CSV to map contact fields');
+      return 'csv-table';
+    }
+    if (BARE_TABLE.test(t.replace(/[.!?]+$/, ''))) {
+      const th = addThing(stageApi, 'csvtable', { title: '', rows: [['Name', 'Email', 'Phone'], ['', '', '']], showPaste: true });
+      stageApi.select(th.id); stageApi.save(); stageApi.render();
+      api.say('paste or drop a CSV on the table, or tap Contacts to map fields');
       return 'csv-table';
     }
     const heads = csvIntent(t) ? null : headsIntent(t), q = csvIntent(t) || heads; if (!q) return 'none';
