@@ -21,6 +21,9 @@ const mk = async (init) => { const ctx = await b.newContext({ viewport: { width:
   await p.click('#rec'); await p.waitForSelector('#room:not([hidden])', { timeout: 25000 });
   ok(/Playing the room/.test(await p.locator('#msg').innerText()), 'the room appears after 10 s and says it is playing');
   await p.waitForTimeout(1500); const lv = await p.evaluate(() => window.__echo.level()); ok(lv > 0.002, 'the room makes sound: peak ' + lv.toFixed(4)); ok((await p.evaluate(() => window.__echo.room.seconds)) >= 3, 'the bed is at least 3 s long');
+  const n = await p.evaluate(() => window.__echo.room.things.length); ok(n >= 2 && n <= 8 && (await p.locator('#things button').count()) === n, 'the knocks are objects in the room: ' + n + ' sounds, each with a button');
+  await p.click('#things button >> nth=0'); await p.waitForTimeout(300); ok(/away\./.test(await p.locator('#msg').innerText()), 'tapping a sound plays it where it stands and says where');
+  const box = await p.locator('#stage').boundingBox(); await p.mouse.click(box.x + box.width * 0.9, box.y + box.height * 0.92); const me = await p.evaluate(() => window.__echo.me); ok(me.x > 1.5 && me.z > 2.5, 'tapping the floor walks there: ' + me.x + ' m, ' + me.z + ' m');
   await p.screenshot({ path: path.join(out, 'echo-rooms-390.png') });
   await p.click('#halt'); ok(!(await p.evaluate(() => window.__echo.playing)) && /Stopped/.test(await p.locator('#msg').innerText()), 'Stop stops it and says so');
   await p.click('#enter'); await p.waitForTimeout(800); ok(await p.evaluate(() => window.__echo.playing), 'Enter starts it again');
