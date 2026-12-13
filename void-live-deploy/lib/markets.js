@@ -89,7 +89,7 @@ export function parseYahoo(json) {
   const q = (r.indicators && r.indicators.quote && r.indicators.quote[0]) || {}, rows = [], at = (k, i) => num(q[k] && q[k][i]);
   r.timestamp.forEach((ts, i) => { const c = at('close', i); if (c != null) rows.push({ t: ts * 1000, o: at('open', i), h: at('high', i), l: at('low', i), c, v: at('volume', i) }); });
   const m = r.meta || {};
-  return { rows, meta: { currency: m.currency || null, name: m.longName || m.shortName || null, price: num(m.regularMarketPrice), prev: null, /* never chartPreviousClose: on a one-year chart it is the close a YEAR ago (a 13% 'day move' on the strip, 2026-10-26); the day's move comes from the last two daily rows */ hi52: num(m.fiftyTwoWeekHigh), lo52: num(m.fiftyTwoWeekLow), dayHigh: num(m.regularMarketDayHigh), dayLow: num(m.regularMarketDayLow), volume: num(m.regularMarketVolume) } };
+  return { rows, meta: { currency: m.currency || null, name: m.longName || m.shortName || null, price: num(m.regularMarketPrice), prev: null, /* never chartPreviousClose: on a one-year chart it is the close a YEAR ago (a 13% 'day move' on the strip, 2026-10-26); the day's move comes from the last two daily rows */ hi52: num(m.fiftyTwoWeekHigh), lo52: num(m.fiftyTwoWeekLow), dayHigh: num(m.regularMarketDayHigh), dayLow: num(m.regularMarketDayLow), volume: num(m.regularMarketVolume), time: num(m.regularMarketTime) != null ? m.regularMarketTime * 1000 : null } };
 }
 
 /** Where a range starts, given the last row's time. Pure. */
@@ -127,7 +127,7 @@ export function summarize(rows, range, meta = {}, daily = true) {
     avgVol, sd, price, prev, change: prev != null ? price - prev : null, pct: prev ? (price - prev) / prev * 100 : null,
     open: last.o, dayHigh: meta.dayHigh != null ? meta.dayHigh : last.h, dayLow: meta.dayLow != null ? meta.dayLow : last.l, volume: meta.volume != null ? meta.volume : last.v,
     hi52: meta.hi52 != null ? meta.hi52 : spans ? Math.max(...yr.map((r) => (r.h != null ? r.h : r.c))) : null, lo52: meta.lo52 != null ? meta.lo52 : spans ? Math.min(...yr.map((r) => (r.l != null ? r.l : r.c))) : null,
-    asOf: last.t, points: pts,
+    asOf: last.t, tradeAt: meta.time != null ? meta.time : null, points: pts,
     rangeChange: pts.length > 1 ? pts[pts.length - 1][1] - pts[0][1] : null, rangePct: pts.length > 1 && pts[0][1] ? (pts[pts.length - 1][1] - pts[0][1]) / pts[0][1] * 100 : null,
   };
 }

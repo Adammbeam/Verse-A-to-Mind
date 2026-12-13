@@ -41,6 +41,8 @@
   #strip a { display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--line); border-radius: 12px; background: var(--box); color: inherit; text-decoration: none; padding: 6px 10px; min-height: 58px; box-sizing: border-box; }
   #strip b { font-size: 12px; font-weight: 600; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #strip span { font-size: 15px; font-variant-numeric: tabular-nums; } #strip small { font-size: 12px; min-height: 1.3em; }
   .up { color: var(--up); } .down { color: var(--down); }
+  #qp, #strip span { transition: color .9s ease-out; } #qp.fu, #strip span.fu { color: var(--up); transition: none; } #qp.fd, #strip span.fd { color: var(--down); transition: none; }
+  @media (prefers-reduced-motion: reduce) { #qp, #strip span { transition: none; } }
   #card { border: 1px solid var(--line); border-radius: 14px; background: var(--box); padding: 14px; margin-top: 14px; }
   #qn { font-size: 22px; line-height: 1.2; margin: 0; color: var(--ink); } #qs { font-size: 13px; color: var(--soft); min-height: 1.4em; }
   #qp { font-size: 38px; font-weight: 600; line-height: 1.15; margin-top: 6px; font-variant-numeric: tabular-nums; min-height: 1.15em; }
@@ -189,7 +191,7 @@
 <script type="module">
   // everything after the first paint: the page shows its boxes and its words at once, the module lands after load (the gate measures speed)
   addEventListener('load', async () => {
-    const [{ mountRelated }, M, { cardAsk }] = await Promise.all([import('/lib/toolkit.js'), import('/lib/markets.js'), import('/lib/markets-card.js')]);
+    const [{ mountRelated }, M, { cardAsk }, LQ] = await Promise.all([import('/lib/toolkit.js'), import('/lib/markets.js'), import('/lib/markets-card.js'), import('/lib/live-quote.js')]);
     const $ = (id) => document.getElementById(id), KEY = 'a2m.void.markets.v1', qs = new URLSearchParams(location.search);
     let store = { list: [], q: {}, last: 'AAPL' };
     try { store = { ...store, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (_) {}
@@ -230,7 +232,7 @@
       const q = state.q, c = cur(q), money = (v) => (v == null ? '–' : M.fmtPrice(v) + (c ? ' ' : ''));
       $('qn').textContent = q.name || q.sym; $('qs').textContent = q.sym + ' · ' + ({ stock: 'Stock or ETF', index: 'Index', crypto: 'Crypto', fx: 'Currency' }[q.kind] || 'Symbol') + (c ? ' · ' + c : '');
       $('qp').textContent = M.fmtPrice(q.price); $('qm').textContent = arrow(q.change) + M.fmtMove(q.change, q.pct) + ' today'; $('qm').className = sign(q.change); if (q.partial) $('qm').textContent = '';
-      $('qa').textContent = (q.offline ? 'Offline: the last price saved on this device, ' + new Date(q.saved).toLocaleString() + '. ' : 'Source: ' + q.source + '. ') + 'Data may be delayed' + (q.offline || !q.asOf ? '.' : '; as of ' + M.fmtDay(q.asOf) + '.');
+      $('qa').textContent = q.offline ? 'Offline: the last price saved on this device, ' + new Date(q.saved).toLocaleString() + '. Data may be delayed.' : [LQ.asOfText(q), q.source].filter(Boolean).join(' \u00b7 ');
       $('sPrev').textContent = money(q.prev); $('sOpen').textContent = money(q.open);
       $('sDay').textContent = q.dayLow != null && q.dayHigh != null ? M.fmtPrice(q.dayLow) + ' – ' + M.fmtPrice(q.dayHigh) : '–';
       $('s52').textContent = q.lo52 != null && q.hi52 != null ? M.fmtPrice(q.lo52) + ' – ' + M.fmtPrice(q.hi52) : '–';
@@ -238,6 +240,43 @@
       say('note', q.note || '', false); setWatch(); drawChart();
       $('onOut').textContent = ''; if (state.on) showOn();
       document.title = q.sym + ' ' + M.fmtPrice(q.price) + ' · Markets · Verse';
+      goLive();
+    }
+    // ---- live: the open quote and the strip's coins tick from the same feeds as the price card (lib/live-quote.js); a share or an index is read again every 30 seconds
+    let stopLive = null, snap = null;
+    const supplyOf = async (q) => { // coins in circulation: the quote's own market cap over its price, else Verse's daily snapshot; the cap then follows the live price
+      if (q.cap && q.price) return q.cap / q.price;
+      snap = snap || fetch('/data/coins.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const j = await snap, c = j && Array.isArray(j.caps) && j.caps.find((x) => x.sym === q.sym); return c && c.cap && c.price ? c.cap / c.price : null;
+    };
+    function flash(n, dir) { n.classList.remove('fu', 'fd'); if (dir) { void n.offsetWidth; n.classList.add(dir > 0 ? 'fu' : 'fd'); setTimeout(() => n.classList.remove('fu', 'fd'), 140); } }
+    function goLive() {
+      if (stopLive) stopLive(); stopLive = null;
+      const q = state.q, r = M.resolve(state.sym); if (!q || q.partial || q.offline || state.on || !r || r.kind === 'fx') return;
+      const coin = r.kind === 'crypto'; let s = { price: q.price, open: coin ? null : q.prev, high: q.dayHigh, low: q.dayLow, vol: q.volume, at: q.tradeAt || q.asOf, day: !q.tradeAt && !coin }, supply = null, name = q.source, wait = 0;
+      if (coin) supplyOf(q).then((v) => { supply = v; if (v && state.q === q && q.cap == null) $('sCap').textContent = M.fmtBig(q.price * v); });
+      const paint = () => {
+        wait = 0; if (state.q !== q) return;
+        const ch = s.chg != null ? s.chg : q.change, pc = s.pct != null ? s.pct : q.pct, moving = LQ.stamp({ s, kind: r.kind, live: true });
+        $('qp').textContent = M.fmtPrice(s.price); flash($('qp'), s.dir); $('qm').textContent = arrow(ch) + M.fmtMove(ch, pc) + (coin ? ' in 24h' : ' today'); $('qm').className = sign(ch);
+        $('qa').textContent = [moving[1], name].filter(Boolean).join(' \u00b7 ');
+        if (s.low != null && s.high != null) $('sDay').textContent = M.fmtPrice(s.low) + ' \u2013 ' + M.fmtPrice(s.high);
+        if (s.vol != null) $('sVol').textContent = M.fmtBig(s.vol); if (supply) $('sCap').textContent = M.fmtBig(s.price * supply);
+        document.title = q.sym + ' ' + M.fmtPrice(s.price) + ' \u00b7 Markets \u00b7 Verse';
+        const pts = q.points; if (!state.cmp && state.idx < 0 && pts && pts.length > 1) { pts[pts.length - 1] = [pts[pts.length - 1][0], s.price]; const p = M.chartPath(pts); if (p.d) { $('line').setAttribute('d', p.d); $('area').setAttribute('d', p.d + ' L600 220 L0 220 Z'); geo = { xy: p.xy, pts, lo: p.lo, hi: p.hi }; } }
+      };
+      stopLive = LQ.startFeed({ sym: r.sym, vs: 'usd', kind: coin ? 'crypto' : r.kind, still: () => state.q === q,
+        emit: (t) => { if (t.src) name = t.src; s = LQ.applyTick(s, { ...t, at: t.at || Date.now() }); if (!wait) wait = setTimeout(paint, 250); },
+        source: (n) => { if (n && coin) name = n; } });
+    }
+    function liveStrip() {
+      for (const a of $('strip').children) {
+        const r = M.resolve(new URL(a.href).searchParams.get('s')); if (!r || r.kind !== 'crypto') continue;
+        let s = { price: null, open: null }, at = 0;
+        LQ.startFeed({ sym: r.sym, vs: 'usd', kind: 'crypto', still: () => a.isConnected, source: () => {}, emit: (t) => {
+          s = LQ.applyTick(s, t); if (Date.now() - at < 700) return; at = Date.now(); a.dataset.live = '1';
+          a.children[1].textContent = M.fmtPrice(s.price); flash(a.children[1], s.dir); if (s.pct != null) { a.children[2].textContent = arrow(s.pct) + (s.pct >= 0 ? '+' : '\u2212') + Math.abs(s.pct).toFixed(2) + '%'; a.children[2].className = sign(s.pct); } } });
+      }
     }
     function showOn() {
       const q = state.q; if (!q || !state.on) return; $('on').value = state.on;
@@ -316,7 +355,7 @@
     // ---- the strip and the movers
     async function loadStrip() {
       const j = await api('strip=1'); if (!j.ok) return; const by = {}; for (const q of j.quotes) by[q.sym] = q;
-      for (const a of $('strip').children) { const q = by[M.resolve(new URL(a.href).searchParams.get('s')).sym]; if (!q) continue; a.children[1].textContent = M.fmtPrice(q.price); const s = a.children[2]; s.textContent = q.pct == null ? '' : arrow(q.pct) + (q.pct >= 0 ? '+' : '−') + Math.abs(q.pct).toFixed(2) + '%'; s.className = sign(q.pct); }
+      for (const a of $('strip').children) { const q = by[M.resolve(new URL(a.href).searchParams.get('s')).sym]; if (!q || a.dataset.live) continue; a.children[1].textContent = M.fmtPrice(q.price); const s = a.children[2]; s.textContent = q.pct == null ? '' : arrow(q.pct) + (q.pct >= 0 ? '+' : '−') + Math.abs(q.pct).toFixed(2) + '%'; s.className = sign(q.pct); }
     }
     async function loadMovers() {
       const j = await api('movers=1'); if (!j.ok) { $('mvNote').textContent = 'Top movers are not available just now.'; return; }
@@ -369,7 +408,8 @@
     setInterval(() => { if (document.visibilityState === 'visible' && list().length) refresh(); }, 60000);
 
     if (qs.get('c')) { state.cmp = qs.get('c'); $('cmp').value = state.cmp; }
-    setWatch(); paintList(); load(); if (list().length) refresh(); loadStrip(); loadMovers();
+    setWatch(); paintList(); load(); if (list().length) refresh(); loadStrip().then(liveStrip); loadMovers();
+    setInterval(() => { if (document.visibilityState === 'visible') loadStrip(); }, 60000);
     mountRelated($('related'), '/markets/', [{ label: 'Convert currency', href: () => '/convert/' }], { card: () => cardAsk(state.sym) }); // a coin open here: its own price card, not the board
   });
 </script>

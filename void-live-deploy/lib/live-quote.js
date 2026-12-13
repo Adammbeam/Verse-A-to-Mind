@@ -31,7 +31,7 @@ export function applyTick(s, t) {
   if (!t || !(t.price > 0)) return s;
   const open = t.open != null ? t.open : s.open, hi = t.high != null ? t.high : Math.max(s.high || 0, t.price) || null, lo = t.low != null ? t.low : Math.min(s.low || Infinity, t.price);
   return { ...s, prev: s.price == null ? null : s.price, price: t.price, open, high: hi, low: Number.isFinite(lo) ? lo : null, vol: t.vol != null ? t.vol : s.vol, at: t.at || s.at || 0,
-    dir: s.price == null || t.price === s.price ? 0 : t.price > s.price ? 1 : -1, chg: open ? t.price - open : null, pct: open ? (t.price / open - 1) * 100 : null };
+    day: t.day == null ? s.day : t.day, dir: s.price == null || t.price === s.price ? 0 : t.price > s.price ? 1 : -1, chg: open ? t.price - open : null, pct: open ? (t.price / open - 1) * 100 : null };
 }
 /** the series with one more price: a new point every 15 s, the last one moved in between; the window stays 25 hours. Pure. */
 export function addPoint(pts, at, price, gap = 15000) {
@@ -73,15 +73,15 @@ export function startFeed(o) {
   const ladder = [];
   if (WS && product) ladder.push({ name: 'Coinbase', open: socket(CB_WS, { type: 'subscribe', product_ids: [product], channels: ['ticker'] }, (m) => parseCoinbase(m, product)) });
   if (WS && product) ladder.push({ name: 'Kraken', open: socket(KR_WS, { method: 'subscribe', params: { channel: 'ticker', symbol: [pair] } }, (m) => parseKraken(m, pair)) });
-  if (f && product) { let n = 0, st = {}; ladder.push({ name: 'Coinbase', polling: true, open: poll(4000, async () => { const [t, s] = await Promise.all([json(CB_REST + product + '/ticker'), n++ % 15 ? Promise.resolve(null) : json(CB_REST + product + '/stats').catch(() => null)]); if (s) st = { open: pos(s.open), high: pos(s.high), low: pos(s.low), vol: pos(s.volume) }; return pos(t.price) ? { price: pos(t.price), ...st, at: when(t.time) } : null; }) }); }
-  if (f) ladder.push({ name: 'Verse markets', polling: true, open: poll(30000, async () => { const j = await json('/api/markets?s=' + encodeURIComponent(sym) + '&r=1d'); return j && j.ok && pos(j.price) ? { price: j.price, open: pos(j.prev), high: pos(j.dayHigh), low: pos(j.dayLow), vol: pos(j.volume), at: j.tradeAt || 0, points: j.points, cap: pos(j.cap) } : null; }) });
+  if (f && product) { let n = 0, st = {}; ladder.push({ name: 'Coinbase', polling: true, note: 'every 4 seconds', open: poll(4000, async () => { const [t, s] = await Promise.all([json(CB_REST + product + '/ticker'), n++ % 15 ? Promise.resolve(null) : json(CB_REST + product + '/stats').catch(() => null)]); if (s) st = { open: pos(s.open), high: pos(s.high), low: pos(s.low), vol: pos(s.volume) }; return pos(t.price) ? { price: pos(t.price), ...st, at: when(t.time) } : null; }) }); }
+  if (f) ladder.push({ name: 'Verse markets', polling: true, note: 'every 30 seconds', open: poll(30000, async () => { const j = await json('/api/markets?s=' + encodeURIComponent(sym) + '&r=1d'); return j && j.ok && pos(j.price) ? { price: j.price, open: pos(j.prev), high: pos(j.dayHigh), low: pos(j.dayLow), vol: pos(j.volume), at: j.tradeAt || j.asOf || 0, day: !j.tradeAt, points: j.points, cap: pos(j.cap), src: j.source } : null; }) });
   let dead = false, k = -1, close = null, retries = 0, guard = null, idle = null;
   const stop = () => { dead = true; if (close) close(); close = null; clear(guard); clear(idle); };
   const watch = () => { idle = set(() => { if (dead) return; if (!still()) stop(); else watch(); }, 5000); }; // a quiet feed still ends with its card
   const go = (again) => {
     if (dead) return; if (close) close(); close = null; clear(guard);
     if (!again) { k++; retries = 0; } const s = ladder[k]; if (!s) { source(null); return; }
-    let got = false; if (!again) source(s.name, !!s.polling);
+    let got = false; if (!again) source(s.name, s.note || '');
     const fail = () => { if (dead) return; if (got && retries++ < 3) set(() => go(true), 1500 * retries); else go(false); };
     guard = set(() => { if (!got) fail(); }, 10000);
     close = s.open((t) => { if (dead) return; if (!still()) { stop(); return; } if (!got) { got = true; clear(guard); retries = 0; } emit(t); }, fail);
@@ -110,6 +110,19 @@ const setText = (n, t) => { if (!n) return; if (n.firstChild && n.firstChild.nod
 const SVG = 'http://www.w3.org/2000/svg', clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
 const short = (v) => (v == null ? '–' : v >= 1000 ? Math.round(v).toLocaleString('en-US') : v >= 1 ? v.toFixed(2) : String(+v.toPrecision(3)));
 const big = (v) => { if (v == null) return '–'; for (const [n, s] of [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) if (v >= n) return +(v / n).toFixed(2) + s; return String(Math.round(v)); };
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString(), wall = (ms) => (sameDay(ms, Date.now()) ? clock(ms) : new Date(ms).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }));
+/** [is it moving now, the card's time line, the footer's]: a coin says when it last ticked; a share or an index says the time of its last trade, or the day of its close when only the day is known. Pure but for the clock. */
+export function stamp(v, now = Date.now()) {
+  const s = v.s, coin = v.kind === 'crypto';
+  if (s.day && !coin) { const d = new Date(s.at).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); return [false, 'Close ' + d, 'close ' + d]; }
+  return [coin ? v.live : v.live && now - s.at < 20 * 60e3, (coin ? (v.live ? 'Live \u00b7 updated ' : 'Last price ') : 'Last trade ') + wall(s.at), (coin ? (v.live ? 'live ' : 'last ') : 'last trade ') + wall(s.at)];
+}
+/** how a quote says when it is from: a share's last trade by its time, a coin by when it was read, anything else by the day of its close. Pure but for the clock. */
+export function asOfText(q) {
+  if (q.tradeAt) return 'Last trade ' + wall(q.tradeAt);
+  if (q.kind === 'crypto' && q.at) return 'Updated ' + wall(Date.parse(q.at));
+  return q.asOf ? 'Close ' + new Date(q.asOf).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
+}
 const SITE = { Coinbase: (id) => 'https://www.coinbase.com/price/' + id, Kraken: (id) => 'https://www.kraken.com/prices/' + id };
 
 /** the card's numbers, art and footer from its quote. Safe to call at any time; does nothing until the card has what it paints. */
@@ -118,14 +131,14 @@ export function paint(el) {
   if (!el.contains(v.anchor)) { end(el); return; } // the stage shows the next answer in this same element: the live card is over, and nothing of it is painted onto the next
   const s = v.s, up = (s.chg == null ? 1 : s.chg) >= 0, col = up ? '#4ade80' : '#ff6b6b', q = (k) => el.querySelector('[data-vq="' + k + '"]'), amt = v.amount || 1;
   const price = q('price'); if (price) { setText(price, v.fmt(s.price * amt)); if (s.dir && v.flashed !== s.at + ':' + s.price) { v.flashed = s.at + ':' + s.price; price.dataset.flash = s.dir > 0 ? 'up' : 'down'; void price.offsetWidth; v.t1 = setTimeout(() => { delete price.dataset.flash; }, 140); } }
-  const chg = q('chg'); if (chg && s.chg != null) { const sg = s.chg >= 0 ? '+' : '\u2212'; setText(chg, (s.chg >= 0 ? '\u25b2 ' : '\u25bc ') + sg + v.fmt(Math.abs(s.chg) * amt) + ' (' + sg + Math.abs(s.pct).toFixed(2) + '%) \u00b7 24h'); chg.style.color = up ? '#7fd6a0' : '#ff8a8a'; }
-  const time = q('time'); if (time) { time.textContent === '' && (time.innerHTML = '<i class="vq-live"></i><span></span>'); const dot = time.firstChild, sp = time.lastChild; if (dot && dot.dataset) { if (v.live) delete dot.dataset.off; else dot.dataset.off = '1'; } setText(sp, (v.live ? 'Live \u00b7 updated ' : 'Last price ') + clock(s.at)); }
-  const src = q('src'); if (src && v.src && src.dataset.name !== v.src) {
+  const chg = q('chg'); if (chg && s.chg != null) { const sg = s.chg >= 0 ? '+' : '\u2212'; setText(chg, (s.chg >= 0 ? '\u25b2 ' : '\u25bc ') + sg + v.fmt(Math.abs(s.chg) * amt) + ' (' + sg + Math.abs(s.pct).toFixed(2) + '%) \u00b7 ' + (v.kind === 'crypto' ? '24h' : 'today')); chg.style.color = up ? '#7fd6a0' : '#ff8a8a'; }
+  const [moving, line, tail] = stamp(v), time = q('time'); if (time) { time.textContent === '' && (time.innerHTML = '<i class="vq-live"></i><span></span>'); const dot = time.firstChild, sp = time.lastChild; if (dot && dot.dataset) { if (moving) delete dot.dataset.off; else dot.dataset.off = '1'; } setText(sp, line); }
     src.dataset.name = v.src; const href = SITE[v.src] ? SITE[v.src](v.id) : v.href, a = href && /^https:\/\//.test(href) ? document.createElement('a') : null;
     src.textContent = 'Source: '; if (a) { a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = v.src; src.append(a); } else src.append(v.src);
-    src.append((v.polling ? ' \u00b7 refreshed every few seconds' : '') + ' \u00b7 not advice');
+    src.append((v.note ? ' \u00b7 refreshed ' + v.note : '') + ' \u00b7 not advice');
   }
   const num = el.querySelector(':scope > .vc-foot .vc-num'); if (num) { if (num.dataset.vq0 == null) num.dataset.vq0 = num.textContent.replace(/\s*\u00b7?\s*tested.*$/i, ''); setText(num, num.dataset.vq0 + ' \u00b7 ' + (v.live ? 'live ' : 'last ') + clock(s.at)); }
+  const num = el.querySelector(':scope > .vc-foot .vc-num'); if (num) { if (num.dataset.vq0 == null) num.dataset.vq0 = num.textContent.replace(/\s*\u00b7?\s*tested.*$/i, ''); setText(num, num.dataset.vq0 + ' \u00b7 ' + tail); }
   const pt = el.querySelector(':scope > .vc-foot .vc-pt'); if (pt && s.high != null) {
     if (!pt.querySelector('[data-vq-st]')) pt.innerHTML = [['H', '24 hour high'], ['L', '24 hour low'], ['V', '24 hour volume']].map(([k, t]) => '<span title="' + t + '">' + k + '<b data-vq-st="' + k + '"> </b></span>').join(''); // void-review: ok: fixed one-letter labels, no outside text
     setText(pt.querySelector('[data-vq-st=H]'), short(s.high)); setText(pt.querySelector('[data-vq-st=L]'), short(s.low)); setText(pt.querySelector('[data-vq-st=V]'), big(s.vol));
@@ -156,13 +169,13 @@ export function mount(el, o) {
   if (typeof document === 'undefined' || !el || !el.querySelector) return null;
   style();
   const open = pos(o.price) && Number.isFinite(o.change) ? o.price / (1 + o.change / 100) : null;
-  const v = el._vq = { id: o.id || '', fmt: o.fmt, amount: o.amount || 1, s: applyTick({ price: null, open, at: o.at || Date.now() }, { price: o.price, at: o.at || Date.now() }), pts: [], live: false, src: o.source || '', polling: false, href: o.href || '' };
+  const v = el._vq = { id: o.id || '', fmt: o.fmt, amount: o.amount || 1, s: applyTick({ price: null, open, at: o.at || Date.now(), day: !!o.day }, { price: o.price, at: o.at || Date.now() }), pts: [], live: false, src: o.source || '', note: '', kind: o.kind || 'crypto', href: o.href || '' };
   const anchor = v.anchor = el.querySelector('[data-vq="price"]'); if (!anchor) { el._vq = null; return null; }
   el.dataset.liveQuote = o.sym; let tick = 0;
   const later = () => { if (!tick) tick = setTimeout(() => { tick = 0; paint(el); }, 200); };
   const stop = startFeed({ sym: o.sym, vs: o.vs, kind: o.kind, still: () => el.contains(anchor) && (!o.still || o.still()),
-    emit: (t) => { v.s = applyTick(v.s, { ...t, at: t.at || Date.now() }); v.pts = t.points ? t.points : addPoint(v.pts, v.s.at || Date.now(), v.s.price); v.live = true; later(); },
-    source: (name, polling) => { if (name) { v.src = name; v.polling = !!polling; } else v.live = false; later(); } });
+    emit: (t) => { if (t.src) { v.src = t.src; v.fixed = true; } v.s = applyTick(v.s, { ...t, at: t.at || Date.now() }); v.pts = t.points ? t.points : addPoint(v.pts, v.s.at || Date.now(), v.s.price); v.live = true; later(); },
+    source: (name, note) => { if (name) { if (!v.fixed) v.src = name; v.note = note; } else v.live = false; later(); } });
   history(o.sym, o.vs, o.kind || 'crypto').then((h) => { if (h.length > 1) { v.pts = mergePoints(h, v.pts); later(); } });
   el._vqStop = () => { stop(); clearTimeout(tick); clearTimeout(v.t1); };
   paint(el); return el._vqStop;

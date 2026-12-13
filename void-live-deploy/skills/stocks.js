@@ -8,6 +8,7 @@
  */
 import { resolve, NAMES, fmtPrice, fmtMove, fmtDay, sparkD } from '../lib/markets.js';
 import { fetchWithRetry, renderFailureCard } from '../lib/empty-state.js';
+import { mount as mountLive } from '../lib/live-quote.js';
 
 const SYMS = new Set(NAMES.map(([s]) => s));
 // tickers that are also everyday words ("spot price" of gold, "uber price" of a ride, "cost price"): a stock only with a stock word or typed as a ticker
@@ -62,10 +63,11 @@ export function cardHtml(r, j, esc) {
   }
   const up = (j.change || 0) >= 0, col = up ? '#7fd6a0' : '#ff8a8a', vals = (j.points || []).map((p) => p[1]), d = sparkD(vals, 240, 48);
   return head + sub
-    + '<div style="font-size:48px;font-weight:300;line-height:1.15;margin:6px 0 4px">' + esc(fmtPrice(j.price)) + '</div>'
-    + (j.change != null ? '<p style="color:' + col + '">' + (up ? '▲ ' : '▼ ') + esc(fmtMove(j.change, j.pct)) + ' on the day</p>' : '')
+    + '<div data-vq="price" class="vq-price" style="font-size:48px;font-weight:300;line-height:1.15;margin:6px 0 4px">' + esc(fmtPrice(j.price)) + '</div>'
+    + (j.change != null ? '<p data-vq="chg" style="color:' + col + '">' + (up ? '▲ ' : '▼ ') + esc(fmtMove(j.change, j.pct)) + ' on the day</p>' : '')
     + (d ? '<svg width="240" height="48" viewBox="0 0 240 48" role="img" aria-label="The last five days"><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="1.5"/></svg>' : '')
-    + '<div class="src">Source: ' + esc(j.source || 'Markets') + ' · data may be delayed' + (j.asOf ? ' · as of ' + esc(fmtDay(j.asOf)) : '') + ' · not advice</div>';
+    + '<div data-vq="time" style="font-size:13px;opacity:.85"></div>'
+    + '<div class="src" data-vq="src" data-dated="1">Source: ' + esc(j.source || 'Markets') + ' · data may be delayed' + (j.asOf ? ' · as of ' + esc(fmtDay(j.asOf)) : '') + ' · not advice</div>';
 }
 
 async function run(text, api) {
@@ -81,6 +83,7 @@ async function run(text, api) {
   if (!api._pageStill(el)) return 'stocks';
   if (!j) { renderFailureCard(el, { title: r.name || r.sym, what: 'stock quote', esc, onRetry: () => run(text, api) }); return 'none'; }
   el.innerHTML = cardHtml(r, j, esc);
+  if (j.ok && j.price != null) mountLive(el, { sym: r.sym, kind: r.kind, vs: 'usd', fmt: fmtPrice, price: j.price, change: j.pct, at: j.tradeAt || j.asOf, day: !j.tradeAt, source: j.source, still: () => api._pageStill(el) });
   return j.ok && j.price != null ? 'stocks' : 'none';
 }
 

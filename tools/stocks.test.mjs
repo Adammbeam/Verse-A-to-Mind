@@ -8,7 +8,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const apiOf = (still = true) => { const pages = []; return { pages, esc, showPage: (fn) => { const el = { innerHTML: '', dataset: {} }; fn(el); pages.push(el); return el; }, _pageStill: () => still }; };
 const withFetch = async (answer, fn) => {
   const real = globalThis.fetch, urls = [];
-  globalThis.fetch = async (u) => { urls.push(String(u)); if (answer instanceof Error) throw answer; return { json: async () => answer }; };
+  globalThis.fetch = async (u) => { urls.push(String(u)); if (answer instanceof Error) throw answer; return { ok: true, json: async () => answer }; };
   try { return await fn(urls); } finally { globalThis.fetch = real; }
 };
 const sym = (a) => { const r = stockAsk(a); return r ? r.sym : null; };

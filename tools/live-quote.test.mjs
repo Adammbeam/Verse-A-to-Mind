@@ -66,7 +66,7 @@ test('startFeed: with no socket the polling feeds carry it, and a share or an in
   const c = clock(), got = [], names = [];
   startFeed({ sym: 'BTC', vs: 'usd', WS: null, f, set: c.set, clear: c.clear, emit: (t) => got.push(t), source: (n, p) => names.push([n, p]) });
   await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
-  assert.deepEqual(names[0], ['Coinbase', true]); assert.equal(got[0].price, 47900.5); assert.equal(got[0].open, 47000);
+  assert.deepEqual(names[0], ['Coinbase', 'every 4 seconds']); assert.equal(got[0].price, 47900.5); assert.equal(got[0].open, 47000);
   assert.ok(urls[0].startsWith('https://api.exchange.coinbase.com/products/BTC-USD/'), urls.join());
   const u2 = [], g = [];
   startFeed({ sym: 'AAPL', kind: 'stock', WS: FakeWS, f: async (u) => { u2.push(u); return f(u); }, set: c.set, clear: c.clear, emit: (t) => g.push(t), source: () => {} });
