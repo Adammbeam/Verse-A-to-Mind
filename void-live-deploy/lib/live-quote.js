@@ -120,10 +120,14 @@ export function paint(el) {
   const price = q('price'); if (price) { setText(price, v.fmt(s.price * amt)); if (s.dir && v.flashed !== s.at + ':' + s.price) { v.flashed = s.at + ':' + s.price; price.dataset.flash = s.dir > 0 ? 'up' : 'down'; void price.offsetWidth; v.t1 = setTimeout(() => { delete price.dataset.flash; }, 140); } }
   const chg = q('chg'); if (chg && s.chg != null) { const sg = s.chg >= 0 ? '+' : '\u2212'; setText(chg, (s.chg >= 0 ? '\u25b2 ' : '\u25bc ') + sg + v.fmt(Math.abs(s.chg) * amt) + ' (' + sg + Math.abs(s.pct).toFixed(2) + '%) \u00b7 24h'); chg.style.color = up ? '#7fd6a0' : '#ff8a8a'; }
   const time = q('time'); if (time) { time.textContent === '' && (time.innerHTML = '<i class="vq-live"></i><span></span>'); const dot = time.firstChild, sp = time.lastChild; if (dot && dot.dataset) { if (v.live) delete dot.dataset.off; else dot.dataset.off = '1'; } setText(sp, (v.live ? 'Live \u00b7 updated ' : 'Last price ') + clock(s.at)); }
-  const src = q('src'); if (src && v.src && src.dataset.name !== v.src) { src.dataset.name = v.src; const href = SITE[v.src] ? SITE[v.src](v.id) : v.href; src.innerHTML = 'Source: ' + (href ? '<a href="' + href + '" target="_blank" rel="noopener">' + v.src + '</a>' : v.src) + (v.polling ? ' \u00b7 refreshed every few seconds' : '') + ' \u00b7 not advice'; }
+  const src = q('src'); if (src && v.src && src.dataset.name !== v.src) {
+    src.dataset.name = v.src; const href = SITE[v.src] ? SITE[v.src](v.id) : v.href, a = href && /^https:\/\//.test(href) ? document.createElement('a') : null;
+    src.textContent = 'Source: '; if (a) { a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = v.src; src.append(a); } else src.append(v.src);
+    src.append((v.polling ? ' \u00b7 refreshed every few seconds' : '') + ' \u00b7 not advice');
+  }
   const num = el.querySelector(':scope > .vc-foot .vc-num'); if (num) { if (num.dataset.vq0 == null) num.dataset.vq0 = num.textContent.replace(/\s*\u00b7?\s*tested.*$/i, ''); setText(num, num.dataset.vq0 + ' \u00b7 ' + (v.live ? 'live ' : 'last ') + clock(s.at)); }
   const pt = el.querySelector(':scope > .vc-foot .vc-pt'); if (pt && s.high != null) {
-    if (!pt.querySelector('[data-vq-st]')) pt.innerHTML = [['H', '24 hour high'], ['L', '24 hour low'], ['V', '24 hour volume']].map(([k, t]) => '<span title="' + t + '">' + k + '<b data-vq-st="' + k + '"> </b></span>').join('');
+    if (!pt.querySelector('[data-vq-st]')) pt.innerHTML = [['H', '24 hour high'], ['L', '24 hour low'], ['V', '24 hour volume']].map(([k, t]) => '<span title="' + t + '">' + k + '<b data-vq-st="' + k + '"> </b></span>').join(''); // void-review: ok: fixed one-letter labels, no outside text
     setText(pt.querySelector('[data-vq-st=H]'), short(s.high)); setText(pt.querySelector('[data-vq-st=L]'), short(s.low)); setText(pt.querySelector('[data-vq-st=V]'), big(s.vol));
   }
   const box = el.querySelector(':scope > .vc-art'), p = sparkPath(v.pts, s.open); if (box && p) {

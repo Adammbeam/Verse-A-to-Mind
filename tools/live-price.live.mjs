@@ -32,7 +32,8 @@ for (const [i, q] of asks.entries()) {
   const p = await open(); await ask(p, q);
   const c0 = await card(p); say(!!c0 && !!c0.live, q + ': a live card (' + (c0 ? c0.price : 'no card') + ')'); if (!c0) { await p.context().close(); continue; }
   if (shots) await p.screenshot({ path: shots + '/' + String(i + 1).padStart(2, '0') + '-' + q.replace(/\W+/g, '-') + '.png' });
-  const ref = REF[q]; if (ref) { const r = await (await fetch('https://api.exchange.coinbase.com/products/' + ref + '/ticker')).json(), d = Math.abs(num(c0.price) / num(r.price) - 1) * 100; say(d < 0.5, q + ': ' + c0.price + ' against Coinbase ' + r.price + ' (' + d.toFixed(3) + '% apart)'); }
+  const ref = REF[q]; if (ref) { // void-review: ok: one Coinbase read per ask, a handful of asks
+    const rr = await fetch('https://api.exchange.coinbase.com/products/' + ref + '/ticker'); if (!rr.ok) throw new Error('Coinbase HTTP ' + rr.status); const r = await rr.json(), d = Math.abs(num(c0.price) / num(r.price) - 1) * 100; say(d < 0.5, q + ': ' + c0.price + ' against Coinbase ' + r.price + ' (' + d.toFixed(3) + '% apart)'); }
   const seen = new Set([c0.price]); let last = c0;
   for (let s = 0; s < watch; s += 2) { await p.waitForTimeout(2000); last = await card(p); if (last) seen.add(last.price); }
   say(seen.size >= 2, q + ': the number moved ' + (seen.size - 1) + ' times in ' + watch + ' s (' + [...seen].slice(0, 6).join(' ') + ')');
