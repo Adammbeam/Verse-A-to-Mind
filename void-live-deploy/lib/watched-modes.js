@@ -109,7 +109,6 @@ function hvac() {
 const LINKS = {
   '/notes': [['?mode=relationship', 'Relationship history'], ['?mode=devotion', 'Devotion']],
   '/photos/exif': [['?mode=provenance', 'Art provenance']],
-  '/weather': [['?mode=hvac', 'Set the heat']],
 };
 
 function linksFor(pathname) {
