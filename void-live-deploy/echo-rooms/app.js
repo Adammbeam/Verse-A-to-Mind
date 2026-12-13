@@ -6,6 +6,7 @@ import { buildRoom, resample, errorText, ERRORS, clipOf } from '/lib/echo-room.j
 import { makeLoop } from '/lib/echo-dsp.js';
 import { lightOf } from '/lib/echo-light.js';
 import { loadClassifier, groupsOf, windowScores, maxScores, labelOf, WINDOW_S } from '/lib/echo-classify.js';
+import { saveRoom, listRooms, loadRoom, deleteRoom, keepForGood, isPaid, canSave } from '/lib/echo-store.js';
 import { place, toPixel, fromPixel, nearest, walk } from '/lib/echo-scene.js';
 
 const $ = (id) => document.getElementById(id);
@@ -66,6 +67,22 @@ function stop(quiet) {
   if (had && !quiet) say('Stopped.');
 }
 const level = () => { if (!g) return 0; const d = new Float32Array(g.an.fftSize); g.an.getFloatTimeDomainData(d); let p = 0; for (const v of d) p = Math.max(p, Math.abs(v)); return p; };
+async function shelf() {
+  let rooms = []; try { rooms = await listRooms(); } catch (_) { return say('Saved rooms could not be read.', true); }
+  $('mine').hidden = !rooms.length; const ul = $('saved'); ul.textContent = '';
+  for (const r of rooms) {
+    const li = document.createElement('li'), o = document.createElement('button'), d = document.createElement('button'); o.type = d.type = 'button';
+    o.textContent = 'Open · ' + new Date(r.saved).toLocaleDateString() + ' · ' + r.seconds.toFixed(0) + ' s · ' + r.count + ' sounds' + (r.names.length ? ' (' + [...new Set(r.names)].join(', ') + ')' : ''); d.textContent = 'Delete';
+    o.addEventListener('click', async () => { try { enter(await loadRoom(r.id)); await start(); } catch (_) { say('That room could not be opened.', true); } });
+    d.addEventListener('click', async () => { try { await deleteRoom(r.id); await shelf(); say('Deleted.'); } catch (_) { say('Could not delete.', true); } }); li.append(o, d); ul.append(li);
+  }
+}
+function enter(r) { stop(true); room = r; me = { x: 0, z: 0.4 }; $('room').hidden = false; things(); paint(); }
+async function save() {
+  if (!room) return; let n = 0; try { n = (await listRooms()).length; } catch (_) { return say('Could not save: this browser blocks storage.', true); }
+  if (!canSave(n, await isPaid())) return say('The free plan keeps 1 room. Delete it, or get MultiVerse to keep more.', true);
+  try { await saveRoom(room); const kept = await keepForGood(); say(kept ? 'Saved.' : 'Saved. This browser may clear it if it runs low on space.'); await shelf(); } catch (_) { say('Could not save: this browser blocks storage.', true); }
+}
 function go(p) { me = p; if (ctx) listen(); paint(); }
 
 async function record() {
@@ -87,6 +104,7 @@ async function record() {
   } catch (e) { cap = null; say(errorText(e), true); }
   $('rec').disabled = false; $('stopRec').disabled = true; $('lvl').style.width = '0';
 }
+$('save').addEventListener('click', save); shelf();
 $('rec').addEventListener('click', record);
 $('stopRec').addEventListener('click', () => { if (cap) cap.stop(); });
 $('enter').addEventListener('click', start);

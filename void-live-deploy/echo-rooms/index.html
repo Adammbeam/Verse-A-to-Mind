@@ -32,6 +32,7 @@
   .meter { height: 10px; border-radius: 6px; background: var(--tint); overflow: hidden; } .meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .06s; }
   .note { font-size: 14px; color: var(--soft); margin: 6px 0; min-height: 22px; } .note.bad { color: var(--bad); }
   #stage { width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 12px; display: block; touch-action: none; }
+  #saved { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; } #saved li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   #things { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
   footer { font-size: 13px; color: var(--soft); text-align: center; margin-top: 10px; } footer a { color: var(--soft); }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -42,6 +43,7 @@
 <link rel="modulepreload" href="/lib/audio-capture.js">
 <link rel="modulepreload" href="/lib/echo-scene.js">
 <link rel="modulepreload" href="/lib/echo-classify.js">
+<link rel="modulepreload" href="/lib/echo-store.js">
 <script src="/visit.js" defer></script>
 </head>
 <body>
@@ -57,7 +59,9 @@
     <canvas id="stage" width="720" height="480" tabindex="0" aria-label="The room"></canvas>
     <div class="row"><button type="button" id="enter" class="go">Enter</button><button type="button" id="halt">Stop</button><label>Volume<input type="range" id="vol" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></label></div>
     <ul id="things" aria-label="Sounds in this room"></ul>
+    <div class="row"><button type="button" id="save">Save room</button></div>
   </section>
+  <section class="pane" id="mine" aria-label="Your rooms" hidden><h2>Your rooms</h2><ul id="saved"></ul></section>
   <footer><a href="/">Verse</a> · <a href="/tools/">every tool</a></footer>
 </main>
 <script type="module">import '/echo-rooms/app.js';</script>
