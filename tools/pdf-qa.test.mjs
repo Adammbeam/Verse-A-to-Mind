@@ -53,3 +53,88 @@ test('pdf-qa: "map it": the headings as a tree, each with its depth, how many li
   assert.deepEqual(outlineOf(sectionsOf(blocksOfText('# A\n### B\ntext\n# C'))).map((n) => [n.title, n.depth, n.lines]), [['A', 0, 0], ['B', 1, 1], ['C', 0, 0]]);
   assert.deepEqual(outlineOf(sectionsOf([])), []);
 });
+
+import { SUMMARY_MAX_CHARS, summaryCandidates, summaryPayload, parseDigestSummary } from '../void-live-deploy/lib/pdf-qa.js';
+import { pdfAsk } from '../void-live-deploy/skills/pdf-card.js';
+
+const multiPageDoc = [
+  'Overview\nThe municipal budget sets capital spending at 4.2 million dollars for street paving.\nShort header',
+  'Transit\nElectric bus procurement begins in October with twelve vehicles on Route 7.\nDrivers finish training in November.',
+  'Parks\nThree neighborhood playgrounds receive new shade structures and drinking fountains.\nWork finishes before June.',
+  'Water\nLead service line replacement covers 350 homes across the east district.\nQuarterly testing results publish online.',
+];
+
+test('pdf-qa: summaryCandidates picks 3-6 page-spread key lines in reading order', () => {
+  assert.deepEqual(summaryCandidates([]), []);
+  const lines = linesOf(multiPageDoc);
+  const picks = summaryCandidates(lines, 6);
+  assert.ok(picks.length >= 3 && picks.length <= 6);
+  assert.deepEqual([...new Set(picks.map((p) => p.page))], [1, 2, 3, 4]);
+  for (let i = 1; i < picks.length; i++) {
+    assert.ok(picks[i].page > picks[i - 1].page || (picks[i].page === picks[i - 1].page && picks[i].line > picks[i - 1].line));
+  }
+  const eightPages = Array.from({ length: 8 }, (_, i) => `Section ${i + 1} delivers ${100 + i} units to local branches on schedule.`);
+  const capped = summaryCandidates(linesOf(eightPages), 4);
+  assert.equal(capped.length, 4);
+  assert.equal(capped[0].page, 1);
+  assert.equal(capped[3].page, 8);
+});
+
+test('pdf-qa: summaryPayload tags pages and enforces character limit on large documents', () => {
+  assert.deepEqual(summaryPayload([]), { text: '', truncated: false, pagesCovered: [] });
+  const bigPages = Array.from({ length: 12 }, (_, i) =>
+    `Page ${i + 1} audit note ${i + 1}: alpha bravo charlie delta echo foxtrot.\n`
+    + `Page ${i + 1} secondary line: golf hotel india juliet kilo lima mike.`
+  );
+  const payload = summaryPayload(linesOf(bigPages), 500);
+  assert.ok(payload.text.length <= 500);
+  assert.equal(payload.truncated, true);
+  assert.ok(payload.pagesCovered.length >= 4);
+  assert.match(payload.text, /\[p\.1\]/);
+  assert.ok(SUMMARY_MAX_CHARS < 6000);
+});
+
+test('pdf-qa: parseDigestSummary extracts model bullets with page citations and falls back locally', () => {
+  const lines = linesOf(multiPageDoc);
+  const model = parseDigestSummary({
+    ok: true,
+    summary: [
+      'Here is a summary:',
+      '- Capital street paving receives 4.2 million dollars [p.1]',
+      '- Twelve electric buses join Route 7 starting in October [p.2]',
+      '- Lead service lines are replaced in 350 east district homes',
+    ].join('\n'),
+  }, lines, 6);
+  assert.equal(model.source, 'model');
+  assert.equal(model.points.length, 3);
+  assert.equal(model.points[0].page, 1);
+  assert.ok(!/\[p\./.test(model.points[0].text));
+  assert.equal(model.points[1].page, 2);
+  assert.equal(model.points[2].page, 4);
+
+  const fromPoints = parseDigestSummary({
+    ok: true,
+    points: [
+      'Twelve vehicles join Route 7 in October.',
+      'New shade structures arrive at three playgrounds.',
+    ],
+  }, lines, 6);
+  assert.equal(fromPoints.source, 'digest');
+  assert.equal(fromPoints.points.length, 2);
+  assert.equal(fromPoints.points[0].page, 2);
+  assert.equal(fromPoints.points[1].page, 3);
+
+  const offline = parseDigestSummary(null, lines, 6);
+  assert.equal(offline.source, 'extract');
+  assert.ok(offline.points.length >= 4 && offline.points.length <= 6);
+  assert.ok(offline.points.every((p) => p.page >= 1 && p.text.length > 0));
+});
+
+test('pdf-card: pdfAsk routes document summarize asks without catching article or note asks', () => {
+  for (const ok of ['summarize this pdf', 'summarise a pdf document', 'summarize a document', 'summarize this file', 'summarize this markdown file', 'key points from a pdf', 'summary of this document']) {
+    assert.equal(pdfAsk(ok), true, `expected true for "${ok}"`);
+  }
+  for (const no of ['summarize this article', 'summarize my meeting note', 'summarise my note', 'convert pdf to word', 'summarize this transcript: hello world']) {
+    assert.equal(pdfAsk(no), false, `expected false for "${no}"`);
+  }
+});

@@ -7,7 +7,7 @@
  * answer names its section and line (run 59; a page is never fetched for you, so no site is reached on your behalf).
  * The reading and the answering are in lib/pdf-qa.js (tested in node).
  */
-import { linesOf, ask, sectionsOf, blocksOfText, outlineOf } from '../lib/pdf-qa.js';
+import { linesOf, ask, sectionsOf, blocksOfText, outlineOf, summaryPayload, parseDigestSummary } from '../lib/pdf-qa.js';
 
 export const PDFJS = '/vendor/pdfjs-6.4.299/build/pdf.min.js';
 export const PDFJS_WORKER = '/vendor/pdfjs-6.4.299/build/pdf.worker.min.js';
@@ -20,7 +20,9 @@ export function pdfAsk(text) {
     || /^(read|open|load|drop|upload|scan|summari[sz]e|look at|check) (me )?(a |an |my |the |this |that )?(pdf|\.pdf)( file| document)?$/.test(t)
     || /^(pdf|\.pdf)( (reader|card|questions|q a|qa))?$/.test(t)
     || /\bwhat does (this|my|the) pdf say\b/.test(t)
-    || /^(ask (some )?questions (about|of)|chat with|ask) (a |an |my |the |this |that )?(document|doc|saved (web )?page|web page i saved|text file|markdown file|text i paste|pasted text|this text)( a question)?$/.test(t);
+    || /^(ask (some )?questions (about|of)|chat with|ask) (a |an |my |the |this |that )?(document|doc|saved (web )?page|web page i saved|text file|markdown file|text i paste|pasted text|this text)( a question)?$/.test(t)
+    || /^summari[sz]e (me )?(a |an |my |the |this |that )?(document|doc|file|saved (web )?page|web page i saved|text file|markdown file|markdown|pasted text|this text)$/.test(t)
+    || /^(key points|summary) (of|from) (a |an |my |the |this |that )?(pdf|\.pdf|document|doc|file)$/.test(t);
 }
 
 let lib = null;
@@ -79,34 +81,37 @@ function run(text, api) {
   const { showPage, say, loopLog, esc } = api;
   const el = showPage((p) => {
     p.innerHTML = '<h2>Ask a document</h2>'
-      + '<div class="sub">Drop a <b>PDF</b>, a saved web page (.html) or a text file on this card, choose one, or paste text, then ask it questions. It is read on this device and goes nowhere; each answer is the document\'s own words, with where they are.</div>'
+      + '<div class="sub">Drop a <b>PDF</b>, a saved web page (.html) or a text file on this card, choose one, or paste text, then ask it questions or summarize it. The file stays on this device (Summarize sends only a short text excerpt).</div>'
       + '<p><input type="file" accept=".pdf,application/pdf,.html,.htm,text/html,.txt,text/plain,.md,text/markdown" data-pdf-file aria-label="Choose a PDF, a saved web page or a text file"></p>'
       + '<details data-pdf-pastebox><summary>Or paste text</summary><textarea data-pdf-paste rows="5" aria-label="Text to ask about" style="width:100%"></textarea><button type="button" data-pdf-read>Read it</button></details>'
       + '<div data-pdf-status role="status" aria-live="polite" class="sub">Nothing loaded yet.</div>'
-      + '<p><button type="button" data-pdf-map hidden>Map it</button></p><div data-pdf-outline></div>'
+      + '<p style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-pdf-summarize disabled>Summarize</button><button type="button" data-pdf-map hidden>Map it</button></p><div data-pdf-outline></div>'
       + '<form data-pdf-ask hidden style="display:flex;gap:6px;margin:8px 0"><input type="text" data-pdf-q aria-label="Your question about the document" placeholder="Ask about the document" style="flex:1"> <button type="submit">Ask</button></form>'
       + '<div data-pdf-answer aria-live="polite"></div>';
   });
-  const $ = (s) => el.querySelector(s), mapBtn = $('[data-pdf-map]'), mapOut = $('[data-pdf-outline]'), status = $('[data-pdf-status]'), form = $('[data-pdf-ask]'), q = $('[data-pdf-q]'), out = $('[data-pdf-answer]');
+  const $ = (s) => el.querySelector(s), sumBtn = $('[data-pdf-summarize]'), mapBtn = $('[data-pdf-map]'), mapOut = $('[data-pdf-outline]'), status = $('[data-pdf-status]'), form = $('[data-pdf-ask]'), q = $('[data-pdf-q]'), out = $('[data-pdf-answer]');
   const say2 = (msg, alert) => { status.textContent = msg; status.setAttribute('role', alert ? 'alert' : 'status'); };
   let lines = null, name = '', titles = null, outline = []; // titles: a section's heading by its number (null for a PDF, whose answers say the page)
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const wantSummary = /\b(summari[sz]e|summary|key points)\b/i.test(text || '');
 
   const ready = (pages, label, unit, total, ts, sections) => {
     lines = linesOf(pages); name = label; titles = ts; outline = sections ? outlineOf(sections) : [];
     mapBtn.hidden = outline.filter((n) => n.title !== 'the opening').length < 2; mapOut.innerHTML = ''; // a map needs two headings
+    sumBtn.disabled = !lines.length;
     el.dataset.pdfPages = String(pages.length); el.dataset.pdfLines = String(lines.length);
     if (!lines.length) { say2(label + ': ' + plural(total, unit) + ', but no text I can read' + (unit === 'page' ? ' (it may be a scan).' : '.'), true); return; }
-    say2(label + ': ' + plural(total, unit) + ', ' + lines.length + ' lines read' + (total > pages.length ? ' (the first ' + pages.length + ' pages)' : '') + '. Ask it something.');
+    say2(label + ': ' + plural(total, unit) + ', ' + lines.length + ' lines read' + (total > pages.length ? ' (the first ' + pages.length + ' pages)' : '') + '. Ask it something or press Summarize.');
     form.hidden = false; q.focus();
     say('document loaded');
+    if (wantSummary) summarize();
   };
   const useText = (body, label, html) => { const s = sectionsOf(html ? blocksOfHtml(body) : blocksOfText(body)); ready(s.pages, label, 'section', s.pages.length, s.titles, s); };
   async function readFile(f) {
     const nm = f.name || '', isPdf = /\.pdf$/i.test(nm) || f.type === 'application/pdf', isHtml = /\.html?$/i.test(nm) || f.type === 'text/html', isText = /\.(txt|md|markdown)$/i.test(nm) || /^text\/(plain|markdown)$/.test(f.type);
     if (!isPdf && !isHtml && !isText) { say2('That is not a PDF, a web page or a text file; choose one of those.', true); return; }
     if (f.size > MAX_BYTES) { say2('That file is larger than ' + Math.round(MAX_BYTES / 1048576) + ' MB; try a smaller one.', true); return; }
-    say2('Reading ' + nm + '…'); out.innerHTML = ''; form.hidden = true; lines = null; // ellipsis-ok: progress text, not a cut
+    say2('Reading ' + nm + '…'); out.innerHTML = ''; form.hidden = true; sumBtn.disabled = true; lines = null; // ellipsis-ok: progress text, not a cut
     if (!isPdf) { try { useText(await f.text(), nm, isHtml); } catch (_) { say2('I could not read that file.', true); } return; }
     let r;
     try { r = await readPdf(await f.arrayBuffer()); } catch (e) { say2((e && e.name === 'PasswordException' ? 'That PDF is locked with a password.' : 'I could not read that file as a PDF.'), true); return; }
@@ -114,13 +119,52 @@ function run(text, api) {
   }
   $('[data-pdf-file]').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) readFile(f); });
   $('[data-pdf-read]').addEventListener('click', () => {
-    const t = $('[data-pdf-paste]').value; out.innerHTML = ''; form.hidden = true; lines = null;
+    const t = $('[data-pdf-paste]').value; out.innerHTML = ''; form.hidden = true; sumBtn.disabled = true; lines = null;
     if (!t.trim()) { say2('Paste some text first.', true); return; }
     useText(t, 'Your text', /^\s*</.test(t) && /<\/?(p|h[1-6]|div|li|body|html)\b/i.test(t));
   });
   el.addEventListener('dragover', (e) => { e.preventDefault(); });
   el.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) readFile(f); });
   const where = (l) => titles ? (titles[l.page - 1] ? 'section “' + esc(titles[l.page - 1]) + '”' : 'the opening') + ', line ' + l.line : 'page ' + l.page + ', line ' + l.line;
+  const wherePage = (p) => titles ? (titles[p.page - 1] ? 'section “' + esc(titles[p.page - 1]) + '” (page ' + p.page + ')' : 'the opening (page ' + p.page + ')') : 'page ' + p.page;
+  async function summarize() {
+    if (!lines || !lines.length) return;
+    const snap = lines, snapName = name;
+    sumBtn.disabled = true;
+    say2('Summarizing ' + snapName + '…'); out.innerHTML = ''; // ellipsis-ok: progress text, not a cut
+    let digestData = null;
+    try {
+      const payload = summaryPayload(snap);
+      if (payload.text.length >= 80 && typeof fetch === 'function') {
+        const ac = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = ac ? setTimeout(() => ac.abort(), 12000) : null;
+        try {
+          const r = await fetch('/api/digest', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ text: payload.text, ask: 'Give 3 to 6 short key points from this document. Keep the [p.N] page tag on each point.' }),
+            ...(ac ? { signal: ac.signal } : {}),
+          });
+          if (r && r.ok) digestData = await r.json().catch(() => null);
+        } catch (_) {
+        } finally { if (timer) clearTimeout(timer); }
+      }
+      if (lines !== snap) return;
+      const res = parseDigestSummary(digestData, snap, 6);
+      const note = res.source === 'model'
+        ? 'From ' + esc(snapName) + '. Key points from the document excerpt; check them in place before you rely on them.'
+        : 'From ' + esc(snapName) + '. Key lines from the document; check them in place before you rely on them.';
+      out.innerHTML = res.points.length // void-review: ok: point text, section headings and file name go through esc(), the rest is numbers and fixed words
+        ? '<ul data-pdf-summary>' + res.points.map((pt) => '<li>' + esc(pt.text) + ' <span class="sub">— ' + wherePage(pt) + '</span></li>').join('') + '</ul>'
+          + '<div class="sub">' + note + '</div>'
+        : '<p data-pdf-none>This document has no text I can summarize.</p>';
+      say2('Summary ready: ' + plural(res.points.length, 'key point') + '.');
+      say('summary ready');
+    } finally {
+      sumBtn.disabled = !(lines && lines.length);
+    }
+  }
+  sumBtn.addEventListener('click', summarize);
   // "map it": the headings as a tree, indented by depth, each opening to its own lines (asked by Verse, 2026-10-11)
   mapBtn.addEventListener('click', () => {
     mapOut.innerHTML = '<ul class="doc-map" data-pdf-outline-list>' + outline.map((n) => { // void-review: ok: titles and lines go through esc(), the rest is numbers
@@ -147,7 +191,7 @@ function run(text, api) {
 export default {
   name: 'pdf-card',
   pdfAsk,
-  examples: ['ask questions about a document', 'ask questions about a saved web page', 'ask questions about this text', 'ask questions about a pdf', 'chat with a pdf', 'read this pdf', 'open a pdf', 'ask my pdf a question', 'pdf reader', 'search a pdf', 'what does this pdf say'],
+  examples: ['ask questions about a document', 'ask questions about a saved web page', 'ask questions about this text', 'ask questions about a pdf', 'chat with a pdf', 'read this pdf', 'open a pdf', 'ask my pdf a question', 'pdf reader', 'search a pdf', 'what does this pdf say', 'summarize this pdf', 'summarize a document', 'summarize this file'],
   nearMisses: ['convert pdf to word', 'what does pdf stand for', 'compress a pdf', 'merge two pdfs', 'pdf to jpg', 'how do i sign a pdf'],
   match(lower, text) { return pdfAsk(text || lower); },
   run,
