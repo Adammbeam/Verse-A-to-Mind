@@ -61,7 +61,7 @@ function paint(reloadPlayer) {
         frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:10px;background:#000';
         frame.addEventListener('load', () => { if (v.platform === 'youtube') post({ event: 'listening', id: 'void' }); if (v.platform === 'vimeo') post({ method: 'addEventListener', value: 'timeupdate' }); });
         box.appendChild(frame); }
-      else { frame = null; box.innerHTML = '<div class="vd-empty" style="position:absolute;inset:0;display:grid;place-items:center;opacity:.7;text-align:center;padding:12px">' + (v ? 'That video needs its link looked up · try pasting it again' : 'Search, or paste a link') + '</div>'; }
+      else { frame = null; box.innerHTML = '<div class="vd-empty" style="position:absolute;inset:0;display:grid;place-items:center;opacity:.7;text-align:center;padding:12px">' + (v ? 'That video needs its link looked up · try pasting it again' : 'Search, or paste a link') + '</div>'; } // void-review: ok (two fixed strings, no visitor text)
     }
   }
   // listen mode: a 200 x 200 square (the smallest the official players allow), still visible and playing; the full 16:9 player otherwise
