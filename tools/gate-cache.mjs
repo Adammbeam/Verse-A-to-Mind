@@ -29,7 +29,7 @@ export function cacheDirOf(repo, env = process.env) {
 /** the key for a gate verdict. tree: the merged tree; base: main's commit. Pure. */
 export function gateKey({ tree, base, node = process.versions.node } = {}) { return sha1([VERSION, tree, base, String(node).split('.')[0]].join('|')); }
 /** the key for "these checks are red on main alone". Pure. */
-export function mainRedKey({ baseTree, failed, node = process.versions.node } = {}) { return sha1([VERSION, 'main-red', baseTree, [...new Set(failed || [])].sort().join(','), String(node).split('.')[0]].join('|')); }
+export function mainRedKey({ baseTree, failed, node = process.versions.node } = {}) { return sha1([VERSION, 'main-red', baseTree, [...new Set(failed || [])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(','), String(node).split('.')[0]].join('|')); }
 
 const file = (dir, kind, key) => join(dir, kind + '-' + key + '.json');
 /** the remembered record, or null. */
