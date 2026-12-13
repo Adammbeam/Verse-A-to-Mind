@@ -742,6 +742,7 @@ for (const [name, file] of [
   ['cross checks', 'cross-checks.test.mjs'],
   ['answer free', 'answer-free.test.mjs'],
   ['client-handoff', 'client-handoff.test.mjs'],
+  ['copied-site-pages', 'copied-site-pages.test.mjs'], // card #16711: the three copied-site pages redirect, and nothing links to them
   ...discoveredChecks(),
 ]) {
   if (seenCheck.has(file)) continue;

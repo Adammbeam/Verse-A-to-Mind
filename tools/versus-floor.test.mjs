@@ -72,7 +72,6 @@ test('visitors get the sign and nothing else; the owner gets the floors, the nex
   assert.match(own, /400 ms/);
   assert.match(own, /letter shift/);
   assert.match(own, /elv-shots/);
-  assert.match(own, /href="\/rotate-letters\/"/);
   assert.equal(SITES.some((s) => s.works), false);
   assert.doesNotMatch(pub, /target="_blank"/);
   assert.doesNotMatch(own + pub, /\b(grab|steal|absorb|conquer)\b/i);

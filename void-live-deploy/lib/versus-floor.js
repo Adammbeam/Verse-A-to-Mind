@@ -13,10 +13,7 @@ export const ASPECTS = Object.freeze([
 
 /** the three Versus pages. A floor only once the rebuilt page is live and does the job. The gate still measures them. */
 export const TOOLS = Object.freeze([
-  // A one-page manifesto and a silent album track list had nothing to use, so their stories are Echo Vault entries
-  // (/echo-vault/?entry=light-page and ?entry=album-list). The page-weight tool and the track-time adder stay as
-  // ordinary Verse tools, the way the hosting calculator stayed when its brochure moved. Comparisons stay owner-only.
-  { id: 'letters', name: 'ROT13 Text Scrambler', page: '/rotate-letters/', rival: 'rot13.com', url: 'https://rot13.com/', kind: 'page', works: true, checked: true, features: ['letter shift'], extras: ['share link', 'read it back', 'scripts off'] },
+  // The pages once built as copies of other sites are gone (card #16711); their old addresses redirect in _redirects. Comparisons stay owner-only.
 ]);
 
 /** Open rows are smallest job first. A row is a floor only when docs/versus-page-checklist.md is checked for that page, including the live browser run. The large sites are last and are not floors until a page does the whole job. Their order is the visit list, least visited first: spotify.com 78, youtube.com 10, and the maps lane on google.com at 1 (tower.rank.json, 2026-11-02). YouTube's home page also measured 68 controls (tower.size.json, 2026-10-30). Spotify's size read was refused, and Maps was not counted, so those two are not given a made-up control count. */
