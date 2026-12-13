@@ -395,6 +395,14 @@
    "link": "https://github.com/ollama/ollama",
    "used": "tools/verse-coder.mjs (opt-in local crew model)",
    "isolated": false
+  },
+  {
+   "name": "ambientCG photo textures (grass, tree bark, soil, bricks, rock)",
+   "author": "ambientCG / Lennart Demes",
+   "license": "CC0-1.0",
+   "link": "https://ambientcg.com",
+   "used": "/games/rom-workbench/ (Real-Life photo materials, games/rom-workbench/photo/)",
+   "isolated": false
   }
  ],
  "pieces": [
