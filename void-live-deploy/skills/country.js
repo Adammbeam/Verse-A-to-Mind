@@ -6,7 +6,23 @@
  */
 import { geo, km, flightTime } from './distance.js';
 const FIELDS = { capital: 'capital', population: 'population', currency: 'currencies', currencies: 'currencies', language: 'languages', languages: 'languages', area: 'area', flag: 'flags', size: 'area' };
+// a misspelled country ("austrailia", "phillipines") is read as the nearest country Verse knows by name, when only one is that close (2026-12-04 visitor check). Pure.
+export function nearestCountry(name) {
+  const k = String(name || '').trim().toLowerCase().replace(/^the\s+/, '');
+  if (CAPITALS[k] || k.length < 5) return name;
+  const edits = (a, b) => { let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next; }
+    return row[b.length]; };
+  const most = k.length >= 8 ? 2 : 1;
+  const close = Object.keys(CAPITALS).filter((c) => Math.abs(c.length - k.length) <= most && edits(k, c) <= most);
+  return close.length === 1 ? close[0] : name;
+}
 export function countryOf(text) {
+  const q = countryAsk(text);
+  if (q) q.name = nearestCountry(q.name);
+  return q;
+}
+function countryAsk(text) {
   const t = String(text || '').trim().replace(/[?!.]+$/, '').replace(/\s+/g, ' ');
   let m = t.match(/^(?:what(?:['’]?s| is| are)\s+)?(?:the\s+)?(capital|population|currency|currencies|official\s+languages?|languages?|area|size|flag)(?:\s+city)?\s+of\s+(?:the\s+)?([A-Za-zÀ-ÿ' .-]{3,40})$/i);
   if (m && !NOT_COUNTRY.test(m[2].trim())) return { want: FIELDS[m[1].toLowerCase().replace(/^official\s+/, '')] || 'all', name: m[2].trim() };
