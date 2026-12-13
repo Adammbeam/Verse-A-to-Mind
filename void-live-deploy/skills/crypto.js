@@ -5,6 +5,7 @@
  * Its card opens the Markets page on the same coin (data-page), and the Markets page's card asks for this one (lib/markets-card.js).
  */
 import { COINS as LISTED, VS_CODES } from '../lib/markets.js';
+import { mount as mountLive } from '../lib/live-quote.js';
 const COINS = { bitcoin: 'bitcoin', btc: 'bitcoin', ethereum: 'ethereum', eth: 'ethereum', ether: 'ethereum', solana: 'solana', sol: 'solana', dogecoin: 'dogecoin', doge: 'dogecoin',
   cardano: 'cardano', ada: 'cardano', xrp: 'ripple', ripple: 'ripple', litecoin: 'litecoin', ltc: 'litecoin', tether: 'tether', usdt: 'tether', bnb: 'binancecoin', polkadot: 'polkadot', dot: 'polkadot', monero: 'monero', xmr: 'monero' };
 const VS = { usd: 'usd', dollars: 'usd', dollar: 'usd', eur: 'eur', euros: 'eur', euro: 'eur', gbp: 'gbp', pounds: 'gbp', pound: 'gbp', jpy: 'jpy', yen: 'jpy',
@@ -98,11 +99,13 @@ async function run(text, api) {
     const fmt = (x) => new Intl.NumberFormat([], { style: 'currency', currency: q.vs.toUpperCase(), maximumFractionDigits: x < 1 ? 6 : 2 }).format(x);
     const at = hit.at ? new Date(hit.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
     const sym = tickerOf(q.id) || nice;
-    el.innerHTML = '<h2>' + esc(amount !== 1 ? amount + ' ' + sym : nice) + '</h2><div style="font-size:48px;font-weight:300;line-height:1.15;margin:6px 0 4px">' + esc(fmt(v)) + '</div>'
+    el.innerHTML = '<h2>' + esc(amount !== 1 ? amount + ' ' + sym : nice) + '</h2><div data-vq="price" class="vq-price" style="font-size:48px;font-weight:300;line-height:1.15;margin:6px 0 4px">' + esc(fmt(v)) + '</div>'
       + (amount !== 1 ? '<p>1 ' + esc(sym) + ' = ' + esc(fmt(hit.price)) + '</p>' : '')
       + (q.unknown ? '<p>Shown in US dollars: "' + esc(q.unknown) + '" is not a currency I can price in.</p>' : '')
-      + (Number.isFinite(ch) ? '<p style="color:' + (ch >= 0 ? '#7fd6a0' : '#ff8a8a') + '">' + (ch >= 0 ? '+' : '') + ch.toFixed(2) + '% in 24 hours</p>' : '')
-      + '<div class="src">Source: <a href="' + esc(src.href) + '" target="_blank" rel="noopener">' + esc(src.name) + '</a>' + (hit.via ? ' (' + esc(hit.via) + ')' : '') + (at ? ' · price at ' + esc(at) : '') + ' · not advice</div>';
+      + (Number.isFinite(ch) ? '<p data-vq="chg" style="color:' + (ch >= 0 ? '#7fd6a0' : '#ff8a8a') + '">' + (ch >= 0 ? '+' : '') + ch.toFixed(2) + '% in 24 hours</p>' : '<p data-vq="chg"></p>')
+      + '<div data-vq="time" style="font-size:13px;opacity:.85"></div>'
+      + '<div class="src" data-vq="src" data-dated="1">Source: <a href="' + esc(src.href) + '" target="_blank" rel="noopener">' + esc(src.name) + '</a>' + (hit.via ? ' (' + esc(hit.via) + ')' : '') + (at ? ' · price at ' + esc(at) : '') + ' · not advice</div>';
+    if (tickerOf(q.id)) mountLive(el, { sym: tickerOf(q.id), vs: q.vs, kind: 'crypto', id: q.id, amount, fmt, price: hit.price, change: ch, at: hit.at, source: src.name, href: src.href, still: () => api._pageStill(el) });
     return 'crypto';
   } catch (_) {
     if (!api._pageStill(el)) return 'none';
