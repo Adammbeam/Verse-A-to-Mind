@@ -237,3 +237,81 @@ export function answerOf(status, get = () => '', body = '') {
   const words = pageText(body).slice(0, 80);
   return 'the page answered ' + status + (parts.length ? ' (' + parts.join(', ') + ')' : '') + (words ? ' "' + words + '"' : '');
 }
+
+// ---- sturdier watches (ask-19539): 1/5/30 min backoff on 429/5xx, 3-day blocked pause, 5-page pagination, cooldown queue ----
+export const RETRY_STEPS_MS = [60e3, 300e3, 1800e3];
+export const BLOCKED_PAUSE_MS = 3 * 864e5;
+export const MAX_FETCH_PAGES = 5;
+
+/** True when an HTTP status means "retry later" rather than breaking or pausing the watch. Pure. */
+export const isRetryableStatus = (status) => Number(status) === 429 || (Number(status) >= 500 && Number(status) <= 599);
+
+/** True when the remote page refuses access (401/403/451). Pure. */
+export const isBlockedStatus = (status) => {
+  const s = Number(status);
+  return s === 401 || s === 403 || s === 451;
+};
+
+/** Backoff delay in ms for the n-th retry: 1 min, 5 min, 30 min. Pure. */
+export const retryBackoffMs = (n) => RETRY_STEPS_MS[Math.min(RETRY_STEPS_MS.length - 1, Math.max(0, (Number(n) || 1) - 1))];
+
+/** Compute next retry wait using Retry-After when supplied, otherwise 1/5/30 min backoff. Pure. */
+export function retryWaitAfter(status, retryAfter, before = null, now = Date.now()) {
+  const n = ((before && Number(before.n)) || 0) + 1;
+  const ra = retryAfterMs(retryAfter, now);
+  const ms = ra != null ? ra : retryBackoffMs(n);
+  const mins = Math.max(1, Math.round(ms / 60e3));
+  return {
+    until: new Date(now + ms).toISOString(),
+    n,
+    why: status + (ra != null ? ', Retry-After ' + clean(retryAfter).slice(0, 40) : ', no Retry-After, backing off ' + mins + ' min'),
+  };
+}
+
+/** Track consecutive blocked responses and signal a pause + owner note after 3 days. Pure. */
+export function blockedProgress(status, before = null, now = Date.now(), url = '') {
+  const since = before && before.since && Date.parse(before.since) <= now ? String(before.since) : new Date(now).toISOString();
+  const count = ((before && Number(before.count)) || 0) + 1;
+  const elapsed = now - Date.parse(since);
+  const shouldPause = elapsed >= BLOCKED_PAUSE_MS;
+  const target = clean(url).slice(0, 140) || 'the watched page';
+  const pauseNote = shouldPause ? `Paused: ${target} stayed blocked (HTTP ${status}) for 3 days. Check the page or resume when access returns.` : '';
+  return { since, count, status: Number(status), elapsedMs: elapsed, shouldPause, pauseNote };
+}
+
+/** Find a same-origin `rel="next"` page link from HTTP headers or HTML (`''` when absent or cross-origin). Pure. */
+export function nextPageUrl(html, headers, currentUrl) {
+  let cur;
+  try { cur = new URL(String(currentUrl || '')); } catch (_) { return ''; }
+  let raw = '';
+  const linkHdr = typeof headers === 'function' ? String(headers('link') || '') : String((headers && headers.link) || '');
+  const hm = /<([^>\s]+)>[^;]*;\s*rel=["']?next["']?/i.exec(linkHdr);
+  if (hm) raw = hm[1];
+  if (!raw && html) {
+    const s = String(html);
+    const lm = /<(?:link|a)\b[^>]*rel=["']?next["']?[^>]*href=["']([^"']+)["']/i.exec(s)
+      || /<(?:link|a)\b[^>]*href=["']([^"']+)["'][^>]*rel=["']?next["']?/i.exec(s);
+    if (lm) raw = lm[1].replace(/&amp;/g, '&');
+  }
+  if (!raw) return '';
+  try {
+    const next = new URL(raw, cur);
+    if ((next.protocol !== 'http:' && next.protocol !== 'https:') || next.origin !== cur.origin) return '';
+    return next.href === cur.href ? '' : next.href;
+  } catch (_) { return ''; }
+}
+
+/** Queue a match discovered during a cooldown so it is reported once cooldown expires. Pure. */
+export function queueCooldownChange(prevState, evalResult, now = Date.now()) {
+  const until = prevState && prevState.cooldownUntil ? Date.parse(prevState.cooldownUntil) : 0;
+  if (!(until > now) || !evalResult || !evalResult.matched) return null;
+  return { seen: String(evalResult.seen || ''), at: new Date(now).toISOString() };
+}
+
+/** Release a queued cooldown change once `cooldownUntil` has elapsed, or return null while still cooling down. Pure. */
+export function flushCooldownChange(prevState, now = Date.now()) {
+  if (!prevState || !prevState.pendingChange) return null;
+  const until = prevState.cooldownUntil ? Date.parse(prevState.cooldownUntil) : 0;
+  if (until > now) return null;
+  return prevState.pendingChange;
+}

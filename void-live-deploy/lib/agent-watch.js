@@ -50,3 +50,12 @@ export function nextReadIn(tasks, hidden) {
   if ((tasks || []).some((t) => CHECK_ASK.test(t && t.ask))) return 60000;
   return null;
 }
+
+/** Surface a watch's paused-block note or flushed cooldown match as an owner notice, or null. Pure. */
+export function watchNoticeOf(state, label = 'watch') {
+  if (!state || typeof state !== 'object') return null;
+  const name = String(label || 'watch').slice(0, 80);
+  if (state.pausedNote) return { status: 'paused', title: 'Watch paused: ' + name, body: String(state.pausedNote) };
+  if (state.pendingChange && state.pendingChange.seen) return { status: 'queued', title: 'Watch update queued: ' + name, body: String(state.pendingChange.seen) };
+  return null;
+}
