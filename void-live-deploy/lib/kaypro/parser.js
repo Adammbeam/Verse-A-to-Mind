@@ -81,7 +81,7 @@ export function parse(line, vocab = new Set()) {
     if (at === 0) { cmd.prep = tokens[0]; main = tokens.slice(1); }
     else if (at > 0) { main = tokens.slice(0, at); cmd.prep = tokens[at]; rest = tokens.slice(at + 1); }
     for (const t of [...main, ...rest]) {
-      if (SKIP.has(t) || PREPS.has(t) || ALLWORDS.has(t) || PRONOUN.has(t) || t === 'and' || t === ',' || t === 'except' || VERB_ID.has(t) || vocab.has(t) || DIRS[t] || !vocab.size) continue;
+      if (SKIP.has(t) || PREPS.has(t) || ALLWORDS.has(t) || PRONOUN.has(t) || t === 'and' || t === ',' || t === 'except' || /^\d+$/.test(t) || VERB_ID.has(t) || vocab.has(t) || DIRS[t] || !vocab.size) continue;
       const to = nearest(t, known);
       return { ok: false, kind: 'noun', word: t, suggest: to ? { to, line: clause.split(/\s+/).map((x) => (x === t ? to : x)).join(' ') } : undefined };
     }
