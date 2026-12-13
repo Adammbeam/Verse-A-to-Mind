@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cat Translator · Verse</title>
+<link rel="stylesheet" href="/verse.css">
+<style>
+:root{color-scheme:dark;--bg:#070812;--card:#14142a;--line:#2c2c55;--txt:#f2f0ff;--dim:#b9b4d8;--acc:#a78bfa;--acc2:#38bdf8}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#2a1a5e,transparent),radial-gradient(700px 400px at 0 110%,#0b3550,transparent),var(--bg);color:var(--txt);min-height:100vh}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(28px,6vw,44px);margin:.2em 0 .1em;letter-spacing:-.02em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0}
+button{font:inherit;border:1px solid var(--line);background:#1d1d3d;color:var(--txt);border-radius:999px;padding:12px 20px;cursor:pointer}
+button:hover{border-color:var(--acc)}button:disabled{opacity:.5;cursor:wait}
+.big{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#0b0b1c;font-weight:700;border:0;font-size:18px;padding:16px 28px;width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.chip[aria-pressed=true]{background:var(--acc);color:#14102b;font-weight:700}
+canvas{width:100%;height:90px;display:block;background:#0d0d20;border-radius:12px;margin-top:14px}
+#result{display:none}.meaning{font-size:26px;font-weight:750;margin:.2em 0}
+.bar{height:10px;background:#26264a;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.small{color:var(--dim);font-size:14px;line-height:1.55}.err{color:#fda4af}
+label.file{display:inline-block;border:1px dashed var(--line);border-radius:999px;padding:12px 20px;cursor:pointer}
+input[type=file]{display:none}ul{margin:.4em 0;padding-left:1.2em;line-height:1.6}
+</style></head><body><main>
+<h1>Cat Translator</h1>
+
+<div class="card">
+<button class="big" id="record">● Record a meow</button>
+<div class="row">
+<label class="file">Upload audio<input type="file" id="upload" accept="audio/*"></label>
+<button id="sampleGreet">Try a sample greeting</button>
+<button id="sampleDemand">Try a sample demand</button>
+</div>
+<canvas id="wave" width="700" height="90" aria-label="Sound waveform"></canvas>
+<p class="small" id="status"></p>
+</div>
+
+<div class="card">
+<div class="row" id="chips">
+<button class="chip" data-k="feeding" aria-pressed="false">Before feeding</button>
+<button class="chip" data-k="door" aria-pressed="false">At a door</button>
+<button class="chip" data-k="night" aria-pressed="false">Night</button>
+<button class="chip" data-k="newperson" aria-pressed="false">New person / pet</button>
+<button class="chip" data-k="litter" aria-pressed="false">Near litter box</button>
+</div>
+</div>
+
+<div class="card" id="result" aria-live="polite">
+<p class="meaning" id="meaning"></p>
+<div class="bar"><i id="confbar"></i></div>
+<p class="small" id="conf"></p>
+<p id="why"></p>
+<p class="small"><b>Also possible:</b> <span id="alts"></span></p>
+<p class="small"><b>Check:</b> <span id="check"></span></p>
+<div class="row">
+<button id="talkback">▶ Talk back: friendly trill</button>
+<button id="labelBtn">That was right ✓</button>
+</div>
+<p class="small" id="labelNote"></p>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let ctx=new Set(), last=null, labels=JSON.parse(localStorage.getItem('catLabels')||'{}');
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const k=b.dataset.k,on=b.getAttribute('aria-pressed')==='true';b.setAttribute('aria-pressed',String(!on));on?ctx.delete(k):ctx.add(k);if(last)render(last);});
+
+function drawWave(data){const c=$('wave'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.strokeStyle='#a78bfa';g.lineWidth=2;g.beginPath();const step=Math.max(1,Math.floor(data.length/c.width));for(let x=0;x<c.width;x++){let m=0;for(let i=0;i<step;i++)m=Math.max(m,Math.abs(data[x*step+i]||0));const y=m*c.height*.48;g.moveTo(x,c.height/2-y);g.lineTo(x,c.height/2+y);}g.stroke();}
+
+function pitchOf(data,sr){let best=0,bi=0;const W=Math.min(4096,data.length);for(let s=0;s+W<data.length;s+=2048){let e=0;for(let i=0;i<W;i++)e+=data[s+i]*data[s+i];if(e>best){best=e;bi=s;}}const w=data.slice(bi,bi+W);let bc=-1,bl=0;for(let lag=Math.floor(sr/1200);lag<sr/60;lag++){let corr=0;for(let i=0;i<W-lag;i++)corr+=w[i]*w[i+lag];if(corr>bc){bc=corr;bl=lag;}}return bl?sr/bl:0;}
+
+function analyze(buffer){
+  const data=buffer.getChannelData(0),sr=buffer.sampleRate;
+  let peak=0;for(const v of data)peak=Math.max(peak,Math.abs(v));
+  if(peak<0.02)throw new Error('That was too quiet to read. Move closer and try again.');
+  let calls=0,voiced=0,inCall=false,gap=0;const win=Math.floor(sr*0.02);
+  for(let s=0;s<data.length;s+=win){let e=0;for(let i=s;i<Math.min(s+win,data.length);i++)e=Math.max(e,Math.abs(data[i]));
+    if(e>peak*0.25){voiced+=win/sr;if(!inCall&&gap>0.12||calls===0&&!inCall)calls++;inCall=true;gap=0;}
+    else{gap+=win/sr;if(gap>0.12)inCall=false;}}
+  const pitch=pitchOf(data,sr);
+  drawWave(data);
+  return{duration:buffer.duration,voiced,calls:Math.max(1,calls),pitch,peak};
+}
+
+function classify(f){
+  const s={greeting:0,demand:0,attention:0,distress:0,chirp:0};
+  if(f.voiced<0.45&&f.calls<=2)s.greeting+=3;
+  if(f.pitch>650)s.chirp+=2; if(f.voiced<0.3)s.chirp+=2;
+  if(f.voiced>0.9)s.demand+=3; if(f.calls>=3)s.demand+=2;
+  if(f.pitch>0&&f.pitch<380&&f.voiced>0.7)s.distress+=3;
+  if(f.calls>=2&&f.voiced>=0.45&&f.voiced<=1.4)s.attention+=3;
+  if(ctx.has('feeding'))s.demand+=3;
+  if(ctx.has('door')){s.demand+=2;s.attention+=1;}
+  if(ctx.has('night')){s.attention+=2;s.distress+=1;}
+  if(ctx.has('newperson'))s.distress+=2;
+  if(ctx.has('litter'))s.distress+=3;
+  const info={
+    greeting:['A greeting — “hi, you’re here”','Short, light call, the classic hello.','Say hi back, slow blink, let them come to you.'],
+    demand:['A demand — “I want something now”','Longer or repeated calls aimed at a person usually mean food, a door, or a routine that is late.','Food and water, the door they are facing, then the usual routine.'],
+    attention:['Attention — “come here / notice me”','Repeated mid-length calls, often at night or from another room.','Go see what they are near; play or company usually ends it.'],
+    distress:['Uneasy or uncomfortable','Lower, longer vocalizing can mean stress, discomfort, or pain — context matters most here.','Litter box, hiding, appetite, recent changes. Repeated or paired with other signs: vet.'],
+    chirp:['A chirp / trill — friendly, excited','Short high sound, often at birds, toys, or a favorite person arriving.','Nothing needed — this is a good sound.']};
+  const ranked=Object.entries(s).sort((a,b)=>b[1]-a[1]);
+  const total=ranked.reduce((a,[,v])=>a+Math.max(0,v),0)||1;
+  const [top,score]=ranked[0];
+  return{top,meaning:info[top][0],why:info[top][1],check:info[top][2],
+    conf:Math.min(88,Math.round(38+55*(score/total))),
+    alts:ranked.slice(1,3).map(([k])=>info[k][0].split(' — ')[0].toLowerCase()).join(' · ')};
+}
+
+function render(f){last=f;const r=classify(f);
+  $('result').style.display='block';$('meaning').textContent=r.meaning;
+  $('confbar').style.width=r.conf+'%';
+  $('conf').textContent=r.conf+'% confidence · '+f.voiced.toFixed(2)+'s of voice · '+f.calls+' call'+(f.calls>1?'s':'')+(f.pitch?' · pitch ~'+Math.round(f.pitch)+' Hz':'');
+  $('why').textContent=r.why;$('alts').textContent=r.alts;$('check').textContent=r.check;
+  $('labelNote').textContent=labels[r.top]?'You confirmed this kind of call '+labels[r.top]+' time(s) before.':'';
+  $('labelBtn').onclick=()=>{labels[r.top]=(labels[r.top]||0)+1;localStorage.setItem('catLabels',JSON.stringify(labels));render(f);};
+}
+async function decodeAndRun(arrayBuffer){
+  const ac=new(window.AudioContext||window.webkitAudioContext)();
+  const buf=await ac.decodeAudioData(arrayBuffer);
+  render(analyze(buf));
+  $('status').textContent='Done';
+}
+let recorder,chunks=[];
+$('record').onclick=async()=>{
+  if(recorder&&recorder.state==='recording'){recorder.stop();return;}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    recorder=new MediaRecorder(stream);chunks=[];
+    recorder.ondataavailable=e=>chunks.push(e.data);
+    recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());$('record').textContent='● Record a meow';
+      try{await decodeAndRun(await new Blob(chunks).arrayBuffer());}
+      catch(e){$('status').innerHTML='<span class="err">'+e.message+'</span>';}};
+    recorder.start();$('record').textContent='■ Stop';$('status').textContent='Listening…';
+  }catch(e){$('status').innerHTML='<span class="err">Microphone blocked or unavailable. Allow mic access, or upload audio / try a sample instead.</span>';}
+};
+$('upload').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{await decodeAndRun(await f.arrayBuffer());}catch(err){$('status').innerHTML='<span class="err">Could not read that audio file.</span>';}};
+
+function sample(kind){
+  const sr=44100,dur=kind==='greet'?0.5:2.2,n=Math.floor(sr*dur);
+  const ac=new(window.AudioContext||window.webkitAudioContext)();
+  const buf=ac.createBuffer(1,n,sr),d=buf.getChannelData(0);
+  const calls=kind==='greet'?[[0,0.35,700,520]]:[[0,0.8,520,380],[1.0,0.8,540,370],[1.95,0.25,500,420]];
+  for(const[start,len,f0,f1]of calls){let phase=0;
+    for(let i=0;i<len*sr;i++){const t=i/sr,p=i/(len*sr),freq=f0+(f1-f0)*p;
+      phase+=2*Math.PI*freq/sr;
+      const env=Math.sin(Math.PI*Math.min(1,p))**1.5;
+      d[Math.floor(start*sr)+i]=env*(0.7*Math.sin(phase)+0.25*Math.sin(2*phase)+0.1*Math.sin(3*phase));}}
+  render(analyze(buf));
+  $('status').textContent='Done';
+}
+$('sampleGreet').onclick=()=>sample('greet');
+$('sampleDemand').onclick=()=>sample('demand');
+$('talkback').onclick=()=>{const ac=new(window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),g=ac.createGain();o.type='sine';
+  o.frequency.setValueAtTime(880,ac.currentTime);
+  o.frequency.exponentialRampToValueAtTime(1320,ac.currentTime+0.18);
+  g.gain.setValueAtTime(0.0001,ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.12,ac.currentTime+0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+0.35);
+  o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+0.4);};
+</script></body></html>
