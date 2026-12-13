@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { webcrypto } from 'node:crypto';
-import { requirements, paymentRequired, readPayment, verify, settle, settlementHeader, facilitatorOf, DEFAULT_FACILITATOR, USDC_BASE, SERVICES, centsOf } from '../void-live-deploy/lib/x402.js';
+import { requirements, paymentRequired, readPayment, verify, settle, settlementHeader, facilitatorOf, DEFAULT_FACILITATOR, USDC_BASE, SERVICES, centsOf, guardBuyerRequirements, sellerVerdict, guardBuyerPayment } from '../void-live-deploy/lib/x402.js';
 import { VERSE_WALLET } from '../void-live-deploy/lib/verse-wallet-address.js';
 import { walletOf, bearerJwt, walletJwt, sortedJson, cdpAccount, usdcIncome, recordPayment, confirmPayments, usdcBalance } from '../void-live-deploy/lib/verse-wallet.js';
 import * as route from '../void-live-deploy/functions/api/x402/review.js';
@@ -58,6 +58,11 @@ const v2p = { x402Version: 2, resource: req.resourceInfo, accepted: req.v2, payl
 const ok2 = readPayment(R({ 'payment-signature': b64(v2p) }), req);
 assert.equal(ok2.version, 2); assert.equal(ok2.requirements, req.v2);
 assert.match(readPayment(R({ 'payment-signature': b64({ ...v2p, accepted: { ...req.v2, asset: OTHER } }) }), req).bad, /USDC/);
+assert.match(readPayment(R({ 'x-payment': b64(v1Pay({ top: { asset: OTHER } })) }), req).bad, /USDC/, 'the v1 asset is checked too');
+{ const expired = v1Pay(); expired.payload.authorization = { ...auth(), validBefore: '1' };
+  assert.match(readPayment(R({ 'x-payment': b64(expired) }), req).bad, /expired/, 'an expired authorization is refused before any facilitator call'); }
+{ const future = v1Pay(); future.payload.authorization = { ...auth(), validAfter: '9999999999' };
+  assert.match(readPayment(R({ 'x-payment': b64(future) }), req).bad, /not yet valid/, 'a not-yet-valid authorization is refused'); }
 
 // ---- the facilitator ----
 function facilitator({ valid = true, settled = true } = {}) {
@@ -81,6 +86,33 @@ function facilitator({ valid = true, settled = true } = {}) {
   assert.equal(settlementHeader(2, s)[0], 'payment-response');
   assert.equal((await verify({}, ok1, facilitator({ valid: false }).f)).reason, 'insufficient_funds');
   assert.equal((await settle({}, ok1, facilitator({ settled: false }).f)).ok, false);
+  const wrongNet = async (u) => u.endsWith('/settle') ? Response.json({ success: true, transaction: TX, network: 'eip155:11155111', payer: PAYER }) : Response.json({});
+  assert.equal((await settle({}, ok1, wrongNet)).ok, false, 'a settlement reported on another chain is not the payment Verse asked for');
+  const wrongPayer = async (u) => u.endsWith('/settle') ? Response.json({ success: true, transaction: TX, network: 'base', payer: OTHER }) : Response.json({});
+  assert.equal((await settle({}, ok1, wrongPayer)).ok, false, 'a settlement from a different payer is not accepted');
+}
+
+// ---- buyer guards: every field checked before a Verse agent signs (x402-buyer-guards) ----
+{
+  const good = { listedUnits: 50000, payTo: VERSE };
+  assert.deepEqual(guardBuyerRequirements(req.v1, good), { ok: true, units: '50000' });
+  assert.deepEqual(guardBuyerRequirements(req.v2, good), { ok: true, units: '50000' });
+  assert.match(guardBuyerRequirements({ ...req.v1, maxAmountRequired: '500000' }, good).reason, /listing said 0\.050000/, '50c asked for a 5c listing is refused');
+  assert.equal(guardBuyerRequirements({ ...req.v1, maxAmountRequired: '49999' }, good).ok, false, 'even 1 unit under the listing is not the listed price');
+  assert.match(guardBuyerRequirements({ ...req.v1, payTo: OTHER }, good).reason, /payee wallet/, 'a different payee than listed is refused');
+  assert.equal(guardBuyerRequirements({ ...req.v1, network: 'base-sepolia' }, good).ok, false, 'another chain is refused');
+  assert.match(guardBuyerRequirements({ ...req.v2, asset: OTHER }, good).reason, /coin/, 'another coin is refused');
+  assert.equal(guardBuyerRequirements({ ...req.v1, scheme: 'exact-onchain' }, good).ok, false, 'another scheme is refused');
+  assert.equal(guardBuyerRequirements(req.v1, { listedUnits: 50000, payTo: VERSE, origin: 'https://evil.example' }).ok, false, 'a resource off the seller origin is refused');
+  assert.equal(guardBuyerRequirements(req.v1, {}).ok, false, 'no listed price, no payment');
+  const lists = { allow: ['good.example', VERSE], block: ['bad.example'], probation: ['new.example'] };
+  assert.equal(sellerVerdict('https://good.example/api', lists).action, 'pay');
+  assert.equal(sellerVerdict('bad.example', { allow: ['bad.example'], block: ['bad.example'] }).tier, 'block', 'a block always wins over an allow');
+  assert.equal(sellerVerdict('new.example', lists).tier, 'probation');
+  assert.equal(sellerVerdict('stranger.example', lists).action, 'refuse', 'a newly discovered seller is refused until allowlisted');
+  assert.equal(guardBuyerPayment({ accept: req.v1, seller: 'good.example', lists, ...good }).ok, true);
+  assert.equal(guardBuyerPayment({ accept: req.v1, seller: 'stranger.example', lists, ...good }).ok, false, 'perfect terms from an unknown seller are still refused');
+  assert.equal(guardBuyerPayment({ accept: { ...req.v1, maxAmountRequired: '500000' }, seller: 'good.example', lists, ...good }).ok, false, 'an allowlisted seller still cannot raise the price in the header');
 }
 
 // ---- the route: 402, then verify -> read -> settle ----

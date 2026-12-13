@@ -1,7 +1,7 @@
 // Verse's own store (docs/store.md). Phase 1: our catalog, our cart, our receipts, signed downloads and license keys,
 // with the payment provider behind an adapter. Gumroad is the primary checkout today (owner, 2026-10-15); Stripe Checkout
 // switches on later by setting Pages secrets, no rebuild. We never see or touch a card number: every provider is hosted.
-//   STORE_PROVIDER      'gumroad' (default) | 'stripe'   which adapter checkout uses
+//   STORE_PROVIDER      'gumroad' | 'stripe' (unset = stripe as soon as both keys exist, else gumroad)
 //   STRIPE_SECRET_KEY   + STRIPE_WEBHOOK_SECRET          needed before 'stripe' is used; without them checkout stays on Gumroad
 //   CASHAPP_CASHTAG / CRYPTO_USDC_BASE_ADDR   special items: Cash App and USDC-on-Base rails, manual or on-chain verified (lib/alt-pay.js)
 //   STORE_SIGNING_KEY   HMAC key for download tokens and license keys (falls back to SALT)
@@ -39,9 +39,10 @@ export const publicCatalog = () => STORE_PRODUCTS.map(({ files, ...p }) => ({ ..
 
 // which provider is live, without ever reading a secret's value out
 export function providerOf(env = {}) {
-  const want = String(env.STORE_PROVIDER || 'gumroad').toLowerCase();
+  const want = String(env.STORE_PROVIDER || '').toLowerCase();
   const stripeReady = !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET);
-  return { provider: want === 'stripe' && stripeReady ? 'stripe' : 'gumroad', stripeReady, wanted: want, signing: !!signingKey(env) };
+  // Keys present means cart checkout works with no extra manual step; only an explicit 'gumroad' holds it back.
+  return { provider: stripeReady && want !== 'gumroad' ? 'stripe' : 'gumroad', stripeReady, wanted: want || (stripeReady ? 'stripe' : 'gumroad'), signing: !!signingKey(env) };
 }
 export const signingKey = (env = {}) => env.STORE_SIGNING_KEY || env.SALT || '';
 

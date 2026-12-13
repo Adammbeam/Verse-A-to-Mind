@@ -45,8 +45,14 @@
     // First frame: your saved look is painted before anything draws.
     try {
       var L = JSON.parse(localStorage.getItem('a2m.void.look.v1') || 'null'), d = document.documentElement;
-      if (L && L.bg) { d.style.setProperty('--void-bg', L.bg); d.style.backgroundColor = L.bg; }
-      if (L && L.glow) d.style.setProperty('--void-glow', L.glow);
+      var hex6 = function (v) { return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null; }; // void-review: ok (inside the try above, like the look)
+      if (L && hex6(L.bg)) { d.style.setProperty('--void-bg', L.bg); d.style.backgroundColor = L.bg; }
+      if (L && hex6(L.glow)) d.style.setProperty('--void-glow', L.glow);
+      if (L && hex6(L.fg)) d.style.setProperty('--fg', L.fg);
+      if (L && hex6(L.bgPage)) d.style.setProperty('--bg', L.bgPage);
+      if (L && hex6(L.muted)) d.style.setProperty('--muted', L.muted);
+      if (L && hex6(L.line)) d.style.setProperty('--line', L.line);
+      if (L && (L.scheme === 'light' || L.theme === 'light')) { d.style.colorScheme = 'light'; if (!hex6(L.fg)) { d.style.setProperty('--fg', '#1c1c1c'); d.style.setProperty('--bg', '#f7f4ee'); d.style.setProperty('--muted', '#5e5a52'); d.style.setProperty('--line', '#d9d3c7'); } }
       if (localStorage.getItem('a2m.void.entered.v1')) d.classList.add('void-entered');
       var A = JSON.parse(localStorage.getItem('a2m.void.a11y.v1') || 'null'), AC = { keys: 'a11y-keys', trap: 'a11y-trap', motion: 'a11y-motion', dyslexia: 'a11y-dyslexia', colorblind: 'a11y-cb', targets: 'a11y-targets', outline: 'a11y-outline' }; // accessibility switches (skills/accessibility-modes.js): their classes are on before the first paint (the look is in the style block below) void-review: ok (inside the try above, like the look)
       if (A) for (var ak in AC) if (A[ak] === true) d.classList.add(AC[ak]); // void-review: ok (AC is a plain object of switch names, not an array)
@@ -3134,9 +3140,15 @@ say('nothing selected to remove');
         try {
           // the stage keeps Verse's words only; what it did and when (since you last looked, asks, builds, numbers) is on its log page, /log/ (lib/verse-log.js)
           const words = (ss) => ss.filter((s) => s.id === 'words');
-          if (typeof SB.selfCard !== 'function') return SB.selfHtml(words(SB.selfSections(vv)), esc);
+          if (typeof SB.selfCard !== 'function') { const h = SB.selfHtml(words(SB.selfSections(vv)), esc); return h && h.trim() ? h : plain; }
           const r = SB.selfCard(vv, lastAtOpen, seenAtOpen, Date.now(), fam), w = words(r.sections);
-          bodyOf.shown = r.shown; return w.length ? SB.selfHtml(w, esc) : '<p class="sub">Nothing new from me since you last read this.</p>';
+          bodyOf.shown = r.shown;
+          if (w.length) return SB.selfHtml(w, esc);
+          // everything here was already read on this device: show the current reflection's own words unfiltered, never an empty fallback (fix-self-reflection-no-nothing-new)
+          const all = words(SB.selfSections(vv));
+          if (all.length) return SB.selfHtml(all, esc);
+          const t = ((es.find((e) => e && typeof e.thoughts === 'string' && e.thoughts.trim()) || {}).thoughts || '').trim();
+          return t ? '<p>' + esc(t) + '</p>' : plain;
         } catch (_) { return plain; } };
       let h = '<h2>What I think of myself</h2><div data-v-body>' + bodyOf(v, fam0) + '</div>';
       // what was built and when, skill by skill, the weekly chart and the tester trend are on the log page (/log/), linked here quietly
@@ -4819,14 +4831,13 @@ say('nothing selected to remove');
 
     // row 13: entering your own Verse (silent, first time something is kept) + personal look
     const ENTRY_KEY = 'a2m.void.entered.v1', LOOK_KEY = 'a2m.void.look.v1';
-    const LOOK_DEFAULT = { bg: '#05070d', glow: '#0b111c', stars: 'on', quiet: false, scale: 1, fx: 'field', backdrop: '' }; // fx 'field': the starfield is the default (owner, 2026-11-19)
+    const LOOK_DEFAULT = { bg: '#05070d', glow: '#0b111c', fg: '#e8e8e8', bgPage: '#050505', muted: '#8a8a8a', line: '#1a1a1a', scheme: 'dark', theme: 'dark', stars: 'on', quiet: false, scale: 1, fx: 'field', backdrop: '' }; // fx 'field': the starfield is the default (owner, 2026-11-19)
     // a backdrop is a picture you drew (skills/draw.js), as a data URL: image only, and small enough to sync
     const backdropOk = (src) => typeof src === 'string' && src.length < 600000 && /^data:image\/(?:png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(src);
     const BGS = { 'deep blue': ['#01040f', '#0a1633'], blue: ['#01040f', '#0a1633'], purple: ['#07020f', '#1a0b2e'], warmer: ['#0d0704', '#24140a'], darker: ['#000000', '#07070a'] };
-    let voidLook = { ...LOOK_DEFAULT };
-    // a look saved before the starfield became the default holds fx 'off' without anyone asking for it: only an explicit "calm my void" (calm: true) keeps it off
-    try { const saved = JSON.parse(localStorage.getItem(LOOK_KEY) || '{}') || {}; if (saved.fx === 'off' && !saved.calm) delete saved.fx; voidLook = { ...LOOK_DEFAULT, ...saved }; } catch (_) {}
-    if (PAGE && PAGE.look) voidLook = { ...LOOK_DEFAULT, ...PAGE.look };
+    let voidLook = cleanLook({});
+    try { voidLook = cleanLook(JSON.parse(localStorage.getItem(LOOK_KEY) || '{}') || {}); } catch (_) {}
+    if (PAGE && PAGE.look) voidLook = cleanLook(PAGE.look);
     const starCv = document.getElementById('void-stars');
     const starFar = document.getElementById('void-stars-far');
     const starCtx = starCv.getContext('2d');
@@ -5012,8 +5023,11 @@ say('nothing selected to remove');
       document.addEventListener('visibilitychange', () => { if (!document.hidden && !starRAF && starCv.classList.contains('on')) drawStars(); });
     })();
     function applyLook(persist) {
+      voidLook = cleanLook(voidLook);
       const r = document.documentElement.style;
       r.setProperty('--void-bg', voidLook.bg); r.setProperty('--void-glow', voidLook.glow);
+      r.setProperty('--fg', voidLook.fg); r.setProperty('--bg', voidLook.bgPage); r.setProperty('--muted', voidLook.muted); r.setProperty('--line', voidLook.line);
+      r.colorScheme = voidLook.scheme === 'light' ? 'light' : 'dark';
       document.body.classList.toggle('void-quiet', !!voidLook.quiet);
       document.body.style.fontSize = (15 * (voidLook.scale || 1)) + 'px';
       cancelAnimationFrame(starRAF); starRAF = 0;
@@ -5034,9 +5048,9 @@ say('nothing selected to remove');
       if (/^(?:remove|clear|take off|no|hide)\s+(?:my\s+|the\s+)?(?:backdrop|background\s+drawing|drawing\s+backdrop)\s*[.!]?$/.test(lower)) { voidLook.backdrop = ''; applyLook(true); say('backdrop off'); return true; }
       if (!FX.test(lower) && !/\b(my (?:verse|void)|the (?:verse|void)|(?:verse|void)|verse)\b.*\b(deep blue|blue|purple|warmer|warm|darker|dark)\b|\b(add|slow|no|remove|hide)\s+(the\s+)?stars\b|\bquieter\s+(font|text)\b|\b(bigger|larger|smaller)\s+text\b|^reset\s+my\s+(?:verse|void)$/.test(lower)) return false;
       enterVoid();
-      if (/^reset\s+my\s+(?:verse|void)$/.test(lower)) voidLook = { ...LOOK_DEFAULT };
+      if (/^reset\s+my\s+(?:verse|void)$/.test(lower)) voidLook = cleanLook({});
       const c = (lower.match(/\b(deep blue|purple|warmer|darker|blue)\b/) || [])[1] || (/\bwarm\b/.test(lower) ? 'warmer' : /\bdark\b/.test(lower) ? 'darker' : '');
-      if (c && /void/.test(lower)) { voidLook.bg = BGS[c][0]; voidLook.glow = BGS[c][1]; }
+      if (c && /(?:void|verse)/.test(lower)) { voidLook.bg = BGS[c][0]; voidLook.glow = BGS[c][1]; }
       if (/\badd\s+(the\s+)?stars\b/.test(lower)) voidLook.stars = 'on';
       if (/\bslow\s+(the\s+)?stars\b/.test(lower)) voidLook.stars = 'slow';
       if (/\b(no|remove|hide)\s+(the\s+)?stars\b/.test(lower)) voidLook.stars = 'off';
@@ -5059,6 +5073,12 @@ say('nothing selected to remove');
       const d = (e && e.detail) || {}, hex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
       if (hex(d.bg)) voidLook.bg = d.bg;
       if (hex(d.glow)) voidLook.glow = d.glow;
+      if (hex(d.fg)) voidLook.fg = d.fg;
+      if (hex(d.bgPage)) voidLook.bgPage = d.bgPage;
+      if (hex(d.muted)) voidLook.muted = d.muted;
+      if (hex(d.line)) voidLook.line = d.line;
+      if (d.scheme === 'light' || d.scheme === 'dark') voidLook.scheme = d.scheme;
+      if (d.theme === 'light' || d.theme === 'dark') voidLook.theme = d.theme;
       if (typeof d.scale === 'number' && d.scale >= 0.85 && d.scale <= 1.4) voidLook.scale = d.scale;
       enterVoid(); applyLook(true);
     });
@@ -5593,7 +5613,7 @@ say('nothing selected to remove');
         localStorage.setItem(UNDO_KEY, JSON.stringify({ state: nowState, look: nowLook, agenda: nowAgenda }));
       } catch (_) {}
       things = {}; load(); render();
-      voidLook = { ...LOOK_DEFAULT }; try { voidLook = { ...LOOK_DEFAULT, ...(JSON.parse(localStorage.getItem(LOOK_KEY) || '{}') || {}) }; } catch (_) {}
+      try { voidLook = cleanLook(JSON.parse(localStorage.getItem(LOOK_KEY) || '{}') || {}); } catch (_) { voidLook = cleanLook({}); }
       applyLook(false); mineChanged();
       say('undone');
       loopLog({ domain: 'void.surface', ask: 'undo', score: 'pass', note: 'undo' });
@@ -5880,16 +5900,41 @@ say('nothing selected to remove');
       }
       return out;
     }
+    // The one look normalizer (multiverse-instant-customization): every path that loads, syncs, undoes or persists
+    // a look goes through here, so text tokens always restore with the theme (light reload stays readable) and the
+    // legacy per-skill keys fold into look.v1 instead of being lost. Pure apart from reading those legacy keys.
     function cleanLook(l) {
-      const o = { ...LOOK_DEFAULT };
-      if (!l || typeof l !== 'object') return o;
-      if (/^#[0-9a-f]{6}$/i.test(l.bg)) o.bg = l.bg;
-      if (/^#[0-9a-f]{6}$/i.test(l.glow)) o.glow = l.glow;
-      if (['off', 'on', 'slow'].includes(l.stars)) o.stars = l.stars;
-      if (['off', 'nebula', 'swarm', 'field'].includes(l.fx)) o.fx = l.fx;
-      o.quiet = !!l.quiet;
-      const s = Number(l.scale); if (isFinite(s) && s) o.scale = Math.min(1.4, Math.max(0.85, s));
-      if (backdropOk(l.backdrop)) o.backdrop = l.backdrop;
+      const hex6 = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null);
+      const o0 = l && typeof l === 'object' ? l : {}, light = o0.theme === 'light' || o0.scheme === 'light';
+      const legacy = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
+      const o = { ...LOOK_DEFAULT, theme: light ? 'light' : 'dark', scheme: light ? 'light' : 'dark' };
+      o.bg = hex6(o0.bg) || (light ? '#f4f1ea' : LOOK_DEFAULT.bg);
+      o.glow = hex6(o0.glow) || (light ? '#fffdf8' : LOOK_DEFAULT.glow);
+      o.fg = hex6(o0.fg) || (light ? '#1c1c1c' : LOOK_DEFAULT.fg);
+      o.bgPage = hex6(o0.bgPage) || (light ? '#f7f4ee' : LOOK_DEFAULT.bgPage);
+      o.muted = hex6(o0.muted) || (light ? '#5e5a52' : LOOK_DEFAULT.muted);
+      o.line = hex6(o0.line) || (light ? '#d9d3c7' : LOOK_DEFAULT.line);
+      if (['off', 'on', 'slow'].includes(o0.stars)) o.stars = o0.stars;
+      if (['off', 'nebula', 'swarm', 'field'].includes(o0.fx)) o.fx = o0.fx;
+      if (o.fx === 'off' && !o0.calm) o.fx = 'field'; // a look saved before the starfield became the default holds fx 'off' without anyone asking for it
+      o.quiet = !!o0.quiet; o.calm = !!o0.calm;
+      const s = Number(o0.scale); if (isFinite(s) && s) o.scale = Math.min(1.4, Math.max(0.85, s));
+      o.backdrop = backdropOk(o0.backdrop) ? o0.backdrop : '';
+      if (!o.backdrop) { const rec = legacy('a2m.void.backdrop.v1'), src = rec && typeof rec === 'object' ? rec.src : rec; if (backdropOk(src)) o.backdrop = src; }
+      const sfx = o0.stylefx && typeof o0.stylefx === 'object' ? o0.stylefx : legacy('a2m.void.stylefx.v1');
+      if (sfx && typeof sfx === 'object') o.stylefx = { blur: Math.max(0, Math.min(24, Number(sfx.blur) || 0)), hc: !!sfx.hc };
+      const a11y = o0.a11y && typeof o0.a11y === 'object' ? o0.a11y : legacy('a2m.void.a11y.v1');
+      if (a11y && typeof a11y === 'object') { o.a11y = {}; for (const k of ['keys', 'trap', 'motion', 'dyslexia', 'colorblind', 'targets', 'outline']) if (typeof a11y[k] === 'boolean') o.a11y[k] = a11y[k]; if (!Object.keys(o.a11y).length) delete o.a11y; }
+      let motionLegacy = null; try { motionLegacy = localStorage.getItem('a2m.void.motion.v1'); } catch (_) {}
+      o.motion = o0.motion === 'still' || motionLegacy === 'still' ? 'still' : 'full';
+      const pal = legacy('a2m.void.palette.v1');
+      const acc = hex6(o0.accent) || hex6(o0.accent && typeof o0.accent === 'object' ? o0.accent.accent : null) || hex6(legacy('a2m.void.accent.v1')) || hex6(pal && typeof pal === 'object' ? (pal.accent || pal.color) : pal);
+      if (acc) o.accent = acc;
+      if (typeof o0.font === 'string' && o0.font && o0.font.length <= 60 && !/[<>]/.test(o0.font)) o.font = o0.font;
+      if (o0.radius !== undefined && o0.radius !== null && o0.radius !== '' && Number.isFinite(Number(o0.radius))) o.radius = Math.max(0, Math.min(24, Number(o0.radius)));
+      if (['compact', 'cozy', 'roomy'].includes(o0.density)) o.density = o0.density;
+      const lays = o0.layouts !== undefined ? o0.layouts : legacy('a2m.void.layouts.v1');
+      if (lays !== null && lays !== undefined && JSON.stringify(lays).length < 20000) o.layouts = lays;
       return o;
     }
     // mode: 'replace' (a newer copy from another device), 'signin' (their look + union of stages), 'conflict' (this device's look + union)
@@ -6016,7 +6061,7 @@ say('nothing selected to remove');
       if (!(await minePush().catch(() => false)) && mineSig() !== (me && me.sig)) { say("couldn't save the latest to your Verse, still signed in"); return; }
       await pkCall('sign-out').catch(() => null);
       meSet(null);
-      things = {}; selectedId = null; lastKeptId = null; voidLook = { ...LOOK_DEFAULT };
+      things = {}; selectedId = null; lastKeptId = null; voidLook = cleanLook({});
       document.body.classList.remove('void-entered');
       if (vpageEl) closePage();
       applyLook(false); render();

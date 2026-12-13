@@ -47,4 +47,8 @@ test('ask polish: home page copies match, omit #void-welcome floating overlay, a
   assert.equal(a, read('void-live-deploy/void.html'));
   assert.equal(a.includes('id="void-welcome"'), false, '#void-welcome must be absent from clean homepage');
   assert.match(a, /el\.dataset\.ask\s*=\s*currentAsk/);
+  assert.match(a, /function cleanLook\(/, 'one look normalizer (multiverse-instant-customization)');
+  assert.match(a, /setProperty\('--fg', voidLook\.fg\)/, 'applyLook restores text tokens, so a light look stays readable on reload');
+  assert.match(a, /hex6\(L\.fg\)/, 'the first-frame script restores text colors before paint');
+  assert.ok(a.includes('if (c && /(?:void|verse)/.test(lower))'), 'make my verse purple applies the color, not only void phrasing');
 });

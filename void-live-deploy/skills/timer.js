@@ -169,7 +169,7 @@ export function parseDuration(text) {
       if (diff > 0) return diff;
     }
   }
-  const pattern = /(\d+(?:\.\d+)?|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|half)\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)(?=\b|\d)/g;
+  const pattern = /(\d+(?:\.\d+)?|\b(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|half))\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)(?=\b|\d)/g; // a word number starts a word: the "as" in "christmas" is not a second (stranger test, 2026-12-03)
   let ms = 0, match;
   while ((match = pattern.exec(lower)) !== null) {
     const amount = durationNumber(match[1]), unit = match[2].charAt(0);
@@ -202,6 +202,7 @@ export function wantsCreate(lower) {
   if (unitlessAmount(lower)) return false; // "timer for 5" asks minutes or seconds; it does not start five minutes
   if (mentionsTimer && /\b(remove|delete|get\s+rid\s+of|hide|clear|cancel|dismiss)\b/.test(lower)) return false;
   if (mentionsTimer && /\b(pause|stop|hold|wait|freeze|suspend)\b/.test(lower)) return false;
+  if (mentionsTimer && duration === 0 && /\b(?:countdown|timer)\s+(?:to|until|till)\s+\S/.test(lower)) return false; // "a countdown to christmas" is a date (skills/countdown.js), not a timer
   if (mentionsTimer && duration === 0 && (/\b(start|begin|go|resume|continue|run|launch|activate|reset|restart|redo)\b/.test(lower) || /\bstart\s+over\b/.test(lower))) return false;
   if (duration > 0 && (mentionsTimer || isDurationRequest(lower))) return true;
   if (alarmMs(lower)) return true;

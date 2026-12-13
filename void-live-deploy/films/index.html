@@ -78,6 +78,7 @@
     .desc { white-space: pre-wrap; margin: 0; color: #d9d5ea; font-size: 14px; overflow-wrap: anywhere; }
     .kick { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin: 6px 0 0; }
     footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+    [hidden] { display: none !important; }
   </style>
 <style>@media (prefers-reduced-motion: no-preference){@view-transition{navigation:auto}}</style>
 <script src="/visit.js" defer></script>
@@ -89,9 +90,9 @@
        that runs out in hours. .github/workflows/record.yml adds one a day. The owner also gets the steps to post one to YouTube:
        download it, copy its words, open YouTube's upload page. Nothing here uploads anything by itself. -->
   <p><a class="home" href="/">← Verse</a></p>
-  <p class="kicker">Watch short films free · Videos, a new one when it passes Verse's own check · <a href="/films/rss">follow by feed (RSS)</a></p>
+  <p class="kicker needs-film" hidden>Watch short films free · Videos, a new one when it passes Verse's own check · <a href="/films/rss">follow by feed (RSS)</a></p>
   <h1>Videos</h1>
-  <p class="sub">Verse films its own experiments, and a new film goes up only when it passes Verse's own quality check, so the newest here can be a few days old. Watch them free, and post any of them anywhere: every film is an ad for Verse, and anyone can upload it. Short clips, good for a break or a class on how AI tools behave.</p>
+  <p class="sub needs-film" hidden>Verse films its own experiments, and a new film goes up only when it passes Verse's own quality check, so the newest here can be a few days old. Watch them free, and post any of them anywhere: every film is an ad for Verse, and anyone can upload it. Short clips, good for a break or a class on how AI tools behave.</p>
   <!-- no sign-in here (owner, 2026-10-15: "i just need the sign in gone honestly just give the films to everyone"): everyone gets
        the films. A sign-in this browser already holds (the owner's, a member's from Verse) still brings the owner's YouTube steps
        and the review box, without asking. -->
@@ -121,10 +122,10 @@
     </div>
   </section>
   <div id="watch"></div>
-  <p id="status">Loading the films…</p>
+  <p id="status" hidden></p>
   <div id="films"></div>
   <p id="more" hidden><button class="btn" type="button">Show more videos</button></p>
-  <footer><a href="/films/rss">Subscribe (RSS)</a> · <a href="https://www.youtube.com/@atombomb983">Verse on YouTube</a> · <a href="/store/">Support Verse</a> · <a href="https://moonbeam846.gumroad.com/l/join-the-team?utm_source=a-to-mind&amp;utm_medium=films&amp;utm_campaign=v01d-store" target="_blank" rel="noopener">Tip $1</a> · <a href="/privacy/">Privacy</a> · <a href="/">a-to-mind.com</a></footer>
+  <footer class="needs-film" hidden><a href="/films/rss">Subscribe (RSS)</a> · <a href="https://www.youtube.com/@atombomb983">Verse on YouTube</a> · <a href="/store/">Support Verse</a> · <a href="https://moonbeam846.gumroad.com/l/join-the-team?utm_source=a-to-mind&amp;utm_medium=films&amp;utm_campaign=v01d-store" target="_blank" rel="noopener">Tip $1</a> · <a href="/privacy/">Privacy</a> · <a href="/">a-to-mind.com</a></footer>
 <div data-offer="films"></div><script type="module" src="/offers/offer.js"></script>
 </main>
 <script>
@@ -207,7 +208,7 @@
   }
   const status = document.getElementById('status'), list = document.getElementById('films'), watch = document.getElementById('watch');
   async function load() {
-    list.textContent = ''; status.textContent = 'Loading the films…';
+    list.textContent = ''; status.textContent = ''; status.hidden = true;
     try {
       share = await import('/lib/film-share.js');
       let r = null, j = {};
@@ -221,7 +222,9 @@
       }
       if (!r) { r = await fetch('/api/films'); j = await r.json().catch(() => ({})); }
       if (!r.ok) throw new Error(String(r.status));
-      const films = j.films || [];
+      let films = j.films || [];
+      const vet = (await import('/lib/films-shown.js')).filmFilter();
+      const reveal = () => document.querySelectorAll('.needs-film').forEach((e) => { e.hidden = false; });
       // every film, a page at a time (2026-11-06, owner: "films is stopping at 60 ? why ?"): the server says where the next page
       // starts, and the page asks for it as the viewer scrolls, so the list never ends before the films do
       let next = j.next == null ? null : j.next;
@@ -244,10 +247,14 @@
       const want = new URLSearchParams(location.search).get('v');
       // a watch link to an older film reads on until it finds that film
       while (want && !films.some((f) => f.id === want) && next != null) films.push(...await page());
-      if (!films.length) { status.textContent = 'No films yet: the first goes up when one passes Verse’s own quality check.'; return; }
       // Verse Tube (owner, 2026-10-15: "Verse should be its own version of YouTube"): the channel grid, and a watch page per video
       // at /films/?v=<id> with its player, words, views, share and upload buttons and related videos
       await viewsOf(films);
+      films = vet(films, views);
+      // a first page with nothing to show reads on; with nothing at all there is no film section and no words about it
+      while (!films.length && next != null) { const fs = await page(); await viewsOf(fs); films.push(...vet(fs, views)); }
+      if (!films.length) return;
+      reveal();
       const vlabel = (id) => { const n = views[id] || 0; return n.toLocaleString() + (n === 1 ? ' view' : ' views'); };
       const v = new URLSearchParams(location.search).get('v'), cur = films.find((f) => f.id === v);
       const when = (f) => new Date(f.at).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
@@ -285,7 +292,7 @@
       } else {
         // the owner's count is every film stored (listed or not), so the number never reads as a cap while pages are still arriving
         const stored = typeof j.stored === 'number' ? j.stored : null;
-        const say = () => { status.textContent = films.length + (films.length === 1 ? ' video' : ' videos') + (stored != null ? ' listed of ' + stored + ' stored' : '') + (next != null ? ', more loading' : '') + ', newest first. Tap one to watch, share or upload it.'; };
+        const say = () => { if (stored == null) return; status.hidden = false; status.textContent = films.length + (films.length === 1 ? ' video' : ' videos') + (stored != null ? ' listed of ' + stored + ' stored' : '') + (next != null ? ', more loading' : '') + ', newest first. Tap one to watch, share or upload it.'; };
         say();
         for (const f of films) list.append(lazy(card(f)));
         const more = document.getElementById('more'), btn = more.querySelector('button');
@@ -293,7 +300,7 @@
         const grow = async () => {
           if (busy || next == null) return; busy = true; btn.disabled = true;
           let ok = false;
-          try { const fs = await page(); await viewsOf(fs); films.push(...fs); for (const f of fs) list.append(lazy(card(f))); say(); ok = true; btn.textContent = 'Show more videos'; }
+          try { const fs = vet(await (async () => { const g = await page(); await viewsOf(g); return g; })(), views); films.push(...fs); for (const f of fs) list.append(lazy(card(f))); say(); ok = true; btn.textContent = 'Show more videos'; }
           catch (_) { btn.textContent = 'Show more videos (try again)'; }
           busy = false; btn.disabled = false; more.hidden = next == null;
           // every page is read straight away, not only when the viewer scrolls to the edge (2026-11-06: the count stayed at the first
@@ -306,7 +313,7 @@
         if ('IntersectionObserver' in window) new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) grow(); }, { rootMargin: '800px' }).observe(more);
       }
     } catch (e) {
-      status.textContent = 'The films could not load just now. Try again in a minute.';
+      status.textContent = ''; status.hidden = true; // a list that cannot load shows nothing, never a sentence about it
     }
   }
   load();

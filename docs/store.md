@@ -53,7 +53,7 @@ take live payments until the business profile is completed**. A business email i
 1. Stripe dashboard → finish **Complete business profile** (legal name, address, SSN/EIN, bank account, website a-to-mind.com, product description).
 2. Developers → API keys → copy the **secret key** (`sk_live_...`; a restricted key with Checkout Sessions write is better).
 3. Developers → Webhooks → add endpoint `https://a-to-mind.com/api/store/webhook/stripe`, events `checkout.session.completed` and `charge.refunded` → copy the **signing secret** (`whsec_...`).
-4. Cloudflare dashboard → Workers & Pages → **a-to-mind** → Settings → Variables and Secrets → Production, add as **Secret**: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STORE_SIGNING_KEY` (any long random string); and as plain text `STORE_PROVIDER` = `stripe` (leave unset to stay on Gumroad). Optional `STRIPE_TAX` = `on` after Stripe Tax is set up.
+4. Cloudflare dashboard → Workers & Pages → **a-to-mind** → Settings → Variables and Secrets → Production, add as **Secret**: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STORE_SIGNING_KEY` (any long random string); Cart checkout switches to Stripe on its own once both keys exist; set plain text `STORE_PROVIDER` = `gumroad` only to hold it back. Optional `STRIPE_TAX` = `on` after Stripe Tax is set up.
 5. Next deploy picks them up; `https://a-to-mind.com/api/store/status` then shows `"provider":"stripe"`.
 
 ## The creator platform (phase 2, the product we sell)

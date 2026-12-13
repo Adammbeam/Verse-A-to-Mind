@@ -378,6 +378,7 @@ export const SPECS = {
   '/markets/?mode=screener': async (t) => { await t.clickText('Screen'); await t.p.waitForTimeout(3000); t.ok((await t.p.locator('main tr, main li').count()) > 3, 'the screener returns rows'); },
   '/metronome/': async (t) => { await t.fill('#bpmIn', '90'); await t.p.keyboard.press('Enter'); await t.p.waitForTimeout(200); t.ok((await t.text('#bpmOut')).trim() === '90', 'tempo set to 90'); await t.click('#play'); await t.p.waitForTimeout(800); t.ok((await t.act()).sound > 0, 'Start makes a click sound'); await t.click('#play'); await t.share('#shareBtn'); },
   '/news/': async (t) => { await t.waitText('#status', /stories/, 20000); t.ok(/\d+ stories/.test(await t.text('#status')), 'real stories loaded: ' + (await t.text('#status'))); },
+  '/journal/work/': async (t) => { await t.waitText('#entries', /Shipped|Being built|Up for grabs|Blocked|No entries yet|would not open/, 15000); t.ok(/The Journal/.test(await t.text('h1')), 'the builders journal opens'); await t.links(); },
   '/journal/': async (t) => {  // the papers come from the DOI registry (live), the length of a paper is worked out here (never live)
     await t.waitText('#latestNote', /papers read live|registry did not answer|Offline/, 25000);
     const note = await t.text('#latestNote'), papers = await t.p.locator('#latestList .paper').count();
@@ -455,7 +456,28 @@ export const SPECS = {
     await t.click('#sHole'); await t.waitText('#verdict', /Not watertight/, 8000); await t.copies('#copy', 'Open edges: 3'); await t.download('#dlTxt', /\.txt$/i); await t.download('#dlMend', /-mended\.stl$/i);
     await t.share('#link', async (p2) => { await p2.waitForFunction(() => /Not watertight/.test(document.getElementById('verdict').textContent), null, { timeout: 8000 }); return true; });
   },
-  '/store/': async (t) => { await t.fill('#q', 'board'); await t.p.waitForTimeout(400); t.ok(/Big Board/i.test(await t.p.locator('main').innerText()), 'a store search finds The Big Board'); },
+  '/store/': async (t) => {
+    await t.fill('#q', 'board'); await t.p.waitForTimeout(400); t.ok(/Big Board/i.test(await t.p.locator('main').innerText()), 'a store search finds The Big Board');
+    // a service's Buy opens the intake: it asks about the automation tools people use, and refuses to start checkout with blanks
+    await t.fill('#q', ''); await t.p.waitForTimeout(400);
+    const buy = t.p.locator('button[data-buy]').first();
+    await buy.waitFor({ timeout: 10000 }).catch(() => {});
+    t.ok((await buy.count()) > 0, 'a service is on the floor to test the intake');
+    if (await buy.count()) {
+      await buy.click();
+      const panel = t.p.locator('.intake:not([hidden])').first();
+      const opts = await panel.locator('[data-field="tool"] option').evaluateAll((os) => os.map((o) => o.textContent));
+      t.ok(opts.includes('Zapier') && opts.includes('n8n') && !opts.includes('Square'), 'the intake asks about automation tools: ' + opts.join(', '));
+      await panel.locator('[data-pay]').click(); await t.p.waitForTimeout(150);
+      t.ok(/Add your business type/.test(await panel.locator('.intake-note').innerText()), 'blank fields never start a checkout');
+      await panel.locator('[data-field="business"]').fill('Studio');
+      await panel.locator('[data-field="tool"]').selectOption('Zapier');
+      await panel.locator('[data-field="contact"]').fill('not-a-contact');
+      await panel.locator('[data-pay]').click(); await t.p.waitForTimeout(150);
+      t.ok(/phone or email/.test(await panel.locator('.intake-note').innerText()), 'a contact that is neither a phone nor an email is refused');
+    }
+    t.ok(/Stripe or Gumroad/.test(await t.p.locator('footer').innerText()), 'the footer names both checkout providers');
+  },
   '/time/': async (t) => {
     await t.fill('#d1', '2026-10-28'); await t.fill('#d2', '2026-11-27'); await t.p.waitForTimeout(200); t.ok(/^30 days \(4 weeks and 2 days\) · 22 weekdays/.test(await t.text('#dout')), 'Oct 28 to Nov 27 2026 is 30 days, 22 weekdays');
     await t.share('#link');
@@ -468,6 +490,24 @@ export const SPECS = {
   '/word-count/': async (t) => {
     await t.fill('#text', 'The quick brown fox jumps.'); await t.p.waitForTimeout(200); t.ok(/^5 words · 26 characters/.test(await t.text('#big')), '"The quick brown fox jumps." is 5 words, 26 characters');
     await t.click('#upper'); t.ok((await t.val('#text')) === 'THE QUICK BROWN FOX JUMPS.', 'UPPERCASE'); await t.share('#link');
+  },
+  '/credit-score/': async (t) => {
+    await t.fill('#q-balance', '8000'); await t.fill('#q-limit', '10000'); await t.fill('#q-late', '2');
+    await t.fill('#q-collections', '1'); await t.fill('#q-inquiries', '3'); await t.fill('#q-age', '2');
+    await t.p.waitForTimeout(200);
+    t.ok(/^\d{3}-\d{3}$/.test((await t.text('#s-fico')).trim()), 'the FICO estimate is a range: ' + (await t.text('#s-fico')));
+    t.ok((await t.p.locator('#f-list li').count()) === 5, 'five factors are shown');
+    const before = await t.text('#w-result');
+    await t.p.locator('#w-pay').evaluate((e) => { e.value = '5000'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    await t.p.waitForTimeout(150);
+    t.ok(before !== (await t.text('#w-result')), 'a paydown changes the what-if answer');
+    await t.click('#tab-report');
+    await t.fill('#r-text', 'Account Name: TEST CARD\nBalance: $1,000\nCredit Limit: $2,000\nDate Opened: 01/15/2020\nInquiries:\n06/01/2026 BANK Inquiry');
+    await t.click('#r-read'); await t.p.waitForTimeout(200);
+    t.ok(/1 accounts, 0 collections, 1 inquiries read/.test(await t.text('#r-status')), 'the pasted report is read: ' + (await t.text('#r-status')));
+    await t.fill('#l-name', 'Ada Lovelace'); await t.fill('#l-creditor', 'MIDLAND FUNDING'); await t.fill('#l-account', '1234');
+    t.ok(/Ada Lovelace/.test(await t.val('#l-out')), 'the letter carries the name');
+    await t.download('#l-download', /dispute-letter\.txt$/);
   },
   '/is-it/christmas': async (t) => { t.ok(/\b(YES|NO)\b/i.test(await t.p.locator('body').innerText()), 'it answers yes or no'); },
   '/versus/': async (t) => { t.ok(await t.p.locator('a[href="/rotate-letters/"]').isVisible(), 'lists rotate letters'); t.ok(await t.p.locator('a[href="/track-times/"]').isVisible(), 'lists track times'); },

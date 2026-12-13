@@ -64,7 +64,7 @@ async function did(env, bot, line, now, doneOne) {
 
 // ---- the evidence ----
 async function probe(env, paths) {
-  return Promise.all([...new Set(paths)].slice(0, 20).map(async (path) => { const r = await get(env, ORIGIN + path, { ms: 10000, max: 4e6 }); return { path, status: r.status, ms: r.ms }; }));
+  return Promise.all([...new Set(paths)].slice(0, C.PROBE_CAP).map(async (path) => { const r = await get(env, ORIGIN + path, { ms: 10000, max: 4e6 }); return { path, status: r.status, ms: r.ms }; }));
 }
 async function readExam(env) {
   const a = await get(env, ORIGIN + '/exam/latest.json', { max: 2e6 }), j = a.status === 200 ? json(a.text) : null;
@@ -83,8 +83,9 @@ async function jobStates(env, ids) {
 // SiteOperator: the links on a few pages, a window of them followed each run so the whole set is walked over runs
 async function linkWalk(env, run) {
   const pages = await Promise.all(C.LINK_PAGES.map(async (p) => ({ p, r: await get(env, ORIGIN + p, { max: 3e6 }) })));
-  const from = new Map();
-  for (const { p, r } of pages) for (const l of C.linksIn(r.text)) if (!from.has(l)) from.set(l, p);
+  const found = new Map();
+  for (const { p, r } of pages) for (const l of C.linksIn(r.text)) if (!found.has(l)) found.set(l, p);
+  const from = C.withHeaderLinks(found);
   const all = [...from.keys()].sort(), pick = C.rotate(all, C.LINKS_PER_RUN, run);
   const res = await probe(env, pick);
   return { total: all.length, links: res.map((x) => ({ ...x, from: from.get(x.path) })) };
@@ -337,7 +338,7 @@ export async function crewTick(env, now = Date.now()) {
   const extra = openPages.map((r) => r.metric.replace(/^(page|link):/, '')).filter((p) => p.startsWith('/'));
   const [ex, tw, st, pr, walk, misses7, sales30, idl, sz, main, tg] = await Promise.all([
     readExam(env), get(env, ORIGIN + '/tower.evidence.json', { max: 8e6, ms: 12000 }), readStatus(env, now).catch(() => null),
-    probe(env, [...C.KEY_PAGES, ...extra]), isDue('site-operator') ? linkWalk(env, run) : null,
+    probe(env, C.probePages(extra)), isDue('site-operator') ? linkWalk(env, run) : null,
     count(env, 'SELECT COUNT(*) AS n FROM void_misses WHERE last >= ?', new Date(now - 7 * 864e5).toISOString()),
     count(env, 'SELECT COUNT(*) AS n FROM void_sales WHERE verified = 1 AND at >= ?', new Date(now - 30 * 864e5).toISOString()),
     ideas(env, now), get(env, ORIGIN + '/tower.size.json', { max: 4e6, ms: 10000 }), mainState(env).catch(() => null),

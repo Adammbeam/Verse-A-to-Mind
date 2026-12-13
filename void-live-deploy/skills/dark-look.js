@@ -8,7 +8,7 @@
 import { cleanLower } from '../lib/ask-text.js';
 export const LOOK_KEY = 'a2m.void.look.v1';
 export const STYLE_FX_KEY = 'a2m.void.stylefx.v1';
-export const DARK = { bg: '#050505', glow: '#16161c', stars: 'on', quiet: false, scale: 1, fx: 'off', theme: 'dark' };
+export const DARK = { bg: '#050505', glow: '#16161c', fg: '#e6e6ea', bgPage: '#050505', muted: '#8a8a8a', line: '#26262b', scheme: 'dark', stars: 'on', quiet: false, scale: 1, fx: 'off', theme: 'dark' };
 
 const CLEAN = cleanLower; // shared: lib/ask-text.js
 
@@ -47,11 +47,11 @@ export function paintDark(doc, store) {
     const r = doc.documentElement.style;
     r.setProperty('--void-bg', DARK.bg);
     r.setProperty('--void-glow', DARK.glow);
-    r.setProperty('--fg', '#e6e6ea');
-    r.setProperty('--bg', '#050505');
-    r.setProperty('--muted', '#8a8a8a');
-    r.setProperty('--line', '#26262b');
-    r.colorScheme = 'dark';
+    r.setProperty('--fg', DARK.fg);
+    r.setProperty('--bg', DARK.bgPage);
+    r.setProperty('--muted', DARK.muted);
+    r.setProperty('--line', DARK.line);
+    r.colorScheme = DARK.scheme;
     if (doc.body) {
       doc.body.classList.toggle('void-quiet', !!DARK.quiet);
       if (DARK.scale) doc.body.style.fontSize = (15 * (DARK.scale || 1)) + 'px';

@@ -70,7 +70,7 @@ export async function onRequest(ctx) {
       const email = /^[^@\s]{1,64}@[^@\s]{1,190}$/.test(String(b.email || '')) ? String(b.email) : '';
       const s = providerOf(env), amounts = {}, meta = {}, share = items.filter(isShareProduct);
       if (b.intake !== undefined) { // service intake (service-one-door-intake): validated here, rides the session metadata to the order note
-        const bi = b.intake && typeof b.intake === 'object' && !Array.isArray(b.intake) ? b.intake : {}, TOOLS = { square: 'Square', vagaro: 'Vagaro', calendly: 'Calendly', 'paper book': 'paper book', other: 'other' };
+        const bi = b.intake && typeof b.intake === 'object' && !Array.isArray(b.intake) ? b.intake : {}, TOOLS = { zapier: 'Zapier', make: 'Make', n8n: 'n8n', custom: 'custom', other: 'other' };
         const businessType = String(bi.businessType || '').trim().slice(0, 60), tool = TOOLS[String(bi.tool || '').trim().toLowerCase()] || '', contact = String(bi.contact || '').trim().slice(0, 60);
         const contactOk = /^[^@\s]{1,64}@[^@\s]{1,190}$/.test(contact) || /^\+?[0-9][0-9 ()-]{6,19}$/.test(contact);
         if (!businessType || !tool || !contactOk) return J({ ok: false, error: 'check the intake fields: business type, what you use now, and a phone or email' }, 400);
