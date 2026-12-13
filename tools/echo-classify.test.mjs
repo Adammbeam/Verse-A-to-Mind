@@ -10,7 +10,7 @@ test('a sound is named by the strongest group that reaches its threshold', () =>
   assert.equal(labelOf(S({ 69: 0.5 }), G).label, null, 'a dog under its threshold is just a sound'); assert.equal(labelOf(S({ 348: 0.9 }), G).label, null, 'a group that is not measured well enough is never named');
 });
 test('speech is never a label; it is the voice test', () => {
-  const r = labelOf(S({ 0: 0.95 }), G); assert.equal(r.label, null); assert.equal(r.voice, true); assert.equal(labelOf(S({ 0: 0.05, 76: 0.9 }), G).voice, false);
+  const r = labelOf(S({ 0: 0.95 }), G); assert.equal(r.label, null); assert.equal(r.voice, true); assert.equal(labelOf(S({ 0: 0.05, 76: 0.9 }), G).voice, false); assert.equal(labelOf(S({ 0: 0.3, 76: 0.9 }), G).voice, false, 'a named sound that beats the speech score is not voice'); assert.equal(labelOf(S({ 0: 0.9, 76: 0.5 }), G).voice, true);
 });
 test('windows are 0.975 s and scores are the highest over the sound', () => {
   assert.equal(WINDOW_S, 0.975); const m = maxScores([S({ 5: 0.2, 6: 0.9 }), S({ 5: 0.7 })]); assert.ok(Math.abs(m[5] - 0.7) < 1e-6 && Math.abs(m[6] - 0.9) < 1e-6);

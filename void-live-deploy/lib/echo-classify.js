@@ -1,6 +1,6 @@
 // lib/echo-classify.js: what is that sound? YAMNet (521 sound classes, Apache-2.0) run on the device by MediaPipe's audio classifier, both served from /vendor/mediapipe-tasks-audio-1.4.0/
 // (nothing is fetched from another site). A sound is named only when its group's score reaches the threshold measured in lib/echo-groups.json (tools/echo-eval.mjs measures them);
-// otherwise it is just a sound. Speech is never named: it is the voice test, and a sound that reaches voiceScrub is kept out of what is shared.
+// otherwise it is just a sound. Speech is never named: it is the voice test. A sound that reaches voiceScrub is kept out of what is shared, unless it is named and scores higher than the speech (a cat that also sounds a little like talking).
 import { resample } from './echo-room.js';
 export const BASE = '/vendor/mediapipe-tasks-audio-1.4.0';
 export const WINDOW_S = 15600 / 16000; // the classifier looks at 0.975 s at a time, back to back
@@ -11,7 +11,7 @@ export function labelOf(scores, G) {
   let group = null, score = 0;
   for (const g of Object.keys(G.thresholds)) { const s = top(g); if (s > score || group === null) { group = g; score = s; } }
   const named = group !== null && score >= G.thresholds[group], speech = scores[0] || 0;
-  return { group: named ? group : null, label: named ? G.names[group] : null, score: Math.round(score * 1e4) / 1e4, speech: Math.round(speech * 1e4) / 1e4, voice: speech >= G.voiceScrub };
+  return { group: named ? group : null, label: named ? G.names[group] : null, score: Math.round(score * 1e4) / 1e4, speech: Math.round(speech * 1e4) / 1e4, voice: speech >= G.voiceScrub && !(named && score > speech) };
 }
 let loading = null;
 /** the classifier, made once; rejects when the files cannot be loaded (the caller says so: never silent) */

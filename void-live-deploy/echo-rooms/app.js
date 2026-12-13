@@ -1,9 +1,11 @@
 // /echo-rooms/: record a place, get a room. The take becomes a bed that does not repeat (lib/echo-room.js, lib/echo-bed-worklet.js) and the sounds that stood out, standing
 // in the room: tap one to hear it again where it stands, tap the floor to walk there. Nothing leaves the device on this page.
 import { capture } from '/lib/audio-capture.js';
-import { buildRoom, resample, errorText } from '/lib/echo-room.js';
+import { segmentEvents } from '/lib/audio-segment.js';
+import { buildRoom, resample, errorText, ERRORS, clipOf } from '/lib/echo-room.js';
 import { makeLoop } from '/lib/echo-dsp.js';
 import { lightOf } from '/lib/echo-light.js';
+import { loadClassifier, groupsOf, windowScores, maxScores, labelOf, WINDOW_S } from '/lib/echo-classify.js';
 import { place, toPixel, fromPixel, nearest, walk } from '/lib/echo-scene.js';
 
 const $ = (id) => document.getElementById(id);
@@ -72,10 +74,16 @@ async function record() {
   try {
     cap = await capture(ctx, { seconds: +$('len').value, onLevel: (v) => { $('lvl').style.width = Math.min(100, v * 400) + '%'; } });
     say('Recording…'); const take = await cap.done; cap = null; $('lvl').style.width = '0';
-    say('Building the room…'); await new Promise((r) => setTimeout(r, 30));
-    const d = new Date(), r = buildRoom(take.samples, take.rate, d.getHours() + d.getMinutes() / 60), spots = place(r.seed, r.objects.length);
+    say('Listening to the take…'); await new Promise((r) => setTimeout(r, 30));
+    let clf = null, G = null, voice = [], note = '';
+    try { [clf, G] = await Promise.all([loadClassifier(), groupsOf()]); const w = windowScores(clf, take.samples, take.rate); w.forEach((s, i) => { if (labelOf(s, G).voice) voice.push([i * WINDOW_S, (i + 1) * WINDOW_S]); });
+    const own = segmentEvents(take.samples, take.rate).filter((e) => !labelOf(maxScores(windowScores(clf, clipOf(take.samples, take.rate, e), take.rate)), G).voice); // a sound that is not voice as a whole keeps its windows
+    voice = voice.filter((v) => !own.some((e) => e.t0 < v[1] && e.t1 > v[0])); } catch (_) { clf = null; note = ERRORS.names; }
+    const d = new Date(), r = buildRoom(take.samples, take.rate, d.getHours() + d.getMinutes() / 60, voice);
+    if (clf) for (const o of r.objects) o.label = labelOf(maxScores(windowScores(clf, o.clip, take.rate)), G).label;
+    const spots = place(r.seed, r.objects.length);
     room = { ...r, things: r.objects.map((o, i) => ({ ...o, ...spots[i] })) }; me = { x: 0, z: 0.4 };
-    $('room').hidden = false; things(); paint(); await start();
+    $('room').hidden = false; things(); paint(); await start(); if (r.voices) note = ERRORS.voices; if (note) say(note, true);
   } catch (e) { cap = null; say(errorText(e), true); }
   $('rec').disabled = false; $('stopRec').disabled = true; $('lvl').style.width = '0';
 }
@@ -89,4 +97,4 @@ $('stage').addEventListener('pointerdown', (e) => {
   if (i >= 0) hear(i); else go(fromPixel(px, py, c.width, c.height));
 });
 $('stage').addEventListener('keydown', (e) => { const d = { ArrowLeft: [-0.3, 0], ArrowRight: [0.3, 0], ArrowUp: [0, 0.3], ArrowDown: [0, -0.3] }[e.key]; if (d && room) { e.preventDefault(); go(walk(me, d[0], d[1])); } });
-window.__echo = { get room() { return room && { seconds: room.seconds, seed: room.seed, things: room.things.map((o) => ({ x: o.x, z: o.z, label: o.label || null })) }; }, get playing() { return !!bed; }, get me() { return me; }, level, hear, walk: go };
+window.__echo = { get room() { return room && { seconds: room.seconds, seed: room.seed, voice: room.voice.length, spans: room.voice.map((v) => v[0].toFixed(1) + "-" + v[1].toFixed(1)), voices: room.voices, things: room.things.map((o) => ({ t0: o.t0, x: o.x, z: o.z, label: o.label || null })) }; }, get playing() { return !!bed; }, get me() { return me; }, level, hear, walk: go };
