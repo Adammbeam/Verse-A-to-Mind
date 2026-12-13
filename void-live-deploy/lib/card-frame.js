@@ -23,6 +23,7 @@ import { lookOfSkill, LOOK_CSS } from './card-look.js'; // the family's frame: o
 import { artSource } from './art-source.js';
 import { cardUnsafe, scrubCard } from './image-safety.js'; // fail closed: a card about nudity, sex, the explicit body or minors in such a context carries no photo (2026-11-20)
 import { sectionsOf } from './card-sections.js';
+import { liveFrame } from './live-quote.js'; // a market card's art, numbers and footer are the live ones (lib/live-quote.js)
 import { badgesOf, noticeOf, themeOf } from './subject-kinds.js';
 import { isNoAnswer, disclaimsSources, UNSOURCED_LINE } from './no-answer.js'; // a refusal body is a Not found card, never a sourced answer with an "Adds to Verse" line
 
@@ -390,6 +391,7 @@ export function keep(el, esc, stats) {
   accordion(el); // a very long body: sections behind one-line summaries
   syncAsked(el, esc); // asked prompt stays cleanly visible above the card title
   shareBar(el); // copy card / save card (lib/card-share.js)
+  liveFrame(el);
   // no "Evolved" note on cards any more (owner, 2026-10-18: "get rid of the evolved stuff"); evolved() and noteTier() stay for the ratings
 }
 
