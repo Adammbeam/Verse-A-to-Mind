@@ -16,6 +16,7 @@ import { pathToFileURL } from 'node:url';
 import { ruleReview, langOf, skippedInReview, autoFix, textLines, conflictMarkers, CONFLICT_MESSAGE } from '../void-live-deploy/lib/code-review.js';
 import { redact } from '../void-live-deploy/lib/automation-fix.js';
 import { widestDiff, relatedPaths } from '../void-live-deploy/lib/review-api.js';
+import { leftoversAt, leftoverMessage } from './deploy-leftovers.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const base = arg('--base', 'origin/main'), head = arg('--head', 'HEAD'), deep = arg('--deep', '');
@@ -171,6 +172,10 @@ function walkthrough() {
   out.push('', tally.join(' · '), '');
   return out;
 }
+
+// merge backups (.orig) and editor backups (.bak) under void-live-deploy/ are public downloads: block them wherever they sit in the head, changed or not
+try { const left = leftoversAt(process.cwd(), head); for (const f of left) report.push({ file: f, line: 1, kind: 'bug', rule: 'deploy-leftover', message: leftoverMessage(left), text: f }); }
+catch (e) { report.push({ file: 'void-live-deploy/', line: 1, kind: 'bug', rule: 'deploy-leftover', message: 'the .orig/.bak check could not run (' + String(e && e.message).slice(0, 160) + ')', text: '' }); }
 
 const ms = Math.max(1, Math.round(performance.now() - started)), blocking = report.filter((f) => f.kind === 'bug' || f.kind === 'risk').length;
 const gate = process.argv.includes('--gate') && blocking ? 1 : 0;
