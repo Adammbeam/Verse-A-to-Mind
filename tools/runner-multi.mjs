@@ -1,6 +1,6 @@
 // Several runners, or one runner checking several change requests side by side (owner, 2026-12-12: "build multiple"). The pieces tools/verse-runner.mjs
 // puts together, each small enough to test on its own:
-//   pendingChanges   every change request waiting for a check, oldest name first (nextChange is its first)
+//   pendingChanges   every change request whose commit has not been checked yet, oldest name first (nextChange is its first; a red commit waits for a new push)
 //   claimChange      an atomic claim on one change request at one commit, so two runners never check the same one (the store's lock row, one per claim)
 //   keepAlive        renews a lock while its holder is still working (a claim or the merge lock must not lapse mid-run)
 //   withDirLock      a lock folder for the machine-local steps (the shared checkout's fetch), with stale-lock takeover
@@ -16,15 +16,27 @@ import { isAbsolute, join, resolve } from 'node:path';
 import * as CS from './codestore.mjs';
 import { makeGate } from './pool.mjs';
 
-/** the change requests to run next: those whose latest check is neither green nor running, optionally one by name, oldest name first. status: the store's /status. Pure. */
-export function pendingChanges(status, only = null) {
+/** the store's latest check on each (ref, sha), keyed "ref sha". status: the store's /status. Pure. */
+export function latestChecks(status) {
   const latest = new Map();
   const rows = Array.isArray(status && status.latest_checks) ? status.latest_checks : ((status && status.checks) || []);
   for (const c of rows) {
     const key = c.ref + ' ' + c.sha, old = latest.get(key);
     if (!old || c.at >= old.at) latest.set(key, c);
   }
-  const done = new Set([...latest].filter(([, c]) => c.state === 'green' || c.state === 'running').map(([key]) => key));
+  return latest;
+}
+/** a red that was the runner's own trouble (main moved under its landing, a worktree or runner error), not the change request's: it is retried as it is. Pure. */
+export function runnerSideRed(summary) { return /^(main move failed|runner error|worktree)/.test(String(summary || '')); }
+/**
+ * the change requests to run next, oldest name first: those whose latest check on that exact commit is not green or running, and (by default) not red either:
+ * a red commit was already checked and only a new push can change its answer, so it must not hold a batch slot while unchecked ones wait behind it
+ * (2026-12-13: four old reds sorted first filled every --batch 4 pass). A builder or tools/verse-autofix.mjs pushing a new commit makes it unchecked again.
+ * only: one change request by name ('cr/<name>'), which is run even when red (an explicit --cr asks for it). includeRed: list reds too. Pure.
+ */
+export function pendingChanges(status, only = null, { includeRed = false } = {}) {
+  const latest = latestChecks(status), withRed = includeRed || !!only;
+  const done = new Set([...latest].filter(([, c]) => c.state === 'green' || c.state === 'running' || (!withRed && c.state === 'red' && !runnerSideRed(c.summary))).map(([key]) => key));
   return ((status && status.changes) || []).filter((r) => !only || r.name === 'refs/heads/' + only).filter((r) => !done.has(r.name + ' ' + r.sha)).sort((a, b) => (a.name < b.name ? -1 : 1));
 }
 

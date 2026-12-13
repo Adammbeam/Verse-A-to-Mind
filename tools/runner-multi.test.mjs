@@ -37,16 +37,52 @@ async function serve(env) {
 const g = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8' }).trim();
 const tmp = (p) => mkdtempSync(join(tmpdir(), p));
 
-test('pendingChanges lists every waiting change request oldest name first, skipping green and running ones; nextChange is its first', () => {
+test('pendingChanges lists every unchecked change request oldest name first, skipping green, running and red ones; nextChange is its first', () => {
   const sha = (c) => c.repeat(40);
   const status = {
     changes: [{ name: 'refs/heads/cr/b/two', sha: sha('b') }, { name: 'refs/heads/cr/a/one', sha: sha('a') }, { name: 'refs/heads/cr/c/three', sha: sha('c') }, { name: 'refs/heads/cr/d/four', sha: sha('d') }],
     latest_checks: [{ ref: 'refs/heads/cr/c/three', sha: sha('c'), state: 'green', at: 1 }, { ref: 'refs/heads/cr/d/four', sha: sha('d'), state: 'running', at: 1 }, { ref: 'refs/heads/cr/a/one', sha: sha('a'), state: 'red', at: 1 }],
   };
-  assert.deepEqual(RM.pendingChanges(status).map((c) => c.name), ['refs/heads/cr/a/one', 'refs/heads/cr/b/two']);
-  assert.equal(nextChange(status).name, 'refs/heads/cr/a/one');
+  assert.deepEqual(RM.pendingChanges(status).map((c) => c.name), ['refs/heads/cr/b/two']); // a red commit waits for a new push
+  assert.equal(nextChange(status).name, 'refs/heads/cr/b/two');
+  assert.deepEqual(RM.pendingChanges(status, null, { includeRed: true }).map((c) => c.name), ['refs/heads/cr/a/one', 'refs/heads/cr/b/two']);
   assert.deepEqual(RM.pendingChanges(status, 'cr/b/two').map((c) => c.name), ['refs/heads/cr/b/two']);
   assert.deepEqual(RM.pendingChanges({}), []);
+});
+
+test('four already-red change requests that sort first do not fill the batch while unchecked ones wait behind them', () => {
+  const sha = (c) => c.repeat(40);
+  const reds = ['a', 'b', 'c', 'd'].map((x) => ({ name: 'refs/heads/cr/' + x + '/old', sha: sha(x) }));
+  const fresh = ['e', 'f'].map((x) => ({ name: 'refs/heads/cr/' + x + '/new', sha: sha(x) }));
+  const status = { changes: [...reds, ...fresh], latest_checks: reds.map((r) => ({ ref: r.name, sha: r.sha, state: 'red', at: 5, summary: 'it does not merge onto main' })) };
+  const batch = RM.pendingChanges(status).slice(0, 4);
+  assert.deepEqual(batch.map((c) => c.name), ['refs/heads/cr/e/new', 'refs/heads/cr/f/new']);
+});
+
+test('a new commit on a change request that was red is unchecked again, so the next pass picks it up', () => {
+  const sha = (c) => c.repeat(40), name = 'refs/heads/cr/a/fixme';
+  const red = { ref: name, sha: sha('1'), state: 'red', at: 1 };
+  assert.deepEqual(RM.pendingChanges({ changes: [{ name, sha: sha('1') }], latest_checks: [red] }), []);
+  assert.deepEqual(RM.pendingChanges({ changes: [{ name, sha: sha('2') }], latest_checks: [red] }).map((c) => c.sha), [sha('2')]);
+  // a later check on the same commit wins: red after an older green stays out, green after red stays out too
+  assert.deepEqual(RM.pendingChanges({ changes: [{ name, sha: sha('1') }], latest_checks: [{ ...red, state: 'green', at: 0 }, red] }), []);
+});
+
+test('a red that was the runner own trouble (a refused main move) stays in the queue', () => {
+  const sha = (c) => c.repeat(40), name = 'refs/heads/cr/a/stale';
+  const st = (summary) => ({ changes: [{ name, sha: sha('a') }], latest_checks: [{ ref: name, sha: sha('a'), state: 'red', at: 1, summary }] });
+  assert.equal(RM.pendingChanges(st('main move failed: moving main: 409 main moved')).length, 1);
+  assert.equal(RM.pendingChanges(st('runner error: boom')).length, 1);
+  assert.equal(RM.pendingChanges(st('it does not merge onto main: rebase it on the newest main and push again')).length, 0);
+  assert.equal(RM.pendingChanges(st('review: **Blocking:** 1 bug')).length, 0);
+});
+
+test('an explicit --cr still runs a change request whose commit is already red', () => {
+  const sha = (c) => c.repeat(40), name = 'refs/heads/cr/a/red-one';
+  const status = { changes: [{ name, sha: sha('a') }, { name: 'refs/heads/cr/b/other', sha: sha('b') }], latest_checks: [{ ref: name, sha: sha('a'), state: 'red', at: 1 }] };
+  assert.deepEqual(RM.pendingChanges(status, 'cr/a/red-one').map((c) => c.name), [name]);
+  assert.equal(nextChange(status, 'cr/a/red-one').name, name);
+  assert.deepEqual(RM.pendingChanges(status).map((c) => c.name), ['refs/heads/cr/b/other']);
 });
 
 test('a claim is a store lock row per change request and commit: of two runners asking at once exactly one gets it', async () => {
