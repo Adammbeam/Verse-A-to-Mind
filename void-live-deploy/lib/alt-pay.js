@@ -4,8 +4,9 @@
 //   cashapp    no public verification API: the order joins the owner's queue; only ownerOk (lib/guard.js) approves it.
 //   usdc-base  read-only on-chain check of the tx: a USDC Transfer on Base to our address for the exact order amount
 //              (the amount's last 4 decimals are the order's memo), >= CONFIRMATIONS deep, each tx used once.
-// Verse never sends, signs or holds crypto; it only reads public chain data. No address or cashtag lives in the repo:
-//   CASHAPP_CASHTAG       Adam's public $cashtag (Pages variable)          -> enables 'cashapp'
+// Verse never sends, signs or holds crypto; it only reads public chain data. No crypto address lives in the repo;
+// the public cashtag default below does (owner gave $AtomicWork, Dec 10 2026):
+//   CASHAPP_CASHTAG       Adam's public $cashtag (Pages variable); unset falls back to $AtomicWork in code -> enables 'cashapp'
 //   CRYPTO_USDC_BASE_ADDR Adam's own receive-only 0x address (Pages var.)  -> enables 'usdc-base'
 //   VERSE_WALLET_ADDR     Verse's own wallet address, used when CRYPTO_USDC_BASE_ADDR is not set
 //   BASE_RPC_URL          optional, defaults to the public https://mainnet.base.org
@@ -18,7 +19,8 @@ const ADDR_RE = /^0x[0-9a-fA-F]{40}$/, TAG_RE = /^\$?[A-Za-z][A-Za-z0-9_]{0,19}$
 
 export function railsOf(env = {}) {
   const r = {};
-  if (TAG_RE.test(String(env.CASHAPP_CASHTAG || ''))) r.cashapp = { tag: '$' + String(env.CASHAPP_CASHTAG).replace(/^\$/, '') };
+  const tag = TAG_RE.test(String(env.CASHAPP_CASHTAG || '')) ? String(env.CASHAPP_CASHTAG).replace(/^\$/, '') : 'AtomicWork';
+  r.cashapp = { tag: '$' + tag };
   const usdcTo = ADDR_RE.test(String(env.CRYPTO_USDC_BASE_ADDR || '')) ? env.CRYPTO_USDC_BASE_ADDR : env.VERSE_WALLET_ADDR; // the store's own address first; else Verse's wallet (lib/verse-wallet.js)
   if (ADDR_RE.test(String(usdcTo || ''))) r['usdc-base'] = { address: String(usdcTo).toLowerCase() };
   return r;

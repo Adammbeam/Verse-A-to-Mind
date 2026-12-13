@@ -19,11 +19,13 @@ const BASE_FETCH = async (_u, init) => { const { method, params } = JSON.parse(i
 const env = { SALT: 'k', READ_TOKEN: 'owner-secret', DB: { prepare: (q) => stmt(q) }, CASHAPP_CASHTAG: TAG, CRYPTO_USDC_BASE_ADDR: ADDR, BASE_FETCH };
 const call = async (path, body, auth) => { const r = await onRequest({ request: new Request('https://a-to-mind.com/api/store/' + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(auth ? { authorization: 'Bearer ' + auth } : {}) }, body: body ? JSON.stringify(body) : undefined }), env, params: { path: path.split('/') } }); return { s: r.status, j: await r.json() }; };
 
-// config: rails exist only when Adam sets them; bad values are ignored
-assert.deepEqual(railsOf({}), {});
-assert.deepEqual(Object.keys(railsOf({ CASHAPP_CASHTAG: '$bad tag', CRYPTO_USDC_BASE_ADDR: '0x12' })), []);
+// config: the public cashtag default lives in code (owner, Dec 10); bad values are ignored, env still wins
+assert.deepEqual(railsOf({}), { cashapp: { tag: '$AtomicWork' } });
+assert.deepEqual(Object.keys(railsOf({ CASHAPP_CASHTAG: '$bad tag', CRYPTO_USDC_BASE_ADDR: '0x12' })), ['cashapp']);
+assert.equal(railsOf({ CASHAPP_CASHTAG: TAG }).cashapp.tag, '$' + TAG);
 const p = productOf(FIX); assert.ok(p && p.cents > 0);
-assert.deepEqual(specialRails(p, {}), []); assert.deepEqual(specialRails(p, env), ['cashapp', 'usdc-base']);
+assert.deepEqual(specialRails(p, {}), ['cashapp']); assert.deepEqual(specialRails(p, env), ['cashapp', 'usdc-base']);
+assert.deepEqual(specialRails(productOf('one-time-fix'), {}), ['cashapp'], 'one-time items opted in get Cash App with no env set');
 assert.deepEqual(specialRails(productOf('void-monthly'), env), [], 'subscriptions and non-special items have no special rails');
 // memo: 1..9999 millionths, stable per order
 assert.equal(memoUnits('ord_a'), memoUnits('ord_a')); assert.ok(memoUnits('ord_a') >= 1 && memoUnits('ord_a') <= 9999);

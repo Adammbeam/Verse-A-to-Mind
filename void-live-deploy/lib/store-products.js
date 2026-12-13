@@ -34,6 +34,9 @@ export default [
   "id": "one-time-fix",
   "name": "Automation Cleanup (One-Time Fix)",
   "cents": 2500,
+  "special": [
+   "cashapp"
+  ],
   "kind": "service",
   "gumroad": "eozcma",
   "stripeLink": "https://buy.stripe.com/14AaEQ5HrgNB9wffWN0gw02",
@@ -46,6 +49,9 @@ export default [
   "id": "first-automation-setup",
   "name": "First Automation Setup",
   "cents": 10000,
+  "special": [
+   "cashapp"
+  ],
   "kind": "service",
   "gumroad": "first-automation-setup",
   "stripeLink": "https://buy.stripe.com/28EdR29XH2WLgYHh0R0gw03",
@@ -58,6 +64,9 @@ export default [
   "id": "full-stack-audit",
   "name": "Full Stack Audit",
   "cents": 30000,
+  "special": [
+   "cashapp"
+  ],
   "kind": "service",
   "gumroad": "full-stack-audit",
   "stripeLink": "https://buy.stripe.com/3cIfZa7PzfJxeQz7qh0gw04",
@@ -70,6 +79,9 @@ export default [
   "id": "keep-it-running",
   "name": "Keep-It-Running Plan",
   "cents": 4900,
+  "special": [
+   "cashapp"
+  ],
   "every": "month",
   "kind": "service",
   "gumroad": "keep-it-running-membership",
@@ -97,6 +109,9 @@ export default [
   "id": "join-the-team",
   "name": "Join the Team",
   "cents": 100,
+  "special": [
+   "cashapp"
+  ],
   "kind": "support",
   "gumroad": "join-the-team",
   "stripeLink": "https://buy.stripe.com/aFa5kwd9T8h5bEncKB0gw07",
@@ -110,6 +125,9 @@ export default [
   "id": "chess-set-glb",
   "name": "Verse Wooden Chess Set (GLB)",
   "cents": 500,
+  "special": [
+   "cashapp"
+  ],
   "kind": "download",
   "stripeLink": "https://buy.stripe.com/5kQ14g7Pz0OD6k311T0gw08",
   "files": [
@@ -145,6 +163,9 @@ export default [
   "id": "v01d-forge-printables",
   "name": "VERSE Forge Printables (10 STLs)",
   "cents": 1500,
+  "special": [
+   "cashapp"
+  ],
   "kind": "download",
   "stripeLink": "https://buy.stripe.com/5kQaEQ1rb40PbEn7qh0gw09",
   "pack": "print-set",
@@ -211,6 +232,9 @@ export default [
   "id": "site-tester",
   "name": "Verse Site Tester",
   "cents": 2400,
+  "special": [
+   "cashapp"
+  ],
   "kind": "download",
   "stripeLink": "https://buy.stripe.com/28E28k7Pz68X7o7eSJ0gw0a",
   "pack": "sdk",
@@ -238,6 +262,9 @@ export default [
   "id": "remix-kit",
   "name": "Verse Remix Kit",
   "cents": 900,
+  "special": [
+   "cashapp"
+  ],
   "kind": "download",
   "stripeLink": "https://buy.stripe.com/00w4gsfi10OD9wfcKB0gw0b",
   "pack": "templates",
