@@ -256,6 +256,8 @@ export function createGame(world, { seed = 1, io = {} } = {}) {
   }
 
   return {
+    /** the things in view, for the tap shortcuts on a phone: { id, name, word, held } */
+    nouns: () => Object.keys(items).filter((id) => seen(id)).map((id) => ({ id, name: items[id].name, word: items[id].words[0], held: held(id) })),
     get state() { return S; }, vocab, run, snap, load, hint, map, intro: () => world.intro + '\n' + describeRoom(true).join('\n'),
     get undoDepth() { return undo.length; }, get pendingAsk() { return !!pending; }, rank, ctx,
   };
