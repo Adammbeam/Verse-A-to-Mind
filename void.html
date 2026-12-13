@@ -6204,6 +6204,8 @@ say('nothing selected to remove');
       "(?:a )?higher (?:confirm(?:ation)?|action) (?:cap|limit)|raise (?:my|the) (?:confirm(?:ation)?|action) (?:cap|limit)|more (?:confirmed )?actions(?: per day)?",
     ];
     const PAID_RE = new RegExp('^' + PAID_LEAD + '(?:' + PAID_CORE.join('|') + ')$');
+    let buyLib = null; // a buyer's ask (lib/buy-intent.js: buy, sell me, cheapest, price, join, member, subscribe, tip, hire, agent) is answered by the buy-intent skill from the real catalog, so neither the membership sentence, the gated order line nor a model gets it first
+    async function isBuyerAsk(text) { try { buyLib = buyLib || await import('/lib/buy-intent.js'); return !!buyLib.buyIntentOf(text); } catch (_) { return false; } }
     function isPaidAsk(lower) { return PAID_RE.test(String(lower || '').toLowerCase().trim().replace(/\s+/g, ' ').replace(/[\s?.!]+$/, '')); }
     function paidUrl() { // the paid membership's checkout, carrying this Verse's account id (Gumroad hands url_params to the Ping); '' = not open
       const g = typeof GUMROAD_URL === 'string' ? GUMROAD_URL.trim() : '';
@@ -7253,12 +7255,13 @@ say('nothing selected to remove');
       if (await handleBuildAsk(text, lower0)) return;
       if (await handleMeAsk(lower0)) return;
       const whichPrice = /^(?:the |a )?(?:price|cost|costs|how much|price check|price of)$/.test(lower0.trim().replace(/\s+/g, ' ').replace(/[\s?.!]+$/, '')); // a bare "price" names no thing: the markets skill asks which (lists run 13); "prices"/"pricing" stay Verse's own
-      if (whichPrice) { /* falls through to the skills */ }
+      const buyer = await isBuyerAsk(text);
+      if (whichPrice || buyer) { /* falls through to the skills */ }
       else if (isPriceQuestion(lower0)) { if (await handlePaidAsk(lower0, false)) { await alsoShowPricedServices(text); return; } }
       else if (await handlePaidAsk(lower0)) return;
       { const full = restorePaste(text); if (await handleReviewAsk(text, full)) return; if (await handleFixAsk(text, full)) return; }
       if (handleVoiceAsk(lower0)) return;
-      if (await handleGatedAsk(text)) return;
+      if (!buyer && await handleGatedAsk(text)) return;
       // one snapshot per ask the person made: the asks a running skill makes for its pieces (a plan's checklist, timer and note)
       // take none of their own, so one "undo" takes back the whole plan, not just its last piece
       if (!skillsRunning) takeUndoSnapshot();
