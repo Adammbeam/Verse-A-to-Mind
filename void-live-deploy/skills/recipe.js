@@ -21,6 +21,11 @@ export function dishOf(text) {
     if (BUILT_IN.some((r) => r.name.toLowerCase() === m[1].toLowerCase())) return { dish: m[1], by: 'built', servings, units };
     return { dish: m[1], by: 'name' }; // not one of the built-in names: the plain search for it
   }
+  // "dinner", "dinner ideas", "what's for dinner", "easy dinner", "ideas for dinner": an instant dinner-ideas card with next steps
+  if (/^(?:(?:easy|quick|simple|good|tonight'?s)\s+)?dinner(?:\s+(?:ideas?|recipes?|tonight|options?|suggestions?))?$/i.test(t)
+    || /^(?:ideas?\s+for\s+dinner|what'?s\s+for\s+dinner|what\s+(?:should|can)\s+i\s+(?:eat|have|make|cook)\s+for\s+dinner)$/i.test(t)) {
+    return { dish: 'Dinner ideas', by: 'dinner-ideas' };
+  }
   // "recipe for lasagna for 6", "pancake recipe for 8 people": the dish, and the servings asked for
   const fed = t.match(/^(.+?)\s+(?:for|to\s+serve|serving|serves)\s+(\d{1,3})(?:\s+(?:people|persons|servings|portions|guests))?$/i);
   const n = fed && +fed[2] >= 1 && +fed[2] <= 200 ? +fed[2] : 0, asked = n ? fed[1] : t;
@@ -70,10 +75,39 @@ async function pageRecipe(q, el, api, base, pre) {
   return 'recipe';
 }
 
+const DINNER_IDEAS = [
+  { name: 'Tomato pasta', note: '25 min · built-in recipe', ask: 'recipe for Tomato pasta' },
+  { name: 'Chicken noodle soup', note: '60 min · built-in recipe', ask: 'recipe for Chicken noodle soup' },
+  { name: 'Grilled cheese', note: '10 min · quick & built-in', ask: 'recipe for Grilled cheese' },
+  { name: 'Omelette', note: '10 min · eggs & cheese', ask: 'recipe for Omelette' },
+  { name: 'Chicken stir-fry', note: 'search full recipe', ask: 'recipe for stir fry' },
+  { name: 'Tacos', note: 'search full recipe', ask: 'recipe for tacos' },
+];
+
+function dinnerIdeasCard(el, api) {
+  const { esc } = api;
+  el.innerHTML = '<h2>Dinner ideas</h2>'
+    + '<div class="sub">Pick a dish for its full recipe, or tell me what is in your kitchen.</div>'
+    + '<ul class="choices">'
+    + DINNER_IDEAS.map((d) => '<li><a href="#" data-ask="' + esc(d.ask) + '">' + esc(d.name) + '</a> <small>· ' + esc(d.note) + '</small></li>').join('')
+    + '</ul>'
+    + '<div class="sub" style="margin-top:10px">Next step: '
+    + '<a href="#" data-ask="what can i make with chicken and rice">cook with ingredients you have</a> · '
+    + '<a href="#" data-ask="food near me">find food nearby</a></div>';
+  el.dataset.page = '/recipes/';
+  bandMini(api, el, 'pot', { dish: 'Dinner ideas', n: DINNER_IDEAS.length }, '3D pot on a cutting board with dinner ideas');
+  if (api.say) api.say('pick a dinner idea, or tell me what ingredients you have');
+  return 'recipe';
+}
+
 async function run(text, api) {
   const { showPage, esc } = api;
   const q = dishOf(text);
   if (!q) return 'none';
+  if (q.by === 'dinner-ideas') {
+    const el = showPage((p) => { p.innerHTML = '<h2>Dinner ideas</h2><div class="sub">…</div>'; });
+    return dinnerIdeasCard(el, api);
+  }
   const el = showPage((p) => { p.innerHTML = '<h2>' + esc(q.dish) + '</h2><div class="sub">…</div>'; });
   const src = (id) => '<div class="src">Source: <a href="https://www.themealdb.com/meal/' + encodeURIComponent(id || '') + '" target="_blank" rel="noopener">TheMealDB</a></div>';
   try {
@@ -129,6 +163,11 @@ export default {
   examples: ['recipe for pancakes', 'lasagna recipe', 'recipes with chicken', 'how do i make guacamole', 'best way to make pasta carbonara'],
   nearMisses: ['recipe for disaster meaning', 'what is a recipe', 'who invented pizza', 'how do i make money', 'how to make friends'],
   // a question about recipes ("what is a recipe") is not a request for one
-  match(lower, text) { return !!dishOf(text) && !swapAsk(text) && !/\bdisaster\b|\bsuccess\b/i.test(text) && !/^(?:what(?!\s+can\s+i\s+(?:make|cook)\s+with\b)|who|why|when|where|is|are|define|meaning)\b/i.test(String(text).trim()); },
+  match(lower, text) {
+    const q = dishOf(text);
+    if (!q || swapAsk(text) || /\bdisaster\b|\bsuccess\b/i.test(text)) return false;
+    if (q.by === 'dinner-ideas') return true;
+    return !/^(?:what(?!\s+can\s+i\s+(?:make|cook)\s+with\b)|who|why|when|where|is|are|define|meaning)\b/i.test(String(text).trim());
+  },
   run
 };

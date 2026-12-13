@@ -44,3 +44,24 @@ test('a meal that is another dish is refused, not shown as the dish asked for', 
   const { out: lasagne } = await ask('lasagna recipe', { ...MEAL, strMeal: 'Lasagne' });
   assert.equal(lasagne, 'recipe');
 });
+
+test('asking "dinner" returns an instant dinner-ideas card with next steps instead of a blank or encyclopedia result', async () => {
+  for (const q of ['dinner', 'Dinner?', 'dinner ideas', 'easy dinner', "what's for dinner", 'ideas for dinner']) {
+    assert.equal(skill.match(q.toLowerCase(), q), true, 'matches: ' + q);
+  }
+  for (const q of ['what is dinner', 'dinner party', 'dinner at 8', 'order dinner', 'what do i want for dinner']) {
+    assert.equal(skill.match(q.toLowerCase(), q), false, 'does not hijack: ' + q);
+  }
+  const el = { innerHTML: '', dataset: {} }, said = [];
+  let fetched = false;
+  globalThis.fetch = async () => { fetched = true; throw new Error('offline'); };
+  const out = await skill.run('dinner', { esc, showPage: (fn) => { fn(el); return el; }, _pageStill: () => true, say: (t) => said.push(t) });
+  assert.equal(out, 'recipe');
+  assert.equal(fetched, false, 'instant and offline-safe');
+  assert.match(el.innerHTML, /<h2>Dinner ideas<\/h2>/);
+  assert.match(el.innerHTML, /data-ask="recipe for Tomato pasta"/);
+  assert.match(el.innerHTML, /data-ask="what can i make with chicken and rice"/);
+  assert.match(el.innerHTML, /data-ask="food near me"/);
+  assert.equal(el.dataset.page, '/recipes/');
+  assert.equal(said.length, 1);
+});
