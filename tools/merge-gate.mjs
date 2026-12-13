@@ -16,6 +16,7 @@ import { settleText } from './shared-merge.mjs';
 import { wipeRefusal, allowWipe } from './wipe-guard.mjs';
 import { phaseTimer, fmtPhases } from './gate-timing.mjs';
 import { fmtMs } from './pool.mjs';
+import { leftoversInTree, leftoverMessage } from './deploy-leftovers.mjs';
 import { cacheDirOf, fullRun, gateKey, mainRedKey, recall, remember, sharedModules, sharedModulesHome } from './gate-cache.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -248,6 +249,9 @@ function main() {
     const committed = git(['commit', '-q', '--no-edit'], dir);
     if (committed.status === 0) console.log('merge-gate: committed the merge');
     if (process.env.MERGE_GATE_STOP_AFTER_WIPE === '1') return;
+    // merge backups (.orig) and editor backups (.bak) under void-live-deploy/ are served publicly: refused before the green cache can skip the checks
+    const leftovers = leftoversInTree(dir);
+    if (leftovers.length) { console.error('merge-gate: ' + leftoverMessage(leftovers)); rm(); process.exit(1); }
     // the same merged tree against the same main has been through every check below and came out green: say so and stop (a green is the only thing remembered)
     const gcache = cacheDirOf(repo), gtree = String(git(['rev-parse', 'HEAD^{tree}'], dir).stdout || '').trim(), gbase = String(git(['rev-parse', base], dir).stdout || '').trim();
     const gkey = gtree && gbase ? gateKey({ tree: gtree, base: gbase }) : '';
