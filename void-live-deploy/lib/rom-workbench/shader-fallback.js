@@ -10,7 +10,8 @@ export function selectBackend({ webgpuAvailable = false, webgl2Available = false
 }
 
 export const SHADERS = [
-  { id: 'claymation', name: 'Claymation / soft-3D bevel', backend: 'any' },
+  { id: 'claymation', name: 'Claymation (sculpted clay + stop-motion cadence)', backend: 'any', tier: 'free' },
+  { id: 'real-life', name: 'Real-Life (photoreal lighting, relief, bloom, shadows)', backend: 'webgpu', tier: 'free' },
   { id: 'plush', name: 'Fuzzy / plush', backend: 'any' },
   { id: 'comic-ink', name: 'Comic ink', backend: 'any' },
   { id: 'crt', name: 'CRT / scanline', backend: 'any' },

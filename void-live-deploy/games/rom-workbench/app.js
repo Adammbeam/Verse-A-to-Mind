@@ -47,6 +47,9 @@ listShaders().forEach((s) => {
 // backend detection
 (async () => {
   const b = await renderer.init();
+  const member = localStorage.getItem('multiverse_member') === '1';
+  renderer.setPremiumUnlocked(member);
+  $('mvToggle').textContent = 'MultiVerse: ' + (member ? 'on' : 'off');
   const msg = $('msg');
   msg.textContent = 'Backend: ' + b;
 })();
@@ -151,6 +154,14 @@ $('compare').addEventListener('click', () => {
   const on = !renderer.compare;
   renderer.setCompare(on);
   $('msg').textContent = on ? 'compare on' : 'compare off';
+});
+$('mvToggle').addEventListener('click', () => {
+  const cur = localStorage.getItem('multiverse_member') === '1';
+  localStorage.setItem('multiverse_member', cur ? '0' : '1');
+  const now = !cur;
+  renderer.setPremiumUnlocked(now);
+  $('mvToggle').textContent = 'MultiVerse: ' + (now ? 'on' : 'off');
+  $('msg').textContent = now ? 'MultiVerse full shaders unlocked' : 'Preview mode';
 });
 
 $('export').addEventListener('click', () => {

@@ -1,6 +1,14 @@
 // verse-rom-workbench: real rendering pipeline.
-// WebGPU first (3D relief/lighting pass), automatic WebGL2 fallback, 2D last resort.
-// Also supports split-screen before/after compare.
+// WebGPU first (3D relief/real-life/claymation pass), automatic WebGL2 fallback, 2D last resort.
+// Supports split-screen before/after compare and shader mode switching.
+
+function modeForShader(id, premiumUnlocked) {
+  if (id === 'claymation') return 2;
+  if (id === 'real-life' || id === 'real-world' || id === 'real-world-premium') {
+    return premiumUnlocked ? 1 : 0;
+  }
+  return 0;
+}
 
 export class Renderer {
   constructor(canvas) {
@@ -12,10 +20,10 @@ export class Renderer {
     this.shaderId = 'real-world';
     this.frame = 0;
     this.offscreen = document.createElement('canvas');
+    this.premiumUnlocked = false;
   }
 
   async init() {
-    // Try WebGPU
     try {
       if (navigator.gpu) {
         const adapter = await navigator.gpu.requestAdapter();
@@ -33,7 +41,6 @@ export class Renderer {
         }
       }
     } catch (e) { this.device = null; }
-    // WebGL2 fallback
     try {
       const gl = this.canvas.getContext('webgl2');
       if (gl) {
@@ -51,8 +58,10 @@ export class Renderer {
   _initWebGPU() {
     const device = this.device;
     const wgsl = `
+      struct U { mode: i32, _p: vec3<f32> };
       @group(0) @binding(0) var samp: sampler;
       @group(0) @binding(1) var tex: texture_2d<f32>;
+      @group(0) @binding(2) var<uniform> u: U;
       struct VOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32> };
       @vertex
       fn vs(@builtin(vertex_index) vi: u32) -> VOut {
@@ -69,11 +78,29 @@ export class Renderer {
         let l = dot(c, lum);
         let lx = dot(textureSample(tex, samp, uv + vec2(eps,0.0)).rgb, lum);
         let ly = dot(textureSample(tex, samp, uv + vec2(0.0,eps)).rgb, lum);
-        let n = normalize(vec3(l - lx, l - ly, 0.5));
+        let n = normalize(vec3(l - lx, l - ly, 0.55));
         let light = normalize(vec3(0.4,0.7,0.9));
         let diff = max(dot(n, light), 0.0);
-        let outc = c * (0.45 + diff * 0.7) + vec3(pow(diff,3.0)*0.35);
-        return vec4(outc, 1.0);
+        let mode = u.mode;
+        var outc = c;
+        if (mode == 1) {
+          // Real-Life: photoreal lighting, relief, bloom, shadows
+          let spec = pow(max(dot(reflect(-light, n), vec3(0.0,0.0,1.0)),0.0), 24.0) * 0.4;
+          let shadow = smoothstep(0.0, 0.4, diff);
+          let bloom = smoothstep(0.6, 1.0, l) * 0.35;
+          outc = c * (0.35 + diff * 0.85) * shadow + vec3(spec + bloom);
+          outc = outc / (outc + vec3(1.0)); // tone map
+        } else if (mode == 2) {
+          // Claymation: sculpted clay shading + stop-motion cadence
+          let steps = 4.0;
+          let q = floor(diff * steps) / steps;
+          let rim = pow(1.0 - max(dot(n, vec3(0.0,0.0,1.0)),0.0), 3.0) * 0.25;
+          outc = c * (0.5 + q * 0.6) + vec3(rim);
+          // subtle stop-motion: quantize uv wobble by frame-ish (static here)
+        } else {
+          outc = c * (0.45 + diff * 0.7) + vec3(pow(diff,3.0)*0.35);
+        }
+        return vec4(clamp(outc, vec3(0.0), vec3(1.0)), 1.0);
       }
     `;
     const module = device.createShaderModule({ code: wgsl });
@@ -84,6 +111,7 @@ export class Renderer {
       primitive: { topology: 'triangle-list' }
     });
     this.sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+    this.uniformBuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   }
 
   _initWebGL2() {
@@ -95,6 +123,7 @@ export class Renderer {
       precision highp float;
       in vec2 v_uv; out vec4 o;
       uniform sampler2D u_tex;
+      uniform int u_mode;
       void main(){
         vec2 uv=v_uv;
         vec3 c=texture(u_tex,uv).rgb;
@@ -103,11 +132,25 @@ export class Renderer {
         float l=dot(c,lum);
         float lx=dot(texture(u_tex,uv+vec2(eps,0.0)).rgb,lum);
         float ly=dot(texture(u_tex,uv+vec2(0.0,eps)).rgb,lum);
-        vec3 n=normalize(vec3(l-lx,l-ly,0.5));
+        vec3 n=normalize(vec3(l-lx,l-ly,0.55));
         vec3 light=normalize(vec3(0.4,0.7,0.9));
         float diff=max(dot(n,light),0.0);
-        vec3 outc=c*(0.45+diff*0.7)+vec3(pow(diff,3.0)*0.35);
-        o=vec4(outc,1.0);
+        vec3 outc=c;
+        if (u_mode==1) {
+          float spec=pow(max(dot(reflect(-light,n),vec3(0.0,0.0,1.0)),0.0),24.0)*0.4;
+          float shadow=smoothstep(0.0,0.4,diff);
+          float bloom=smoothstep(0.6,1.0,l)*0.35;
+          outc=c*(0.35+diff*0.85)*shadow+vec3(spec+bloom);
+          outc=outc/(outc+vec3(1.0));
+        } else if (u_mode==2) {
+          float steps=4.0;
+          float q=floor(diff*steps)/steps;
+          float rim=pow(1.0-max(dot(n,vec3(0.0,0.0,1.0)),0.0),3.0)*0.25;
+          outc=c*(0.5+q*0.6)+vec3(rim);
+        } else {
+          outc=c*(0.45+diff*0.7)+vec3(pow(diff,3.0)*0.35);
+        }
+        o=vec4(clamp(outc,0.0,1.0),1.0);
       }`;
     const prog = this._glProgram(gl, vs, fs);
     this.glProg = prog;
@@ -117,14 +160,11 @@ export class Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    // fullscreen quad
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    const verts = new Float32Array([
-      -1,-1, 0,1,  3,-1, 2,1,  -1,3, 0,-1
-    ]);
+    const verts = new Float32Array([-1,-1,0,1, 3,-1,2,1, -1,3,0,-1]);
     gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
     const aPos = gl.getAttribLocation(prog, 'a_pos');
     const aUv = gl.getAttribLocation(prog, 'a_uv');
@@ -133,6 +173,7 @@ export class Renderer {
     gl.enableVertexAttribArray(aUv);
     gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 16, 8);
     this.glVao = vao;
+    this.glModeLoc = gl.getUniformLocation(prog, 'u_mode');
   }
 
   _glProgram(gl, vs, fs) {
@@ -147,6 +188,7 @@ export class Renderer {
 
   setShader(id) { this.shaderId = id; }
   setCompare(v) { this.compare = !!v; }
+  setPremiumUnlocked(v) { this.premiumUnlocked = !!v; }
 
   _drawBase(ctx, w, h, t) {
     ctx.fillStyle = '#07060f';
@@ -159,37 +201,38 @@ export class Renderer {
     ctx.fillRect((t * 120) % w, h / 2 - 8, 60, 16);
     ctx.fillStyle = '#e8e6f5';
     ctx.font = '12px monospace';
-    ctx.fillText('shader: ' + this.shaderId + '  backend: ' + this.backend, 8, 14);
+    ctx.fillText('mode: ' + this.shaderId + '  backend: ' + this.backend, 8, 14);
   }
 
   render(t) {
     const canvas = this.canvas;
-    if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
+    if (canvas.width !== (canvas.clientWidth || 640) || canvas.height !== (canvas.clientHeight || 360)) {
       canvas.width = canvas.clientWidth || 640;
       canvas.height = canvas.clientHeight || 360;
       if (this.backend === 'webgpu' && this.context) {
-        // reconfigure not needed on resize? canvas size change requires reconfigure
         try { this.context.configure({ device: this.device, format: this.format, alphaMode: 'opaque' }); } catch (e) {}
       }
     }
     const w = canvas.width, h = canvas.height;
-    // base frame
     this.offscreen.width = w; this.offscreen.height = h;
     const bctx = this.offscreen.getContext('2d');
     this._drawBase(bctx, w, h, t);
 
+    const mode = modeForShader(this.shaderId, this.premiumUnlocked);
+
     if (this.backend === 'webgpu') {
-      // upload offscreen -> texture
       const texture = this.device.createTexture({
         size: [w, h], format: 'rgba8unorm',
         usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
       });
       this.device.queue.copyExternalImageToTexture({ source: this.offscreen }, { texture }, [w, h]);
+      this.device.queue.writeBuffer(this.uniformBuf, 0, new Int32Array([mode, 0, 0, 0]));
       const bindGroup = this.device.createBindGroup({
         layout: this.pipeline.getBindGroupLayout(0),
         entries: [
           { binding: 0, resource: this.sampler },
-          { binding: 1, resource: texture.createView() }
+          { binding: 1, resource: texture.createView() },
+          { binding: 2, resource: { buffer: this.uniformBuf } }
         ]
       });
       const encoder = this.device.createCommandEncoder();
@@ -207,29 +250,24 @@ export class Renderer {
       gl.bindTexture(gl.TEXTURE_2D, this.glTex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.offscreen);
       gl.useProgram(this.glProg);
+      gl.uniform1i(this.glModeLoc, mode);
       gl.bindVertexArray(this.glVao);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     } else {
-      // 2d fallback: draw base then a simple tint
       const ctx = this.ctx2d;
       ctx.drawImage(this.offscreen, 0, 0);
     }
 
-    // split-screen compare: draw original on left half if enabled
-    if (this.compare) {
-      const ctx = canvas.getContext('2d');
-      // overlay left half with original base (only for 2d/webgl? for webgpu we can't easily mix; skip overlay there)
-      if (this.backend === '2d') {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, 0, w / 2, h);
-        ctx.clip();
-        ctx.drawImage(this.offscreen, 0, 0);
-        ctx.restore();
-        // divider
-        ctx.strokeStyle = '#ffffff';
-        ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.stroke();
-      }
+    if (this.compare && this.backend === '2d') {
+      const ctx = this.canvas.getContext('2d');
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w / 2, h);
+      ctx.clip();
+      ctx.drawImage(this.offscreen, 0, 0);
+      ctx.restore();
+      ctx.strokeStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.stroke();
     }
   }
 }
