@@ -43,7 +43,7 @@ async function draw() {
   const box = document.querySelector('#builderLedgers [data-ledgers]');
   if (!box) return;
   let entries = [];
-  try { const r = await fetch('/api/journal', { cache: 'no-cache' }); const j = await r.json(); entries = j.entries || []; } catch (_) { entries = []; }
+  try { const r = await fetch('/api/journal', { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); entries = j.entries || []; } catch (_) { entries = []; }
   box.innerHTML = ledgersHtml(ledgersOf(entries));
 }
 if (typeof document !== 'undefined') draw();
