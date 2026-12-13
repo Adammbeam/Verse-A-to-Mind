@@ -5775,6 +5775,10 @@ say('nothing selected to remove');
       // without the owner's key, an email ask opens the mail card instead (skills/rides.js mailAsk, lists run 7): the draft fills in and
       // the person sends it from their own mail app; Verse sends nothing
       if (!ownerToken() && ask.toolName === 'email.send') return false;
+      // a visitor's "buy milk" or "buy groceries list" is an order.place to the gate, and this line is a whisper that fades after 3.5 s:
+      // the ask ended with no card at all (owner QA, 2026-12-13). Without the owner's key a typed order falls through to the skills and
+      // the answer engine instead, so it gets a real answer. Nothing is spent either way; agents are stopped before this (agentAskRun).
+      if (!ownerToken() && ask.toolName === 'order.place') return false;
       if (!ownerToken()) { say('That one is for the person at the screen, asked by hand.'); return true; }
       const fp = await core.fingerprint(ask.toolName, ask.args);
       let res = null;
