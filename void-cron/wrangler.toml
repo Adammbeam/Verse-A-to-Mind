@@ -7,7 +7,8 @@ compatibility_date = "2025-01-01"
 
 [triggers]
 # every 5 minutes. void-tick.yml still runs every 15; the tick is idempotent per rule and window, so a second knock is a safety net.
-crons = ["*/5 * * * *"]
+# and once a day at 06:17 UTC the software factory (POST /api/factory, lib/factory.js); worker.js FACTORY_CRON must match
+crons = ["*/5 * * * *", "17 6 * * *"]
 
 [observability]
 enabled = true
