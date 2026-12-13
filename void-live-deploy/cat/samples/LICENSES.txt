@@ -1,0 +1,4 @@
+Cat Translator sample sounds (real recordings from Wikimedia Commons)
+food.mp3  - "Weibliche Britisch Kurzhaar will Futter C1277 MIAUEN" by PantheraLeo1359531, CC BY 4.0 (trimmed to 6 s): https://commons.wikimedia.org/wiki/File:Weibliche_Britisch_Kurzhaar_will_Futter_C1277_MIAUEN.wav
+purr.mp3  - "Purring cat bertie" by jim_mowatt, public domain (trimmed to 6 s): https://commons.wikimedia.org/wiki/File:Purring_cat_bertie.ogg
+hiss.mp3  - "Cat hissing - Zabuhailo" by Zabuhailo, CC0 (trimmed to 6 s): https://commons.wikimedia.org/wiki/File:Cat_hissing_-_Zabuhailo.wav
