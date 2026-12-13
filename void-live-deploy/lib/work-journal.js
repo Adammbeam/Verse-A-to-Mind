@@ -13,22 +13,28 @@ export function cleanEntry(b = {}, who = '') {
   const status = STATUSES.includes(b.status) ? b.status : 'working';
   const links = (Array.isArray(b.links) ? b.links : String(b.links || '').split(/[\s,]+/)).map((x) => cut(x, 300)).filter((x) => /^https?:\/\//.test(x) || x.startsWith('/')).slice(0, 8);
   const files = (Array.isArray(b.files) ? b.files : []).map((x) => cut(x, 80)).filter((x) => /^[a-z0-9-]+\.[a-z0-9]+$/i.test(x)).slice(0, 8);
+  const img = cut(b.image_url ?? b.imageUrl, 300);
   return {
-    builder: cut(b.builder, 60) || cut(who, 60) || 'unknown', title, status,
+    builder: cut(b.builder, 60) || cut(b.author, 60) || cut(who, 60) || 'unknown', title, status,
     summary: String(b.summary ?? '').trim().slice(0, 2000), links: links.join(' '), area: cut(b.area, 120),
     blocked_on: status === 'blocked' ? cut(b.blocked_on || b.blockedOn, 120) : '',
     logged_by: cut(who, 60) || cut(b.logged_by, 60), files: files.join(' '),
     before: cut(b.before, 80), after: cut(b.after, 80),
+    image_url: /^(https?:\/\/|\/)/.test(img) ? img : '',
   };
 }
-export const isStale = (e, now = Date.now()) => !!e && e.status === 'working' && now - (e.updated_at || e.created_at || 0) >= STALE_MS;
+// a stored time: epoch ms (number or digits) or an ISO date string (the rows written straight into D1); 0 when unknown
+export const timeMs = (v) => { if (v == null || v === '') return 0; if (typeof v === 'number') return v; const s = String(v).trim(); if (/^\d+$/.test(s)) return +s; const t = Date.parse(s); return Number.isFinite(t) ? t : 0; };
+export const isStale = (e, now = Date.now()) => !!e && e.status === 'working' && now - (timeMs(e.updated_at) || timeMs(e.created_at) || 0) >= STALE_MS;
+// links are stored space separated by this API, or as a JSON array by rows written straight into D1
+const linkList = (v) => { const s = String(v || '').trim(); if (s.startsWith('[')) { try { const a = JSON.parse(s); if (Array.isArray(a)) return a.map(String).filter(Boolean); } catch (_) {} } return s.split(/\s+/).filter(Boolean); };
 // a stored row, whatever its column vintage, in one shape
 export function shapeEntry(r = {}) {
   return {
-    id: r.id, builder: r.builder || '', title: r.title || '', status: STATUSES.includes(r.status) ? r.status : 'open',
-    summary: r.summary || '', links: String(r.links || '').split(/\s+/).filter(Boolean), area: r.area || '',
+    id: r.id, builder: r.builder || r.author || '', title: r.title || '', status: STATUSES.includes(r.status) ? r.status : 'open',
+    summary: r.summary || '', links: linkList(r.links), area: r.area || '',
     blocked_on: r.blocked_on || '', logged_by: r.logged_by || '', files: String(r.files || '').split(/\s+/).filter(Boolean),
-    before: r.before || '', after: r.after || '',
+    before: r.before || '', after: r.after || '', image_url: r.image_url || '',
     created_at: r.created_at || r.at || 0, updated_at: r.updated_at || r.created_at || r.at || 0,
   };
 }
