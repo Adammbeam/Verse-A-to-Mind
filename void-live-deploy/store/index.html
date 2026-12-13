@@ -21,7 +21,9 @@ h1{font-size:clamp(28px,5.5vw,44px);margin:14px 0 4px;line-height:1.1}.sub{color
 .view{height:168px;background:radial-gradient(circle at 50% 70%,#221c48,#07070b);position:relative;display:grid;place-items:center;font-size:44px;border-radius:16px 16px 0 0;overflow:hidden}
 .view svg{width:56px;height:56px;color:#a99bff}
 .view svg.art-svg{width:100%;height:100%;display:block}
-.view canvas{width:100%!important;height:100%!important;display:block}
+.view canvas{width:100%!important;height:100%!important;display:block;position:absolute;inset:0}
+.view img.gal-main{width:100%;height:100%;object-fit:cover;display:block}
+.gal{display:flex;gap:6px;padding:8px 10px 0}.gal button{padding:0;background:#0b0b10;border:2px solid var(--line);border-radius:8px;overflow:hidden;width:52px;height:36px;flex:none}.gal button[aria-pressed="true"]{border-color:var(--accent)}.gal img{width:100%;height:100%;object-fit:cover;display:block}.gal .gal3d{color:var(--ink);font-weight:700;font-size:13px}
 .tag{position:absolute;top:10px;left:10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;background:#0009;border:1px solid var(--line);padding:2px 8px;border-radius:99px;color:var(--muted);z-index:1}
 .body{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}.body h3{margin:0;font-size:17px;line-height:1.3;overflow-wrap:break-word}.body p{margin:0;color:var(--muted);font-size:14px;line-height:1.42;flex:1;overflow-wrap:break-word}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.price{font-weight:700;font-size:17px;white-space:nowrap}.card button{white-space:nowrap}.buyrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.intake{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-top:1px solid var(--line)}.intake[hidden]{display:none}.intake button{width:100%}.badges{display:inline-flex;flex-wrap:wrap;gap:4px}.badge{font-size:11px;line-height:1.5;border:1px solid var(--line);border-radius:99px;padding:1px 7px;color:var(--muted);background:#0006;white-space:nowrap}#q{flex:1 1 200px;min-width:0;max-width:340px}select{font:inherit;background:#0b0b10;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 10px}
@@ -80,7 +82,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}
 import { plainWhat } from '/lib/store-log.js'; // the changelog in plain words (lib/store-log.js)
 import { cartLines, cartTotals, usdCents, cartUrl, checkoutOptions, catalogCsv, searchProducts, kindsOf, sortProducts, DELIVERY_STEPS, deliveryDone } from '/lib/store.js';
 import { arrangeChessBoard } from '/lib/chess-preview.js';
-import { cardArt } from '/lib/store-art.js';
+import { cardArt, galleryArt } from '/lib/store-art.js';
 const $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // the picture on a card with no 3D preview: drawn line icons, one per kind (never an emoji or another product's picture: tools/card-art.test.mjs)
 const ICON = {
@@ -142,16 +144,22 @@ function renderGrid() {
   $('#csv').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(catalogCsv(products));
   $('#offlinenote').hidden = !offline;
   const svcOf = (p) => p.kind === 'service' && p.cents > 0 && !p.share && !p.soon; // one door only: Buy -> intake -> on-site checkout (service-one-door-intake)
-  $('#grid').innerHTML = list.map((p) => `<article class="card" id="${p.id}" data-id="${p.id}"><div class="view" ${p.preview ? `data-glb="${p.preview}"` : ''}><span class="tag">${esc(p.status === 'needs-gumroad' ? 'coming soon · ' + (p.wouldBe || '') : p.soon ? 'coming soon' : p.pack ? 'made by Verse' : p.kind)}</span>${cardArt(p, ICON)}</div>
+  $('#grid').innerHTML = list.map((p) => { const gal = galleryArt(p); return `<article class="card" id="${p.id}" data-id="${p.id}"><div class="view" ${p.preview ? `data-glb="${p.preview}"` : ''}><span class="tag">${esc(p.status === 'needs-gumroad' ? 'coming soon · ' + (p.wouldBe || '') : p.soon ? 'coming soon' : p.pack ? 'made by Verse' : p.kind)}</span>${gal ? gal.main : cardArt(p, ICON)}</div>${gal ? gal.thumbs : ''}
     <div class="body"><h3>${esc(p.name)}</h3><p>${esc(p.blurb)}</p><div class="row"><span class="price">${esc(p.every ? p.price.replace(' a ' + p.every, '/' + p.every) : p.price)}</span>
     ${p.soon ? '<button disabled>Soon</button>' : p.share ? `<button data-share="${p.id}">Pay ${esc(usd(p.cents))}</button>` : svcOf(p) ? `<button data-buy="${p.id}">Buy</button>` : p.cents === 0 ? `<button data-free="${p.id}">Download</button>` : `<button data-add="${p.id}">Add to cart</button>`}</div>
-    ${svcOf(p) ? `<div class="intake" id="intake-${p.id}" hidden><input type="text" data-field="business" placeholder="Business type" aria-label="Business type" autocomplete="organization"><select data-field="tool" aria-label="What do you use now"><option value="">What do you use now?</option><option>Zapier</option><option>Make</option><option>n8n</option><option>custom</option><option>other</option></select><input type="text" data-field="contact" placeholder="Phone or email" aria-label="Phone or email" autocomplete="email"><button type="button" data-pay="${p.id}">Checkout</button>${p.buy ? `<a class="note" href="${esc(p.buy)}" target="_blank" rel="noopener">or Gumroad</a>` : ''}<p class="note intake-note" role="status"></p></div>` : ''}${svcOf(p) ? '' : checkoutOptions(p).map((o) => `<span class="buyrow"><a class="note" href="${esc(o.url)}" target="_blank" rel="noopener">Buy ${o.id === 'stripe' ? 'with Stripe' : 'on Gumroad'}</a><span class="badges">${o.badges.map((b) => `<span class="badge">${esc(b)}</span>`).join('')}</span></span>`).join('')}${p.share ? shareBox(p) : ''}${p.license ? `<span class="note">${esc(p.license)}</span>` : ''}</div></article>`).join('');
+    ${svcOf(p) ? `<div class="intake" id="intake-${p.id}" hidden><input type="text" data-field="business" placeholder="Business type" aria-label="Business type" autocomplete="organization"><select data-field="tool" aria-label="What do you use now"><option value="">What do you use now?</option><option>Zapier</option><option>Make</option><option>n8n</option><option>custom</option><option>other</option></select><input type="text" data-field="contact" placeholder="Phone or email" aria-label="Phone or email" autocomplete="email"><button type="button" data-pay="${p.id}">Checkout</button>${p.buy ? `<a class="note" href="${esc(p.buy)}" target="_blank" rel="noopener">or Gumroad</a>` : ''}<p class="note intake-note" role="status"></p></div>` : ''}${svcOf(p) ? '' : checkoutOptions(p).map((o) => `<span class="buyrow"><a class="note" href="${esc(o.url)}" target="_blank" rel="noopener">Buy ${o.id === 'stripe' ? 'with Stripe' : 'on Gumroad'}</a><span class="badges">${o.badges.map((b) => `<span class="badge">${esc(b)}</span>`).join('')}</span></span>`).join('')}${p.share ? shareBox(p) : ''}${p.license ? `<span class="note">${esc(p.license)}</span>` : ''}</div></article>`; }).join('');
 }
 document.addEventListener('input', (e) => {
   const id = e.target.dataset && e.target.dataset.slide; if (!id) return; const p = products.find((x) => x.id === id), pay = +e.target.value;
   document.querySelector(`[data-line="${id}"]`).textContent = shareLine(p, pay); document.querySelector(`[data-share="${id}"]`).textContent = 'Pay ' + usd(pay);
 });
 document.addEventListener('click', async (e) => {
+  const gt = e.target.closest('[data-gal],[data-gal3d]');
+  if (gt) { const card = gt.closest('.card'), main = card && card.querySelector('[data-galmain]'), canvas = card && card.querySelector('.view canvas');
+    card.querySelectorAll('[data-gal],[data-gal3d]').forEach((b) => b.setAttribute('aria-pressed', String(b === gt)));
+    if (gt.dataset.gal3d) { if (canvas) canvas.style.display = ''; }
+    else if (main) { main.src = gt.dataset.src; main.alt = main.alt.replace(/picture \d+ of/, 'picture ' + gt.dataset.n + ' of'); if (canvas) canvas.style.display = 'none'; }
+    return; }
   const ub = e.target.closest('[data-upgrade]');
   if (ub) { e.preventDefault(); const email = $('#le').value || $('#email').value || prompt('The email you paid with'); if (!email) return;
     const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: [ub.dataset.upgrade], upgrade: ub.dataset.code, email }) }).then((r) => r.json()).catch(() => null);
