@@ -9,7 +9,7 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 import nodeOs from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { acquire as acquireHeavy } from './heavy.mjs';
 import { WAITS as RETIRED_LABEL } from '../void-live-deploy/lib/v01d-fixes.js';
 import { checkAll, patchFor } from '../void-live-deploy/lib/sightline.js';
@@ -6694,7 +6694,7 @@ try {
     const A = await fresh(); await A.ask('how good are you at connect four', 900);
     await A.p.waitForFunction(() => /Day over day/.test((document.querySelector('[data-arena-delta]') || {}).textContent || ''), null, { timeout: 5000 }).catch(() => {});
     const delta = await A.p.evaluate(() => (document.querySelector('[data-arena-delta]') || {}).textContent || '');
-    const { arenaDelta } = await import(path.join(root, 'lib', 'arena-say.js'));
+    const { arenaDelta } = await import(pathToFileURL(path.join(root, 'lib', 'arena-say.js')).href);
     const rec = JSON.parse(fs.readFileSync(path.join(root, 'arena.json'), 'utf8'));
     check('arena day over day: "how good are you at connect four" says the change since the last day that differed, from the history the daily run keeps (here: ' + arenaDelta(rec.history) + ')',
       Array.isArray(rec.history) && rec.history.length >= 1 && delta === 'Day over day: ' + arenaDelta(rec.history) + '.' && !A.errors.length, JSON.stringify({ delta, history: rec.history, e: A.errors }));
