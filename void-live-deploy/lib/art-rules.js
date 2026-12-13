@@ -54,7 +54,7 @@ export function refusal(raw, kind = 'answer', isSecret = () => false) {
 // natural formation (a model asked for "orbits" draws sci-fi rings), and never with lines
 // owner, 2026-11-19 (a guacamole card's food floated in front of galaxy rings; a Paris weather card was a metal cube in space): the art is the subject
 // itself in the setting it really belongs to, never a generic cosmic backdrop. The atom galaxy stays only behind a skill's own card (an arcane instrument).
-export const ART_STYLE = 'set in the real place it naturally belongs, its own fitting surroundings and props around it (a kitchen table for food, its habitat for a creature, its own streets and skyline for a place), true natural colours, believable depth of field';
+export const ART_STYLE = 'set in the real place it naturally belongs, its own fitting surroundings and props around it, true natural colours, believable depth of field';
 export const SKILL_STYLE = 'behind it, deep-field space astrophotography of a rare galaxy naturally shaped like an atom: a blazing golden-white nucleus encircled by three intersecting tilted polar-ring stellar streams of glowing violet, sapphire-blue and warm gold nebula gas with braided dark dust lanes and countless pinpoint stars, bright star-cluster knots inside the streams, a natural cosmic structure with no geometric lines';
 // one camera and one light, so the model has a single lighting instruction instead of five
 export const CAMERA = 'wide 16:9 cinematic shot, the whole subject centered and fully inside the frame, a single strong rim light from above left';
@@ -214,7 +214,7 @@ export const backdropKey = (key) => (key ? 'backdrop1 ' + key : '');
 /** a backdrop's prompt from its folded subject. Pure. */
 export const backdropPrompt = (key) => 'a ' + String(key).replace(/^backdrop\d* /, '').replace(/[^a-z0-9 ]/g, '').slice(0, 60) + ' ' + BACKDROP_STYLE + ', ' + FRAMING;
 /** a card's own painting in the real-setting look (2026-11-19): a row of its own, so the old space-backdrop painting is replaced, not reused. Pure. */
-export const sceneKey = (key) => (key ? (/^scene\d+ /.test(key) ? key : 'scene1 ' + key) : '');
+export const sceneKey = (key) => (key ? (/^scene\d+ /.test(key) ? key : 'scene3 ' + key) : ''); // scene3 (2026-12-11): the simplified style above repaints every normal card under its own row
 // A weather card's art (owner, 2026-11-19: "this still doesnt have the right card art": a Paris card under rain showed a cube in space): the place itself,
 // recognisable, under the weather it has now. The subject is "<place> <condition>" (skills/weather.js weatherArtSubject), the condition one word from
 // WEATHER_SCENES, so a place has at most a dozen paintings and each is made once and kept, inside the day's cap.

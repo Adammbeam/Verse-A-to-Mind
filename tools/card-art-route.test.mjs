@@ -43,7 +43,7 @@ const rows = (env) => { try { return env.DB.raw.prepare('SELECT * FROM void_art'
 
 test('a miss paints once and keeps the picture; the next person (any spelling) gets it without the model', async () => {
   const { env, calls } = world();
-  assert.deepEqual(await (await get(env, 'a cat')).json(), { state: 'none', key: 'scene1 cat' }); // the real-setting look's own row (lib/art-rules.js sceneKey)
+  assert.deepEqual(await (await get(env, 'a cat')).json(), { state: 'none', key: 'scene3 cat' }); // the real-setting look's own row (lib/art-rules.js sceneKey)
   const a = await (await post(env, 'A Cat!', 'animal', 'rare')).json();
   assert.equal(a.state, 'art'); assert.equal(a.cached, false); assert.match(a.img, /^data:image\/jpeg;base64,/);
   assert.equal(calls.length, 1); assert.equal(calls[0].model, models('art'));
@@ -52,14 +52,14 @@ test('a miss paints once and keeps the picture; the next person (any spelling) g
   const g = await (await get(env, 'cat')).json(); assert.equal(g.state, 'art'); assert.equal(g.img, a.img);
   assert.equal(rows(env).length, 1);
   assert.deepEqual(Object.keys(rows(env)[0]).sort(), ['day', 'img', 'subject'], 'no text, no person, no address is kept');
-  assert.equal(rows(env)[0].subject, 'scene1 cat');
+  assert.equal(rows(env)[0].subject, 'scene3 cat');
 });
 
 test('a subject painted in the old space look never shows its old picture (stale) and is painted again; until the real-setting one is painted; a weather card never gets the bare city', async () => {
   const { env, calls } = world();
   const old = await (await post(env, 'guacamole', 'skill', 'common')).json(); assert.equal(old.state, 'art'); // a skill row keeps its bare key
   const g = await (await get(env, 'guacamole', 'answer')).json();
-  assert.equal(g.state, 'none'); assert.equal(g.stale, true, 'marked stale'); assert.ok(!g.img, 'the old space-look picture is never sent'); assert.equal(g.key, 'scene1 guacamole');
+  assert.equal(g.state, 'none'); assert.equal(g.stale, true, 'marked stale'); assert.ok(!g.img, 'the old space-look picture is never sent'); assert.equal(g.key, 'scene3 guacamole');
   const n = calls.length, p = await (await post(env, 'guacamole', 'answer', 'common')).json();
   assert.equal(p.state, 'art'); assert.equal(calls.length > n, true, 'the new look is painted'); assert.ok(!p.stale);
   const w = await (await get(env, 'guacamole', 'weather')).json(); assert.equal(w.state, 'none', 'a weather row is its own: ' + JSON.stringify(w).slice(0, 80));
@@ -305,7 +305,7 @@ test('the background repaint redoes one old space-look picture at a time, newest
   const a = await (await rp('5.5.5.1')).json(); assert.equal(a.state, 'repainted'); assert.ok(!a.img, 'no picture in the answer'); assert.equal(a.left, 1);
   const b = await (await rp('5.5.5.2')).json(); assert.equal(b.state, 'repainted'); assert.equal(a.subject, undefined, 'no subject is told to a caller');
   const c = await (await rp('5.5.5.3')).json(); assert.equal(c.state, 'done');
-  assert.equal(rows(env).filter((r) => r.subject.startsWith('scene1 ')).length, 2, 'each has its real-setting row');
+  assert.equal(rows(env).filter((r) => r.subject.startsWith('scene3 ')).length, 2, 'each has its real-setting row');
   assert.ok(route.REPAINT_RESERVE > 0);
 });
 
