@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createShelfItem, validateShelfItem, MemoryShelfStore } from '../void-live-deploy/lib/rom-workbench/rom-shelf.js';
+test('ROM shelf create/validate and memory store round trips', async () => {
+  const bytes = new Uint8Array([1, 2, 3, 4]);
+  const item = createShelfItem({ name: 'demo.nes', coreId: 'nes', size: 4, bytes, shader: 'neon', websr: 'off' });
+  assert.equal(validateShelfItem(item).ok, true);
+  const bad = { ...item, bytes: [1, 2] };
+  assert.equal(validateShelfItem(bad).ok, false);
+  const store = new MemoryShelfStore();
+  await store.put(item);
+  const list = await store.list();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].name, 'demo.nes');
+  const got = await store.get(item.id);
+  assert.deepEqual(Array.from(got.bytes), [1, 2, 3, 4]);
+  await store.rename(item.id, 'renamed.nes');
+  assert.equal((await store.get(item.id)).name, 'renamed.nes');
+  await store.updatePreset(item.id, { shader: 'crt', websr: '3d' });
+  const updated = await store.get(item.id);
+  assert.equal(updated.shader, 'crt');
+  assert.equal(updated.websr, '3d');
+  await store.delete(item.id);
+  assert.equal((await store.list()).length, 0);
+});
