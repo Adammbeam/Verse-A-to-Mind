@@ -8,6 +8,7 @@
  * The collectible skill still copies a Verse answer card; this one is for the things on the stage. Nothing is uploaded.
  */
 import { imageIntent, unionBox, pixelSize, foreignSvg, plainLayout } from '../lib/stage-image.js';
+import { copyImageOrSave } from '../lib/card-share.js';
 import { qrMatrix, qrSvg } from '../lib/qr.js';
 import { thingLabel } from '../lib/stage-find.js';
 import { localDay } from '../lib/stage-pack.js';
@@ -106,11 +107,8 @@ function save(blob, name) {
 
 /** copy the picture, or save it when the browser will not take a picture on the clipboard. 'copied' | 'saved' */
 export async function copyOrSave(blob, name) {
-  try {
-    if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); return 'copied'; }
-  } catch (_) { /* denied or unsupported: save it */ }
-  save(blob, name);
-  return 'saved';
+  const res = await copyImageOrSave(blob, name, undefined, save);
+  return res === 'image copied' ? 'copied' : 'saved';
 }
 
 async function pictureCard(api, els, what, name) {
@@ -120,10 +118,16 @@ async function pictureCard(api, els, what, name) {
   const el = api.showPage((p) => { p.innerHTML = '<h2>' + api.esc(what) + '</h2>'; });
   const url = URL.createObjectURL(r.blob);
   el.innerHTML = '<h2>' + api.esc(what) + '</h2><p class="p5-said">' + (how === 'copied' ? 'Copied to the clipboard.' : 'Your browser would not put a picture on the clipboard, so it was saved as a file.') + '</p>' // void-review: ok: fixed words, the title is escaped
-    + '<img class="p5-shot" alt="the picture" style="max-width:100%;max-height:260px;border-radius:8px;border:1px solid rgba(255,255,255,.2)"><div style="margin-top:6px"><button type="button" class="p5-save" style="' + BTN + '">Save PNG</button></div>'
+    + '<img class="p5-shot" alt="the picture" style="max-width:100%;max-height:260px;border-radius:8px;border:1px solid rgba(255,255,255,.2)"><div style="margin-top:6px"><button type="button" class="p5-copy" style="' + BTN + '">Copy image</button><button type="button" class="p5-save" style="' + BTN + '">Save PNG</button></div>'
     + '<div class="src">' + r.w + ' x ' + r.h + ' px, painted in this browser' + (r.via === 'plain' ? ' (as plain boxes: a card here cannot be painted as it looks)' : '') + '. Nothing is uploaded.</div>';
   el.dataset.via = r.via; el.dataset.w = r.w; el.dataset.h = r.h; el.dataset.how = how;
   el.querySelector('img.p5-shot').src = url;
+  const copyBtn = el.querySelector('button.p5-copy');
+  copyBtn.addEventListener('click', async () => {
+    const out = await copyImageOrSave(r.blob, name, undefined, save);
+    copyBtn.textContent = out === 'image copied' ? 'Copied image' : out === 'saved' ? 'Saved PNG' : 'Could not copy';
+    setTimeout(() => { copyBtn.textContent = 'Copy image'; }, 1600);
+  });
   el.querySelector('button.p5-save').addEventListener('click', () => save(r.blob, name));
   return 'stage-image';
 }

@@ -165,7 +165,26 @@ export function selfImage(el) {
   }).filter((s) => s.lines.length);
   return { voice: readableVoice(t(el.querySelector('.vs-voice > p'))), bars, sections };
 }
+/** the text currently highlighted inside this card element, or '' when nothing inside it is selected. Pure given sel. */
+export function selectedCardText(el, sel) {
+  const s = sel === undefined ? (typeof window !== 'undefined' && window.getSelection ? window.getSelection() : null) : sel;
+  if (!el || !s || s.isCollapsed) return '';
+  if (typeof el.contains === 'function') {
+    if (!s.anchorNode || !el.contains(s.anchorNode)) return '';
+    if (s.focusNode && !el.contains(s.focusNode)) return '';
+  }
+  return String(typeof s.toString === 'function' ? s.toString() : '').trim();
+}
 const download = (blob, name) => { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+/** copy an image blob via async ClipboardItem, falling back to saving the file when image clipboard is unavailable or rejected. */
+export async function copyImageOrSave(blob, name = 'image.png', clip, saveFn = download) {
+  const c = clip === undefined ? (typeof navigator !== 'undefined' ? navigator.clipboard : null) : clip;
+  if (blob && c && typeof c.write === 'function' && typeof ClipboardItem === 'function') {
+    try { await c.write([new ClipboardItem({ [blob.type || 'image/png']: blob })]); return 'image copied'; } catch (_) { /* fall back to download */ }
+  }
+  try { if (blob) { saveFn(blob, name); return 'saved'; } } catch (_) {}
+  return 'could not save';
+}
 /** the picture a saved card draws in its art box: the Art Forge's painting first (owner, 2026-10-17: "still no art": the copied card
  * kept the ink plate because only a subject photo was looked for), else the subject photo, else '' (the plate). A painting kept as a
  * data URL is drawn as it is; a link goes through photoData. */
@@ -206,7 +225,28 @@ export function bar(el) {
     if (el.dataset && el.dataset.cardPlain !== undefined) return toPng(plainSvg({ title: d.t, text: d.b, qr: el._qr || null }), 1); // a utility card saves its plain picture (lib/card-image.js)
     const photo = (await artPicture(el)) || ''; return toPng(cardSvg({ ...imageData(el, d), photo }, { bleed: false }), 1);
   };
-  mk(gCard, 'copy card', async () => { const d = readCard(el); return copyCard(shareText(d), () => png(d)); });
+  mk(gCard, 'copy card', async () => {
+    const picked = selectedCardText(el);
+    if (picked) { try { await navigator.clipboard.writeText(picked); return 'copied'; } catch (_) { return 'select and copy'; } }
+    const d = readCard(el); return copyCard(shareText(d), () => png(d));
+  });
+  if (el.querySelector && el.querySelector('.vc-art img.vc-forge-img, img.vc-art-photo, img.p5-shot, img[data-copy-image]')) {
+    mk(gCard, 'copy image', async () => {
+      const d = readCard(el);
+      try {
+        const pic = await artPicture(el);
+        let blob = null;
+        if (pic) {
+          const res = await fetch(pic);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          blob = await res.blob();
+        } else {
+          blob = await png(d);
+        }
+        return copyImageOrSave(blob, fileName({ t: d.t }, 'png'));
+      } catch (_) { return 'could not save'; }
+    });
+  }
   mk(gCard, 'save card', async () => { const d = readCard(el); try { download(await png(d), fileName({ t: d.t }, 'png')); return 'saved'; } catch (_) { try { download(new Blob([shareText(d)], { type: 'text/plain' }), fileName({ t: d.t })); return 'saved text'; } catch (_2) { return 'could not save'; } } });
   // share (asked 2026-10-22: every card has copy, save text, save picture and share): the system share sheet with the card's text and a link
   // that reopens it; with no share sheet the link is copied. The link carries what the card shows, never who made it.
@@ -215,8 +255,12 @@ export function bar(el) {
     try { if (navigator.share) { await navigator.share({ title: d.t.slice(0, 120), text: d.t + (d.b ? '\n\n' + d.b : ''), url }); return 'shared'; } } catch (e) { if (e && e.name === 'AbortError') return 'share'; }
     try { await navigator.clipboard.writeText(url); return 'link copied'; } catch (_) { return 'select and copy'; }
   });
-  mk(gText, 'copy text', async () => { // what the answer's own "copy" pill did: the heading and the answer's words, no sources, no frame
-    try { const d = readCard(el); await navigator.clipboard.writeText(d.t + (d.b ? '\n\n' + d.b : '') + (d.p ? '\n\nFull card: ' + d.p : '')); return 'copied'; } catch (_) { return 'select and copy'; }
+  mk(gText, 'copy text', async () => { // what the answer's own "copy" pill did: the selected words when highlighted, else heading and answer
+    try {
+      const picked = selectedCardText(el);
+      if (picked) { await navigator.clipboard.writeText(picked); return 'copied'; }
+      const d = readCard(el); await navigator.clipboard.writeText(d.t + (d.b ? '\n\n' + d.b : '') + (d.p ? '\n\nFull card: ' + d.p : '')); return 'copied';
+    } catch (_) { return 'select and copy'; }
   });
   mk(gText, 'save text', async () => { try { const d = readCard(el); download(new Blob([shareText(d)], { type: 'text/plain' }), fileName({ t: d.t })); return 'saved'; } catch (_) { return 'could not save'; } });
   if (el.classList.contains('vc-self')) {
