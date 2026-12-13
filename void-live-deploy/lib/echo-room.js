@@ -15,9 +15,9 @@ export function seedOf(x) {
   for (let i = 0; i < x.length; i += step) h = Math.imul(h ^ Math.round(x[i] * 32767), 16777619) >>> 0;
   return h >>> 0;
 }
-/** the sounds that stand out, loudest first, at most 8: { t0, t1, peak } */
+/** the sounds that stand out, in the order they happened, at most 8 (the loudest): { t0, t1, peak, clip } where clip is the sound with 0.1 s before and 0.25 s after */
 export function objectsOf(x, rate, events) {
-  return events.map((e) => { let p = 0; for (let i = Math.round(e.t0 * rate); i < Math.min(x.length, Math.round(e.t1 * rate)); i++) p = Math.max(p, Math.abs(x[i])); return { t0: e.t0, t1: e.t1, peak: Math.round(p * 1000) / 1000 }; })
+  return events.map((e) => { let p = 0; for (let i = Math.round(e.t0 * rate); i < Math.min(x.length, Math.round(e.t1 * rate)); i++) p = Math.max(p, Math.abs(x[i])); return { t0: e.t0, t1: e.t1, peak: Math.round(p * 1000) / 1000, clip: x.slice(Math.max(0, Math.round((e.t0 - 0.1) * rate)), Math.min(x.length, Math.round((e.t1 + 0.25) * rate))) }; })
     .sort((a, b) => b.peak - a.peak).slice(0, 8).sort((a, b) => a.t0 - b.t0);
 }
 /** x: the take at rate, hour: the hour the take was made (0..23.99) -> { rate, seconds, bed, spans, objects, seed, hour }; throws EchoError('short' | 'busy') */

@@ -1,51 +1,92 @@
-// /echo-rooms/: record a place, get a room. The take is turned into a bed that does not repeat (lib/echo-room.js, lib/echo-bed-worklet.js); nothing leaves the device here.
+// /echo-rooms/: record a place, get a room. The take becomes a bed that does not repeat (lib/echo-room.js, lib/echo-bed-worklet.js) and the sounds that stood out, standing
+// in the room: tap one to hear it again where it stands, tap the floor to walk there. Nothing leaves the device on this page.
 import { capture } from '/lib/audio-capture.js';
 import { buildRoom, resample, errorText } from '/lib/echo-room.js';
 import { makeLoop } from '/lib/echo-dsp.js';
 import { lightOf } from '/lib/echo-light.js';
+import { place, toPixel, fromPixel, nearest, walk } from '/lib/echo-scene.js';
 
 const $ = (id) => document.getElementById(id);
-let ctx = null, cap = null, room = null, play = null;
+let ctx = null, cap = null, room = null, bed = null, g = null, me = { x: 0, z: 0.4 }, pulse = 0;
+const live = new Set();
 const say = (s, bad) => { $('msg').textContent = s; $('msg').classList.toggle('bad', !!bad); };
+const name = (o, i) => (o.label || 'Sound') + ' ' + (i + 1);
 
-function paint() {
-  const c = $('stage'), g = c.getContext('2d'), L = lightOf(room ? room.hour : 12);
-  const sky = g.createLinearGradient(0, 0, 0, c.height); sky.addColorStop(0, L.sky); sky.addColorStop(1, L.glow); g.fillStyle = sky; g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = L.lum > 0.5 ? 'rgba(0,0,0,.18)' : 'rgba(255,255,255,.10)'; g.fillRect(0, c.height * 0.72, c.width, c.height * 0.28);
+function graph() {
+  if (g) return g;
+  const gain = ctx.createGain(), an = ctx.createAnalyser(); an.fftSize = 1024; gain.gain.value = +$('vol').value; gain.connect(an); an.connect(ctx.destination);
+  return (g = { gain, an });
+}
+function listen() {
+  const l = ctx.listener;
+  if (l.positionX) { l.positionX.value = me.x; l.positionY.value = 0; l.positionZ.value = -me.z; } else if (l.setPosition) l.setPosition(me.x, 0, -me.z);
+}
+function paint(now = performance.now()) {
+  const c = $('stage'), k = c.getContext('2d'), W = c.width, H = c.height, L = lightOf(room ? room.hour : 12);
+  const sky = k.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, L.sky); sky.addColorStop(1, L.glow); k.fillStyle = sky; k.fillRect(0, 0, W, H);
+  k.fillStyle = L.lum > 0.5 ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.1)'; k.fillRect(0, H * 0.55, W, H * 0.45);
+  if (!room) return; let busy = false;
+  room.things.forEach((o, i) => {
+    const p = toPixel(o, W, H), age = (now - (o.at || -1e9)) / 900, on = age >= 0 && age < 1; busy = busy || on;
+    k.beginPath(); k.arc(p.x, p.y, 16 + (on ? 14 * (1 - age) : 0), 0, 7); k.fillStyle = L.lum > 0.5 ? '#15131c' : '#ecebf5'; k.globalAlpha = on ? 0.95 : 0.7; k.fill(); k.globalAlpha = 1;
+    k.fillStyle = L.lum > 0.5 ? '#15131c' : '#ecebf5'; k.font = '22px system-ui'; k.textAlign = 'center'; k.fillText(name(o, i), p.x, p.y - 26);
+  });
+  const m = toPixel(me, W, H); k.strokeStyle = '#a58bff'; k.lineWidth = 4; k.beginPath(); k.arc(m.x, m.y, 12, 0, 7); k.stroke();
+  if (busy) requestAnimationFrame(paint);
+}
+function things() {
+  const ul = $('things'); ul.textContent = '';
+  room.things.forEach((o, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = name(o, i) + ' · ' + o.t0.toFixed(1) + ' s'; b.addEventListener('click', () => hear(i)); li.append(b); ul.append(li); });
+}
+async function hear(i) {
+  const o = room.things[i]; ctx = ctx || new AudioContext(); await ctx.resume(); const { gain } = graph(); listen();
+  const x = resample(o.clip, room.rate, ctx.sampleRate), b = ctx.createBuffer(1, x.length, ctx.sampleRate); b.copyToChannel(x, 0);
+  const s = ctx.createBufferSource(), p = new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 1, positionX: o.x, positionY: 0, positionZ: -o.z });
+  s.buffer = b; s.connect(p); p.connect(gain); live.add(s); s.onended = () => live.delete(s); s.start(); o.at = performance.now(); paint(o.at); say(name(o, i) + ' at ' + o.x.toFixed(1) + ' m, ' + o.z.toFixed(1) + ' m away.');
 }
 async function start() {
   if (!room) return;
-  ctx = ctx || new AudioContext(); await ctx.resume(); stop();
-  const gain = ctx.createGain(); gain.gain.value = +$('vol').value; const an = ctx.createAnalyser(); an.fftSize = 1024; gain.connect(an); an.connect(ctx.destination);
-  const bed = resample(room.bed, room.rate, ctx.sampleRate); let node;
+  ctx = ctx || new AudioContext(); await ctx.resume(); stop(true); const { gain } = graph(); listen();
+  const samples = resample(room.bed, room.rate, ctx.sampleRate); let node;
   try {
     if (!ctx.audioWorklet) throw new Error('no worklet');
     if (!start.ready) { await ctx.audioWorklet.addModule('/lib/echo-bed-worklet.js'); start.ready = true; }
-    node = new AudioWorkletNode(ctx, 'echo-bed', { outputChannelCount: [2] }); node.port.postMessage({ bed, rate: ctx.sampleRate, seed: room.seed }); node.connect(gain);
+    node = new AudioWorkletNode(ctx, 'echo-bed', { outputChannelCount: [2] }); node.port.postMessage({ bed: samples, rate: ctx.sampleRate, seed: room.seed }); node.connect(gain);
   } catch (_) {
-    try { const l = makeLoop(bed, ctx.sampleRate).loop, b = ctx.createBuffer(1, l.length, ctx.sampleRate); b.copyToChannel(l, 0); node = ctx.createBufferSource(); node.buffer = b; node.loop = true; node.connect(gain); node.start(); }
+    try { const l = makeLoop(samples, ctx.sampleRate).loop, b = ctx.createBuffer(1, l.length, ctx.sampleRate); b.copyToChannel(l, 0); node = ctx.createBufferSource(); node.buffer = b; node.loop = true; node.connect(gain); node.start(); }
     catch (e) { say('Sound could not start.', true); return; }
   }
-  play = { node, gain, an }; say('Playing the room.');
+  bed = node; say('Playing the room.');
 }
-function stop() { if (play) { try { play.node.disconnect(); if (play.node.stop) play.node.stop(); } catch (_) {} play = null; say('Stopped.'); } }
-function level() { if (!play) return 0; const d = new Float32Array(play.an.fftSize); play.an.getFloatTimeDomainData(d); let p = 0; for (const v of d) p = Math.max(p, Math.abs(v)); return p; }
+function stop(quiet) {
+  const had = bed || live.size; for (const s of live) { try { s.stop(); } catch (_) {} } live.clear();
+  if (bed) { try { bed.disconnect(); if (bed.stop) bed.stop(); } catch (_) {} bed = null; }
+  if (had && !quiet) say('Stopped.');
+}
+const level = () => { if (!g) return 0; const d = new Float32Array(g.an.fftSize); g.an.getFloatTimeDomainData(d); let p = 0; for (const v of d) p = Math.max(p, Math.abs(v)); return p; };
+function go(p) { me = p; if (ctx) listen(); paint(); }
 
 async function record() {
-  ctx = ctx || new AudioContext(); await ctx.resume(); stop(); say('');
+  ctx = ctx || new AudioContext(); await ctx.resume(); stop(true); say('');
   $('rec').disabled = true; $('stopRec').disabled = false;
   try {
-    const secs = +$('len').value; cap = await capture(ctx, { seconds: secs, onLevel: (v) => { $('lvl').style.width = Math.min(100, v * 400) + '%'; } });
+    cap = await capture(ctx, { seconds: +$('len').value, onLevel: (v) => { $('lvl').style.width = Math.min(100, v * 400) + '%'; } });
     say('Recording…'); const take = await cap.done; cap = null; $('lvl').style.width = '0';
     say('Building the room…'); await new Promise((r) => setTimeout(r, 30));
-    const d = new Date(); room = buildRoom(take.samples, take.rate, d.getHours() + d.getMinutes() / 60);
-    $('room').hidden = false; paint(); await start();
+    const d = new Date(), r = buildRoom(take.samples, take.rate, d.getHours() + d.getMinutes() / 60), spots = place(r.seed, r.objects.length);
+    room = { ...r, things: r.objects.map((o, i) => ({ ...o, ...spots[i] })) }; me = { x: 0, z: 0.4 };
+    $('room').hidden = false; things(); paint(); await start();
   } catch (e) { cap = null; say(errorText(e), true); }
   $('rec').disabled = false; $('stopRec').disabled = true; $('lvl').style.width = '0';
 }
 $('rec').addEventListener('click', record);
 $('stopRec').addEventListener('click', () => { if (cap) cap.stop(); });
 $('enter').addEventListener('click', start);
-$('halt').addEventListener('click', stop);
-$('vol').addEventListener('input', () => { if (play) play.gain.gain.value = +$('vol').value; });
-window.__echo = { get room() { return room && { seconds: room.seconds, seed: room.seed, objects: room.objects.length }; }, get playing() { return !!play; }, level };
+$('halt').addEventListener('click', () => stop());
+$('vol').addEventListener('input', () => { if (g) g.gain.gain.value = +$('vol').value; });
+$('stage').addEventListener('pointerdown', (e) => {
+  if (!room) return; const c = $('stage'), b = c.getBoundingClientRect(), px = (e.clientX - b.left) * c.width / b.width, py = (e.clientY - b.top) * c.height / b.height, i = nearest(room.things, px, py, c.width, c.height);
+  if (i >= 0) hear(i); else go(fromPixel(px, py, c.width, c.height));
+});
+$('stage').addEventListener('keydown', (e) => { const d = { ArrowLeft: [-0.3, 0], ArrowRight: [0.3, 0], ArrowUp: [0, 0.3], ArrowDown: [0, -0.3] }[e.key]; if (d && room) { e.preventDefault(); go(walk(me, d[0], d[1])); } });
+window.__echo = { get room() { return room && { seconds: room.seconds, seed: room.seed, things: room.things.map((o) => ({ x: o.x, z: o.z, label: o.label || null })) }; }, get playing() { return !!bed; }, get me() { return me; }, level, hear, walk: go };
