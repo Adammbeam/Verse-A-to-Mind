@@ -23,19 +23,21 @@ const MOTIFS = {
   clock: 'clock clocks watchmaker hour hours', mask: 'mask masks mask disguise party carnival theatre',
   // round 2 (owner, 2026-10-18: "continue to improve the card art its not perfect"): a cat, a skyline, a black hole, a chart, a bowl, a warning and code each had only a stand-in
   cat: 'cat cats kitten kitty feline tiger lion lynx', city: 'city cities tokyo skyline street streets neon downtown metropolis skyscraper tower towers urban', hole: 'hole holes singularity horizon vortex blackhole accretion',
-  chart: 'stock stocks market markets money price prices finance coin coins cash bank dollar dollars profit growth economy trading invest investing budget', food: 'recipe recipes cook cooking food kitchen bake baking soup eggs flour dinner meal dish bowl pancake pancakes',
+  chart: 'stock stocks market markets money price prices finance cash bank dollar dollars profit growth economy trading invest investing budget', food: 'recipe recipes cook cooking food kitchen bake baking soup eggs flour dinner meal dish bowl pancake pancakes',
   warning: 'error errors bug bugs broke broken fail failed failure crash warning fault exception outage incident', code: 'code coding hacker hack program programming programmer developer matrix software computer digital cyber binary algorithm script scripts javascript python typescript function functions variable debug compile compiler api database syntax github',
   dragon: 'dragon dragons wyvern serpent drake',
   doll: 'doll dolls figurine figurines toy toys puppet puppets mannequin', // a toy is drawn as Verse's own small doll (owner, 2026-10-26)
   stopwatch: 'stopwatch stopwatches timer timers countdown laps lap', // the stopwatch card drew a key (its link names the keys; owner, 2026-10-24: the stopwatch card)
   wheel: 'wheel wheels spinner roulette raffle', // the wheel of names card drew a bare hexagon (owner, 2026-10-24: "shouldnt the card art be a wheel?")
+  dice: 'dice die d6 d20 roll rolls rolling pips pip',
+  coin: 'coin coins flip flips heads tails toss tosses penny nickel dime quarter',
   landscape: 'geography landscape country countries continent continents valley desert canyon terrain plains',
   // finance art (owner, 2026-11-17: car loan and mortgage cards drew the generic plate): a car on a horizon, a ledger of bars under a falling balance
   car: 'car cars auto autos vehicle vehicles automobile sedan', loan: 'loan loans mortgage mortgages apr interest savings payment payments amortization principal refinance',
   mic: 'mic mics microphone microphones podcast podcasts episode episodes audio broadcast studio',
 };
 // the hue each motif is drawn in, so a dragon burns red and the sea is blue whatever the family's hue (the family's hue still tints the rest of the plate)
-export const MOTIF_HUE = { hand: 28, eye: 48, skull: 70, ghost: 190, moon: 214, sun: 42, star: 52, tree: 128, house: 18, key: 46, book: 30, sword: 205, flame: 16, crown: 46, wave: 198, mountain: 212, heart: 346, gem: 168, note: 292, clock: 38, mask: 282, cat: 36, city: 262, hole: 284, chart: 142, food: 26, warning: 38, code: 132, dragon: 6, wheel: 330, stopwatch: 4, doll: 8, car: 152, loan: 42, mic: 28 }; // person (the neutral portrait plate) takes the family hue
+export const MOTIF_HUE = { hand: 28, eye: 48, skull: 70, ghost: 190, moon: 214, sun: 42, star: 52, tree: 128, house: 18, key: 46, book: 30, sword: 205, flame: 16, crown: 46, wave: 198, mountain: 212, heart: 346, gem: 168, note: 292, clock: 38, mask: 282, cat: 36, city: 262, hole: 284, chart: 142, food: 26, warning: 38, code: 132, dragon: 6, wheel: 330, stopwatch: 4, doll: 8, car: 152, loan: 42, mic: 28, dice: 38, coin: 44 }; // person (the neutral portrait plate) takes the family hue
 export const motifHue = (m) => (Number.isFinite(MOTIF_HUE[m]) ? MOTIF_HUE[m] : null);
 // the motifs that stand on a horizon: the plate draws a far ridge and a floor under them, so they sit in a place instead of floating
 export const GROUNDED = new Set(['house', 'tree', 'mountain', 'wave', 'city', 'sword', 'dragon', 'car']);
@@ -118,11 +120,13 @@ export const motifPaths = (name) => DRAW[name] || null;
 export function motifSvg(names, w, h, c) {
   if (!names || !names.length) return '';
   const fill = { P: c.P, L: c.L, I: c.ink, G: c.G, N: 'none', R: '#c8372d' }, u = h / 100;
+  const draw = names.filter((n) => Array.isArray(DRAW[n]));
+  if (!draw.length) return '';
   const one = (name, cx, cy, sz) => '<g transform="translate(' + (cx - sz / 2).toFixed(1) + ' ' + (cy - sz / 2).toFixed(1) + ')scale(' + (sz / 100).toFixed(3) + ')">' + DRAW[name].map(([d, f]) => '<path d="' + d + '" fill="' + fill[f] + '"/>').join('') + '</g>';
   let s = '<g stroke="' + c.ink + '" stroke-width="' + (c.sw * 2.2).toFixed(1) + '" stroke-linejoin="round" stroke-linecap="round" fill="none">';
   s += '<g stroke="' + c.G + '" stroke-width="' + (1.2 * u).toFixed(1) + '" opacity=".75"><circle cx="' + (w / 2).toFixed(1) + '" cy="' + (h / 2).toFixed(1) + '" r="' + (h * 0.47).toFixed(1) + '"/><circle cx="' + (w / 2).toFixed(1) + '" cy="' + (h / 2).toFixed(1) + '" r="' + (h * 0.41).toFixed(1) + '" stroke-dasharray="' + (2 * u).toFixed(1) + ' ' + (5 * u).toFixed(1) + '"/></g>';
-  const big = h * 0.72; s += one(names[0], w / 2, h / 2, big);
-  if (names[1]) s += one(names[1], w / 2 - big * 0.95, h / 2 + h * 0.06, h * 0.4);
-  if (names[2]) s += one(names[2], w / 2 + big * 0.95, h / 2 + h * 0.06, h * 0.4);
+  const big = h * 0.72; s += one(draw[0], w / 2, h / 2, big);
+  if (draw[1]) s += one(draw[1], w / 2 - big * 0.95, h / 2 + h * 0.06, h * 0.4);
+  if (draw[2]) s += one(draw[2], w / 2 + big * 0.95, h / 2 + h * 0.06, h * 0.4);
   return s + '</g>';
 }

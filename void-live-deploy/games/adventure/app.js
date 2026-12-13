@@ -2,17 +2,20 @@
 // the books are /data/adventures/*.json so #work can append books without touching this page. Seeded pixel art per
 // node, WebAudio page turns with a mute toggle, three save slots plus the stage card's bookmark, keyboard and touch.
 import { createRun, getNode, availableChoices, choose, omenFor, runCode, runFromCode, mulberry32 } from '/lib/adventure.js';
+import { howToStart, playing } from '/lib/how-to-start.js';
 const BOOKS = [{ id: 'chrono-signal', title: 'The Chrono-Signal' }, { id: 'obsidian-keep', title: 'The Obsidian Keep' }, { id: 'neon-harbour', title: 'Neon Harbour' }];
 const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180;
 g.imageSmoothingEnabled = false;
 const title = document.getElementById('title'), prose = document.getElementById('prose'), omen = document.getElementById('omen'),
   ch = document.getElementById('ch'), meta = document.getElementById('meta'), place = document.getElementById('place'),
   sel = document.getElementById('books'), slotBtn = document.getElementById('slot');
-const fit = () => { const s = Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H))); c.style.width = W * s + 'px'; c.style.height = H * s + 'px'; c.style.left = (innerWidth - W * s) / 2 + 'px'; c.style.top = (innerHeight - H * s) / 2 + 'px'; };
+const fit = () => { c.style.width = '100%'; c.style.height = '30vh'; c.style.position = 'relative'; c.style.left = 'auto'; c.style.top = 'auto'; };
 addEventListener('resize', fit); fit();
-let audio = null, muted = false, slot = 1;
+let audio = null, muted = true, slot = 1;
+try { muted = localStorage.getItem('a2m.void.arcade.sound.v1') !== '1'; } catch (_) {}
 const tick = (f = 660) => { if (muted) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), v = audio.createGain(); o.type = 'square'; o.frequency.value = f; v.gain.value = 0.04; o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.06); } catch (_) {} };
-document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; tick(); };
+document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; try { localStorage.setItem('a2m.void.arcade.sound.v1', muted ? '0' : '1'); } catch (_) {} if (!muted) tick(); };
+document.getElementById('mute').textContent = muted ? 'Sound off' : 'Sound on';
 const markKey = (id) => 'a2m.adventure.' + id, slotKey = () => 'a2m.adventure.slot.' + slot;
 const cache = {};
 async function book(id) {
@@ -46,7 +49,7 @@ function paint() {
     const b = document.createElement('button'); b.type = 'button';
     b.textContent = (o.open ? (o.i + 1) + '. ' : '🔒 ') + o.text + (o.open || !o.need ? '' : ' (' + o.need + ')');
     if (!o.open) b.disabled = true;
-    else b.onclick = () => { const r = choose(S.book, S.run, o.i); if (r.ok) { S.run = r.run; try { localStorage.setItem(markKey(S.book.id), runCode(S.run)); } catch (_) {} tick(520 + o.i * 90); paint(); } };
+    else b.onclick = () => { if (!playing()) return; const r = choose(S.book, S.run, o.i); if (r.ok) { S.run = r.run; try { localStorage.setItem(markKey(S.book.id), runCode(S.run)); } catch (_) {} tick(520 + o.i * 90); paint(); } };
     ch.append(b);
   }
   if (n.ending) {
@@ -90,8 +93,11 @@ document.getElementById('save').onclick = save;
 document.getElementById('load').onclick = () => load();
 document.getElementById('export').onclick = async () => { const s = runCode(S.run); try { await navigator.clipboard.writeText(s); say('Run code copied (' + s.length + ' chars) — paste it to share this exact run.'); } catch (_) { say('Run code: ' + s.slice(0, 70) + '…'); } };
 addEventListener('keydown', (e) => {
+  if (!playing()) return;
   if (/^[1-6]$/.test(e.key)) { const btns = [...ch.querySelectorAll('button:not([disabled])')]; const b = btns[+e.key - 1]; if (b) b.click(); }
   else if (e.key === 'Enter') { const b = ch.querySelector('button:not([disabled])'); if (b && document.activeElement && document.activeElement.tagName !== 'SELECT') b.click(); }
   else if (e.key.toLowerCase() === 's') save();
 });
+howToStart('adventure');
+prose.textContent = 'Loading the story…';
 start(sel.value, null).catch(() => { prose.textContent = 'The book could not be opened. Reload to try again.'; });

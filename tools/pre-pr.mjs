@@ -1,6 +1,6 @@
 // What an agent runs before it opens a pull request (owner, 2026-11-04: one pull request per task, rebase on main first, never edit a
 // generated file by hand, and the code is perfect going in; then "only open easily clearable ones so we dont hang anymore").
-// A pull request opens only when it can clear: on top of main, single purpose, and not touching a file a live
+// A pull request opens only when it can clear: on top of main, small, single purpose, and not touching a file a live
 // older open pull request also changes. Live means green, or pushed in the last two hours. A red one, a draft, and one
 // labelled hold do not hold the queue. Generated files are not an overlap.
 //   node tools/pre-pr.mjs                 the refusals below, then the fast checks for what changed
@@ -8,7 +8,7 @@
 //   --pr <n>                              this pull request: left out, and a newer overlap does not hold it
 // Refusals: behind main; a build output in the diff (tools/generated.mjs); more than MAX_LINES changed lines (added + removed, not
 // counting build outputs, the append-only records and binary files); a file a live older open pull request also changes;
-// a lockfile edit outside a dependency lane. A bigger change is split into changes that each land alone.
+// a lockfile edit outside a dependency lane. Split a big change into PRs that each stand alone.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -25,8 +25,8 @@ const BASE = process.env.PRE_PR_BASE || 'origin/main';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const git = (args) => spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20, timeout: 120e3 });
 
-/** the most changed lines one change may carry (owner, 2026-12-08: "make the limit 1000"). */
-export const MAX_LINES = 1000;
+/** the most changed lines one pull request may carry (owner, 2026-11-04: "only open easily clearable ones"). */
+export const MAX_LINES = 400;
 // written by a run, one small file each, or appended by every bot: never what makes a PR hard to review or land
 const NOT_COUNTED = [/^growth\/entries\//, /^void-live-deploy\/incidents\/entries\//, /^void-live-deploy\/tower-evidence\//, /^void-live-deploy\/skills\/order\//, /(^|\/)package-lock\.json$/];
 /** files every PR may share with another open PR: the shared ledgers, the records tools/merge-main.mjs merges by keeping both sides, the map, and the skill-family list (one added skill; merge-main.mjs and the merge gate settle it). */

@@ -13,7 +13,8 @@ import { slugOf, categoryOf, CATEGORIES } from './watch-build.js';
 import { TEAM_KINDS, kindOf, rank } from './team.js';
 import * as LN from './team-lanes.js';
 import { readStatus } from '../functions/api/status.js';
-import { crewReady, crewWrite, pushAll, handIdle } from '../functions/api/team.js';
+import { crewReady, crewWrite, pushAll, handIdle, ensureHouse, sweep } from '../functions/api/team.js';
+import { quiet as houseQuiet } from './house-builder.js';
 
 const ORIGIN = 'https://a-to-mind.com', REPO = 'Adammbeam/Verse-A-to-Mind';
 const TABLES = [
@@ -63,7 +64,7 @@ async function did(env, bot, line, now, doneOne) {
 
 // ---- the evidence ----
 async function probe(env, paths) {
-  return Promise.all([...new Set(paths)].slice(0, 20).map(async (path) => { const r = await get(env, ORIGIN + path, { ms: 10000, max: 4e6 }); return { path, status: r.status, ms: r.ms }; }));
+  return Promise.all([...new Set(paths)].slice(0, C.PROBE_CAP).map(async (path) => { const r = await get(env, ORIGIN + path, { ms: 10000, max: 4e6 }); return { path, status: r.status, ms: r.ms }; }));
 }
 async function readExam(env) {
   const a = await get(env, ORIGIN + '/exam/latest.json', { max: 2e6 }), j = a.status === 200 ? json(a.text) : null;
@@ -82,8 +83,9 @@ async function jobStates(env, ids) {
 // SiteOperator: the links on a few pages, a window of them followed each run so the whole set is walked over runs
 async function linkWalk(env, run) {
   const pages = await Promise.all(C.LINK_PAGES.map(async (p) => ({ p, r: await get(env, ORIGIN + p, { max: 3e6 }) })));
-  const from = new Map();
-  for (const { p, r } of pages) for (const l of C.linksIn(r.text)) if (!from.has(l)) from.set(l, p);
+  const found = new Map();
+  for (const { p, r } of pages) for (const l of C.linksIn(r.text)) if (!found.has(l)) found.set(l, p);
+  const from = C.withHeaderLinks(found);
   const all = [...from.keys()].sort(), pick = C.rotate(all, C.LINKS_PER_RUN, run);
   const res = await probe(env, pick);
   return { total: all.length, links: res.map((x) => ({ ...x, from: from.get(x.path) })) };
@@ -235,7 +237,8 @@ const duties = {
     const guards = (ev.guards || []), down = guards.filter((g) => g.now === 'down');
     const say = 'Probed ' + ev.probe.length + ' pages on a-to-mind.com: ' + ok.length + ' answered 200, median ' + median(ok.map((p) => p.ms)) + ' ms' + (slow ? ', slowest ' + slow.path + ' ' + slow.ms + ' ms' : '') + '.'
       + (bad.length ? '\nFailing: ' + bad.map((p) => p.path + ' (' + (p.status || 'no answer') + ')').join(', ') + '. Filed as heal wants.' : '')
-      + '\nHourly guards: ' + (guards.length ? guards.map((g) => g.name + ' ' + g.now).join(', ') : 'no record read') + '.';
+      + '\nHourly guards: ' + (guards.length ? guards.map((g) => g.name + ' ' + g.now).join(', ') : 'no record read') + '.'
+      + (ev.houseQuiet ? '\nHouse builder has been quiet for over an hour.' : '');
     return { say, line: 'probed ' + ev.probe.length + ' pages: ' + ok.length + ' up' + (bad.length ? ', ' + bad.length + ' failing' : '') + (down.length ? ', ' + down.length + ' guard down' : ''), lane: bad.length || down.length ? say : '' };
   },
   'site-operator': (env, ev) => async () => {
@@ -258,16 +261,21 @@ const duties = {
     return { say, line: 'exam: ' + (cases.length - bad.length) + '/' + cases.length + ' hold' + (ev.misses7 != null ? ', ' + ev.misses7 + ' asks missed this week' : ''), lane: '' };
   },
   'merge-train': (env) => async () => {
-    // the train is read from Verse's own store (void_code_cr), not GitHub's pull-request list: no GitHub read on the clock (2026-12-02)
-    let rows = [];
-    try { rows = (await env.DB.prepare('SELECT id, title, state, check_summary, updated_at FROM void_code_cr ORDER BY updated_at DESC LIMIT 60').all()).results || []; }
-    catch (_) { return { say: 'The code store has no change requests yet.', line: 'no change requests yet' }; }
-    const day = Date.now() - 864e5, open = rows.filter((r) => ['submitted', 'checking', 'green', 'red', 'needs_rebase', 'merging'].includes(r.state));
-    const landed = rows.filter((r) => ['deployed', 'verified'].includes(r.state) && Number(r.updated_at) > day);
-    const word = (r) => (r.state === 'red' || r.state === 'needs_rebase' ? 'red' : r.state === 'green' ? 'green' : 'running');
-    const say = 'The train: ' + open.length + ' open change request' + (open.length === 1 ? '' : 's') + ', ' + landed.length + ' landed in the last 24 hours' + (landed.length ? ' (latest ' + landed[0].id + ': ' + String(landed[0].title || '').slice(0, 70) + ')' : '') + '.\n'
-      + open.slice(0, 8).map((r) => r.id + ' ' + word(r) + (r.state === 'red' && r.check_summary ? ' (' + String(r.check_summary).slice(0, 80) + ')' : '') + ': ' + String(r.title || '').slice(0, 70)).join('\n');
-    return { say, line: open.length + ' CRs open (' + open.filter((r) => word(r) === 'green').length + ' green, ' + open.filter((r) => word(r) === 'red').length + ' red), ' + landed.length + ' landed in 24h', lane: open.some((r) => word(r) === 'red') ? say : '' };
+    const h = { accept: 'application/vnd.github+json', ...(env.GITHUB_TOKEN ? { authorization: 'Bearer ' + env.GITHUB_TOKEN } : {}) };
+    const openRes = await get(env, 'https://api.github.com/repos/' + REPO + '/pulls?state=open&per_page=30', { headers: h });
+    const open = json(openRes.text);
+    const closedRes = await get(env, 'https://api.github.com/repos/' + REPO + '/pulls?state=closed&sort=updated&direction=desc&per_page=30', { headers: h });
+    const closed = json(closedRes.text);
+    if (!Array.isArray(open)) return { say: 'GitHub did not answer the pull request list (HTTP ' + openRes.status + '): ' + (openRes.text || '').slice(0, 120), line: 'GitHub did not answer (HTTP ' + openRes.status + ')', ok: false };
+    const rows = await Promise.all(open.slice(0, 8).map(async (p) => {
+      const cr = json((await get(env, 'https://api.github.com/repos/' + REPO + '/commits/' + p.head.sha + '/check-runs?per_page=100', { headers: h })).text);
+      const runs = (cr && cr.check_runs) || [], red = runs.filter((r) => ['failure', 'timed_out', 'cancelled', 'action_required'].includes(r.conclusion)), wait = runs.filter((r) => r.status !== 'completed');
+      return { n: p.number, title: String(p.title || '').slice(0, 70), red: red.map((r) => r.name).slice(0, 3), wait: wait.length, state: red.length ? 'red' : wait.length ? 'running' : 'green' };
+    }));
+    const day = Date.now() - 864e5, landed = (Array.isArray(closed) ? closed : []).filter((p) => p.merged_at && Date.parse(p.merged_at) > day);
+    const say = 'The train: ' + open.length + ' open pull request' + (open.length === 1 ? '' : 's') + ', ' + landed.length + ' landed in the last 24 hours' + (landed.length ? ' (latest #' + landed[0].number + ' ' + String(landed[0].title || '').slice(0, 60) + ')' : '') + '.\n'
+      + rows.map((r) => '#' + r.n + ' ' + r.state + (r.red.length ? ' on ' + r.red.join(', ') : r.wait ? ' (' + r.wait + ' checks running)' : ', lands on its own') + ': ' + r.title).join('\n');
+    return { say, line: open.length + ' PRs open (' + rows.filter((r) => r.state === 'green').length + ' green, ' + rows.filter((r) => r.state === 'red').length + ' red), ' + landed.length + ' landed in 24h', lane: say };
   },
   'broadcast-builder': (env, ev) => async () => {
     const list = ev.ideas || [];
@@ -305,11 +313,11 @@ const TITLES = { 'status-watch': 'probe the key pages and the hourly guards', 's
 /** one run of the crew. -> { at, crew, filed, met, reopened, jobs, ms } */
 // main's state for the leverage score (lib/team-leverage.js): red when a check on main's newest commit failed. -> { red, checks, sha } or null
 export async function mainState(env) {
-  // from the store (no GitHub read on the clock): main is red when the runner's newest deploy failed or was rolled back
-  const d = await env.DB.prepare('SELECT sha, state, deployment FROM void_code_deploys ORDER BY id DESC LIMIT 1').first().catch(() => null);
-  if (!d) return null;
-  const red = d.state === 'failed' || d.state === 'rolled back';
-  return { red, checks: red ? ['deploy ' + String(d.deployment || '').slice(0, 40) + ' ' + d.state] : [], sha: String(d.sha || '').slice(0, 12) };
+  const h = { accept: 'application/vnd.github+json', ...(env.GITHUB_TOKEN ? { authorization: 'Bearer ' + env.GITHUB_TOKEN } : {}) };
+  const cr = json((await get(env, 'https://api.github.com/repos/' + REPO + '/commits/main/check-runs?per_page=100', { headers: h, ms: 8000 })).text);
+  if (!cr || !Array.isArray(cr.check_runs)) return null;
+  const red = cr.check_runs.filter((r) => ['failure', 'timed_out'].includes(r.conclusion)).map((r) => String(r.name || '').slice(0, 80));
+  return { red: red.length > 0, checks: red.slice(0, 8), sha: cr.check_runs[0] ? String(cr.check_runs[0].head_sha || '').slice(0, 12) : '' };
 }
 export async function crewTick(env, now = Date.now()) {
   if (!env || !env.DB) return { ok: false, say: 'no database bound' };
@@ -317,6 +325,8 @@ export async function crewTick(env, now = Date.now()) {
   await crewReady(env, now);
   for (const t of TABLES) await env.DB.prepare(t).run();
   const bots = await seat(env, now), run = ((await getState(env, 'run')) || 0) + 1;
+  await ensureHouse(env, now).catch(() => null); // the house seat, same insert as the other crew seats; it claims from the workflow, not from this tick
+  await sweep(env, now).catch(() => 0);
   // hand out queued jobs to idle agents on the clock too, so the build queue drains even when nobody reads /api/team
   try { await pushAll(env, now); } catch (_) { /* a push that fails is not fatal to the crew run */ }
   try { await handIdle(env, now); } catch (_) { /* an idle agent that cannot be handed a job is not fatal */ }
@@ -328,7 +338,7 @@ export async function crewTick(env, now = Date.now()) {
   const extra = openPages.map((r) => r.metric.replace(/^(page|link):/, '')).filter((p) => p.startsWith('/'));
   const [ex, tw, st, pr, walk, misses7, sales30, idl, sz, main, tg] = await Promise.all([
     readExam(env), get(env, ORIGIN + '/tower.evidence.json', { max: 8e6, ms: 12000 }), readStatus(env, now).catch(() => null),
-    probe(env, [...C.KEY_PAGES, ...extra]), isDue('site-operator') ? linkWalk(env, run) : null,
+    probe(env, C.probePages(extra)), isDue('site-operator') ? linkWalk(env, run) : null,
     count(env, 'SELECT COUNT(*) AS n FROM void_misses WHERE last >= ?', new Date(now - 7 * 864e5).toISOString()),
     count(env, 'SELECT COUNT(*) AS n FROM void_sales WHERE verified = 1 AND at >= ?', new Date(now - 30 * 864e5).toISOString()),
     ideas(env, now), get(env, ORIGIN + '/tower.size.json', { max: 4e6, ms: 10000 }), mainState(env).catch(() => null),
@@ -355,6 +365,9 @@ export async function crewTick(env, now = Date.now()) {
   // the turn is taken before the work, so a run cut short does not repeat a job; the members work side by side
   for (const b of due) next[b.slug] = now + b.every * 60e3 - 60e3; // a minute early, so the 15-minute clock does not slip a turn
   await setState(env, 'next', next, now);
+  let houseHb = 0;
+  try { const r = await env.DB.prepare("SELECT v FROM void_team_crew WHERE k = 'house-hb'").first(); houseHb = Number(r && r.v) || 0; } catch (_) { houseHb = 0; }
+  ev.houseQuiet = houseQuiet(houseHb, now);
   const jobs = await Promise.all(due.filter((b) => duties[b.slug]).map((b) => job(env, b, run, TITLES[b.slug], duties[b.slug](env, ev, run, now), now)));
   const prio = await prioritizeRun(env, ev, now, { force: !!(await getState(env, 'override-new')) }).catch(() => null);
   await env.DB.prepare("DELETE FROM void_team_crew WHERE k = 'override-new'").run().catch(() => null);
@@ -382,42 +395,17 @@ export async function prioritizeRun(env, ev, now, { force = false } = {}) {
   const override = await getState(env, 'override'), last = await getState(env, 'priorities');
   let done = [];
   try { done = (await env.DB.prepare("SELECT id, ask, target, state, updated FROM void_queue WHERE state IN ('done', 'live') AND updated >= ? ORDER BY updated DESC LIMIT 400").bind(new Date(now - 14 * 864e5).toISOString()).all()).results || []; } catch (_) { done = []; }
-  let p = P.prioritize(jobs, wants, { ...ev, done }, override, now);
+  const p = P.prioritize(jobs, wants, { ...ev, done }, override, now);
   await setAside(env, p.gaveUp, now);
   const week = 'the week of ' + C.weekOf(new Date(now).toISOString()), monday = new Date(now).getUTCDay() === 1;
   const why = !last ? 'first ranking' : force ? 'the owner overrode' : monday && last.week !== week ? 'Monday: the new week\'s bets' : last.day !== dayKey(now) ? 'the daily ranking' : last.sig !== p.sig ? 'the evidence moved' : '';
-  const et = P.dayKeyET(now);
-  const needPriority = !last || last.priorityDay !== et;
-  if (!why && !needPriority) return { changed: false, bets: last.bets.map((b) => b.id) };
+  if (!why) return { changed: false, bets: last.bets.map((b) => b.id) };
   const betsMoved = !last || last.bets.map((b) => b.id).join(' ') !== p.bets.map((b) => b.id).join(' ');
   let brief = last ? last.brief : null;
-  if (why && (betsMoved || (monday && last && last.week !== week) || force)) brief = await crewWrite(env, { c: 'work', by: 'verse', body: P.briefText(p, week, why), now }); // the pinned brief: posted again only when the bets change
+  if (betsMoved || (monday && last && last.week !== week) || force) brief = await crewWrite(env, { c: 'work', by: 'verse', body: P.briefText(p, week, why), now }); // the pinned brief: posted again only when the bets change
   const lanes = Object.fromEntries(p.ranked.map((r) => [r.id, r.lane]));
-  const filed = needPriority ? await fileDayPriority(env, p, now, et) : (last && last.priorityJob) || null;
-  if (filed && !filed.existing && filed.id && filed.target) {
-    const atIso = new Date(now).toISOString();
-    jobs = jobs.concat([{ id: filed.id, ask: filed.ask || '', target: filed.target, state: 'queued', note: filed.note || '', at: atIso }]);
-    p = P.prioritize(jobs, wants, { ...ev, done }, override, now);
-  }
-  if (why) {
-    await setState(env, 'priorities', { at: now, day: dayKey(now), week, why, sig: p.sig, order: p.order.slice(0, 300), lanes, bets: p.bets, ranked: p.ranked.slice(0, 15), scores: P.scoresOf(p.ranked), busywork: p.busywork, brief, wip: P.WIP, priorityDay: needPriority ? et : (last && last.priorityDay) || null, priorityJob: filed && filed.id || (last && last.priorityJob) || null }, now);
-    return { changed: true, why, bets: p.bets.map((b) => b.id), brief, priority: filed };
-  }
-  await setState(env, 'priorities', { ...last, priorityDay: et, priorityJob: filed && filed.id || last.priorityJob || null }, now);
-  return { changed: false, bets: last.bets.map((b) => b.id), priority: filed };
-}
-
-/** once each America/New_York day, file the single top priority plus Verse's own view as a will job, if it is not already on the queue. */
-async function fileDayPriority(env, p, now, et) {
-  const job = P.dayPriorityJob(p, now);
-  const at = new Date(now).toISOString();
-  try {
-    const open = await env.DB.prepare("SELECT id FROM void_queue WHERE (id = ? OR target = ?) AND state IN ('queued', 'building')").bind(job.id, job.target).first();
-    if (open) return { id: open.id, existing: true };
-    const r = await env.DB.prepare("INSERT OR IGNORE INTO void_queue (id, ask, target, state, note, at, updated) VALUES (?, ?, ?, 'queued', ?, ?, ?)").bind(job.id, job.ask, job.target, job.note, at, at).run();
-    if (r && r.meta && r.meta.changes === 1) return { id: job.id, ask: job.ask, target: job.target };
-  } catch (_) { /* the next tick tries again */ }
-  return null;
+  await setState(env, 'priorities', { at: now, day: dayKey(now), week, why, sig: p.sig, order: p.order.slice(0, 300), lanes, bets: p.bets, ranked: p.ranked.slice(0, 15), scores: P.scoresOf(p.ranked), busywork: p.busywork, brief, wip: P.WIP }, now);
+  return { changed: true, why, bets: p.bets.map((b) => b.id), brief };
 }
 
 /** the public read (GET /api/crew): the crew, what each last did, and Verse's wants */

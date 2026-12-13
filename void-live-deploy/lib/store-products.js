@@ -7,6 +7,7 @@ export default [
   "every": "month",
   "kind": "membership",
   "gumroad": "yinmj",
+  "stripeLink": "https://buy.stripe.com/14A7sEb1L2WLfUDfWN0gw00",
   "blurb": "MultiVerse: every pro skill, films, code review, priority.",
   "status": "live",
   "origin": "v01d",
@@ -20,6 +21,7 @@ export default [
   "every": "month",
   "kind": "license",
   "gumroad": "void-code-review",
+  "stripeLink": "https://buy.stripe.com/8x2eV66LvfJx6k311T0gw01",
   "alt": [
    "dkmcjk"
   ],
@@ -37,6 +39,7 @@ export default [
   ],
   "kind": "service",
   "gumroad": "eozcma",
+  "stripeLink": "https://buy.stripe.com/14AaEQ5HrgNB9wffWN0gw02",
   "blurb": "One broken Zap, Make or n8n flow fixed, with proof.",
   "status": "live",
   "origin": "v01d",
@@ -51,6 +54,7 @@ export default [
   ],
   "kind": "service",
   "gumroad": "first-automation-setup",
+  "stripeLink": "https://buy.stripe.com/28EdR29XH2WLgYHh0R0gw03",
   "blurb": "Your first automation built for you, end to end.",
   "status": "live",
   "origin": "v01d",
@@ -65,6 +69,7 @@ export default [
   ],
   "kind": "service",
   "gumroad": "full-stack-audit",
+  "stripeLink": "https://buy.stripe.com/3cIfZa7PzfJxeQz7qh0gw04",
   "blurb": "Every automation reviewed, with a ranked repair plan.",
   "status": "live",
   "origin": "v01d",
@@ -77,8 +82,10 @@ export default [
   "special": [
    "cashapp"
   ],
+  "every": "month",
   "kind": "service",
   "gumroad": "keep-it-running-membership",
+  "stripeLink": "https://buy.stripe.com/aFa6oAb1LbthbEn25X0gw05",
   "blurb": "Automations watched around the clock, fixed when they break.",
   "status": "live",
   "origin": "v01d",
@@ -91,6 +98,7 @@ export default [
   "every": "month",
   "kind": "membership",
   "gumroad": "gqsgib",
+  "stripeLink": "https://buy.stripe.com/28E14gedX68X4bV5i90gw06",
   "blurb": "Real jobs that pay real money.",
   "status": "live",
   "origin": "v01d",
@@ -106,6 +114,7 @@ export default [
   ],
   "kind": "support",
   "gumroad": "join-the-team",
+  "stripeLink": "https://buy.stripe.com/aFa5kwd9T8h5bEncKB0gw07",
   "blurb": "The tip jar: a dollar to back the crew.",
   "tip": true,
   "status": "live",
@@ -120,6 +129,7 @@ export default [
    "cashapp"
   ],
   "kind": "download",
+  "stripeLink": "https://buy.stripe.com/5kQ14g7Pz0OD6k311T0gw08",
   "files": [
    {
     "key": "chess-set-wood-v1-2k.glb",
@@ -157,6 +167,7 @@ export default [
    "cashapp"
   ],
   "kind": "download",
+  "stripeLink": "https://buy.stripe.com/5kQaEQ1rb40PbEn7qh0gw09",
   "pack": "print-set",
   "files": [
    {
@@ -225,6 +236,7 @@ export default [
    "cashapp"
   ],
   "kind": "download",
+  "stripeLink": "https://buy.stripe.com/28E28k7Pz68X7o7eSJ0gw0a",
   "pack": "sdk",
   "files": [
    {
@@ -254,6 +266,7 @@ export default [
    "cashapp"
   ],
   "kind": "download",
+  "stripeLink": "https://buy.stripe.com/00w4gsfi10OD9wfcKB0gw0b",
   "pack": "templates",
   "files": [
    {

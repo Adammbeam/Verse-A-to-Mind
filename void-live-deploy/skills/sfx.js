@@ -7,16 +7,15 @@
  *   flip()              a card turned over
  *   rattle()            a die shaken and rolled out
  *   soundButton()       a small speaker button for a game's card: sound on/off, remembered in this browser
- * Quiet by default. Silent until you have touched the page (browsers block sound before that, so a bot's move before
- * your first tap simply makes none), and off under reduced motion unless you turn it on.
+ * Quiet by default. Sound stays off until the speaker button is pressed. Silent until you have touched the page
+ * (browsers block sound before that, so a bot's move before your first tap simply makes none).
  */
 const KEY = 'void.sfx';
 let ac = null, out = null, noise = null, armed = false;
 const last = {};
 
 function pref() { try { return localStorage.getItem(KEY); } catch (_) { return null; } }
-function reducedMotion() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } }
-export function soundOn() { const p = pref(); return p === 'on' || (p !== 'off' && !reducedMotion()); }
+export function soundOn() { return pref() === 'on'; }
 function setSound(on) { try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (_) {} }
 
 // the audio context starts on the first touch or key press (never before: autoplay rules), then is reused

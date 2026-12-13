@@ -38,7 +38,7 @@ const seen = new Map(); // folded-or-typed subject + kind -> 'art' | 'none' | 'p
 /** is this card one the forge paints: an answer or a merged card, never a skill, a game or a miniature, a person, or a sky card. Pure. */
 export function worthy(el, c) {
   if (!el || !c || (el.classList && el.classList.contains('skyc'))) return false;
-  if (el.dataset && el.dataset.artWait !== undefined) return false; // its subject is not known yet (a weather card before its forecast): never paint the place's bare name // a skill's card is painted too (backfill, tools/prepaint-art.mjs): its subject is its name
+  if (el.dataset && (el.dataset.artWait !== undefined || el.dataset.noForge !== undefined)) return false; // its subject is not known yet, or the card opted out of painted art
   const kind = String(c.kindName || '').toLowerCase();
   // a card still loading is never painted ("Repository — looking" painted the word "looking"), nor a fragment of a word ("rt")
   const sk = String(subjectFor(el, c) || '').trim();
@@ -48,7 +48,7 @@ export function worthy(el, c) {
 }
 /** the text of the answer on a card: its own paragraphs, not the frame, the sources, the share bar, the title or the .thin "Closest match I found for ..." line (the search, not the subject). */
 export function answerText(el) {
-  let t = ''; for (const n of el.children || []) { if (n.matches && n.matches('.vc-art,.vc-type,.vc-foot,.vc-arrows,.vc-adds,.vc-variants,.src,.vtail,.vtell,.vtell-box,.vc-share,.thin,style,script,button,h2,nav')) continue; t += ' ' + (n.textContent || ''); }
+  let t = ''; for (const n of el.children || []) { if (n.matches && n.matches('.vc-asked,.vc-art,.vc-type,.vc-foot,.vc-arrows,.vc-adds,.vc-variants,.src,.vtail,.vtell,.vtell-box,.vc-share,.thin,style,script,button,h2,nav')) continue; t += ' ' + (n.textContent || ''); }
   return t.replace(/\s+/g, ' ').trim().slice(0, 1500);
 }
 // a skill's own card is a 'skill' only when its subject IS the skill (owner, 2026-11-19: a Pancakes recipe card read its picture as an answer, then
@@ -70,10 +70,19 @@ function show(el, img) {
   if (el.dataset && el.dataset.imgSafe === 'blocked') return;
   if (artSource({ photo: (art.querySelector('.vc-art-photo') || {}).src || '' }) === 'photo') return; // a real photo is the art: a painting never goes over it
   const url = safeImg(img); if (!url) return;
+  const cur = art.querySelector('.vc-forge-img');
+  if (cur && cur.src === url) { painting(el, false); return; }
   for (const n of art.querySelectorAll('.vc-forge-btn, .vc-forge-img')) n.remove();
-  const im = document.createElement('img'); im.className = 'vc-forge-img'; im.alt = ''; im.decoding = 'async'; im.src = url;
-  for (const n of art.querySelectorAll(':scope > .vc-seal, :scope > svg')) n.remove(); art.classList.remove('vc-sealed'); // the painting is the one picture: no seal or plate left under it (lib/art-source.js)
-  art.appendChild(im); art.classList.add('vc-forged'); el.dataset.forged = '1'; // the painting simply replaces the seal; no badge, button or flash (owner, 2026-10-18: "get rid of the distracting evolve stuff on the card art")
+  const im = document.createElement('img'); im.className = 'vc-forge-img'; im.alt = ''; im.decoding = 'async';
+  im.style.opacity = '0'; im.style.transition = 'opacity .22s ease';
+  const swap = () => {
+    if (!el.isConnected) return;
+    for (const n of art.querySelectorAll(':scope > .vc-seal, :scope > svg')) n.remove();
+    art.classList.remove('vc-sealed'); art.classList.add('vc-forged'); el.dataset.forged = '1'; im.style.opacity = '1';
+  };
+  im.onload = swap; im.onerror = () => im.remove(); im.src = url;
+  art.appendChild(im);
+  if (im.complete && im.naturalWidth > 0) swap();
 }
 async function ask(method, el, c, again = false) {
   const kind = kindOf(el, c), rarity = c.rarity ? c.rarity.name.toLowerCase() : 'common';

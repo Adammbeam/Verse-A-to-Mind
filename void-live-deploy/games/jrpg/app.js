@@ -1,4 +1,5 @@
 // Verse JRPG: a small, full-screen 16-bit style role-playing game. No third-party IP, no network assets.
+import { howToStart, playing } from '/lib/how-to-start.js';
 // Chapter data is served from /data/jrpg-chapters.json so #work can append acts without changing this engine.
 const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180, T = 16;
 g.imageSmoothingEnabled = false;
@@ -7,9 +8,11 @@ const fit = () => { const s = Math.max(1, Math.floor(Math.min(innerWidth / W, in
 addEventListener('resize', fit); fit();
 if (matchMedia('(pointer:coarse)').matches || innerWidth < 720) document.getElementById('pad').style.display = 'grid';
 
-let audio = null, muted = false;
+let audio = null, muted = true;
+try { muted = localStorage.getItem('a2m.void.arcade.sound.v1') !== '1'; } catch (_) {}
 const beep = (f = 440, d = 0.08) => { if (muted) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), v = audio.createGain(); o.type = 'square'; o.frequency.value = f; v.gain.value = 0.05; o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime + d); } catch (_) {} };
-document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; beep(660); };
+document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; try { localStorage.setItem('a2m.void.arcade.sound.v1', muted ? '0' : '1'); } catch (_) {} if (!muted) beep(660); };
+document.getElementById('mute').textContent = muted ? 'Sound off' : 'Sound on';
 
 const S = { chapters: [], chapter: null, ci: 0, map: 'town', x: 2, y: 1, party: [], enemy: null, mode: 'world', lines: [], line: 0, pops: [], flags: {}, step: 0, menu: 0, holding: false };
 function loadChapter(i) { S.ci = i; S.chapter = S.chapters[i] || S.chapters[0]; const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; place.textContent = S.map; say('Chapter ' + S.chapter.id + ' — ' + S.chapter.title + '.'); }
@@ -88,6 +91,7 @@ function step(dx, dy) {
   if (S.map !== S.chapter.spawn.map && Math.random() < 0.06) { const e = S.chapter.enemies[Math.floor(Math.random() * S.chapter.enemies.length)]; battle(e); }
 }
 addEventListener('keydown', (e) => {
+  if (!playing()) return;
   const k = e.key; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(k)) e.preventDefault();
   if (S.mode === 'battle') { if (k === 'ArrowLeft') S.menu = (S.menu + 3) % 4; if (k === 'ArrowRight') S.menu = (S.menu + 1) % 4; if (k === 'Enter' || k === ' ') command(); return; }
   if (S.lines.length) { if (k === 'Enter' || k === ' ') { S.line++; if (S.line >= S.lines.length) { S.lines = []; say('Move on. Arrows to walk, Enter to talk.'); } else say(S.lines[S.line]); } return; }
@@ -96,6 +100,7 @@ addEventListener('keydown', (e) => {
 });
 for (const b of document.querySelectorAll('#pad button')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); dispatchEvent(new KeyboardEvent('keydown', { key: b.dataset.k })); });
 
+howToStart('jrpg');
 fetch('/data/jrpg-chapters.json').then((r) => r.json()).then((d) => {
   S.chapters = d.chapters; fresh(); loadChapter(0); frame(); say('Chapter 1 — ' + S.chapter.title + '. Arrows to move, Enter to talk. Load brings back a saved party and chapter.');
 }).catch(() => { say('The chapter file could not be read. Reload to try again.'); });

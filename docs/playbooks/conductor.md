@@ -4,7 +4,7 @@ Owner, 2026-10-26: "look at Verse autonomy and fix it so it definitly will work 
 
 ## What starts it
 
-Nothing by hand. `.github/workflows/grow-clock.yml` runs one conductor tick (`node tools/conductor.mjs tick`) and releases the runner. The schedule is every 10 minutes, with an hourly cron if that schedule is late. A dispatch that finds the last tick already stale starts one more run; a tick that just landed does not chain. `will.yml` starts the clock when no run is going and the last one is more than 10 minutes old. The tick record is pushed to the `conductor-state` branch (a push there does not deploy); `domains/conductor.json` on main is updated when that copy is more than 3 hours old. The conductor restarts Verse's other clock, `void-tick.yml`, when no run of it is going or waiting. That clock knocks once per run too.
+Nothing by hand. `.github/workflows-parked/grow-clock.yml` runs one conductor tick (`node tools/conductor.mjs tick`) and releases the runner. The schedule is every 10 minutes, with an hourly cron if that schedule is late. A dispatch that finds the last tick already stale starts one more run; a tick that just landed does not chain. `will.yml` starts the clock when no run is going and the last one is more than 10 minutes old. The tick record is pushed to the `conductor-state` branch (a push there does not deploy); `domains/conductor.json` on main is updated when that copy is more than 3 hours old. The conductor restarts Verse's other clock, `void-tick.yml`, when no run of it is going or waiting. That clock knocks once per run too.
 
 ## What a tick does
 

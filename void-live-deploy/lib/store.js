@@ -1,7 +1,7 @@
 // Verse's own store (docs/store.md). Phase 1: our catalog, our cart, our receipts, signed downloads and license keys,
 // with the payment provider behind an adapter. Gumroad is the primary checkout today (owner, 2026-10-15); Stripe Checkout
 // switches on later by setting Pages secrets, no rebuild. We never see or touch a card number: every provider is hosted.
-//   STORE_PROVIDER      'gumroad' (default) | 'stripe'   which adapter checkout uses
+//   STORE_PROVIDER      'gumroad' | 'stripe' (unset = stripe as soon as both keys exist, else gumroad)
 //   STRIPE_SECRET_KEY   + STRIPE_WEBHOOK_SECRET          needed before 'stripe' is used; without them checkout stays on Gumroad
 //   CASHAPP_CASHTAG / CRYPTO_USDC_BASE_ADDR   special items: Cash App and USDC-on-Base rails, manual or on-chain verified (lib/alt-pay.js)
 //   STORE_SIGNING_KEY   HMAC key for download tokens and license keys (falls back to SALT)
@@ -15,6 +15,18 @@ export const STORE_PRODUCTS = CATALOG.filter((p) => p.status !== 'unpublished').
 export const productOf = (id) => STORE_PRODUCTS.find((p) => p.id === id) || null;
 // UTM on every link we hand out, so Gumroad's analytics show which Verse surface sold it
 export const gumroadUrl = (p, medium = 'store') => 'https://moonbeam846.gumroad.com/l/' + p.gumroad + '?utm_source=a-to-mind&utm_medium=' + medium + '&utm_campaign=v01d-store';
+// The checkouts that work right now for a product, best first. The order follows how widely the payment methods each
+// checkout offers are used worldwide: cards and wallets (Apple Pay, Google Pay) first, then PayPal, then crypto; a
+// checkout is listed only when it works now; new checkouts slot in by that rule; the on-site Stripe adapter stays
+// and is not a button while its keys are blank. Scores: stripe 3 (cards and wallets), gumroad 2 (card and PayPal),
+// crypto 1 (never listed while it is off on the live store, like every stub adapter).
+export function checkoutOptions(p) {
+  if (!p || p.soon || p.status === 'soon' || p.status === 'needs-gumroad' || p.status === 'unpublished') return [];
+  const out = [];
+  if (/^https:\/\/buy\.stripe\.com\//.test(p.stripeLink || '')) out.push({ id: 'stripe', label: 'Stripe', url: p.stripeLink, badges: ['Card: Visa, Mastercard, Amex, Discover', 'Apple Pay', 'Google Pay', 'Link', 'Cash App Pay'], score: 3 });
+  if (p.gumroad) out.push({ id: 'gumroad', label: 'Gumroad', url: p.buy || gumroadUrl(p), badges: ['Card', 'PayPal'], score: 2 });
+  return out.sort((a, b) => b.score - a.score).map(({ score, ...o }) => o);
+}
 // what a product costs, in words: the fixed price (every price is fixed now, 2026-11-21), a subscription's period, or Free. A
 // pay-what-you-want product from before the fixed prices still reads honestly, so an old catalog entry cannot print a blank price.
 export const price = (p) => {
@@ -27,9 +39,10 @@ export const publicCatalog = () => STORE_PRODUCTS.map(({ files, ...p }) => ({ ..
 
 // which provider is live, without ever reading a secret's value out
 export function providerOf(env = {}) {
-  const want = String(env.STORE_PROVIDER || 'gumroad').toLowerCase();
+  const want = String(env.STORE_PROVIDER || '').toLowerCase();
   const stripeReady = !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET);
-  return { provider: want === 'stripe' && stripeReady ? 'stripe' : 'gumroad', stripeReady, wanted: want, signing: !!signingKey(env) };
+  // Keys present means cart checkout works with no extra manual step; only an explicit 'gumroad' holds it back.
+  return { provider: stripeReady && want !== 'gumroad' ? 'stripe' : 'gumroad', stripeReady, wanted: want || (stripeReady ? 'stripe' : 'gumroad'), signing: !!signingKey(env) };
 }
 export const signingKey = (env = {}) => env.STORE_SIGNING_KEY || env.SALT || '';
 
@@ -74,19 +87,19 @@ export const ADAPTERS = {
       for (const [k, v] of Object.entries(meta)) f.set('metadata[' + k + ']', String(v)); // server-made only (share / upgrade order id)
       // amounts: only a pay-a-share amount the server clamped (functions/api/store), never a client price
       items.forEach((p, i) => {
-        f.set(`line_items[${i}][quantity]`, '1'); f.set(`line_items[${i}][price_data][currency]`, 'usd');
+        f.set(`line_items[${i}][quantity]`, String(Math.max(1, Math.floor(Number(p.qty) || 1)))); f.set(`line_items[${i}][price_data][currency]`, 'usd');
         f.set(`line_items[${i}][price_data][unit_amount]`, String(amounts[p.id] ?? p.cents)); f.set(`line_items[${i}][price_data][product_data][name]`, p.name);
         if (p.every) f.set(`line_items[${i}][price_data][recurring][interval]`, p.every);
       });
       const r = await fetchImpl('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body: f.toString() });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.url) return { mode: 'gumroad', urls: items.filter((p) => p.gumroad).map((p) => gumroadUrl(p, 'checkout')), note: 'Stripe did not answer; Gumroad instead' };
+      if (!r.ok || !j.url) { console.warn('stripe checkout failed', r.status, (j && j.error && j.error.message) || ''); return { mode: 'gumroad', urls: items.filter((p) => p.gumroad).map((p) => gumroadUrl(p, 'checkout')), note: 'Stripe did not answer; Gumroad instead' }; }
       return { mode: 'stripe', url: j.url };
     },
   },
 };
 
-export const ORDERS_TABLE = 'CREATE TABLE IF NOT EXISTS store_orders (id TEXT PRIMARY KEY, provider TEXT, ref TEXT UNIQUE, email_hash TEXT, items TEXT, cents INTEGER, status TEXT, created TEXT, refunded TEXT, pi TEXT)';
+export const ORDERS_TABLE = 'CREATE TABLE IF NOT EXISTS store_orders (id TEXT PRIMARY KEY, provider TEXT, ref TEXT UNIQUE, email_hash TEXT, items TEXT, cents INTEGER, status TEXT, created TEXT, refunded TEXT, pi TEXT, note TEXT)';
 export async function emailHash(key, email) { return hex(await hmac(key, 'email:' + String(email || '').trim().toLowerCase())); }
 export const orderCode = (id) => String(id).slice(-8).toUpperCase();
 

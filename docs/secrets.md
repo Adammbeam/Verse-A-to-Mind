@@ -34,7 +34,7 @@ becomes a Verse film with fake explosions). The alternative never helps with the
 2. Cloudflare keys rotate themselves. Verse holds one bootstrap key, `CF_KEYMASTER_TOKEN`: an account-owned Cloudflare token with
    Account > Account API Tokens > Edit, made once by the account owner and saved as a repo secret. From it, `tools/key-keeper.mjs`
    mints each job its own child key at the start of every run (scoped to that job, owned by the account, expiring in 1 to 3 hours),
-   hands it over masked through `$GITHUB_ENV`, and a daily sweep (`.github/workflows/key-keeper.yml`) deletes Verse's own expired
+   hands it over masked through `$GITHUB_ENV`, and a daily sweep (`.github/workflows-parked/key-keeper.yml`) deletes Verse's own expired
    `verse-*` keys. No child key can make keys. No value is printed, logged, committed or stored. Without the keymaster, jobs fall
    back to the old `CLOUDFLARE_API_TOKEN` repo secret. Key health (names and yes/no only) shows on /autopilot/.
 3. Keys from other providers (Stripe, Gumroad, Modal, GitHub) still need their first value from the account that owns them, once,

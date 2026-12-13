@@ -3,6 +3,7 @@
 import { gatedPath, liveState, passage, screen, gateHeaders, parseRedirects, redirectTo } from '../lib/page-pass.js';
 import { ownerOnlyPath, ownerGate } from '../lib/owner-gate.js';
 import { movedTo } from '../lib/versus-moved.js';
+import { navRedirect } from '../lib/verse-shell.js';
 
 export const PAGES_HOST = 'a-to-mind.pages.dev';
 let redirects = null;
@@ -29,6 +30,8 @@ export async function onRequest(ctx) {
   if (url.hostname === PAGES_HOST && /^(GET|HEAD)$/.test(request.method)) return new Response(null, { status: 301, headers: { location: 'https://a-to-mind.com' + url.pathname + url.search, 'cache-control': 'no-store' } });
   const moved = /^(GET|HEAD)$/.test(request.method) && movedTo(url.pathname, url.search); // old addresses that moved into Versus: the query stays (lib/versus-moved.js)
   if (moved) return new Response(null, { status: moved.status, headers: { location: new URL(moved.to, url.origin).href, 'cache-control': 'no-store' } });
+  const alias = /^(GET|HEAD)$/.test(request.method) && navRedirect(url.pathname, url.search); // header aliases such as /dashboard/ and /agents/, even when a later _redirects rule is not applied
+  if (alias) return new Response(null, { status: alias.status, headers: { location: new URL(alias.to, url.origin).href, 'cache-control': 'no-store' } });
   if (ownerOnlyPath(url.pathname)) { // files that name the sites Versus is measured against: the owner only (lib/owner-gate.js)
     if (!/^(GET|HEAD)$/.test(request.method) || !(await ownerGate(request, env))) return new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store' } });
     const res = await next(), headers = new Headers(res.headers);

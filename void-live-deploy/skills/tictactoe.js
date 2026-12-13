@@ -7,6 +7,8 @@
  * The status line calls the result. New game resets.
  */
 import { loadLater } from '../lib/load-later.js';
+import { noteWin, tallyLine } from '../lib/game-tally.js';
+import { howToStart, playing } from '../lib/how-to-start.js';
 
 // the level, the 3D lift and the rules line load with the first game, not with the routing order (lib/load-later.js, owner 2026-10-30)
 let levelPick, lift3d, rulesLine;
@@ -109,6 +111,9 @@ function mount(th, stageApi) {
   wrap.appendChild(grid);
   const bar = document.createElement('div'); bar.className = 'g-bar';
   const status = document.createElement('div'); status.className = 'g-status'; status.setAttribute('aria-live', 'polite');
+  let tally = { you: 0, verse: 0, streak: 0 };
+  try { const saved = JSON.parse(localStorage.getItem('a2m.ttt.tally.v1') || 'null'); if (saved) tally = noteWin(saved, 'tie'); } catch (_) {}
+  let scored = '';
   const again = document.createElement('button');
   again.type = 'button'; again.className = 'g-btn'; again.textContent = 'New game';
   const undoB = document.createElement('button'); undoB.type = 'button'; undoB.className = 'g-btn ttt-undo'; undoB.textContent = 'Take back';
@@ -125,6 +130,7 @@ function mount(th, stageApi) {
     b.addEventListener('pointerdown', (e) => e.stopPropagation());
     b.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (!playing()) return;
       if (th.state.currentPlayer !== 'X') return; // Verse is answering
       try {
         const before = th.state; th.state = resolveMove(th.state, i).nextState; past.push(before);
@@ -152,7 +158,14 @@ function mount(th, stageApi) {
     }
     undoB.disabled = !past.length || th.state.currentPlayer !== 'X';
     const s = th.state.status;
-    status.textContent = s === 'playing' ? (th.state.currentPlayer === 'X' ? 'Your move' : 'Verse is thinking…') : s === 'draw' ? 'A draw. Verse never loses.' : s === 'X_wins' ? 'You win!' : 'Verse wins this one.';
+    if (s !== 'playing' && scored !== s + th.state.board.join('')) {
+      scored = s + th.state.board.join('');
+      if (s === 'X_wins') tally = noteWin(tally, 'you');
+      else if (s === 'O_wins') tally = noteWin(tally, 'verse');
+      try { localStorage.setItem('a2m.ttt.tally.v1', JSON.stringify(tally)); } catch (_) {}
+    }
+    const mark = ' · ' + tallyLine(tally);
+    status.textContent = (s === 'playing' ? (th.state.currentPlayer === 'X' ? 'Your move' : 'Verse is thinking…') : s === 'draw' ? 'A draw. Verse never loses.' : s === 'X_wins' ? 'You win!' : 'Verse wins this one.') + mark;
   }
   again.addEventListener('pointerdown', (e) => e.stopPropagation());
   again.addEventListener('click', (e) => { e.stopPropagation(); th.state = createTicTacToeState(); past.length = 0; paint(); stageApi.save && stageApi.save(); });
@@ -161,7 +174,8 @@ function mount(th, stageApi) {
   stageApi.bindDrag(el, th);
   stageApi.stage.appendChild(el);
   // the board stands in the void in 3D (skills/mini/tictactoe.js), the rest of the card beside it; the 2D board stays the fallback
-  lift3d(th, stageApi, el, { kind: 'tictactoe', board: grid, title: 'Tic-tac-toe', W: 380, H: 320,
+  howToStart('tictactoe');
+  lift3d(th, stageApi, el, { kind: 'tictactoe', board: grid, title: 'Tic-tac-toe', W: 380, H: 320, side: 'below', skipHow: true,
     snapshot: () => ({ board: th.state.board.slice(), win: winLine(th.state.board) || [] }) });
 }
 

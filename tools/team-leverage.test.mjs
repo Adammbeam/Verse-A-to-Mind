@@ -45,7 +45,7 @@ test('leverage: unblocking a red main and income lead, the smallest site first, 
     J('tidy', 'feature:wording', 'reword the footer'),
   ];
   const p = P.prioritize(jobs, [], ev, null, T0), s = (id) => p.ranked.find((r) => r.id === id);
-  assert.equal(p.ranked[0].id, 'heal-main'); assert.match(s('heal-main').drivers.join(' '), /unblocks: main is red/);
+  assert.equal(p.ranked[0].id, 'x402', 'money band 1 (x402) before the GitHub-flow tier and score'); assert.match(s('heal-main').drivers.join(' '), /unblocks: main is red/);
   assert.match(s('x402').drivers.join(' '), /income/); assert.ok(s('x402').score > s('flaky').score);
   assert.ok(s('tiny').score > s('huge').score, 'the fewest controls first'); assert.match(s('tiny').drivers.join(' '), /smallest first: tiny.example has 2 controls/);
   assert.match(s('flaky').drivers.join(' '), /churn: a flaky test that is not what turned main red/);
@@ -89,11 +89,11 @@ test('hand-out: two seats never get the same work, busywork never goes out, and 
   await prioritizeRun(env, { main: { red: true, checks: ['browser suite on main'] } }, T0);
   const a = await agent('openhands'), b = await agent('mimo'), c = await agent('ClaudeDuet');
   const ga = await post(env, { do: 'next' }, a, T0 + 1000);
-  assert.equal(ga.job.job, 'heal-b', 'the red main first'); assert.ok(ga.job.leverage > 0);
-  const root = DB.raw.prepare('SELECT body FROM void_team_msgs WHERE id = ?').get(ga.job.thread);
-  assert.match(root.body, /Leverage [\d.]+: unblocks: main is red/);
+  assert.equal(ga.job.job, 'feat-c', 'money band 3 (a visitor feature) before band-5 housekeeping, the red main included'); assert.ok(ga.job.leverage > 0);
   const gb = await post(env, { do: 'next' }, b, T0 + 2000);
-  assert.equal(gb.job.job, 'feat-c', 'flake-a touches the same file as heal-b, so mimo gets other work');
+  assert.equal(gb.job.job, 'heal-b', 'then the red main');
+  const root = DB.raw.prepare('SELECT body FROM void_team_msgs WHERE id = ?').get(gb.job.thread);
+  assert.match(root.body, /Leverage [\d.]+: unblocks: main is red/);
   const gc = await post(env, { do: 'next' }, c, T0 + 3000);
   assert.ok(!gc.job, 'nothing left that is neither overlapping nor busywork');
   assert.equal(DB.raw.prepare("SELECT state FROM void_queue WHERE id = 'again'").get().state, 'queued', 'the repeat stays off every seat');

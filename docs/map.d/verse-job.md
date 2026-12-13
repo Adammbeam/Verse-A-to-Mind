@@ -1,0 +1,1 @@
+- Workflow: `verse-job.yml` (every 15 minutes and on dispatch, one queued job, branch `verse-job/<id>`, one pull request; decisions in `void-live-deploy/lib/house-builder.js`).

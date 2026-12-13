@@ -153,15 +153,15 @@ function deviceBest() {
   try { const b = JSON.parse(localStorage.getItem('a2m.void.arcade.best.v1') || '{}'); return b['gap-glide'] || 0; } catch (_) { return 0; }
 }
 function titleCard(g) {
-  g.globalAlpha = 0.78; g.fillStyle = '#07060f'; g.fillRect(0, H / 2 - 200, W, 400);
+  g.globalAlpha = 0.82; g.fillStyle = '#07060f'; g.fillRect(0, H / 2 - 180, W, 360);
   g.globalAlpha = 1; g.textAlign = 'center'; g.fillStyle = '#f4f1ea'; g.font = '700 64px ui-sans-serif, system-ui, sans-serif';
-  g.fillText('GAP GLIDE', W / 2, H / 2 - 100);
-  g.fillStyle = '#4fe3e3'; g.font = '700 28px ui-sans-serif, system-ui, sans-serif'; g.fillText('Update 1', W / 2, H / 2 - 48);
+  g.fillText('GAP GLIDE', W / 2, H / 2 - 90);
+  g.fillStyle = '#4fe3e3'; g.font = '700 28px ui-sans-serif, system-ui, sans-serif'; g.fillText('How to play', W / 2, H / 2 - 36);
   g.fillStyle = '#f4f1ea'; g.font = '22px ui-sans-serif, system-ui, sans-serif';
-  g.fillText("What's new", W / 2, H / 2 - 4);
-  g.fillText('One glider. Three lives. The gates tighten.', W / 2, H / 2 + 32);
-  g.fillText('A storm gate moves. Verse is the ghost score.', W / 2, H / 2 + 64);
-  g.fillStyle = '#7ef6ff'; g.fillText('Tap or press space to lift.', W / 2, H / 2 + 116);
+  g.fillText('Tap or press space to lift. You have three lives.', W / 2, H / 2 + 8);
+  g.fillText('The gates tighten. A storm gate moves. Beat Verse’s score.', W / 2, H / 2 + 44);
+  g.fillStyle = '#7ef6ff'; g.font = '700 28px ui-sans-serif, system-ui, sans-serif';
+  g.fillText('Start — tap or press space', W / 2, H / 2 + 100);
   g.textAlign = 'left';
 }
 function endCard(g, s, fade) {

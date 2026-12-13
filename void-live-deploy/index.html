@@ -45,8 +45,14 @@
     // First frame: your saved look is painted before anything draws.
     try {
       var L = JSON.parse(localStorage.getItem('a2m.void.look.v1') || 'null'), d = document.documentElement;
-      if (L && L.bg) { d.style.setProperty('--void-bg', L.bg); d.style.backgroundColor = L.bg; }
-      if (L && L.glow) d.style.setProperty('--void-glow', L.glow);
+      var hex6 = function (v) { return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null; }; // void-review: ok (inside the try above, like the look)
+      if (L && hex6(L.bg)) { d.style.setProperty('--void-bg', L.bg); d.style.backgroundColor = L.bg; }
+      if (L && hex6(L.glow)) d.style.setProperty('--void-glow', L.glow);
+      if (L && hex6(L.fg)) d.style.setProperty('--fg', L.fg);
+      if (L && hex6(L.bgPage)) d.style.setProperty('--bg', L.bgPage);
+      if (L && hex6(L.muted)) d.style.setProperty('--muted', L.muted);
+      if (L && hex6(L.line)) d.style.setProperty('--line', L.line);
+      if (L && (L.scheme === 'light' || L.theme === 'light')) { d.style.colorScheme = 'light'; if (!hex6(L.fg)) { d.style.setProperty('--fg', '#1c1c1c'); d.style.setProperty('--bg', '#f7f4ee'); d.style.setProperty('--muted', '#5e5a52'); d.style.setProperty('--line', '#d9d3c7'); } }
       if (localStorage.getItem('a2m.void.entered.v1')) d.classList.add('void-entered');
       var A = JSON.parse(localStorage.getItem('a2m.void.a11y.v1') || 'null'), AC = { keys: 'a11y-keys', trap: 'a11y-trap', motion: 'a11y-motion', dyslexia: 'a11y-dyslexia', colorblind: 'a11y-cb', targets: 'a11y-targets', outline: 'a11y-outline' }; // accessibility switches (skills/accessibility-modes.js): their classes are on before the first paint (the look is in the style block below) void-review: ok (inside the try above, like the look)
       if (A) for (var ak in AC) if (A[ak] === true) d.classList.add(AC[ak]); // void-review: ok (AC is a plain object of switch names, not an array)
@@ -552,6 +558,7 @@
     .vpage.on { opacity: 1; transform: translate(-50%, -46%) scale(1); }
     .vpage h2 { margin: 0 0 4px; font-weight: 500; font-size: 22px; letter-spacing: .01em; }
     .vpage .sub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .vpage.dice-compact{width:min(420px,calc(100vw - 32px));max-height:min(360px,calc(100vh - 120px));padding:14px 16px 12px}.vpage.dice-compact .vmini.dice-roll{height:min(180px,28vh)!important;margin:0 0 8px!important}.vpage.dice-compact h2{font-size:18px;margin:0}.vpage.dice-compact .dice-actions button{font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#e8e8e8;cursor:pointer}
     .vpage img { float: right; max-width: 150px; max-height: 150px; margin: 2px 0 10px 16px; border-radius: 10px; opacity: .92; }
     .vpage.placed img, .vpage.kept img { float: right; max-width: 72px; max-height: 72px; margin: 4px 0 12px 16px; border-radius: 10px; opacity: .92; }
     .vpage p { margin: 0 0 10px; color: #d6d6d6; }
@@ -1206,7 +1213,7 @@
 <body>
   <noscript><main style="max-width:640px;margin:20vh auto;padding:0 16px;color:#cfcfcf;font:15px/1.5 system-ui,sans-serif">
     <p style="font-weight:400">Verse</p>
-    <p>Verse by A-to-Mind is one quiet input. Ask for anything and it appears: a clock, a timer, notes, a list, a street map, the weather, a translation, a calculation, or a page about any topic. Nothing to sign up for. It needs JavaScript to run.</p>
+    <p>Verse by A-to-Mind is one quiet input. Ask for anything and it appears: a clock, a timer, notes, a list, a street map, the weather, a translation, a calculation, or a page about any topic. It needs JavaScript to run.</p>
     <p>Link straight to an answer: <a style="color:#fff" href="/?q=weather%20in%20Tokyo">a-to-mind.com/?q=weather in Tokyo</a>. More in <a style="color:#fff" href="/llms.txt">llms.txt</a>.</p>
   </main></noscript>
   <div id="void-depth" aria-hidden="true"><div id="void-lens"></div></div><div id="void-glow" aria-hidden="true"></div><canvas id="void-stars-far" aria-hidden="true"></canvas><canvas id="void-stars" aria-hidden="true"></canvas><div id="void-backdrop" aria-hidden="true"></div>
@@ -1219,7 +1226,6 @@
     <div id="stage-chips" class="stage-chips" aria-label="Workspace inputs" hidden></div>
     <div id="row">
       <input id="input" aria-label="Ask Verse" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" writingsuggestions="false" placeholder="Ask Verse" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" data-lpignore="true" data-1p-ignore data-form-type="other" />
-      <button id="local-toggle" data-local-toggle type="button" aria-pressed="false" aria-label="Answer on this device" title="Answer on this device with a small model (downloads once)" style="appearance:none;-webkit-appearance:none;flex:none;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:transparent;color:#b9c2da;padding:0 10px;min-height:28px;font:11px/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer">on device</button>
       <button id="go" type="button" aria-label="Ask" title="Ask">↵</button>
     </div>
     <div id="whisper" aria-live="polite"></div>
@@ -1239,17 +1245,11 @@
     const LOCAL_MODEL = 'SmolLM2-360M-Instruct-q4f16_1-MLC';
     const LOCAL_JS = 'https://esm.run/@mlc-ai/web-llm@0.2.89';
     let localOn = false, localEngine = null, localLoading = null;
-    const localBtn = document.getElementById('local-toggle');
+    let awakeCommand = () => null, deviceCommand = () => null;
+    const barReady = import('/lib/bar-commands.js').then((m) => { awakeCommand = m.awakeCommand; deviceCommand = m.deviceCommand; awakeCommand.ready = true; }).catch(() => { awakeCommand.ready = true; });
     try { const s = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null'); localOn = !!(s && s.on === true); } catch (_) {}
-    function localPaint() {
-      if (!localBtn) return;
-      localBtn.setAttribute('aria-pressed', localOn ? 'true' : 'false');
-      localBtn.textContent = localOn ? 'device on' : 'on device';
-      localBtn.title = localOn ? 'Answering on this device; click to answer through a-to-mind.com again' : 'Answer on this device with a small model (downloads once)';
-    }
     function localStatus(t) { const w = document.getElementById('whisper'); if (w) w.textContent = t || ''; }
     function localSave() { try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ on: localOn, model: LOCAL_MODEL })); } catch (_) {} }
-    localPaint();
     async function localEngineGet() {
       if (localEngine) return localEngine;
       if (localLoading) return localLoading;
@@ -1504,6 +1504,7 @@ Object.values(things).forEach((th) => {
       tuckApply(); // anything tucked away while a game was open stays in the tray across redraws
       syncFigures();
       announceNew();
+      placeArcadeBack();
       requestAnimationFrame(() => layoutStage()); // after any centring the summoner asked for
       if (vpageEl) requestAnimationFrame(() => clearUnderPage(false)); // things drawn again while a card is up stay clear of it
     }
@@ -1801,8 +1802,41 @@ Object.values(things).forEach((th) => {
 
     // a figure thrown off the screen in the 3D layer (figures3d.js) is gone from the stage too, like any thrown thing
     document.addEventListener('void:figure-thrown', (e) => { const id = e && e.detail && e.detail.id; if (id && things[id] && things[id].kind === 'figure') { takeUndoSnapshot(); delete things[id]; save(); render(); } });
+    // A stage game replaces the one already open. The stage is kept on this device, so a link to a different game used to
+    // redraw the saved board (Dim stayed up, and Four in a Row never appeared).
+    const GAME_KINDS = new Set(['pong', 'snake', 'null-sweep', 'merge-void', 'dim-void', 'void-breaker', 'debris-field', 'gap-glide', 'tictactoe', 'connect4', 'chess', 'checkers', 'go', 'othello', 'mancala', 'aggravation', 'sorry', 'ringer', 'battleship', 'poker', 'fireworks', 'monopoly', 'zorbleflux', 'trivia']);
+    const gameAsk = (text) => {
+      const t = String(text || '').trim();
+      if (!t || t.length > 90 || /^(?:what|who|why|how|when|where)\b/i.test(t)) return false;
+      return /\b(?:dim the (?:verse|void)|tic[- ]tac|noughts and crosses|connect\s*(?:4|four)|four in a row|lights?[- ]out|null sweep|merge verse|verse breaker|void breaker|gap glide|debris field|pong|snake|chess|checkers|othello|reversi|mancala|battleship|sea battle|poker|rock paper|zorbleflux|play go|game of go)\b/i.test(t);
+    };
+    function dropStageGames(bag = things) {
+      let n = 0;
+      for (const id of Object.keys(bag)) if (bag[id] && GAME_KINDS.has(bag[id].kind)) { delete bag[id]; n++; }
+      return n;
+    }
+    function showGameBoot() {
+      if (document.getElementById('game-boot')) return;
+      const el = document.createElement('div');
+      el.id = 'game-boot'; el.setAttribute('role', 'status'); el.textContent = 'Loading the game…';
+      el.style.cssText = 'position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;background:#07060f;color:#f4f1ea;font:600 22px system-ui,sans-serif';
+      document.body.appendChild(el);
+    }
+    function hideGameBoot() { const el = document.getElementById('game-boot'); if (el) el.remove(); }
+    function placeArcadeBack() {
+      const on = Object.values(things).some((t) => t && GAME_KINDS.has(t.kind));
+      let a = document.getElementById('arcade-back');
+      if (!on) { if (a) a.hidden = true; return; }
+      if (!a) {
+        a = document.createElement('a'); a.id = 'arcade-back'; a.href = '/arcade/'; a.textContent = '← Arcade';
+        a.style.cssText = 'position:fixed;z-index:40;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:#141028;color:#f4f1ea;border:1px solid #4fe3e3;text-decoration:none;font:600 15px system-ui,sans-serif';
+        document.body.appendChild(a);
+      }
+      a.hidden = false;
+    }
+    let openedGameAsk = '';
     function summonThing(kind, opts = {}) {
-      
+      if (GAME_KINDS.has(kind)) dropStageGames();
       if (kind === 'figure') {
         const figs = Object.values(things).filter((t) => t.kind === 'figure');
         if (opts.hide) { for (const f of figs) delete things[f.id]; if (figs.length) { save(); render(); } return figs.length; }
@@ -1989,6 +2023,47 @@ Object.values(things).forEach((th) => {
     // the friction slider (skills/friction.js, asked by Verse): 0 to 100 is kept on this device; a throw loses that many thousandths of its speed every step
     function tossFriction() { try { const v = parseFloat(localStorage.getItem('a2m.void.friction.v1')); return Number.isFinite(v) ? 1 - Math.min(100, Math.max(0, v)) / 1000 : 0.995; } catch (_) { return 0.995; } }
     window.voidTossFriction = tossFriction;
+    const activeSurface = () => { try { return (window.__voidSurface && typeof window.__voidSurface === 'object') ? window.__voidSurface : null; } catch (_) { return null; } };
+    const surfaceReduced = () => { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+    const surfaceApi = () => { try { return window.__surfaceToss || null; } catch (_) { return null; } };
+    function surfaceBounds(surface) {
+      const b = surface && surface.bounds && typeof surface.bounds === 'object' ? surface.bounds : null;
+      if (b && Number.isFinite(b.w) && Number.isFinite(b.h) && b.w > 0 && b.h > 0) return { x: Number(b.x) || 0, y: Number(b.y) || 0, w: b.w, h: b.h };
+      return { x: 0, y: 0, w: stage.clientWidth, h: stage.clientHeight };
+    }
+    function settleSurfaceThing(th, el, surface, x, y) {
+      const api = surfaceApi();
+      const point = { x, y };
+      const next = api && api.settleOnSurface ? api.settleOnSurface(surface, th, point) : { ...th, x: Math.round(x), y: Math.round(y) };
+      Object.assign(th, next);
+      th.x = Math.max(0, Math.round(Number(th.x) || 0)); th.y = Math.max(0, Math.round(Number(th.y) || 0));
+      el.style.left = th.x + 'px'; el.style.top = th.y + 'px'; el.style.transform = '';
+      decorate();
+      save();
+      if (share) shareMoved(th, true);
+      try { document.dispatchEvent(new CustomEvent('void:surface-settle', { detail: { id: th.id, surface: surface.kind || 'surface', zone: th.base || null } })); } catch (_) {}
+      render();
+    }
+    function tossOnSurface(cur, th, surface, state, fr) {
+      const api = surfaceApi();
+      const bounds = surfaceBounds(surface);
+      const surf = { ...surface, bounds: surface.bounds ? surface.bounds : bounds };
+      if (surfaceReduced()) { settleSurfaceThing(th, cur, surf, state.x, state.y); return true; }
+      let s = { x: state.x, y: state.y, vx: state.vx, vy: state.vy, spin: state.vx * 40, t: 0, w: state.w, h: state.h };
+      let prev = performance.now();
+      const step = (t) => {
+        if (!cur.isConnected) return;
+        const dt = Math.min(32, t - prev); prev = t;
+        s = api && api.stepToss ? api.stepToss(s, dt, surf, { friction: fr }) : { ...s, x: s.x + s.vx * dt, y: s.y + s.vy * dt, vx: s.vx * fr, vy: (s.vy || 0) + 0.0016 * dt };
+        cur.style.left = s.x + 'px'; cur.style.top = s.y + 'px';
+        cur.style.transform = holdsMedia(cur) ? '' : 'rotate(' + ((s.spin || 0)) + 'deg)';
+        const settled = api && api.hasSettled ? api.hasSettled(s, surf) : (Math.hypot(s.vx || 0, s.vy || 0) < 0.3);
+        if (!settled) { requestAnimationFrame(step); return; }
+        settleSurfaceThing(th, cur, surf, s.x, s.y);
+      };
+      requestAnimationFrame(step);
+      return true;
+    }
     function bindDrag(el, th) {
       el.addEventListener('pointerdown', (e) => {
         if (e.button > 0) return;
@@ -2038,9 +2113,19 @@ Object.values(things).forEach((th) => {
           document.documentElement.classList.remove('dragging');
           if (!cur) return;
           const w = cur.offsetWidth || 40, h = cur.offsetHeight || 40;
+          const surface = activeSurface();
           const verdict = releaseToss({ x: th.x, y: th.y, vx, vy, w, h, stageW: stage.clientWidth, stageH: stage.clientHeight });
           const speed = Math.hypot(vx, vy);
-          if (!verdict.gone && speed >= 0.62 && window.__cardCoast) { // a slide, not a throw: releaseToss already decided a hard toss
+          if (surface) {
+            if (speed >= 0.08) {
+              takeUndoSnapshot();
+              if (th.x !== origX || th.y !== origY) { th.pinned = true; delete th.prior; for (const m of mates) m.t.pinned = true; }
+              moveMates(0, 0);
+              const fr = tossFriction();
+              tossOnSurface(cur, th, surface, { x: th.x, y: th.y, vx, vy, w, h }, fr);
+              return;
+            }
+          } else if (!verdict.gone && speed >= 0.62 && window.__cardCoast) { // a slide, not a throw: releaseToss already decided a hard toss
             try { if (sk && sk.dropped) sk.dropped(th, stageApi); } catch (_) {} // where it was let go, before the slide: a drop onto another card merges and is not then thrown away
             if (!things[th.id] || !cur.isConnected) return;
             const room = Math.max(80, Math.min(stage.clientHeight, dockSpace() - stage.getBoundingClientRect().top));
@@ -2048,7 +2133,7 @@ Object.values(things).forEach((th) => {
             if (land.off) verdict.gone = true; // a slide that runs off still leaves
             else if (window.__glideCard && (Math.abs(land.x - th.x) > 3 || Math.abs(land.y - th.y) > 3)) { window.__glideCard(cur, th, land); return; }
           }
-          if (!verdict.gone) { // a slow drop sets it back down
+          if (surface || !verdict.gone) { // a slow drop sets it back down; a surface keeps it on the table
             th.x = Math.max(0, th.x); th.y = Math.max(0, th.y);
             cur.style.transform = '';
             cur.style.left = th.x + 'px'; cur.style.top = th.y + 'px';
@@ -2703,6 +2788,7 @@ say('nothing selected to remove');
       const prev = vpageEl;
       // the same ask already has a card (the article page bouncing to the answer): fill that one, so one typed line never opens two
       if (prev && prev.isConnected && sameAsk(prev._ask, currentAsk)) {
+        if (currentAsk) prev.dataset.ask = currentAsk;
         build(prev);
         stampSources(prev); keepTail(prev); keepRead(prev); keepTell(prev); keepCard(prev);
         return prev;
@@ -2714,6 +2800,7 @@ say('nothing selected to remove');
       }
       const el = document.createElement('div');
       el.className = 'vpage';
+      if (currentAsk) el.dataset.ask = currentAsk;
       build(el);
       el.setAttribute('role', 'region');
       const older = document.querySelector('.vpage'); if (older) older.before(el); else document.body.appendChild(el); // the newest answer is the first .vpage; earlier cards stay open behind it
@@ -2895,7 +2982,7 @@ say('nothing selected to remove');
         say('answering on this device');
         let ans = '';
         try { ans = await localAsk(text); } catch (e) {
-          localOn = false; localPaint(); localSave();
+          localOn = false; localSave();
           localStatus('the on-device model was not ready; answered through a-to-mind.com');
         }
         if (ans && vpageEl === el) {
@@ -3053,9 +3140,15 @@ say('nothing selected to remove');
         try {
           // the stage keeps Verse's words only; what it did and when (since you last looked, asks, builds, numbers) is on its log page, /log/ (lib/verse-log.js)
           const words = (ss) => ss.filter((s) => s.id === 'words');
-          if (typeof SB.selfCard !== 'function') return SB.selfHtml(words(SB.selfSections(vv)), esc);
+          if (typeof SB.selfCard !== 'function') { const h = SB.selfHtml(words(SB.selfSections(vv)), esc); return h && h.trim() ? h : plain; }
           const r = SB.selfCard(vv, lastAtOpen, seenAtOpen, Date.now(), fam), w = words(r.sections);
-          bodyOf.shown = r.shown; return w.length ? SB.selfHtml(w, esc) : '<p class="sub">Nothing new from me since you last read this.</p>';
+          bodyOf.shown = r.shown;
+          if (w.length) return SB.selfHtml(w, esc);
+          // everything here was already read on this device: show the current reflection's own words unfiltered, never an empty fallback (fix-self-reflection-no-nothing-new)
+          const all = words(SB.selfSections(vv));
+          if (all.length) return SB.selfHtml(all, esc);
+          const t = ((es.find((e) => e && typeof e.thoughts === 'string' && e.thoughts.trim()) || {}).thoughts || '').trim();
+          return t ? '<p>' + esc(t) + '</p>' : plain;
         } catch (_) { return plain; } };
       let h = '<h2>What I think of myself</h2><div data-v-body>' + bodyOf(v, fam0) + '</div>';
       // what was built and when, skill by skill, the weekly chart and the tester trend are on the log page (/log/), linked here quietly
@@ -4532,12 +4625,23 @@ say('nothing selected to remove');
       if (/^what\s+day\s+(is|will)\s+(?:be\s+)?(?:the\s+)?(\d{1,2}|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b)/i.test(lower)) return true;
       return false;
     }
-    // a random number lands on a big number die (skills/mini/dice.js; owner, 2026-10-25: "3d figure if possible")
-    function diceMini(el, c) {
-      if (!el) return; const r = c.title === 'Random number' ? /from (-?\d+) to (-?\d+)/.exec(c.note || '') : null; const d = c.title === 'Die' ? /\bd(\d+)\b/.exec(c.note || '') : null; if (!r && !d) return; const lo = r ? +r[1] : 1, hi = r ? +r[2] : +d[1];
-      const band = document.createElement('div'); band.className = 'vmini'; band.style.cssText = 'height:' + (Math.min(innerWidth, innerHeight) < 560 ? 150 : 180) + 'px;margin:0 0 6px';
-      el.prepend(band);
-      cardMini(band, 'dice', { value: c.big, lo, hi }, { key: 'dice:' + Date.now().toString(36), label: '3D number die showing ' + c.big }).catch((err) => { console.warn('diceMini:', err); band.remove(); });
+    function rerollDiceCard(el, ask) {
+      const c = chanceOf(String(ask || el.dataset.diceAsk || '').toLowerCase()); if (!c) return;
+      const rollId = Date.now(); el._diceChance = c; el._diceRoll = rollId; el.dataset.diceAsk = ask;
+      const readout = el.querySelector('.dice-readout'), note = el.querySelector('.dice-note'), faces = String(c.big).trim().split(/\s+/).filter(Boolean), big = el.querySelector('.big');
+      if (readout) { readout.textContent = faces.join(' · '); readout.style.cssText = 'margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:300;color:#efefef'; }
+      else if (big) { big.textContent = String(c.big); big.style.cssText = bigStyle(c.big); }
+      if (note) note.textContent = c.note; else { const np = [...el.querySelectorAll('p')].find((p) => /ask again for another/.test(p.textContent || '')); if (np) np.textContent = c.note + ' · ask again for another'; }
+      diceMini(el, c, { rollId });
+    }
+    function diceMini(el, c, opts = {}) { // 3D dice (skills/mini/dice.js)
+      if (!el) return; const r = c.title === 'Random number' ? /from (-?\d+) to (-?\d+)/.exec(c.note || '') : null, d = /\bd(\d+)\b/.exec((c.title === 'Die' || /\bd\d+\b/.test(c.note || '')) ? c.note || '' : '');
+      const vals = String(c.big == null ? '' : c.big).trim().split(/\s+/).filter(Boolean); if (!r && !d && vals.length < 2) return;
+      const lo = r ? +r[1] : 1, hi = r ? +r[2] : +(d ? d[1] : 6), dice = vals.length ? vals.map((v) => { const n = +v; return Number.isFinite(n) ? n : v; }) : [c.big], rollId = opts.rollId == null ? Date.now() : opts.rollId, key = el.dataset.diceKey || (el.dataset.diceKey = 'dice:' + Date.now().toString(36));
+      let band = el.querySelector(':scope > .vmini.dice-roll'); if (!band) { band = document.createElement('div'); band.className = 'vmini dice-roll'; el.prepend(band); }
+      const h = Math.min(innerWidth, innerHeight) < 560 ? 150 : 180, size = dice.length > 1 ? Math.max(92, Math.min(h, Math.floor((Math.min(el.clientWidth || 520, 520) - (dice.length - 1) * 8) / dice.length))) : Math.min(220, h); band.style.cssText = 'height:' + h + 'px;margin:0 0 6px;display:flex;gap:8px;justify-content:center;align-items:stretch';
+      const handles = band._diceHandles || (band._diceHandles = []); while (handles.length > dice.length) { try { handles.pop().free(); } catch (_) {} } while (band.children.length > dice.length) band.lastElementChild.remove();
+      Promise.all(dice.map((value, i) => { let slot = band.children[i]; if (!slot) { slot = document.createElement('div'); band.appendChild(slot); } slot.style.cssText = 'flex:1 1 0;max-width:' + size + 'px;min-width:72px;height:100%'; const data = { value, lo, hi, sides: hi, roll: rollId + i }, ex = handles[i]; if (ex && ex.update) { try { ex.update(data); return ex; } catch (_) {} } return cardMini(slot, 'dice', data, { key: key + ':' + i, label: '3D die showing ' + value }).then((hdl) => { handles[i] = hdl; return hdl; }).catch((err) => { console.warn('diceMini:', err); slot.remove(); }); })).then(() => { if (!band.querySelector('[data-mini], canvas')) band.remove(); });
     }
     // plain arithmetic ("12*7 = 84", "15% of 240 = 36") gets a pocket calculator that types the sum (skills/mini/calculator.js)
     function calcMini(el, note) {
@@ -4727,14 +4831,13 @@ say('nothing selected to remove');
 
     // row 13: entering your own Verse (silent, first time something is kept) + personal look
     const ENTRY_KEY = 'a2m.void.entered.v1', LOOK_KEY = 'a2m.void.look.v1';
-    const LOOK_DEFAULT = { bg: '#05070d', glow: '#0b111c', stars: 'on', quiet: false, scale: 1, fx: 'field', backdrop: '' }; // fx 'field': the starfield is the default (owner, 2026-11-19)
+    const LOOK_DEFAULT = { bg: '#05070d', glow: '#0b111c', fg: '#e8e8e8', bgPage: '#050505', muted: '#8a8a8a', line: '#1a1a1a', scheme: 'dark', theme: 'dark', stars: 'on', quiet: false, scale: 1, fx: 'field', backdrop: '' }; // fx 'field': the starfield is the default (owner, 2026-11-19)
     // a backdrop is a picture you drew (skills/draw.js), as a data URL: image only, and small enough to sync
     const backdropOk = (src) => typeof src === 'string' && src.length < 600000 && /^data:image\/(?:png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(src);
     const BGS = { 'deep blue': ['#01040f', '#0a1633'], blue: ['#01040f', '#0a1633'], purple: ['#07020f', '#1a0b2e'], warmer: ['#0d0704', '#24140a'], darker: ['#000000', '#07070a'] };
-    let voidLook = { ...LOOK_DEFAULT };
-    // a look saved before the starfield became the default holds fx 'off' without anyone asking for it: only an explicit "calm my void" (calm: true) keeps it off
-    try { const saved = JSON.parse(localStorage.getItem(LOOK_KEY) || '{}') || {}; if (saved.fx === 'off' && !saved.calm) delete saved.fx; voidLook = { ...LOOK_DEFAULT, ...saved }; } catch (_) {}
-    if (PAGE && PAGE.look) voidLook = { ...LOOK_DEFAULT, ...PAGE.look };
+    let voidLook = cleanLook({});
+    try { voidLook = cleanLook(JSON.parse(localStorage.getItem(LOOK_KEY) || '{}') || {}); } catch (_) {}
+    if (PAGE && PAGE.look) voidLook = cleanLook(PAGE.look);
     const starCv = document.getElementById('void-stars');
     const starFar = document.getElementById('void-stars-far');
     const starCtx = starCv.getContext('2d');
@@ -4772,17 +4875,6 @@ say('nothing selected to remove');
       const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, area = Math.min(1.6, (W * H) / (1280 * 800));
       for (const c of [starCv, starFar]) { if (!c) continue; c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); }
       buildNebula(W, H, dpr);
-      // registry stars: every star is a real thing in Verse at its real
-      // vector (star-registry.js layersOf). Same registry, same screen,
-      // same stars — no Math.random() anywhere in this branch. The drawn
-      // stars keep their id and vector, so arrival can find them again.
-      if (universeReg && universeLib) {
-        const L = universeLib.layersOf(universeReg, W, H);
-        dustStars = L.dustStars; midStars = L.midStars; foreStars = L.foreStars;
-        stars = midStars.concat(foreStars); farStars = dustStars;
-        return;
-      }
-      warmUniverse(); // first paint: start the load, paint random stars meanwhile
       const R = () => Math.random();
       // distant micro-dust
       dustStars = Array.from({ length: Math.round(420 * area) + 120 }, () => ({
@@ -4808,18 +4900,6 @@ say('nothing selected to remove');
     let starLast = 0;
     // camera parallax (kept) + pointer parallax drift + prompt-bar pulse
     const SKY = { lib: null, cam: null, near: { ox: 0, oy: 0, s: 1 }, far: { ox: 0, oy: 0, s: 1 }, vx: 0, vy: 0, zr: 0, at: 0, fresh: false, drawAt: 0, streak: { dx: 0, dy: 0, warp: 0 } };
-    // the field is Verse, not decoration: load the star registry once
-    // (lib/star-registry.js + skills/universe.json, 505 real vectors);
-    // when it lands, re-seed so the stars become the registry. Until
-    // then — or offline — the old random seeding below still paints.
-    let universeLib = null, universeReg = null, universeP = null;
-    const warmUniverse = () => {
-      if (!universeP) universeP = import('/lib/star-registry.js').then(async (m) => {
-        const reg = await m.loadRegistry();
-        if (reg && reg.stars) { universeLib = m; universeReg = reg; seedStars(); }
-      }).catch(() => {});
-    };
-    (window.requestIdleCallback || setTimeout)(() => setTimeout(warmUniverse, 1500));
     const PTR = { tx: 0, ty: 0, x: 0, y: 0 };
     let pulse = 0, pulseUntil = 0;
     let skyLibP = null;
@@ -4943,8 +5023,11 @@ say('nothing selected to remove');
       document.addEventListener('visibilitychange', () => { if (!document.hidden && !starRAF && starCv.classList.contains('on')) drawStars(); });
     })();
     function applyLook(persist) {
+      voidLook = cleanLook(voidLook);
       const r = document.documentElement.style;
       r.setProperty('--void-bg', voidLook.bg); r.setProperty('--void-glow', voidLook.glow);
+      r.setProperty('--fg', voidLook.fg); r.setProperty('--bg', voidLook.bgPage); r.setProperty('--muted', voidLook.muted); r.setProperty('--line', voidLook.line);
+      r.colorScheme = voidLook.scheme === 'light' ? 'light' : 'dark';
       document.body.classList.toggle('void-quiet', !!voidLook.quiet);
       document.body.style.fontSize = (15 * (voidLook.scale || 1)) + 'px';
       cancelAnimationFrame(starRAF); starRAF = 0;
@@ -4965,9 +5048,9 @@ say('nothing selected to remove');
       if (/^(?:remove|clear|take off|no|hide)\s+(?:my\s+|the\s+)?(?:backdrop|background\s+drawing|drawing\s+backdrop)\s*[.!]?$/.test(lower)) { voidLook.backdrop = ''; applyLook(true); say('backdrop off'); return true; }
       if (!FX.test(lower) && !/\b(my (?:verse|void)|the (?:verse|void)|(?:verse|void)|verse)\b.*\b(deep blue|blue|purple|warmer|warm|darker|dark)\b|\b(add|slow|no|remove|hide)\s+(the\s+)?stars\b|\bquieter\s+(font|text)\b|\b(bigger|larger|smaller)\s+text\b|^reset\s+my\s+(?:verse|void)$/.test(lower)) return false;
       enterVoid();
-      if (/^reset\s+my\s+(?:verse|void)$/.test(lower)) voidLook = { ...LOOK_DEFAULT };
+      if (/^reset\s+my\s+(?:verse|void)$/.test(lower)) voidLook = cleanLook({});
       const c = (lower.match(/\b(deep blue|purple|warmer|darker|blue)\b/) || [])[1] || (/\bwarm\b/.test(lower) ? 'warmer' : /\bdark\b/.test(lower) ? 'darker' : '');
-      if (c && /void/.test(lower)) { voidLook.bg = BGS[c][0]; voidLook.glow = BGS[c][1]; }
+      if (c && /(?:void|verse)/.test(lower)) { voidLook.bg = BGS[c][0]; voidLook.glow = BGS[c][1]; }
       if (/\badd\s+(the\s+)?stars\b/.test(lower)) voidLook.stars = 'on';
       if (/\bslow\s+(the\s+)?stars\b/.test(lower)) voidLook.stars = 'slow';
       if (/\b(no|remove|hide)\s+(the\s+)?stars\b/.test(lower)) voidLook.stars = 'off';
@@ -4990,6 +5073,12 @@ say('nothing selected to remove');
       const d = (e && e.detail) || {}, hex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
       if (hex(d.bg)) voidLook.bg = d.bg;
       if (hex(d.glow)) voidLook.glow = d.glow;
+      if (hex(d.fg)) voidLook.fg = d.fg;
+      if (hex(d.bgPage)) voidLook.bgPage = d.bgPage;
+      if (hex(d.muted)) voidLook.muted = d.muted;
+      if (hex(d.line)) voidLook.line = d.line;
+      if (d.scheme === 'light' || d.scheme === 'dark') voidLook.scheme = d.scheme;
+      if (d.theme === 'light' || d.theme === 'dark') voidLook.theme = d.theme;
       if (typeof d.scale === 'number' && d.scale >= 0.85 && d.scale <= 1.4) voidLook.scale = d.scale;
       enterVoid(); applyLook(true);
     });
@@ -5524,7 +5613,7 @@ say('nothing selected to remove');
         localStorage.setItem(UNDO_KEY, JSON.stringify({ state: nowState, look: nowLook, agenda: nowAgenda }));
       } catch (_) {}
       things = {}; load(); render();
-      voidLook = { ...LOOK_DEFAULT }; try { voidLook = { ...LOOK_DEFAULT, ...(JSON.parse(localStorage.getItem(LOOK_KEY) || '{}') || {}) }; } catch (_) {}
+      try { voidLook = cleanLook(JSON.parse(localStorage.getItem(LOOK_KEY) || '{}') || {}); } catch (_) { voidLook = cleanLook({}); }
       applyLook(false); mineChanged();
       say('undone');
       loopLog({ domain: 'void.surface', ask: 'undo', score: 'pass', note: 'undo' });
@@ -5811,16 +5900,41 @@ say('nothing selected to remove');
       }
       return out;
     }
+    // The one look normalizer (multiverse-instant-customization): every path that loads, syncs, undoes or persists
+    // a look goes through here, so text tokens always restore with the theme (light reload stays readable) and the
+    // legacy per-skill keys fold into look.v1 instead of being lost. Pure apart from reading those legacy keys.
     function cleanLook(l) {
-      const o = { ...LOOK_DEFAULT };
-      if (!l || typeof l !== 'object') return o;
-      if (/^#[0-9a-f]{6}$/i.test(l.bg)) o.bg = l.bg;
-      if (/^#[0-9a-f]{6}$/i.test(l.glow)) o.glow = l.glow;
-      if (['off', 'on', 'slow'].includes(l.stars)) o.stars = l.stars;
-      if (['off', 'nebula', 'swarm', 'field'].includes(l.fx)) o.fx = l.fx;
-      o.quiet = !!l.quiet;
-      const s = Number(l.scale); if (isFinite(s) && s) o.scale = Math.min(1.4, Math.max(0.85, s));
-      if (backdropOk(l.backdrop)) o.backdrop = l.backdrop;
+      const hex6 = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null);
+      const o0 = l && typeof l === 'object' ? l : {}, light = o0.theme === 'light' || o0.scheme === 'light';
+      const legacy = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
+      const o = { ...LOOK_DEFAULT, theme: light ? 'light' : 'dark', scheme: light ? 'light' : 'dark' };
+      o.bg = hex6(o0.bg) || (light ? '#f4f1ea' : LOOK_DEFAULT.bg);
+      o.glow = hex6(o0.glow) || (light ? '#fffdf8' : LOOK_DEFAULT.glow);
+      o.fg = hex6(o0.fg) || (light ? '#1c1c1c' : LOOK_DEFAULT.fg);
+      o.bgPage = hex6(o0.bgPage) || (light ? '#f7f4ee' : LOOK_DEFAULT.bgPage);
+      o.muted = hex6(o0.muted) || (light ? '#5e5a52' : LOOK_DEFAULT.muted);
+      o.line = hex6(o0.line) || (light ? '#d9d3c7' : LOOK_DEFAULT.line);
+      if (['off', 'on', 'slow'].includes(o0.stars)) o.stars = o0.stars;
+      if (['off', 'nebula', 'swarm', 'field'].includes(o0.fx)) o.fx = o0.fx;
+      if (o.fx === 'off' && !o0.calm) o.fx = 'field'; // a look saved before the starfield became the default holds fx 'off' without anyone asking for it
+      o.quiet = !!o0.quiet; o.calm = !!o0.calm;
+      const s = Number(o0.scale); if (isFinite(s) && s) o.scale = Math.min(1.4, Math.max(0.85, s));
+      o.backdrop = backdropOk(o0.backdrop) ? o0.backdrop : '';
+      if (!o.backdrop) { const rec = legacy('a2m.void.backdrop.v1'), src = rec && typeof rec === 'object' ? rec.src : rec; if (backdropOk(src)) o.backdrop = src; }
+      const sfx = o0.stylefx && typeof o0.stylefx === 'object' ? o0.stylefx : legacy('a2m.void.stylefx.v1');
+      if (sfx && typeof sfx === 'object') o.stylefx = { blur: Math.max(0, Math.min(24, Number(sfx.blur) || 0)), hc: !!sfx.hc };
+      const a11y = o0.a11y && typeof o0.a11y === 'object' ? o0.a11y : legacy('a2m.void.a11y.v1');
+      if (a11y && typeof a11y === 'object') { o.a11y = {}; for (const k of ['keys', 'trap', 'motion', 'dyslexia', 'colorblind', 'targets', 'outline']) if (typeof a11y[k] === 'boolean') o.a11y[k] = a11y[k]; if (!Object.keys(o.a11y).length) delete o.a11y; }
+      let motionLegacy = null; try { motionLegacy = localStorage.getItem('a2m.void.motion.v1'); } catch (_) {}
+      o.motion = o0.motion === 'still' || motionLegacy === 'still' ? 'still' : 'full';
+      const pal = legacy('a2m.void.palette.v1');
+      const acc = hex6(o0.accent) || hex6(o0.accent && typeof o0.accent === 'object' ? o0.accent.accent : null) || hex6(legacy('a2m.void.accent.v1')) || hex6(pal && typeof pal === 'object' ? (pal.accent || pal.color) : pal);
+      if (acc) o.accent = acc;
+      if (typeof o0.font === 'string' && o0.font && o0.font.length <= 60 && !/[<>]/.test(o0.font)) o.font = o0.font;
+      if (o0.radius !== undefined && o0.radius !== null && o0.radius !== '' && Number.isFinite(Number(o0.radius))) o.radius = Math.max(0, Math.min(24, Number(o0.radius)));
+      if (['compact', 'cozy', 'roomy'].includes(o0.density)) o.density = o0.density;
+      const lays = o0.layouts !== undefined ? o0.layouts : legacy('a2m.void.layouts.v1');
+      if (lays !== null && lays !== undefined && JSON.stringify(lays).length < 20000) o.layouts = lays;
       return o;
     }
     // mode: 'replace' (a newer copy from another device), 'signin' (their look + union of stages), 'conflict' (this device's look + union)
@@ -5947,7 +6061,7 @@ say('nothing selected to remove');
       if (!(await minePush().catch(() => false)) && mineSig() !== (me && me.sig)) { say("couldn't save the latest to your Verse, still signed in"); return; }
       await pkCall('sign-out').catch(() => null);
       meSet(null);
-      things = {}; selectedId = null; lastKeptId = null; voidLook = { ...LOOK_DEFAULT };
+      things = {}; selectedId = null; lastKeptId = null; voidLook = cleanLook({});
       document.body.classList.remove('void-entered');
       if (vpageEl) closePage();
       applyLook(false); render();
@@ -6338,6 +6452,14 @@ say('nothing selected to remove');
       if (pendingFix) {
         const pf = pendingFix; pendingFix = null;
         if (Date.now() < pf.until && (fx.hasDetails(full) || fx.isFixAsk(full))) { currentAsk = text; lastAsk = text; showFix(pf.ask, full, true); return true; }
+      }
+      // what it costs to fix is answered with the offers and a link to start, before any free walk-through (lib/meta-ask.js isFixPriceAsk)
+      if (fx.isFixPriceAsk && fx.isFixPriceAsk(full) && !fx.hasDetails(full)) {
+        currentAsk = text; lastAsk = text;
+        const ptitle = clipLine(text, 120);
+        showPage((p) => { p.innerHTML = '<h2>' + esc(ptitle) + '</h2>' + fx.fixPriceHtml(esc); });
+        loopLog({ domain: 'void.fix', ask: ptitle, score: 'pass', note: 'priced' });
+        return true;
       }
       if (!fx.isFixAsk(full)) return false;
       currentAsk = text; lastAsk = text;
@@ -6754,7 +6876,37 @@ say('nothing selected to remove');
           if (ball) { ball.answer = c.big; ball.question = q; ball.n = (ball.n || 0) + 1; ball.history = [...(ball.history || []), ev].slice(-20); save(); render(); }
           else summonThing('eightball', { answer: c.big, question: q, n: 0, history: [ev], center: true });
           say(c.big); loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'chance' }); return true; } }
-        if (c) { const cel = showPage((p) => { if (c.title === 'Random number') p.dataset.page = '/random/?min=' + c.lo + '&max=' + c.hi; /* the page opens on the same range */ p.innerHTML = '<h2>' + esc(c.title) + '</h2><div class="big" style="' + bigStyle(c.big) + '">' + esc(c.big) + '</div><p style="color:#8a8a8a">' + esc(c.note) + ' · ask again for another</p><p><a href="#" data-ask="game box">More table tools in the Game Box: dice of any size, coins, a card deck, a timer and a score keeper</a></p>'; if (c.title === 'Die' || /\bd\d+\b/.test(c.note || '')) { const row = document.createElement('p'); const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Roll again'; btn.addEventListener('click', () => handle(text)); row.appendChild(btn); p.insertBefore(row, p.lastElementChild); } }); diceMini(cel, c); say(''); loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'chance' }); return true; } }
+        if (c) { const isDice = c.title === 'Die' || /^\d+\s+dice$/.test(c.title || '') || /^\d+d\d+$/.test(c.title || '') || /\bd\d+\b/.test(c.note || '');
+          const rollId = Date.now();
+          const cel = showPage((p) => {
+            if (c.title === 'Random number') p.dataset.page = '/random/?min=' + c.lo + '&max=' + c.hi; /* the page opens on the same range */
+            const compact = isDice && !/Random number/.test(c.title || '');
+            if (compact) {
+              p.classList.add('dice-compact');
+              let readout = p.querySelector('.dice-readout');
+              let note = p.querySelector('.dice-note');
+              let actions = p.querySelector('.dice-actions');
+              if (!readout) {
+                p.innerHTML = '<div class="dice-head"><h2>' + esc(c.title) + '</h2><div class="big dice-readout" aria-live="polite"></div><p class="dice-note" style="color:#8a8a8a;margin:2px 0 0"></p></div><p class="dice-actions" style="margin:10px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="dice-roll-again">Roll again</button><a href="#" data-ask="game box" style="color:#8a8a8a;font-size:12px">Game Box</a></p>';
+                readout = p.querySelector('.dice-readout');
+                note = p.querySelector('.dice-note');
+                actions = p.querySelector('.dice-actions');
+                p.querySelector('.dice-roll-again').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); rerollDiceCard(p, text); });
+              }
+              readout.textContent = String(c.big);
+              readout.style.cssText = bigStyle(c.big) + ';margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05';
+              note.textContent = c.note;
+              p.dataset.diceAsk = text;
+              p._diceChance = c;
+              p._diceRoll = rollId;
+            } else {
+              p.innerHTML = '<h2>' + esc(c.title) + '</h2><div class="big" style="' + bigStyle(c.big) + '">' + esc(c.big) + '</div><p style="color:#8a8a8a">' + esc(c.note) + ' · ask again for another</p><p><a href="#" data-ask="game box">More table tools in the Game Box: dice of any size, coins, a card deck, a timer and a score keeper</a></p>';
+              if (isDice) { const row = document.createElement('p'); const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Roll again'; btn.addEventListener('click', () => { rerollDiceCard(p, text); }); row.appendChild(btn); p.insertBefore(row, p.lastElementChild); }
+            }
+          });
+          if (isDice) cel.dataset.artKind = 'Dice';
+          if (c.title === 'Coin' || /coins?$/.test(c.title || '') || c.title === 'Heads or tails' || c.title === 'Yes or no') cel.dataset.artKind = 'Coin';
+          diceMini(cel, c, { rollId }); say(''); loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'chance' }); return true; } }
       if (await handleAppAsk(text, l)) return true;
       for (const [lang, re, line] of SPEAKS) if (re.test(l)) { showSelfPage(false, null, line); say(''); loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'speaks ' + lang }); return true; }
       for (const [re, line] of WHAT_ARE_YOU) if (re.test(l.replace(/[\s?¿.!¡]+$/, '').replace(/^[¿¡\s]+/, ''))) { showSelfPage(false, null, line); say(''); loopLog({ domain: 'void.page', ask: text, score: 'pass', note: 'self (other language)' }); return true; }
@@ -6867,6 +7019,21 @@ say('nothing selected to remove');
           loopLog({ domain: 'void.surface', ask: typed, score: 'pass', note: d });
           return;
         }
+      }
+      // after the early answers that have to finish before any await (a list, a clear, a sticky)
+      if (!awakeCommand.ready) { try { await barReady; } catch (_) {} }
+      const awakeMode = awakeCommand(typed), deviceMode = deviceCommand(typed);
+      if (awakeMode || deviceMode) {
+        if (!quiet) rememberAsk(typed);
+        currentAsk = lastAsk = typed;
+        if (awakeMode) {
+          try { document.dispatchEvent(new CustomEvent('verse:screen-awake', { detail: awakeMode })); } catch (_) {}
+          const line = awakeMode === 'off' ? 'The screen may sleep.' : 'The screen stays awake while Verse is working.';
+          showPage((p) => { p.textContent = line; });
+          say(line);
+        } else await setLocal(deviceMode === 'on');
+        loopLog({ domain: 'void.surface', ask: typed, score: 'pass', note: awakeMode ? 'screen-awake' : 'on-device' });
+        return;
       }
       const eph = ephAsk(typed);
       if (eph) {
@@ -7275,15 +7442,22 @@ say('nothing selected to remove');
       if (e.key === '/' && !typing) { e.preventDefault(); input.focus(); }
     });
 
-    if (localBtn) localBtn.addEventListener('click', async () => {
-      if (!localOn && !navigator.gpu) { localStatus('this browser has no WebGPU; the on-device model needs it'); return; }
-      localOn = !localOn; localPaint(); localSave();
-      if (!localOn) { if (localEngine) { try { await localEngine.unload(); } catch (_) {} localEngine = null; } localStatus('answering through a-to-mind.com again'); return; }
-      try { await localEngineGet(); } catch (e) {
-        localOn = false; localPaint(); localSave();
-        localStatus('could not load the on-device model; answering through a-to-mind.com');
+    async function setLocal(turnOn) {
+      const reply = (line) => { showPage((p) => { p.textContent = line; }); say(line); };
+      if (turnOn && !localOn && !navigator.gpu) { reply('This browser has no WebGPU; the on-device model needs it.'); return; }
+      if (turnOn === localOn) { reply(turnOn ? 'Answering on this device.' : 'Answering through a-to-mind.com.'); return; }
+      localOn = turnOn; localSave();
+      if (!localOn) {
+        if (localEngine) { try { await localEngine.unload(); } catch (_) {} localEngine = null; }
+        reply('Answering through a-to-mind.com again.');
+        return;
       }
-    });
+      try { await localEngineGet(); reply('Answering on this device. The small model stays on this device.'); }
+      catch (e) {
+        localOn = false; localSave();
+        reply('Could not load the on-device model; answering through a-to-mind.com.');
+      }
+    }
     go.addEventListener('pointerdown', warmAskLibs);
     go.addEventListener('click', () => { handle(input.value); input.value = ''; drawHints(); input.focus(); });
     input.addEventListener('keydown', (e) => {
@@ -7309,8 +7483,9 @@ say('nothing selected to remove');
     // From the Verse extension (?q=…&ctx=1 in its side panel): the page you were on arrives by postMessage from the panel, only from
     // our own parent and only when that parent is an extension; then the ask is answered about that page. No page in 4 s = the plain ask.
     { const sp0 = new URLSearchParams(location.search), q0 = sp0.get('q') || sp0.get('ask'), ctx0 = sp0.get('ctx') === '1' && window.parent !== window;
-      if (q0) { warmAskLibs(); history.replaceState(null, '', location.pathname + (/[?&]open=all(?:&|$)/.test(location.search) ? '?open=all' : '')); /* the shared self card link keeps every block open (lib/card-share.js openAll) */ approvalReady().then(async (core) => { if (!core || core.parseGatedAsk(String(q0).trim())) { input.value = String(q0).slice(0, 4000); return; } await skillsReady; // a send, booking or spend is only typed in: that needs the confirm line's rules, not every skill, so it no longer waits for 300+ skill files
-        if (!ctx0) { handle(q0); return; }
+      if (q0 && gameAsk(q0)) openedGameAsk = q0;
+      if (q0) { warmAskLibs(); history.replaceState(null, '', location.pathname + (/[?&]open=all(?:&|$)/.test(location.search) ? '?open=all' : '')); /* the shared self card link keeps every block open (lib/card-share.js openAll) */ approvalReady().then(async (core) => { if (core && core.parseGatedAsk(String(q0).trim())) { input.value = String(q0).slice(0, 4000); hideGameBoot(); return; } if (!core && !openedGameAsk) { input.value = String(q0).slice(0, 4000); return; } await skillsReady; // a send, booking or spend is only typed in: that needs the confirm line's rules, not every skill, so it no longer waits for 300+ skill files
+        if (!ctx0) { try { await handle(q0); } finally { hideGameBoot(); } return; }
         let done = false;
         const onCtx = (e) => {
           if (done || e.source !== window.parent || e.origin !== EXT_ORIGIN || !e.data || e.data.type !== 'void.ctx') return; // only this extension's panel (its id is pinned)
@@ -7320,7 +7495,7 @@ say('nothing selected to remove');
         };
         addEventListener('message', onCtx);
         window.parent.postMessage({ type: 'void.ctx.ready' }, '*'); // carries nothing; the page itself only comes back from an extension
-        setTimeout(() => { if (!done) { done = true; removeEventListener('message', onCtx); handle(q0); } }, 4000);
+        setTimeout(() => { if (!done) { done = true; removeEventListener('message', onCtx); handle(q0).finally(hideGameBoot); } }, 4000);
       }); } }
 
     // --- Verse everywhere (plan item 4): share to Verse, installable app, address bar (opensearch.xml), voice ---
@@ -7554,7 +7729,13 @@ say('nothing selected to remove');
 
     let awayMs = 0; try { const t = +localStorage.getItem(AWAY_KEY); awayMs = t > 0 ? Date.now() - t : 0; } catch (_) {} // read before this visit saves anything
     load();
+    if (openedGameAsk) { dropStageGames(); save(); showGameBoot(); } // the saved board is not this ask; drop it before the first draw
     render();
+    addEventListener('pageshow', (ev) => {
+      if (!ev.persisted || !openedGameAsk) return;
+      dropStageGames(); save(); showGameBoot();
+      handle(openedGameAsk).finally(hideGameBoot);
+    });
     // the world lives on while you are away: what has conditions (a cloud, ice, a flower) and what reacts to something near
     // (a zombie and a brain, a cat and a mouse) moves forward by the time since the stage was last left, the same way for
     // everyone (advance in skills/scripts.js), from where each figure last stood; one line says what happened
@@ -7865,8 +8046,8 @@ say('nothing selected to remove');
     document.body.insertBefore(cv, document.body.firstChild);
     var gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
     if (!gl) { document.documentElement.classList.add('no-gl'); return; }
-    var VS = '#version 300 es\nin vec3 a;uniform vec2 uR,uP;uniform float uW,uG,uD;out float vB,vC;void main(){float z=a.z;vec2 p=a.xy*(.5+.5*z)+uP*(.004+.026*z);float w=0.;if(uW>0.){float r=length(p),f=uW*1.7,q=(r-f)*24.;w=exp(-q*q);p+=normalize(p+1e-5)*w*.04;}gl_Position=vec4(p*vec2(uR.y/uR.x,1.),0.,1.);gl_PointSize=(1.+.5*z)*uD;vB=.10+.20*z+w*1.2+uG*.10;vC=clamp(w+uG,0.,1.);}';
-    var FS = '#version 300 es\nprecision mediump float;in float vB,vC;out vec4 o;void main(){vec2 q=gl_PointCoord-.5;float d=dot(q,q);if(d>.25)discard;float a=smoothstep(.25,.04,d);o=vec4(mix(vec3(.66,.73,.82),vec3(.60,.94,1.),vC),a*clamp(vB,0.,1.));}';
+    var VS = '#version 300 es\nin vec3 a;uniform vec2 uR,uP;uniform float uW,uG,uD;out float vB,vC;void main(){float z=a.z;vec2 p=a.xy*(.5+.5*z)+uP*(.004+.026*z);float w=0.;if(uW>0.){float r=length(p),f=uW*1.7,q=(r-f)*24.;w=exp(-q*q);p+=normalize(p+1e-5)*w*.04;}gl_Position=vec4(p*vec2(uR.y/uR.x,1.),0.,1.);gl_PointSize=(1.9+1.1*z)*uD;vB=.26+.48*z+w*1.2+uG*.14;vC=clamp(w+uG,0.,1.);}';
+    var FS = '#version 300 es\nprecision mediump float;in float vB,vC;out vec4 o;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=pow(1.-r,3.4);o=vec4(mix(vec3(.66,.73,.82),vec3(.60,.94,1.),vC),a*clamp(vB,0.,1.));}';
     function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }
     var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { cv.remove(); return; }
@@ -8009,6 +8190,8 @@ say('nothing selected to remove');
     };
     addEventListener('void-fx', sync); addEventListener('resize', size);
     addEventListener('pointermove', kick, { passive: true }); addEventListener('keydown', kick, true);
+        window.__voidMiniState = (key) => { try { return window.__scene3d && window.__scene3d.state ? window.__scene3d.state(key) : null; } catch (_) { return null; } };
+    import('/skills/scene3d.js').then((m) => { window.__scene3d = m; }).catch(() => {});
     document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
     reduceQ.addEventListener('change', sync);
     sync();
@@ -8018,5 +8201,8 @@ say('nothing selected to remove');
 <script src="/visit.js" defer></script><!-- who visits: a count per page load, no cookie (functions/api/visit.js) --><h1 style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Verse</h1>
 </body>
 </html>
+
+
+html>
 
 

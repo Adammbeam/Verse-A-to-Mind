@@ -1,4 +1,5 @@
-// Files that name the sites Versus is measured against are served to the owner only. A visitor gets the same answer as a missing file.
+// Files that name the sites Versus is measured against, and the mystery-shopper report, are served to the owner only.
+// A visitor gets the same answer as a missing file. The shopper paths are added here so a public route cannot widen by accident.
 // The owner is let in with the key or an owner session in an Authorization header (the same check as /api/versus-floor, lib/guard.js ownerOk), or with the
 // owner session in the verse_owner cookie, which /api/owner-cookie sets once the owner check has passed. The cookie is what lets a script import or an
 // image tag reach these files, since neither can send a header. It carries an owner session (vo1...), never the key, and works for reads of these files only.
@@ -10,6 +11,7 @@ const EXACT = new Set(['/assimilated.json', '/lib/tower.js', '/lib/tower-weight.
 /** true for a path only the owner may read. Pure. */
 export function ownerOnlyPath(pathname) {
   const p = String(pathname || '');
+  if (p === '/api/shopper' || p === '/shopper' || p.startsWith('/shopper/')) return true;
   return EXACT.has(p) || /^\/(?:tower\.[^/]+|tower-evidence|rivals)(?:\/.*)?$/.test(p) || /^\/history\/[^/]+\.json$/.test(p);
 }
 export function cookieOf(request) {

@@ -5,6 +5,7 @@
 // Each routine owns a slot (a half hour, two hours, a day...). A slot is claimed in one D1 statement, so two knocks never run it twice.
 // What a routine finds becomes a job on the board (void_queue) and one line in the team chat (#work, or #general for a broken check).
 import { FREE_MODEL } from './models.js';
+import { applyShopper, SHOP_EVERY } from './mystery-shopper.js';
 
 const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
 export const SITE = 'https://a-to-mind.com';
@@ -17,6 +18,7 @@ export const ROUTINES = Object.freeze([
   { id: 'coordinator', name: 'Crew coordinator', every: DAY, at: 12, does: 'retires duplicate open jobs so two seats never build the same thing, and counts the seats' },
   { id: 'think', name: 'Think tank', every: 6 * HOUR, does: 'asks the free model for one compounding research line with a test, and files it' },
   { id: 'voice', name: 'Voice', every: DAY, at: 19, does: 'asks Verse what it should build next for itself, and files the answer' },
+  { id: 'shopper', name: 'Mystery shopper', every: SHOP_EVERY, does: 'walks the public site as a stranger on a phone and a desktop, scores it, and files what to build next' },
 ]);
 
 /** the slot a routine is in at this time, or null when a daily routine's hour has not come yet. Pure. */
@@ -222,7 +224,11 @@ async function voice(env, now, deps) {
   return { filed, said };
 }
 
-const RUN = { watch, lead, lists, coordinator, think, voice };
+async function shopper(env, now, deps) {
+  return applyShopper(env, now, deps, fileJob);
+}
+
+const RUN = { watch, lead, lists, coordinator, think, voice, shopper };
 
 /** claims a routine's slot; only one knock wins it. -> true when this knock runs it */
 async function claim(env, r, slot, now) {
@@ -236,7 +242,8 @@ async function claim(env, r, slot, now) {
 export async function routinesTick(env, now = Date.now(), deps = {}) {
   if (!env || !env.DB) return { skipped: 'no database' };
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS void_team_crew (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)').run();
-  const d = { fetch: deps.fetch || fetch, site: deps.site || SITE, say: deps.say || (async () => null) };
+  // A new break is alertOwner in mystery-shopper.js: the updates feed and a phone notification.
+  const d = { fetch: deps.fetch || fetch, site: deps.site || SITE, say: deps.say || (async () => null), notify: typeof deps.notify === 'function' ? deps.notify : null };
   const say = async (c, body) => { try { await d.say(c, body); } catch (_) { /* the chat line is a log; a failed one never fails the routine */ } };
   const { results } = await env.DB.prepare("SELECT k, v FROM void_team_crew WHERE k LIKE 'routine:%'").all();
   const state = {};

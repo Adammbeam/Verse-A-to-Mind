@@ -84,3 +84,13 @@ test('timer: "add one minute" grows the timer and the answer names its new lengt
   const none = { things: () => ({}), selected: () => null, save() {}, render() {}, say() {} };
   assert.equal(askAction('add one minute', 'add one minute', none), '');
 });
+
+test('timer: "a countdown to christmas" is a date, not one second (stranger test, 2026-12-03)', async () => {
+  assert.equal(parseDuration('make me a countdown to christmas'), 0); // the "as" in "christmas" is not a second
+  assert.equal(wantsCreate('make me a countdown to christmas'), false);
+  assert.equal(parseDuration('a minute and a half'), 90000);
+  assert.equal(parseDuration('1h30m'), 5400000);
+  const { countdownOf } = await import('../void-live-deploy/skills/countdown.js');
+  assert.deepEqual(countdownOf('make me a countdown to christmas'), { kind: 'named', label: 'Christmas', date: 'december 25' });
+  assert.deepEqual(countdownOf('can you make me a countdown to new year'), { kind: 'newyear' });
+});

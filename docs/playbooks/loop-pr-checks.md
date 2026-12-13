@@ -1,6 +1,6 @@
 # A loop pull request's checks start on their own
 
-What starts it: a lap of `tools/verse-loop.mjs` (`.github/workflows/verse-loop.yml`, `verse-job.yml`, or the nightly note in `verse-engineer.yml`) opens or updates a `loop/*` pull request with the workflow token. The author is `github-actions[bot]`.
+What starts it: a lap of `tools/verse-loop.mjs` (`.github/workflows-parked/verse-loop.yml`, `verse-job.yml`, or the nightly note in `verse-engineer.yml`) opens or updates a `loop/*` pull request with the workflow token. The author is `github-actions[bot]`.
 
 ## What is wrong, and what is not
 

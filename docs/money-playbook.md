@@ -1,7 +1,7 @@
 # The money playbook and the revenue lane
 
 Verse's top loop (owner, 2026-11-20): earn real money. `tools/revenue-lane.mjs` runs first in every house-loops run (11 a day,
-`.github/workflows/house-loops.yml`, unchanged), so it needs no workflow of its own. `node tools/house-loops.mjs run revenue` runs only it.
+`.github/workflows-parked/house-loops.yml`, unchanged), so it needs no workflow of its own. `node tools/house-loops.mjs run revenue` runs only it.
 
 ## What it copies
 

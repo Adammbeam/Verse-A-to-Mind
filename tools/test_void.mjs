@@ -1375,7 +1375,7 @@ try {
   // the base converter (lib/baseconv.js, /base-converter/, skills/baseconv.js; owner, 2026-10-24: back to the easy sites): worked out on the device
   // the rest of hextobinary.com on /base-converter/: any base 3 to 36, fractions exactly (a repeating part in brackets), and the working shown
   if (want("base converter: a fraction is written exactly in every base with its repeating part, base 36 joins in, and the working is shown step by step")) {
-    const Z = await fresh(); await Z.p.goto(base + 'base-converter/?v=ff&b=16'); await Z.p.waitForFunction(() => document.getElementById('steps')?.textContent?.trim().length > 0 && document.getElementById('bn')?.value, null, { timeout: 5000 }).catch(() => {});
+    const Z = await fresh(); await Z.p.goto(base + 'base-converter/?v=ff&b=16'); await Z.p.waitForTimeout(200);
     const work = await Z.p.$eval('#steps', (e) => e.textContent), b36 = await Z.p.$eval('#bn', (e) => e.value);
     await Z.p.fill('#b10', '0.1'); const frac = { bin: await Z.p.$eval('#b2', (e) => e.value), hex: await Z.p.$eval('#b16', (e) => e.value), note: await Z.p.$eval('#note', (e) => e.textContent) };
     await Z.p.fill('#b10', ''); await Z.p.selectOption('#anyb', '7'); await Z.p.fill('#bn', '10'); const seven = await Z.p.$eval('#b10', (e) => e.value);
@@ -2229,23 +2229,25 @@ try {
   if (want("store: the catalogue searched and sorted, a cart carried by its link, quantities and the totals worked out, and the delivery steps")) {
     const S = await fresh({ base: base + 'store/?cart=void-monthly,code-review-pro:2' });
     const text = async () => S.p.evaluate(() => document.body.innerText);
-    await until(async () => /Showing \d+ of \d+ products/.test(await text()), 8000);
+    await until(async () => (await S.p.evaluate(() => document.querySelectorAll('#grid .card').length)) >= 4, 8000);
     const page = await text();
-    const count = page.match(/Showing (\d+) of (\d+) products/);
-    check('store: the catalogue counts what it shows, every product names its price and its availability', count && +count[2] >= 4 && /Available now/.test(page) && /\$49\.00/.test(page), JSON.stringify({ count: count && count[0], head: page.slice(0, 500), errs: S.logs }));
-    check('store: a link carries the cart — it opens itself, quantities and all, with the money worked out', /Qty 2/.test(page) && /\$20\.00/.test(page) && /Subtotal\s*\$69\.00/.test(page) && /Total\s*\$69\.00/.test(page) && /before you confirm/.test(page), (page.split('Your cart')[1] || '').slice(0, 300));
+    check('store: the catalogue shows its products, every card naming its price', /\$49\/month/.test(page) && /\$10\/month/.test(page), JSON.stringify({ head: page.slice(0, 500), errs: S.logs }));
+    check('store: a link carries the cart — subscriptions sit on their own /month lines outside any one-off total', /Qty 2/.test(page) && /\$10\.00\/month/.test(page) && /\$49\.00\/month/.test(page) && /Subscribe/.test(page) && !/Subtotal\s*\$69/.test(page) && /before you confirm/.test(page), (page.split('Your cart')[1] || '').slice(0, 300));
     const link = await S.p.$eval('#cartlink', (e) => e.getAttribute('href'));
     check('store: the share link carries exactly that cart', decodeURIComponent(link) === '/store/?cart=void-monthly,code-review-pro:2', link);
     await S.p.fill('#q', 'review pro'); await S.p.waitForTimeout(300);
-    check('store: the search narrows the catalogue', /Showing 1 of \d+ products/.test(await text()), (await text()).match(/Showing \d+ of \d+ products/));
+    check('store: the search narrows the catalogue', (await S.p.evaluate(() => document.querySelectorAll('#grid .card').length)) === 1, '');
     await S.p.fill('#q', ''); await S.p.selectOption('#sort', 'price-asc'); await S.p.waitForTimeout(300);
     const prices = await S.p.evaluate(() => [...document.querySelectorAll('#grid .card .price')].map((e) => parseFloat(String(e.textContent).replace(/[^0-9.]/g, ''))).filter((n) => Number.isFinite(n)));
     check('store: sorting by price orders the grid', prices.length > 2 && prices.every((v, i) => i === 0 || prices[i - 1] <= v), JSON.stringify(prices));
     await S.p.selectOption('#sort', 'featured');
-    await S.p.click('#items [data-inc="code-review-pro"]'); await S.p.waitForTimeout(250);
+    await S.p.click('[data-buy="one-time-fix"]'); await S.p.waitForTimeout(250);
+    check('store: a service card opens its one intake instead of the cart', await S.p.$eval('#intake-one-time-fix', (e) => !e.hidden && !!e.querySelector('[data-field="business"]') && !!e.querySelector('[data-field="tool"]') && !!e.querySelector('[data-field="contact"]') && !!e.querySelector('a[href*="gumroad"]')), '');
+    await S.p.click('[data-add="chess-set-glb"]'); await S.p.waitForTimeout(300);
     const bumped = await text();
-    check('store: one more of a product raises its qty, its line and the total', /Qty 3/.test(bumped) && /\$30\.00/.test(bumped) && /Total\s*\$79\.00/.test(bumped), (bumped.match(/Qty 3[\s\S]{0,60}/) || [''])[0]);
-    await S.p.click('#items [data-dec="code-review-pro"]');
+    check('store: adding a one-off starts the one-off total while the subscriptions keep their own lines', /\$49\.00\/month/.test(bumped) && /Subtotal\s*\$5\.00/.test(bumped) && /Total\s*\$5\.00/.test(bumped), (bumped.match(/Subtotal\s*\$5\.00/) || [''])[0]);
+    await S.p.click('#items [data-rm="chess-set-glb"]'); await S.p.waitForTimeout(300);
+    check('store: removing the one-off hides the one-off total again', !/Total\s*\$5\.00/.test(await text()), '');
     const csv = await S.p.$eval('#csv', (e) => e.getAttribute('href'));
     check('store: the price list is a CSV anyone can take, no account and no api key', /^data:text\/csv/.test(csv) && decodeURIComponent(csv).includes('id,name,kind,cents,price,every,availability'), String(csv).slice(0, 80));
     check('store: delivery is told as steps — nothing ships, signed downloads, license keys — and the honest lines stand', /nothing ships/i.test(page) && /Signed downloads/.test(page) && /License key/.test(page) && /last 24 hours/.test(page) && /no trackers/.test(page) && /works offline/.test(page) && /no ads/i.test(page), JSON.stringify({ ships: /nothing ships/i.test(page), dl: /Signed downloads/.test(page), key: /License key/.test(page), h24: /last 24 hours/.test(page), track: /no trackers/.test(page), off: /works offline/.test(page), ads: /no ads/i.test(page) }));
@@ -8030,7 +8032,7 @@ try {
   // shows the One-Time Fix's live price (stubbed at $26 to prove the live read) and its Gumroad link, fits a phone with no
   // sideways scroll, and its "Ask Verse" link lands on Verse's fixer with the error (/api/answer stubbed, mode 'fix').
   if (want("The fix pages (/fix/, tools/fix-pages.mjs): the hub lists every error page")) { const FP = JSON.parse(fs.readFileSync(path.join(root, '..', 'tools', 'fix-pages.json'), 'utf8'));
-    const V = await fresh(() => { delete Navigator.prototype.serviceWorker; }); const got = []; const asked = [];
+    const V = await fresh(); const got = []; const asked = [];
     await V.ctx.route(/\/api\/catalog(?:\?|$)/, (rt) => rt.fulfill(json({ products: [{ slug: 'eozcma', price_cents: 2600, url: 'https://moonbeam846.gumroad.com/l/eozcma', available: true }] })));
     await V.ctx.route(/\/api\/answer(?:\?|$)/, (rt) => { const b = JSON.parse(rt.request().postData() || '{}'); asked.push(b); return rt.fulfill(json({ answer: 'Reconnect the app, then replay the run.', fix: 'rules' })); });
     await V.p.setViewportSize({ width: 375, height: 760 });
@@ -8039,7 +8041,7 @@ try {
     const hubOk = FP.every((p) => hub.includes('/fix/' + p.slug + '/'));
     for (const p of FP) {
       await V.p.goto(base + 'fix/' + p.slug + '/');
-      const price = await until(async () => { const t = await V.p.$eval('#fix-price', (e) => e.textContent).catch(() => ''); return t === '$26' ? t : ''; }, 10000) || await V.p.$eval('#fix-price', (e) => e.textContent).catch(() => '');
+      const price = await until(async () => { const t = await V.p.$eval('#fix-price', (e) => e.textContent).catch(() => ''); return t === '$26' ? t : ''; }, 6000);
       const info = await V.p.evaluate(() => ({ h1: (document.querySelector('h1') || {}).textContent || '', steps: document.querySelectorAll('ol li').length,
         sources: document.querySelectorAll('ul.muted a[href^="https://"]').length, buy: (document.getElementById('fix-buy') || {}).href || '',
         wide: document.documentElement.scrollWidth - window.innerWidth > 2, ask: (document.querySelector('[data-fix="ask"]') || {}).href || '' }));
@@ -8047,9 +8049,9 @@ try {
     }
     // follow one page's "Ask Verse" link: Verse takes it as a broken-automation ask and shows the fix
     await V.p.goto(base + 'fix/zapier-401-unauthorized/');
-    await V.p.waitForSelector('[data-fix="ask"]', { state: 'visible', timeout: 10000 });
+    await V.p.waitForSelector('[data-fix="ask"]', { state: 'visible', timeout: 8000 });
     await V.p.click('[data-fix="ask"]');
-    const shown = await until(async () => { const t = await V.p.$eval('.vpage', (e) => e.textContent).catch(() => ''); return /Reconnect the app/.test(t) ? t : ''; }, 12000);
+    const shown = await until(async () => { const t = await V.p.$eval('.vpage', (e) => e.textContent).catch(() => ''); return /Reconnect the app/.test(t) ? t : ''; }, 8000);
     const fixAsk = asked.find((b) => b.mode === 'fix' && /401/.test(b.ask || ''));
     check('the fix pages: the hub lists every error page; each loads with its steps, sources, live price and Gumroad link, fits a phone, and "Ask Verse" lands on the fixer',
       hubOk && got.every((g) => g.ok) && !!shown && !!fixAsk && !V.errors.length, JSON.stringify({ hubOk, bad: got.filter((g) => !g.ok), shown: !!shown, asked, errors: V.errors }));

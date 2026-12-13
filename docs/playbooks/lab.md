@@ -1,6 +1,6 @@
 # Lab: the lab repo's experiments, live and tested
 
-**Starts when:** every day at 3:37 AM New York time (`.github/workflows/lab-sync.yml`), or by hand: `gh workflow run lab-sync.yml` (`all` re-imports and re-tests every draft). Or locally, after a change to the wrapper in `tools/lab-import.mjs`: `node tools/lab-sync.mjs --drafts <a clone's drafts folder> --all`.
+**Starts when:** every day at 3:37 AM New York time (`.github/workflows-parked/lab-sync.yml`), or by hand: `gh workflow run lab-sync.yml` (`all` re-imports and re-tests every draft). Or locally, after a change to the wrapper in `tools/lab-import.mjs`: `node tools/lab-sync.mjs --drafts <a clone's drafts folder> --all`.
 
 **Why it exists:** the owner, 2026-10-29: "get all these live and working too". A lab repo (github `atomeam/a-to-mind.com`, folder `drafts/`) makes a standalone single-file HTML experiment every hour (about 2 MB for 246 of them, no outside dependencies). They sat in a repo nobody opened. Now each is a page of Verse, tested before it goes up.
 

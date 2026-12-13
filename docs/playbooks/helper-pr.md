@@ -1,6 +1,6 @@
 # Playbook: a helper push opens its own pull request
 
-A push to `helper/*`, including one from Grok, runs `.github/workflows/helper-pr.yml`.
+A push to `helper/*`, including one from Grok, runs `.github/workflows-parked/helper-pr.yml`.
 
 ## What starts it
 

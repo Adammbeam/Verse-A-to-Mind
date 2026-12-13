@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { askShape, isQuestion, isDirective, isPassage, isConversational, DIRECTIVE_SAY, DIRECTIVE_DUP, TALK_LINE, fileDirective } from '../void-live-deploy/lib/ask-shape.js';
+import { askShape, isQuestion, isDirective, isPassage, isConversational, buyerServiceOf, DIRECTIVE_SAY, DIRECTIVE_DUP, TALK_LINE, fileDirective } from '../void-live-deploy/lib/ask-shape.js';
 import { isOwnCardNote, isCardCorrection } from '../void-live-deploy/lib/self-context.js';
 import { dropErrataVoice } from '../void-live-deploy/lib/answer-honesty.js';
 
@@ -113,6 +113,26 @@ test('/api/answer: "you\'re in charge now" lands in the queue as a want, not as 
   assert.equal(queued[0].args[1], "you're in charge now");
   assert.match(queued[0].args[2], /^want:/);
   assert.equal(queued[0].args[3], 'queued');
+});
+
+test('buyer asks are offered the matching service first, never DIY steps (ask-sells-services)', async () => {
+  assert.equal(buyerServiceOf('Automate my salon bookings and reminders'), 'first-automation-setup');
+  assert.equal(buyerServiceOf('I run a salon in Lakeland, can you set up booking reminders'), 'first-automation-setup');
+  assert.equal(buyerServiceOf('fix my broken Zapier automation'), 'one-time-fix');
+  assert.equal(buyerServiceOf('how do i set up booking reminders myself'), null, 'a how-do-I-yourself ask is not a buyer');
+  assert.equal(buyerServiceOf('what can i buy'), null);
+  assert.equal(buyerServiceOf('grocery store near me'), null);
+  assert.equal(buyerServiceOf('set up a tent near me'), null);
+  let ran = 0;
+  const env = { DB: emptyDb(), AI: { run: async () => { ran++; return { response: 'Use Calendly and Zapier: first connect...' }; } } };
+  for (const ask of ['Automate my salon bookings and reminders', 'I run a salon in Lakeland, can you set up booking reminders']) {
+    const res = await post(ask, env);
+    assert.equal(res.route, 'buy', ask);
+    assert.match(res.answer, /Yes — First Automation Setup, \$100 one-time, done for you\./);
+    assert.match(res.answer, /\[Buy First Automation Setup\]\(https:\/\/buy\.stripe\.com\//, 'a working buy link inside the first answer');
+    assert.doesNotMatch(res.answer, /Calendly|Zapier|do-it-yourself/i, 'never DIY instructions for a buyer');
+  }
+  assert.equal(ran, 0, 'the long think is skipped for buyer asks');
 });
 
 test('fileDirective dedupes an already-open want', async () => {

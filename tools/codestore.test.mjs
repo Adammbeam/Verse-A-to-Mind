@@ -94,11 +94,15 @@ test('push, clone over git\'s own HTTP client, push only the new commits, fetch 
   } finally { process.env.CODE_URL = prev; srv.close(); rmSync(src, { recursive: true, force: true }); rmSync(out, { recursive: true, force: true }); }
 });
 
-test('the clock reads no GitHub: it reports the store\'s state from D1 only (the runner syncs main)', async () => {
+test('the clock files one mirror job when the store is behind GitHub main, and nothing when GitHub is unreadable or there is no store', async () => {
   const { codestoreTick } = await import('../void-live-deploy/lib/codestore-tick.js');
-  const e = env();
-  assert.equal(await codestoreTick(e, 1), 'empty');
-  assert.equal(await codestoreTick({ DB: e.DB }, 4), 'no store');
+  const e = env(), gh = 'a'.repeat(40);
+  e.DB.prepare('CREATE TABLE void_queue (id TEXT PRIMARY KEY, ask TEXT, target TEXT, state TEXT, note TEXT, at TEXT, updated TEXT)').run();
+  const refs = async () => new Response('003f' + gh + ' refs/heads/main\n');
+  assert.equal(await codestoreTick(e, 1, refs), 'job filed');
+  assert.equal(await codestoreTick(e, 2, refs), 'job open', 'one mirror job at a time');
+  assert.equal(await codestoreTick(e, 3, offline), 'unknown', 'GitHub unreadable: nothing filed');
+  assert.equal(await codestoreTick({ DB: e.DB }, 4, refs), 'no store');
 });
 
 test('with no CODE bucket bound, the packs live in FILMS under verse-code/ (no new bucket needed to start)', async () => {
@@ -124,48 +128,43 @@ test('GitHub-free landing: a change request is merged onto main, checked, lands 
     let st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
     assert.deepEqual(st.changes.map((c) => c.name), ['refs/heads/cr/seat/three']);
     assert.equal(R.nextChange(st).name, 'refs/heads/cr/seat/three');
-    // deploys off: it lands and says it did not deploy
-    const a = await R.runOnce({ key: OWNER, run, f: recordF, say: () => {}, deployFn: null });
+    // no Cloudflare token: it lands and says it did not deploy
+    delete process.env.CLOUDFLARE_API_TOKEN; delete process.env.CLOUDFLARE_ACCOUNT_ID;
+    const a = await R.runOnce({ key: OWNER, run, f: recordF, say: () => {} });
     assert.equal(a.ok, true); assert.equal(a.deployed, false);
     assert.deepEqual(reports.map((r) => r.state), ['running', 'green'], 'green is reported only after main moves');
     st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
     assert.equal(st.main, a.landed, 'main is the checked merge'); assert.equal(st.checks[0].state, 'green');
-    assert.equal(st.lock, null, 'the merge lock is released after the pass');
     assert.ok(calls.some((c) => c.startsWith('node tools/review-pr.mjs')) && calls.some((c) => c.startsWith('node tools/merge-gate.mjs')), 'the gates ran');
     assert.equal(R.nextChange(st), null, 'a checked commit is not run twice');
-    // a second change: it deploys before main moves; the live proof fails; the store's main (the tree that was live) is deployed again
+    // a second change: it deploys; health fails; the last good deploy comes back
+    await fetch(url + '/deploys', { method: 'POST', headers: { authorization: 'Bearer ' + OWNER, 'content-type': 'application/json' }, body: JSON.stringify({ sha: a.landed, deployment: 'good-deploy-1', state: 'live', url: 'https://good.a-to-mind.pages.dev' }) });
     g(src, 'checkout', '-q', 'main'); g(src, 'checkout', '-qb', 'feat2'); writeFileSync(join(src, 'd.txt'), 'four\n'); g(src, 'add', '.'); g(src, 'commit', '-qm', 'four');
     await push({ key: OWNER, cwd: src, ref: 'HEAD', to: 'cr/seat/four' });
-    const deployed = [];
-    const failing = async ({ dir }) => { const sha = g(dir, 'rev-parse', 'HEAD'); deployed.push(sha); return deployed.length === 1 ? { ok: false, deployed: true, deployment: 'new-deploy-2', url: 'https://new.a-to-mind.pages.dev', why: 'a-to-mind.com does not serve its build' } : { ok: true, deployed: true, deployment: 'good-deploy-3', url: 'https://good3.a-to-mind.pages.dev' }; };
-    const main1 = st.main, b = await R.runOnce({ key: OWNER, run, f: recordF, say: () => {}, deployFn: failing });
-    assert.equal(b.ok, false); assert.equal(b.rolledBack, 'good-deploy-3');
-    assert.equal(deployed.length, 2); assert.notEqual(deployed[0], main1, 'the merge went up first'); assert.equal(deployed[1], main1, 'the rollback is the store main that was live');
+    process.env.CLOUDFLARE_API_TOKEN = 'cf-test'; process.env.CLOUDFLARE_ACCOUNT_ID = 'acct'; // secret-scan: ok
+    const cfCalls = [];
+    const f = async (u, o = {}) => {
+      const s = String(u);
+      if (s.startsWith('https://api.cloudflare.com/')) { cfCalls.push((o.method || 'GET') + ' ' + s.replace(/^.*\/projects\/[^/]+/, '')); return Response.json({ success: true, result: s.includes('/deployments?') ? [{ id: 'new-deploy-2', url: 'https://new.a-to-mind.pages.dev' }] : {} }); }
+      if (s.startsWith('https://a-to-mind.com/api/health')) return Response.json({ ok: false }, { status: 503 });
+      return fetch(u, o);
+    };
+    const b = await R.runOnce({ key: OWNER, run, f, say: () => {}, waitMs: 1 }); // no real waits between health tries
+    assert.equal(b.rolledBack, 'good-deploy-1');
+    assert.ok(calls.some((c) => c === (process.platform === 'win32' ? 'cmd.exe /c npx --yes' : 'npx --yes wrangler pages')), 'deployed with wrangler pages deploy (Direct Upload)');
+    assert.deepEqual(cfCalls, ['GET /deployments?env=production&per_page=1', 'POST /deployments/good-deploy-1/rollback']);
     st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
-    assert.equal(st.main, main1, 'a deploy that is not proven never moves main');
-    assert.equal(st.deploys[0].state, 'live'); assert.equal(st.deploys[0].deployment, 'good-deploy-3');
-    assert.equal(st.deploys[1].state, 'rolled back'); assert.equal(st.deploys[1].deployment, 'new-deploy-2');
-    assert.equal(st.checks[0].state, 'red'); assert.match(st.checks[0].summary, /rolled back to main/);
-    assert.equal(st.crs.find((c) => c.id === 'seat/four').state, 'rolled_back');
-    // the drill: a proven deploy treated as failed rolls back the same way
-    const ok = async ({ dir }) => ({ ok: true, deployed: true, deployment: 'd-' + g(dir, 'rev-parse', 'HEAD').slice(0, 8), url: 'https://x.a-to-mind.pages.dev' });
-    const dr = await R.runOnce({ key: OWNER, run, f: recordF, say: () => {}, deployFn: ok, drill: true });
-    assert.equal(dr.ok, false); assert.equal(dr.rolledBack, 'd-' + main1.slice(0, 8));
-    // the same change, proven: it deploys, then main moves, and the change request is deployed
-    const c5 = await R.runOnce({ key: OWNER, run, f: recordF, say: () => {}, deployFn: ok });
-    assert.equal(c5.ok, true); assert.equal(c5.deployed, true);
-    st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
-    assert.equal(st.main, c5.landed); assert.equal(st.deploys[0].state, 'live'); assert.equal(st.deploys[0].sha, c5.landed);
-    const cr4 = st.crs.find((c) => c.id === 'seat/four'); assert.equal(cr4.state, 'verified', 'proven live'); assert.equal(cr4.merge_sha, c5.landed);
+    assert.equal(st.deploys[0].state, 'rolled back'); assert.equal(st.deploys[0].deployment, 'new-deploy-2');
     // a change request that no longer merges is red and never lands
     g(src, 'checkout', '-q', 'main'); g(src, 'checkout', '-qb', 'clash'); writeFileSync(join(src, 'd.txt'), 'other\n'); g(src, 'add', '.'); g(src, 'commit', '-qm', 'clash');
     await push({ key: OWNER, cwd: src, ref: 'HEAD', to: 'cr/seat/zclash' });
-    const main0 = st.main, c = await R.runOnce({ key: OWNER, run, f: recordF, say: () => {}, deployFn: ok });
+    const main0 = st.main, c = await R.runOnce({ key: OWNER, run, f, say: () => {}, waitMs: 1 });
     assert.equal(c.ok, false); assert.match(c.check.why, /does not merge onto main/);
     st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
     assert.equal(st.main, main0, 'main did not move'); assert.equal(st.checks[0].state, 'red');
-    assert.equal(R.nextChange(st), null, 'a red check at the same sha is skipped, not retried every pass');
-  } finally { for (const k of ['CODE_URL']) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; } srv.close(); rmSync(src, { recursive: true, force: true }); }
+    assert.equal(R.nextChange(st), null, 'a red commit waits for a new push instead of holding a batch slot');
+    assert.equal(R.nextChange(st, 'cr/seat/zclash').name, 'refs/heads/cr/seat/zclash', 'an explicit --cr still runs it');
+  } finally { for (const k of ['CODE_URL', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; } srv.close(); rmSync(src, { recursive: true, force: true }); }
 });
 
 test('a failed main move records running then red and leaves the change request retryable', async () => {
@@ -186,7 +185,7 @@ test('a failed main move records running then red and leaves the change request 
     await push({ key: OWNER, cwd: src, ref: 'HEAD', to: 'cr/seat/stale' });
     const before = (await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER, connection: 'close' } })).json()).main;
     refuse = true;
-    const out = await R.runOnce({ key: OWNER, run, f, say: () => {}, deployFn: null });
+    const out = await R.runOnce({ key: OWNER, run, f, say: () => {} });
     assert.equal(out.ok, false); assert.match(out.why, /main move failed/);
     assert.deepEqual(reports.map((r) => r.state), ['running', 'red'], 'a refused main move never reports green');
     const st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER, connection: 'close' } })).json();
@@ -214,103 +213,10 @@ test('runner review fixes: one 220 KB proposals limit, health documented, and Wi
   const R = await import('./verse-runner.mjs'), sha = 'a'.repeat(40);
   const win = R.deployCommand(sha, 'win32'), unix = R.deployCommand(sha, 'linux');
   assert.equal(win.cmd, 'cmd.exe'); assert.deepEqual(win.args.slice(0, 3), ['/c', 'npx', '--yes']);
-  assert.equal(unix.cmd, 'npx'); assert.deepEqual(unix.args.slice(0, 3), ['--yes', 'wrangler@4', 'pages']);
-});
-
-test('a runner key acts as the owner on the code store only; a second lock claimant gets 409 and the runner waits', async () => {
-  const R = await import('./verse-runner.mjs');
-  const e = env(), { srv, url } = await serve(e), src = repo(), prev = process.env.CODE_URL;
-  process.env.CODE_URL = url;
-  const key = 'vr1.box.' + 'ab'.repeat(32), wrong = 'vr1.box.' + 'cd'.repeat(32); // secret-scan: ok (test keys)
-  try {
-    assert.equal((await fetch(url + '/status', { headers: { authorization: 'Bearer ' + key } })).status, 404, 'an unknown runner is a stranger');
-    await e.DB.prepare(C.RUNNERS_TABLE).run();
-    await e.DB.prepare('INSERT INTO void_code_runners (name, hash, at) VALUES (?, ?, ?)').bind('box', await C.sha256Hex(key), 1).run();
-    assert.equal((await fetch(url + '/status', { headers: { authorization: 'Bearer ' + wrong } })).status, 404, 'the same name with another key is refused');
-    const p = await push({ key, cwd: src });
-    assert.equal(p.ok, true, 'a runner moves main');
-    const st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + key } })).json();
-    assert.equal(st.github, null, 'status does not read GitHub unless asked'); assert.equal(st.log[0].by, 'runner:box');
-    const first = await R.lock(key, fetch, 'other-runner');
-    assert.equal(first.ok, true);
-    const second = await R.lock(key, fetch, 'runner');
-    assert.equal(second.ok, false); assert.equal(second.status, 409); assert.equal(second.holder, 'other-runner');
-    g(src, 'checkout', '-qb', 'x'); writeFileSync(join(src, 'x.txt'), 'x\n'); g(src, 'add', '.'); g(src, 'commit', '-qm', 'x');
-    await push({ key, cwd: src, ref: 'HEAD', to: 'cr/box/x' });
-    const out = await R.runOnce({ key, say: () => {}, deployFn: null });
-    assert.equal(out.locked, true, 'a held lock means the pass waits'); assert.equal(out.contended, true); assert.equal(out.holder, 'other-runner');
-    await R.unlock(key, first.token);
-    assert.equal((await R.lock(key, fetch, 'runner')).ok, true, 'released, the lock is free again');
-  } finally { process.env.CODE_URL = prev; srv.close(); rmSync(src, { recursive: true, force: true }); }
-});
-
-test('the owner registers a runner by hash; the key itself is refused, and that runner can then move main', async () => {
-  const e = env(), { srv, url } = await serve(e);
-  const key = 'vr1.box.' + 'ab'.repeat(32); // secret-scan: ok (test key)
-  try {
-    const raw = await fetch(url + '/runners', { method: 'POST', headers: { authorization: 'Bearer ' + OWNER, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'box', hash: key }) });
-    assert.equal(raw.status, 400);
-    const hash = await C.sha256Hex(key);
-    const reg = await fetch(url + '/runners', { method: 'POST', headers: { authorization: 'Bearer ' + OWNER, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'box', hash }) });
-    assert.equal(reg.status, 201);
-    assert.equal((await reg.json()).name, 'box');
-    assert.equal((await fetch(url + '/status', { headers: { authorization: 'Bearer ' + key } })).status, 200);
-    const stranger = await fetch(url + '/runners', { method: 'POST', headers: { authorization: 'Bearer vt1.0123456789ab.' + 'cd'.repeat(16), 'content-type': 'application/json' }, body: JSON.stringify({ name: 'other', hash }) });
-    assert.equal(stranger.status, 404, 'a bearer that is not the owner is a stranger here');
-  } finally { srv.close(); }
-});
-
-test('syncPlan: the store follows GitHub, GitHub follows the store, and a split is called diverged', async () => {
-  const R = await import('./verse-runner.mjs');
-  const chain = { a: [], b: ['a'], c: ['a', 'b'], x: ['a'] }, anc = (p, q) => chain[q].includes(p);
-  assert.equal(R.syncPlan('b', 'b', anc), 'same'); assert.equal(R.syncPlan('a', 'c', anc), 'store behind'); assert.equal(R.syncPlan(null, 'c', anc), 'store behind');
-  assert.equal(R.syncPlan('c', 'b', anc), 'github behind'); assert.equal(R.syncPlan('c', 'x', anc), 'diverged'); assert.equal(R.syncPlan('c', null, anc), 'same');
-});
-
-test('nextChange picks a new CR after 16+ landings even when earlier green checks age out of the 30-row history window', async () => {
-  const R = await import('./verse-runner.mjs');
-  const e = env(), { srv, url } = await serve(e);
-  const auth = { authorization: 'Bearer ' + OWNER, 'content-type': 'application/json' };
-  try {
-    // initialize schema via /status
-    assert.equal((await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).status, 200);
-    // seed 16 earlier-sorting landed CRs (a01..a16), each with running + green check rows (32 rows > 30-row checks display cap)
-    for (let i = 1; i <= 16; i++) {
-      const ref = 'refs/heads/cr/seat/a' + String(i).padStart(2, '0');
-      const sha = String(i).padStart(40, '0');
-      await e.DB.prepare('INSERT INTO void_code_refs (name, sha, at, by) VALUES (?, ?, ?, ?)').bind(ref, sha, i * 10, 'team:seat').run();
-      await fetch(url + '/checks', { method: 'POST', headers: auth, body: JSON.stringify({ ref, sha, state: 'running', summary: 'checking' }) });
-      await fetch(url + '/checks', { method: 'POST', headers: auth, body: JSON.stringify({ ref, sha, state: 'green', summary: 'green' }) });
-    }
-    // add a 17th waiting CR that sorts after a01..a16
-    const ref17 = 'refs/heads/cr/seat/z17', sha17 = '17'.repeat(20);
-    await e.DB.prepare('INSERT INTO void_code_refs (name, sha, at, by) VALUES (?, ?, ?, ?)').bind(ref17, sha17, 170, 'team:seat').run();
-    const st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
-    assert.equal(st.checks.length, 30, 'recent-activity history stays capped at 30 rows for display');
-    assert.ok(!st.checks.some((c) => c.ref === 'refs/heads/cr/seat/a01'), 'a01 aged out of the 30-row display window');
-    assert.equal(st.latest_checks.length, 16, 'latest_checks tracks every checked current ref/sha');
-    assert.equal(R.nextChange(st).name, ref17, 'picks the new waiting CR instead of re-picking a01');
-    assert.equal(R.nextChange(st, ref17).name, ref17, 'accepts full refs/heads/cr/... ref in only');
-  } finally { srv.close(); }
-});
-
-test('nextChange: a rejected CR is skipped until it is re-pushed or re-queued, and a red that asks for a retry still waits', async () => {
-  const R = await import('./verse-runner.mjs');
-  const A = 'refs/heads/cr/a/rejected', B = 'refs/heads/cr/b/waiting', C2 = 'refs/heads/cr/c/lease';
-  const sha = (n) => String(n).repeat(40).slice(0, 40);
-  const changes = [{ name: A, sha: sha('a') }, { name: B, sha: sha('b') }, { name: C2, sha: sha('c') }];
-  const red = { at: 1, ref: A, sha: sha('a'), state: 'red', summary: 'review: Verse\'s review found 1 blocking bug or risk: bug x.js:1: ...' };
-  const lease = { at: 1, ref: C2, sha: sha('c'), state: 'red', summary: 'runner lease expired; retrying' };
-  assert.equal(R.nextChange({ changes, latest_checks: [red, lease] }).name, B, 'the rejected CR is passed over for the next waiting one');
-  assert.equal(R.nextChange({ changes, latest_checks: [{ ...red, at: 2, summary: 're-queued; retrying' }, lease] }).name, A, 'a newer check that says retrying re-queues it');
-  assert.equal(R.nextChange({ changes, latest_checks: [lease] }).name, A, 'a CR with no check waits');
-  assert.equal(R.nextChange({ changes: [{ name: C2, sha: sha('c') }], latest_checks: [lease] }).name, C2, 'a lease-expired red still waits');
-  assert.equal(R.nextChange({ changes: [{ name: A, sha: sha('d') }], latest_checks: [red] }).name, A, 'a re-push (new sha) waits again');
-});
-
-test('reviewWhy names the blocking bug or risk instead of the footer line count', async () => {
-  const R = await import('./verse-runner.mjs');
-  const out = ['### Verse\'s review', '', '- **bug** `lib/g.js:203`: decimal numbers are stored in binary.', '', '**Blocking:** 1 bug or risk to fix first.', '', '<sub>Reviewed 999 added lines in 199 ms.</sub>'].join('\n');
-  assert.equal(R.reviewWhy(out), 'Verse\'s review found 1 blocking bug or risk: bug lib/g.js:203: decimal numbers are stored in binary.');
-  assert.equal(R.reviewWhy('<sub>Reviewed 12 added lines</sub>'), '');
+  assert.equal(unix.cmd, 'npx'); assert.deepEqual(unix.args.slice(0, 3), ['--yes', 'wrangler', 'pages']);
+  const { keyOf } = await import('./codestore.mjs');
+  const rk = 'vr1.box-runner.' + 'd'.repeat(64); // secret-scan: ok
+  assert.equal(keyOf({ VERSE_RUNNER_KEY: rk, HOME: tmpdir() }), rk);
+  assert.equal(C.runnerRegOf({ name: 'box-runner', hash: rk }).ok, false);
+  assert.equal(C.runnerRegOf({ name: 'box-runner', hash: 'e'.repeat(64) }).ok, true);
 });

@@ -11,111 +11,6 @@
     "protocolVersion": "2025-06-18",
     "tools": [
       {
-        "name": "verse_context",
-        "title": "Verse MCP context summary",
-        "description": "Compact overview of this Verse MCP server: server identity, protocol version, tool counts by category (gateway, core, skill, paid), and how to search and invoke read-only tools dynamically without loading the full catalog.",
-        "inputSchema": {
-          "type": "object",
-          "properties": {
-            "response_type": {
-              "type": "string",
-              "enum": [
-                "text",
-                "raw_data",
-                "image"
-              ],
-              "description": "What to get back: 'text' (default) or 'raw_data' (the structured result as JSON). 'image' is not offered yet."
-            }
-          }
-        },
-        "annotations": {
-          "readOnlyHint": true,
-          "destructiveHint": false,
-          "idempotentHint": true,
-          "openWorldHint": false
-        }
-      },
-      {
-        "name": "verse_search_tools",
-        "title": "Search Verse MCP tools",
-        "description": "Search Verse MCP tools by keyword and optional category (gateway, core, skill, paid, all). Returns matching tool names, titles, descriptions and input schemas so an agent can discover tools on demand.",
-        "inputSchema": {
-          "type": "object",
-          "properties": {
-            "query": {
-              "type": "string",
-              "description": "Keywords to match against tool names, titles and descriptions (omit or empty to list top tools)."
-            },
-            "category": {
-              "type": "string",
-              "enum": [
-                "all",
-                "gateway",
-                "core",
-                "skill",
-                "paid"
-              ],
-              "description": "Filter by tool category (default: all)."
-            },
-            "limit": {
-              "type": "number",
-              "description": "Max tools to return (1 to 25, default 10)."
-            },
-            "response_type": {
-              "type": "string",
-              "enum": [
-                "text",
-                "raw_data",
-                "image"
-              ],
-              "description": "What to get back: 'text' (default) or 'raw_data' (the structured result as JSON). 'image' is not offered yet."
-            }
-          }
-        },
-        "annotations": {
-          "readOnlyHint": true,
-          "destructiveHint": false,
-          "idempotentHint": true,
-          "openWorldHint": false
-        }
-      },
-      {
-        "name": "verse_call_tool",
-        "title": "Call a read-only Verse MCP tool by name",
-        "description": "Dynamically invoke any read-only Verse MCP tool by name with its arguments object, using the same safety checks as tools/call. Refuses blocked names, recursive calls, and paid_* tools (call paid_* tools directly with x402 payment).",
-        "inputSchema": {
-          "type": "object",
-          "required": [
-            "name"
-          ],
-          "properties": {
-            "name": {
-              "type": "string",
-              "description": "The exact tool name from verse_search_tools."
-            },
-            "arguments": {
-              "type": "object",
-              "description": "Arguments object to pass to the target tool."
-            },
-            "response_type": {
-              "type": "string",
-              "enum": [
-                "text",
-                "raw_data",
-                "image"
-              ],
-              "description": "What to get back: 'text' (default) or 'raw_data' (the structured result as JSON). 'image' is not offered yet."
-            }
-          }
-        },
-        "annotations": {
-          "readOnlyHint": true,
-          "destructiveHint": false,
-          "idempotentHint": false,
-          "openWorldHint": true
-        }
-      },
-      {
         "name": "ask_void",
         "title": "Ask Verse anything",
         "description": "Ask Verse a question in plain words and get its answer: a short, direct answer from Verse's answer engine (a-to-mind.com), citing the Wikipedia pages it drew on when they match. Ask about Verse itself (\"what are you building?\") and it answers from its own live facts. Up to 12 model answers a minute per caller; a repeated question may come from the 7-day cache.",
@@ -508,6 +403,38 @@
             "ask": {
               "type": "string",
               "description": "The ask in plain words (3 to 600 characters), e.g. \"tell me a joke\"."
+            },
+            "response_type": {
+              "type": "string",
+              "enum": [
+                "text",
+                "raw_data",
+                "image"
+              ],
+              "description": "What to get back: 'text' (default) or 'raw_data' (the structured result as JSON). 'image' is not offered yet."
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": true
+        }
+      },
+      {
+        "name": "skill_quote",
+        "title": "Verse's quote skill",
+        "description": "Ask Verse's \"quote\" skill (Words and the world), one of the proven skills with the most evidence that Verse offers over MCP (read-only): rated proven on a-to-mind.com from evidence (real asks in Verse's benchmark, its tests), never from how it describes itself. Asks like \"inspirational quote\", \"random quote\", \"tell me a quote\". The skill's own code answers it on the server, the same code that draws its card on a-to-mind.com (no model), with the sources its card cites; an ask the skill does not take is refused, not guessed. Times are worked out on the server's clock (UTC). The card itself is at the \"open\" link in the result.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "ask"
+          ],
+          "properties": {
+            "ask": {
+              "type": "string",
+              "description": "The ask in plain words (3 to 600 characters), e.g. \"inspirational quote\"."
             },
             "response_type": {
               "type": "string",
@@ -9188,6 +9115,21 @@
       ]
     },
     {
+      "name": "delivery-pack",
+      "description": "capture a business idea and turn it into a structured handoff package",
+      "examples": [
+        "package this idea: automate client onboarding",
+        "handoff pack for my SaaS idea",
+        "delivery package: invoice reminders that run themselves",
+        "make a delivery pack for the support ticket router"
+      ],
+      "try": [
+        "https://a-to-mind.com/?q=package%20this%20idea%3A%20automate%20client%20onboarding",
+        "https://a-to-mind.com/?q=handoff%20pack%20for%20my%20SaaS%20idea",
+        "https://a-to-mind.com/?q=delivery%20package%3A%20invoice%20reminders%20that%20run%20themselves"
+      ]
+    },
+    {
       "name": "phase",
       "description": "phase",
       "examples": [
@@ -9494,6 +9436,23 @@
         "https://a-to-mind.com/?q=scan%20my%20subscriptions",
         "https://a-to-mind.com/?q=find%20unused%20subscriptions",
         "https://a-to-mind.com/?q=subscription%20scanner"
+      ]
+    },
+    {
+      "name": "codestore-cr",
+      "description": "bypass the GitHub PR/Actions landing gate by using Verse's own",
+      "examples": [
+        "codestore cr",
+        "codestore change request",
+        "ship without github",
+        "land without github",
+        "bypass github gate",
+        "codestore cr for antigravity/fix-1"
+      ],
+      "try": [
+        "https://a-to-mind.com/?q=codestore%20cr",
+        "https://a-to-mind.com/?q=codestore%20change%20request",
+        "https://a-to-mind.com/?q=ship%20without%20github"
       ]
     }
   ]

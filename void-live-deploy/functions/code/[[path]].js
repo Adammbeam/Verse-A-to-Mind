@@ -60,7 +60,11 @@ export async function onRequest({ request, env, params, fetchFn = fetch, now = D
       const recent = (await env.DB.prepare('SELECT at, by, what, bytes FROM void_code_log ORDER BY id DESC LIMIT 30').all()).results || [];
       const lk = await env.DB.prepare('SELECT branch, holder, acquired_at, expires_at FROM void_code_merge_lock WHERE branch = ? AND expires_at > ?').bind('main', now).first();
       // A missing lease condemns a running check only after the whole lease (3 minutes), not after 30 seconds. The renew runs on its own thread; a status read must not mark a check the runner is still inside.
-      if (!lk) await env.DB.prepare("UPDATE void_code_checks SET state = 'red', summary = 'runner lease expired; retrying' WHERE state = 'running' AND at < ?").bind(now - (3 * 60 * 1000)).run().catch(() => null);
+      if (!lk) {
+        const staleAt = now - (3 * 60 * 1000);
+        await env.DB.prepare("UPDATE void_code_checks SET state = 'red', summary = 'runner lease expired; retrying' WHERE state = 'running' AND at < ?").bind(staleAt).run().catch(() => null);
+        await env.DB.prepare("UPDATE void_code_cr SET state = 'submitted', check_state = '', check_summary = 'runner lease expired; retrying', updated_at = ? WHERE state = 'checking' AND updated_at < ?").bind(now, staleAt).run().catch(() => null);
+      }
       const checks = (await env.DB.prepare('SELECT at, ref, sha, state, summary, by FROM void_code_checks ORDER BY id DESC LIMIT 30').all()).results || [];
       const latestChecks = (await env.DB.prepare('SELECT c.at, c.ref, c.sha, c.state, c.summary, c.by FROM void_code_checks c JOIN void_code_refs r ON r.name = c.ref AND r.sha = c.sha WHERE c.id = (SELECT MAX(c2.id) FROM void_code_checks c2 WHERE c2.ref = c.ref AND c2.sha = c.sha)').all()).results || [];
       const deploys = (await env.DB.prepare('SELECT at, sha, deployment, state, url, by FROM void_code_deploys ORDER BY id DESC LIMIT 20').all()).results || [];

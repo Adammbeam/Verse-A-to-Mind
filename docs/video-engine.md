@@ -2,7 +2,7 @@
 
 ## Audit: what existed before today
 - **Films of lab experiments** — `tools/record.mjs` opens a fringe experiment in headless Chrome, films it 9:16 with a hook card,
-  caption from the ledger and an end card; `.github/workflows/record.yml` runs daily (3 films) and after each deploy. Output: MP4 +
+  caption from the ledger and an end card; `archive/workflows/record.yml` runs daily (3 films) and after each deploy. Output: MP4 +
   title/description/tags as a **draft GitHub release** (last runs 2026-10-14 succeeded; several releases were the same experiment).
 - **On the site** — `functions/api/films.js` stores films in R2 (`void-films`) and lists them on `/films/` with signed watch links;
   `films-live.yml` / `tools/films-live.mjs` push them up. `skills/films.js` answers "films" asks; `api/film-review.js` takes verdicts.
@@ -23,7 +23,7 @@
   (`docs/video-tricks.md`, incl. procedural explosions and UFOs), synthesized beat, end card "a-to-mind.com / TRY IT: type ..."
   crossfading into frame one for a seamless loop. Writes `<date>-<moment>.mp4` + `manifest.json` (title, description with
   chapters, hashtags, deep link, support line, post time, `post: draft | automated-when-connected` per platform).
-- `.github/workflows/clips.yml` — renders the batch daily on a GitHub runner (not Workers AI) and keeps it as a draft release.
+- `archive/workflows/clips.yml` — renders the batch daily on a GitHub runner (not Workers AI) and keeps it as a draft release.
 - `functions/c/[clip].js` — `a-to-mind.com/c/<clip>?p=<platform>&q=<ask>` counts the visit in D1 (`void_clip_visits`: clip,
   platform, time; no IP/cookie) and 302s to `/?q=<ask>&src=clip`. `GET /c/_stats` (owner) = visits per clip and platform.
 - Self-knowledge: `self.json.clips` (trick names, learned tricks, visits). Verse's daily reflection now also returns `next_trick`.

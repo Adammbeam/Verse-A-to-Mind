@@ -1,11 +1,5 @@
 # Verse Git + Change Requests: Architecture Spec (Grounded)
 
-> Corrections, 2026-12-02 (checked against the code): the store speaks git's dumb HTTP protocol, not smart HTTP, and there is no
-> receive-pack: `tools/codestore.mjs push` uploads packs and moves refs by compare and swap. `submit`, `POST /api/code/cr`,
-> `tools/migrate-codestore.mjs`, `tools/clone.mjs` and `POST /api/code/deploy` do not exist. The change-request model, status,
-> ownership guard and merge lock are `GET/POST /code/verse.git/crs`, `PATCH crs/<id>` and `POST lock` (#321). Checks, deploys and
-> rollback are `tools/verse-runner.mjs` with `tools/box-deploy.mjs`. What runs today: `docs/verse-sovereign-deploy.md`.
-
 ## Goal
 
 Verse owns its own Git host, Change Requests, checks, and merges. GitHub becomes a read-only mirror, never the gatekeeper. No GitHub token is needed for any Verse operation.
@@ -26,7 +20,7 @@ Verse owns its own Git host, Change Requests, checks, and merges. GitHub becomes
 
 1. **`tools/codestore.mjs` already IS a GitHub-free Git remote.** Agents push real Git commits via `push --to cr/<name>` using their team key. No new diff-parser needed in `/api/team`.
 2. **Cloudflare Workers cannot run `node tools/pre-pr.mjs` or `git apply`.** The Worker only stores proposals/CRs. `tools/local-ship.mjs` is the runner that applies diffs, runs Node checks, and ships. The clock calls `codestoreTick`.
-3. **Skip placeholder tools.** No `tools/migrate-codestore.mjs`, no `tools/clone.mjs`, no `POST /api/code/deploy` running Node. Anchor on real files: `tools/codestore.mjs`, `codestoreTick`, `tools/local-ship.mjs`.
+3. **Skip placeholder tools.** No migrate-codestore or clone placeholder tools, no `POST /api/code/deploy` running Node. Anchor on real files: `tools/codestore.mjs`, `codestoreTick`, `tools/local-ship.mjs`.
 
 ## Layer 1: Code Store + Native Push (split into L1a + L1b)
 

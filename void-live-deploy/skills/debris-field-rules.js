@@ -172,7 +172,14 @@ function rival(seed, cap) {
 export function tick(s, input = {}) {
   if (s.phase === 'over') return s;
   s.clock++; s.sfx = 0; s.cue = '';
-  if (s.phase === 'title') { if (input.fire || input.flap || input.auto || input.bot || input.step || input.dash || input.left || input.right || input.up || input.down || input.sx || input.sy) s.phase = 'play'; return s; }
+  if (s.phase === 'title') {
+    const go = input.fire || input.flap || input.auto || input.bot || input.step || input.dash || input.left || input.right || input.up || input.down || input.sx || input.sy;
+    if (go) {
+      s.phase = 'play';
+      if (!input.bot && !s.opened) { s.opened = 1; spawn(s, 'chase', { x: W * 0.72, y: H * 0.32 }); spawn(s, 'chase', { x: W * 0.8, y: H * 0.68 }); }
+    }
+    return s;
+  }
   s.tick++;
   if (input.bot === 'film' && s.tick % 70 === 20) input.dash = true;
   s.sx = input.sx || 0; s.sy = input.sy || 0;
@@ -348,7 +355,7 @@ export function draw(g, s) {
     g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - b.vx * 0.6, b.y - b.vy * 0.6); g.stroke();
     g.shadowBlur = 0; g.fillStyle = '#fff'; g.beginPath(); g.arc(b.x, b.y, 2.5, 0, 7); g.fill();
   }
-  if (s.you.alive && s.phase !== 'title' && !(s.you.inv && s.clock % 4 < 2)) hull(g, s.you.x, s.you.y, s.you.aim, s.clock, s.you.shield);
+  if (s.you.alive && !(s.you.inv && s.clock % 4 < 2)) hull(g, s.you.x, s.you.y, s.you.aim, s.clock, s.you.shield);
   stickRing(g, s);
   hud(g, s);
   if (s.banner > 8 && s.phase === 'play') {
@@ -378,16 +385,16 @@ function hud(g, s) {
   g.fillStyle = '#d8fff8'; g.font = '14px ui-sans-serif, system-ui, sans-serif'; g.fillText(s.you.dash > 0 ? 'DASH' : 'DASH READY', W - 230, H - 48);
 }
 function titleCard(g) {
-  g.globalAlpha = 0.78; g.fillStyle = '#07060f'; g.fillRect(0, H / 2 - 210, W, 420);
+  g.globalAlpha = 0.82; g.fillStyle = '#07060f'; g.fillRect(0, H / 2 - 200, W, 400);
   g.globalAlpha = 1; g.textAlign = 'center'; g.fillStyle = '#f4f1ea'; g.font = '700 64px ui-sans-serif, system-ui, sans-serif';
   g.fillText('DEBRIS FIELD', W / 2, H / 2 - 120);
-  g.fillStyle = '#4fe3e3'; g.font = '700 28px ui-sans-serif, system-ui, sans-serif'; g.fillText('Update ' + update, W / 2, H / 2 - 68);
+  g.fillStyle = '#4fe3e3'; g.font = '700 28px ui-sans-serif, system-ui, sans-serif'; g.fillText('How to play', W / 2, H / 2 - 64);
   g.fillStyle = '#f4f1ea'; g.font = '22px ui-sans-serif, system-ui, sans-serif';
-  g.fillText("What's new", W / 2, H / 2 - 22);
-  g.fillText('Verse sets three marks you can really beat. Passing one is a moment.', W / 2, H / 2 + 16);
-  g.fillText('The first waves start gentle, then it ramps up.', W / 2, H / 2 + 48);
-  g.fillText('Every hit, wave and crystal has its own sound.', W / 2, H / 2 + 80);
-  g.fillStyle = '#7ef6ff'; g.fillText('Arrows or WASD move. It fires by itself; the pointer aims. Shift or space dashes.', W / 2, H / 2 + 132);
+  g.fillText('Arrows or WASD move. The ship fires by itself.', W / 2, H / 2 - 16);
+  g.fillText('The pointer aims. Shift or space dashes.', W / 2, H / 2 + 20);
+  g.fillText('Beat Verse’s three marks. You have three lives.', W / 2, H / 2 + 56);
+  g.fillStyle = '#7ef6ff'; g.font = '700 28px ui-sans-serif, system-ui, sans-serif';
+  g.fillText('Start — tap, click, or press space', W / 2, H / 2 + 116);
   g.textAlign = 'left';
 }
 function deviceBest() {

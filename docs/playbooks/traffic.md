@@ -13,7 +13,7 @@ Cloudflare token with zone analytics appears. The owner will not switch on Cloud
   per connection in `void_visit_seen` for unique visitors (deleted the next day). Its header says what a stranger could make it do.
 - `GET /api/visit?days=N` (1 to 31) returns per day views and unique visitors of each class, and people's top pages, referrer hosts and
   countries (a key seen fewer than twice is folded into "other").
-- `tools/traffic.mjs` (daily, `.github/workflows/traffic.yml`, 05:17 UTC) tries Cloudflare's GraphQL Analytics first with every token it is
+- `tools/traffic.mjs` (daily, `.github/workflows-parked/traffic.yml`, 05:17 UTC) tries Cloudflare's GraphQL Analytics first with every token it is
   given (`httpRequestsAdaptiveGroups` for HTML responses to eyeballs, split by user agent; `httpRequests1dGroups` for page views and uniques),
   then falls back to `/api/visit`. It writes `domains/traffic.json` (counts only) and the workflow commits it with its own token, so no deploy
   starts. `tools/self-context.mjs` copies the line into `self.json` `people` at the next deploy; the growth card shows it under the velocity.

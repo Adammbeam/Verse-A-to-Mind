@@ -1,3 +1,4 @@
+import { howToStart, shouldWait } from './how-to-start.js';
 // Shared controls for a Studio arcade game (skills/*-rules.js): keyboard, touch, pause, sound, a new round,
 // a daily seed, a best score on this device, and a link that carries the seed and the score.
 // The card on the stage and the arcade page both call drive(). Nothing is sent anywhere.
@@ -26,7 +27,7 @@ const BEST = 'a2m.void.arcade.best.v1';
 const SOUND = 'a2m.void.arcade.sound.v1';
 const readBest = () => { try { return JSON.parse(localStorage.getItem(BEST) || '{}') || {}; } catch (_) { return {}; } };
 const writeBest = (id, n) => { try { const b = readBest(); if (!(n > (b[id] || 0))) return b[id] || 0; b[id] = n; localStorage.setItem(BEST, JSON.stringify(b)); return n; } catch (_) { return n; } };
-const soundOn = () => { try { return localStorage.getItem(SOUND) !== '0'; } catch (_) { return true; } }; // on unless you turned it off (2026-11-20 fun audit: silent games felt dead)
+const soundOn = () => { try { return localStorage.getItem(SOUND) === '1'; } catch (_) { return false; } }; // off until the Sound button is pressed
 
 /** one sound per cue a game sets (s.cue): a soft shot, a crunchy boom, a rising win, a two-note wave; anything else is a short blip. */
 function beep(bag, cue = '') {
@@ -62,6 +63,7 @@ export function drive(card, game, opt = {}) {
   let daily = linked && q.get('daily') === '1';
   if (daily) seed = daySeed();
   let s = game.create(seed >>> 0), paused = false, done = false, sound = soundOn();
+  if (!named && shouldWait(typeof location !== 'undefined' ? location.search : '')) { paused = true; howToStart(game.id, () => { paused = false; }); }
   const held = { left: false, right: false, up: false, down: false };
   let edge = { flap: false, fire: false, dir: '' };
   const bag = {};
