@@ -1,0 +1,15 @@
+{
+ "groups": {
+  "voice": [0],
+  "cat": [76,77,78],
+  "dog": [69,70],
+  "water": [364,365],
+  "door": [348,352,353],
+  "dishes": [358,359,436],
+  "appliance": [362,363,367,371]
+ },
+ "thresholds": {"cat":0.1,"dog":0.55,"water":0.15,"dishes":0.1},
+ "names": {"cat":"Cat","dog":"Dog","water":"Water","dishes":"Dishes"},
+ "voiceScrub": 0.1,
+ "note": "YAMNet class indices (521 classes) per Echo Rooms label group. A sound gets the label of the group with the highest score, only when that score reaches the group's threshold; groups with no threshold (voice, door, appliance) are never shown as a label. voice is the scrub: a sound whose Speech score reaches voiceScrub is kept out of shared rooms. Thresholds are measured by tools/echo-yamnet-ref.py on tools/echo-eval-set.json."
+}
