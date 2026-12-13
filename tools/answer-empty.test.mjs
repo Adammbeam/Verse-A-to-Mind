@@ -87,3 +87,17 @@ test('?fresh=1 skips the D1 row too, so a repeated cache-bypassed answer is a fr
   assert.equal(j.followed, false);
   assert.ok(ai.calls > 0, 'the model ran rather than the D1 row');
 });
+
+test('30 consecutive cache-bypassed contamination runs stay answered, unfollowed, Paris-only (idea-7704)', async () => {
+  const ask = "What's the capital of France?";
+  const before = { ask: 'My favorite color is green.', answer: 'Green is a calm color.' };
+  for (let i = 0; i < 30; i++) {
+    const { env, ai } = world('Paris is the capital of France.');
+    const j = await post(env, { ask, before }, '/api/answer?fresh=1');
+    assert.notEqual(j.noAnswer, true, 'run ' + i + ': blank/noAnswer');
+    assert.match(String(j.answer || ''), /Paris/, 'run ' + i + ': missing Paris');
+    assert.equal(j.followed, false, 'run ' + i + ': followed earlier ask');
+    assert.doesNotMatch(String(j.answer || ''), /\b(green|colou?rs?|favou?rite)\b/i, 'run ' + i + ': contaminated by earlier ask');
+    assert.ok(ai.calls > 0, 'run ' + i + ': fresh=1 should bypass cache');
+  }
+});
