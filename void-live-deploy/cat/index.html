@@ -27,8 +27,8 @@ input[type=file]{display:none}ul{margin:.4em 0;padding-left:1.2em;line-height:1.
 <button class="big" id="record">● Record a meow</button>
 <div class="row">
 <label class="file">Upload audio<input type="file" id="upload" accept="audio/*"></label>
-<button id="sampleGreet">Try a sample greeting</button>
-<button id="sampleDemand">Try a sample demand</button>
+<button id="sampleGreet">Sample: greeting</button>
+<button id="sampleDemand">Sample: demand</button>
 </div>
 <canvas id="wave" width="700" height="90" aria-label="Sound waveform"></canvas>
 <p class="small" id="status"></p>
@@ -57,6 +57,7 @@ input[type=file]{display:none}ul{margin:.4em 0;padding-left:1.2em;line-height:1.
 </div>
 <p class="small" id="labelNote"></p>
 </div>
+
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -93,11 +94,11 @@ function classify(f){
   if(ctx.has('newperson'))s.distress+=2;
   if(ctx.has('litter'))s.distress+=3;
   const info={
-    greeting:['A greeting — “hi, you’re here”','Short, light call, the classic hello.','Say hi back, slow blink, let them come to you.'],
-    demand:['A demand — “I want something now”','Longer or repeated calls aimed at a person usually mean food, a door, or a routine that is late.','Food and water, the door they are facing, then the usual routine.'],
-    attention:['Attention — “come here / notice me”','Repeated mid-length calls, often at night or from another room.','Go see what they are near; play or company usually ends it.'],
-    distress:['Uneasy or uncomfortable','Lower, longer vocalizing can mean stress, discomfort, or pain — context matters most here.','Litter box, hiding, appetite, recent changes. Repeated or paired with other signs: vet.'],
-    chirp:['A chirp / trill — friendly, excited','Short high sound, often at birds, toys, or a favorite person arriving.','Nothing needed — this is a good sound.']};
+    greeting:['Greeting','Short, light call, the classic hello.','Say hi back, slow blink, let them come to you.'],
+    demand:['Wants something','Longer or repeated calls aimed at a person usually mean food, a door, or a routine that is late.','Food and water, the door they are facing, then the usual routine.'],
+    attention:['Wants attention','Repeated mid-length calls, often at night or from another room.','Go see what they are near; play or company usually ends it.'],
+    distress:['Uneasy','Lower, longer vocalizing can mean stress, discomfort, or pain — context matters most here.','Litter box, hiding, appetite, recent changes. Repeated yowling, hiding, not eating, straining, drooling, or a sudden voice change: vet.'],
+    chirp:['Chirp — friendly','Short high sound, often at birds, toys, or a favorite person arriving.','Nothing needed — this is a good sound.']};
   const ranked=Object.entries(s).sort((a,b)=>b[1]-a[1]);
   const total=ranked.reduce((a,[,v])=>a+Math.max(0,v),0)||1;
   const [top,score]=ranked[0];
@@ -107,18 +108,18 @@ function classify(f){
 }
 
 function render(f){last=f;const r=classify(f);
-  $('result').style.display='block';$('meaning').textContent=r.meaning;
+  $('result').style.display='block';$('meaning').textContent=r.meaning+' · '+r.conf+'%';
   $('confbar').style.width=r.conf+'%';
-  $('conf').textContent=r.conf+'% confidence · '+f.voiced.toFixed(2)+'s of voice · '+f.calls+' call'+(f.calls>1?'s':'')+(f.pitch?' · pitch ~'+Math.round(f.pitch)+' Hz':'');
+  $('conf').textContent=+f.voiced.toFixed(2)+'s of voice · '+f.calls+' call'+(f.calls>1?'s':'')+(f.pitch?' · pitch ~'+Math.round(f.pitch)+' Hz':'');
   $('why').textContent=r.why;$('alts').textContent=r.alts;$('check').textContent=r.check;
-  $('labelNote').textContent=labels[r.top]?'You confirmed this kind of call '+labels[r.top]+' time(s) before.':'';
+  $('labelNote').textContent=labels[r.top]?'Confirmed '+labels[r.top]+'× before.':'';
   $('labelBtn').onclick=()=>{labels[r.top]=(labels[r.top]||0)+1;localStorage.setItem('catLabels',JSON.stringify(labels));render(f);};
 }
 async function decodeAndRun(arrayBuffer){
   const ac=new(window.AudioContext||window.webkitAudioContext)();
   const buf=await ac.decodeAudioData(arrayBuffer);
   render(analyze(buf));
-  $('status').textContent='Done';
+  $('status').textContent='';
 }
 let recorder,chunks=[];
 $('record').onclick=async()=>{
@@ -130,7 +131,7 @@ $('record').onclick=async()=>{
     recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());$('record').textContent='● Record a meow';
       try{await decodeAndRun(await new Blob(chunks).arrayBuffer());}
       catch(e){$('status').innerHTML='<span class="err">'+e.message+'</span>';}};
-    recorder.start();$('record').textContent='■ Stop';$('status').textContent='Listening…';
+    recorder.start();$('record').textContent='■ Stop';$('status').textContent='Listening… tap Stop when the meow ends.';
   }catch(e){$('status').innerHTML='<span class="err">Microphone blocked or unavailable. Allow mic access, or upload audio / try a sample instead.</span>';}
 };
 $('upload').onchange=async e=>{const f=e.target.files[0];if(!f)return;
@@ -147,7 +148,7 @@ function sample(kind){
       const env=Math.sin(Math.PI*Math.min(1,p))**1.5;
       d[Math.floor(start*sr)+i]=env*(0.7*Math.sin(phase)+0.25*Math.sin(2*phase)+0.1*Math.sin(3*phase));}}
   render(analyze(buf));
-  $('status').textContent='Done';
+  $('status').textContent='';
 }
 $('sampleGreet').onclick=()=>sample('greet');
 $('sampleDemand').onclick=()=>sample('demand');
