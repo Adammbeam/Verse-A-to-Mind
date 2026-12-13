@@ -28,7 +28,7 @@ const mk = async (init) => { const ctx = await b.newContext({ viewport: { width:
 if (!process.env.ECHO_REAL) { const { ctx, p, errs } = await mk(); await p.goto(base + '/echo-rooms/', { waitUntil: 'load' });
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= 390), 'no sideways overflow at 390 px'); ok((await p.locator('h1').innerText()) === 'Echo Rooms', 'the title is Echo Rooms');
   await p.click('#rec'); await p.waitForSelector('#room:not([hidden])', { timeout: 25000 });
-  ok(/Playing the room/.test(await p.locator('#msg').innerText()), 'the room appears after 10 s and says it is playing');
+  const m0 = await p.locator('#msg').innerText(); ok(/Playing the room/.test(m0), 'the room appears after 10 s and says it is playing' + (/Playing/.test(m0) ? '' : ' (it said: ' + m0 + ')'));
   await p.waitForTimeout(1500); const lv = await p.evaluate(() => window.__echo.level()); ok(lv > 0.002, 'the room makes sound: peak ' + lv.toFixed(4)); ok((await p.evaluate(() => window.__echo.room.seconds)) >= 3, 'the bed is at least 3 s long');
   console.log('room', JSON.stringify(await p.evaluate(() => window.__echo.room))); const n = await p.evaluate(() => window.__echo.room.things.length); ok(n >= 2 && n <= 8 && (await p.locator('#things button').count()) === n, 'the knocks are objects in the room: ' + n + ' sounds, each with a button');
   await p.click('#things button >> nth=0'); await p.waitForTimeout(300); ok(/away\./.test(await p.locator('#msg').innerText()), 'tapping a sound plays it where it stands and says where');
@@ -36,6 +36,11 @@ if (!process.env.ECHO_REAL) { const { ctx, p, errs } = await mk(); await p.goto(
   await p.screenshot({ path: path.join(out, 'echo-rooms-390.png') });
   await p.click('#halt'); ok(!(await p.evaluate(() => window.__echo.playing)) && /Stopped/.test(await p.locator('#msg').innerText()), 'Stop stops it and says so');
   await p.click('#enter'); await p.waitForTimeout(800); ok(await p.evaluate(() => window.__echo.playing), 'Enter starts it again');
+  await p.click('#save'); await p.waitForFunction(() => /^Saved/.test(document.getElementById('msg').textContent), null, { timeout: 5000 }); const was = await p.evaluate(() => window.__echo.room.seed);
+  await p.reload({ waitUntil: 'load' }); await p.waitForSelector('#saved li button'); ok(/Open · .* sounds/.test(await p.locator('#saved li button').first().innerText()), 'after a reload the saved room is listed');
+  await p.click('#saved li button >> nth=0'); await p.waitForSelector('#room:not([hidden])'); ok((await p.evaluate(() => window.__echo.room.seed)) === was && (await p.evaluate(() => window.__echo.room.things.length)) >= 2, 'opening it brings the same room back, with its sounds');
+  await p.click('#save'); await p.waitForTimeout(400); ok(/free plan keeps 1 room/.test(await p.locator('#msg').innerText()), 'a second room on the free plan says why it was not saved');
+  await p.click('#saved li button >> nth=1'); await p.waitForTimeout(400); ok(await p.locator('#saved li').count() === 0, 'Delete removes it');
   ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs[0] : '')); await ctx.close(); }
 if (!process.env.ECHO_REAL) { const { ctx, p } = await mk(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(Object.assign(new Error('x'), { name: 'NotAllowedError' })); });
   await p.goto(base + '/echo-rooms/', { waitUntil: 'load' }); await p.click('#rec'); await p.waitForTimeout(600);
@@ -46,7 +51,7 @@ if (process.env.ECHO_REAL) { // the real scene: run as  ECHO_REAL=1 node tools/e
     const room = await p.evaluate(() => window.__echo.room); console.log('room', JSON.stringify(room), 'msg:', await p.locator('#msg').innerText());
     const names = room.things.map((o) => o.label); ok(names.includes('Cat') && names.includes('Dog'), 'the cat at 4 s is named Cat and the dog at 12 s is named Dog: ' + names.join(', '));
     ok(room.voice >= 4 && !room.voices, 'the talking from 20 s to 26 s is found (' + room.voice + ' windows) and cut out of the bed'); ok(!room.things.some((o) => o.t0 > 19 && o.t0 < 27), 'no sound in the room comes from the talking');
-    await p.screenshot({ path: path.join(out, 'echo-rooms-real-390.png') }); ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs[0] : '')); await ctx.close();
+    await p.screenshot({ path: path.join(out, 'echo-rooms-real-390.png') }); await p.click('#save'); await p.waitForFunction(() => /^Saved/.test(document.getElementById('msg').textContent), null, { timeout: 5000 }); await p.reload({ waitUntil: 'load' }); await p.waitForSelector('#saved li button'); await p.click('#saved li button >> nth=0'); await p.waitForSelector('#room:not([hidden])'); const back = await p.evaluate(() => window.__echo.room.things.map((o) => o.label).join(',')); ok(back === names.join(','), 'the names survive a reload: ' + back); ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs[0] : '')); await ctx.close();
   }
 }
 await b.close(); srv.close(); process.exit(fail);
