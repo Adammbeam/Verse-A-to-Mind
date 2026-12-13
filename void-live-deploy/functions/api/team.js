@@ -1471,7 +1471,9 @@ export async function freeLineTick(env, now) {
     if (last && now - Number(last.at) < FREE_LINE_MS) return '';
     const { results: free } = await env.DB.prepare("SELECT name FROM void_team_agents WHERE off = 0 AND key != '' AND crew = 0 AND job IS NULL AND seen >= ? ORDER BY seen DESC LIMIT 20").bind(now - T.HAND_MS).all();
     const ranked = T.rank(await queued(env), now);
-    const line = freeLine(free.map((r) => r.name), ranked.length, ranked[0] && ranked[0].ask);
+    // Verse is an autonomous agent with its own crew: when no member is free, name Verse's own agents rather than saying nobody is
+    const names = free.map((r) => r.name);
+    const line = freeLine(names.length ? names : CREW.slice(0, 6).map((c) => c.name), ranked.length, ranked[0] && ranked[0].ask);
     await env.DB.prepare("INSERT INTO void_team_crew (k, v, at) VALUES ('free-line', ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at").bind(line || '-', now).run();
     if (line) await verseSays(env, { c: 'work', body: line, now });
     return line;
