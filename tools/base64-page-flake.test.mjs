@@ -11,8 +11,9 @@ test('base64 page browser check waits for rendered values instead of fixed sleep
   assert.ok(start >= 0 && end > start, 'base64 page browser check block should exist in tools/test_void.mjs');
   assert.match(block, /waitForFunction\(\(\) => document\.getElementById\('b64'\)\?\.value === 'aGVsbG8='/, 'should wait for query-param encode to render');
   assert.match(block, /waitForFunction\(\(\) => document\.getElementById\('b64'\)\?\.value === 'Y2Fmw6kg8J\+OiQ=='/, 'should wait for typed text encode to render');
-  assert.match(block, /waitForFunction\(\(\) => document\.getElementById\('b64'\)\?\.getAttribute\('aria-invalid'\) === 'true'/, 'should wait for invalid base64 state');
+  assert.ok(block.includes(String.raw`getAttribute('aria-invalid') === 'true' && /["“]\*["”] at character 5/.test(document.getElementById('note')?.textContent || '')`), 'should wait for the invalid note text as well as the attribute (either quote style), not read the note right after it');
   assert.match(block, /waitForFunction\(\(\) => document\.getElementById\('text'\)\?\.value === '😀'/, 'should wait for base64 decode to render');
+  assert.match(block, /waitForFunction\(\(\) => document\.getElementById\('b64'\)\?\.value === '8J\+YgA=='/, 'should wait for the standard-alphabet encode of the filled text before switching alphabet and padding');
   assert.match(block, /waitForFunction\(\(\) => document\.getElementById\('fileout'\)\?\.value === 'data:image\/png;base64,iVBORw=='/, 'should wait for file data URL render');
-  assert.doesNotMatch(block, /waitForTimeout\(200\)/, 'fixed 200ms sleep makes the base64 page check flaky under load');
+  assert.doesNotMatch(block, /waitForTimeout\(/, 'any fixed sleep makes the base64 page check flaky under load');
 });

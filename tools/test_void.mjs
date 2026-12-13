@@ -7181,12 +7181,14 @@ try {
     await Z.p.waitForFunction(() => document.getElementById('b64')?.value === 'Y2Fmw6kg8J+OiQ==', null, { timeout: 10000 });
     const enc = await Z.p.$eval('#b64', (e) => e.value);
     await Z.p.fill('#b64', 'aGVs*G8=');
-    await Z.p.waitForFunction(() => document.getElementById('b64')?.getAttribute('aria-invalid') === 'true', null, { timeout: 10000 });
+    await Z.p.waitForFunction(() => document.getElementById('b64')?.getAttribute('aria-invalid') === 'true' && /["“]\*["”] at character 5/.test(document.getElementById('note')?.textContent || ''), null, { timeout: 10000 });
     const bad = { note: await Z.p.$eval('#note', (e) => e.textContent), invalid: await Z.p.$eval('#b64', (e) => e.getAttribute('aria-invalid')) };
     await Z.p.fill('#b64', '8J-YgA');
     await Z.p.waitForFunction(() => document.getElementById('text')?.value === '😀', null, { timeout: 10000 });
     const dec = await Z.p.$eval('#text', (e) => e.value);
-    await Z.p.fill('#text', '😀'); await Z.p.selectOption('#alpha', 'url'); await Z.p.uncheck('#pad');
+    await Z.p.fill('#text', '😀');
+    await Z.p.waitForFunction(() => document.getElementById('b64')?.value === '8J+YgA==', null, { timeout: 10000 });
+    await Z.p.selectOption('#alpha', 'url'); await Z.p.uncheck('#pad');
     await Z.p.waitForFunction(() => document.getElementById('b64')?.value === '8J-YgA', null, { timeout: 10000 });
     const url = await Z.p.$eval('#b64', (e) => e.value);
     await Z.p.setInputFiles('#file', { name: 'x.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) });
@@ -7194,7 +7196,7 @@ try {
     const file = await Z.p.$eval('#fileout', (e) => e.value);
     const body = await Z.p.evaluate(() => document.body.innerText);
     check("base64 page: /base64/ encodes and decodes as you type, keeps emoji exact, says what is wrong with bad Base64, writes Base64URL, and turns a file into a data: URL",
-      linked === 'aGVsbG8=' && enc === Buffer.from('café 🎉').toString('base64') && /"\*" at character 5/.test(bad.note) && bad.invalid === 'true' && dec === '😀' && url === '8J-YgA'
+      linked === 'aGVsbG8=' && enc === Buffer.from('café 🎉').toString('base64') && /["“]\*["”] at character 5/.test(bad.note) && bad.invalid === 'true' && dec === '😀' && url === '8J-YgA'
       && file === 'data:image/png;base64,iVBORw==' && /what some sites split across two addresses lives in two boxes here/.test(body) && !Z.errors.length, JSON.stringify({ linked, enc, bad, dec, url, file, sister: /what some sites split across two addresses lives in two boxes here/.test(body), errors: Z.errors }));
     await Z.ctx.close();
   }
