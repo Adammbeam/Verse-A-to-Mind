@@ -174,3 +174,48 @@ export async function settle(env, pay, fetchImpl) {
 }
 /** The settlement header for the answer (X-PAYMENT-RESPONSE for v1, PAYMENT-RESPONSE for v2). Pure. */
 export const settlementHeader = (version, s) => [version === 2 ? 'payment-response' : 'x-payment-response', b64({ success: !!s.ok, transaction: s.transaction || '', network: s.network || (version === 2 ? NET.v2 : NET.v1), payer: s.payer || '' })];
+
+// Buyer side (x402-buyer-guards): Verse agents buying data/APIs mid-task check every field before signing anything.
+// A payment can look right and still give the wrong outcome: the asked price is not the listed price, the payee is
+// not who the listing said, the coin or chain is wrong. These guards refuse any mismatch; they never move money.
+
+const sameChain = (a, b) => a === b || (['base', 'eip155:8453'].includes(a) && ['base', 'eip155:8453'].includes(b));
+
+/** Check one seller's payment requirements (a v1 or v2 accepts entry) against what the listing promised. -> { ok, units?, reason? } Pure. */
+export function guardBuyerRequirements(accept, { listedUnits, payTo, origin } = {}) {
+  const a = accept || {};
+  if (a.scheme !== 'exact') return { ok: false, reason: 'seller asks for scheme ' + JSON.stringify(a.scheme || null) + ', not exact' };
+  if (!['base', 'eip155:8453'].includes(String(a.network || ''))) return { ok: false, reason: 'seller asks for network ' + JSON.stringify(a.network || null) + ', not Base' };
+  if (!a.asset || String(a.asset).toLowerCase() !== USDC_BASE) return { ok: false, reason: 'seller asks for a coin other than USDC on Base' };
+  if (!ADDR_RE.test(String(a.payTo || ''))) return { ok: false, reason: 'seller gives no usable payee wallet' };
+  if (payTo && String(a.payTo).toLowerCase() !== String(payTo).toLowerCase()) return { ok: false, reason: 'the payee wallet is not the listed payee' };
+  let amount; try { amount = BigInt(a.amount ?? a.maxAmountRequired); } catch (_) { return { ok: false, reason: 'seller asks for no readable amount' }; }
+  if (listedUnits === undefined || listedUnits === null) return { ok: false, reason: 'no listed price to check the ask against' };
+  let listed; try { listed = BigInt(listedUnits); } catch (_) { return { ok: false, reason: 'the listed price is not readable' }; }
+  if (amount !== listed) return { ok: false, reason: 'seller asks ' + usdcText(amount) + ' USDC but the listing said ' + usdcText(listed) + ' USDC' };
+  if (origin && a.resource) { try { if (new URL(a.resource).host !== new URL(origin).host) return { ok: false, reason: 'the payment resource is not on the seller origin asked for' }; } catch (_) { return { ok: false, reason: 'the payment resource is not a readable address' }; } }
+  if (a.maxTimeoutSeconds !== undefined && a.maxTimeoutSeconds !== null) { const t = Number(a.maxTimeoutSeconds); if (!Number.isInteger(t) || t < 1 || t > 3600) return { ok: false, reason: 'seller asks for an unreasonable payment timeout' }; }
+  if (a.extra && ((a.extra.name && a.extra.name !== USDC_DOMAIN.name) || (a.extra.version && a.extra.version !== USDC_DOMAIN.version))) return { ok: false, reason: 'seller asks for a different coin domain than USDC on Base' };
+  return { ok: true, units: amount.toString() };
+}
+
+const sellerKey = (k) => { const s = String(k || '').trim().toLowerCase(); if (!s) return ''; try { return new URL(s).host || s; } catch (_) { return s.replace(/\/+$/, ''); } };
+
+/** Allow / block / probation for a seller (host or payee wallet, matched case-insensitively). Newly discovered sellers are unknown and refused until allowlisted; a block always wins. Pure. */
+export function sellerVerdict(key, lists = {}) {
+  const k = sellerKey(key);
+  if (!k) return { action: 'refuse', tier: 'unknown', reason: 'no seller identity to check' };
+  const has = (arr) => (arr || []).some((x) => sellerKey(x) === k);
+  if (has(lists.block)) return { action: 'refuse', tier: 'block', reason: 'seller is blocked' };
+  if (has(lists.allow)) return { action: 'pay', tier: 'allow', reason: 'seller is allowlisted' };
+  if (has(lists.probation)) return { action: 'refuse', tier: 'probation', reason: 'seller is on probation: not yet proven, do not pay' };
+  return { action: 'refuse', tier: 'unknown', reason: 'unknown seller: not yet allowlisted, do not pay' };
+}
+
+/** The whole buyer check before signing: seller verdict first (cheap refusal), then every requirements field. -> { ok, units?, tier, reason? } Pure. */
+export function guardBuyerPayment({ accept, listedUnits, payTo, origin, seller, lists } = {}) {
+  const v = sellerVerdict(seller, lists);
+  if (v.action !== 'pay') return { ok: false, tier: v.tier, reason: v.reason };
+  const g = guardBuyerRequirements(accept, { listedUnits, payTo, origin });
+  return g.ok ? { ok: true, units: g.units, tier: v.tier } : { ok: false, tier: v.tier, reason: g.reason };
+}
