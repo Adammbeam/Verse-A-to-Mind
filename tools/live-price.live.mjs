@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 const base = process.env.BASE || 'https://a-to-mind.com';
 const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
-const shots = arg('--shots', ''), watch = +arg('--watch', 30), asks = arg('--asks', 'bitcoin price,eth price').split(',').map((s) => s.trim());
+const shots = arg('--shots', ''), watch = +arg('--watch', 30), asks = arg('--asks', 'bitcoin price,eth price').split(',').map((s) => s.trim()).filter(Boolean);
 if (shots) mkdirSync(shots, { recursive: true });
 const REF = { 'bitcoin price': 'BTC-USD', 'eth price': 'ETH-USD', 'solana price': 'SOL-USD' };
 let bad = 0; const say = (ok, msg) => { if (!ok) bad++; console.log((ok ? 'PASS ' : 'FAIL ') + msg); };
@@ -56,7 +56,7 @@ for (const q of arg('--invest', 'should i buy bitcoin,is bitcoin a good investme
   say(!!t.live && /^\$[\d,]+/.test(t.price.trim()), q + ': live price ' + t.price.trim());
   const ref = /ethereum|eth/.test(q) ? 'ETH-USD' : 'BTC-USD', r = await (await fetch('https://api.exchange.coinbase.com/products/' + ref + '/ticker')).json(), d = Math.abs(num(t.price) / num(r.price) - 1) * 100;
   say(d < 0.5, q + ': ' + t.price.trim() + ' against Coinbase ' + r.price + ' (' + d.toFixed(3) + '% apart)');
-  say(/[+\u2212-][\d.]+%\s+in 24 hours/i.test(t.text) || /24 hours/i.test(t.text), q + ': 24h change shown');
+  say(/[\u25b2\u25bc].*\([+\u2212-][\d.]+%\)\s*\u00b7\s*24h/.test(t.text), q + ': 24h change shown (' + ((t.text.match(/[\u25b2\u25bc][^\n]*24h/) || ['missing'])[0]) + ')');
   say(/[+\u2212-]\d+\.\d%\s+over 1 year/i.test(t.text), q + ': 1 year change ' + ((t.text.match(/[+\u2212-]\d+\.\d%\s+over 1 year/i) || ['missing'])[0]));
   say(/size:/i.test(t.text) && (t.text.match(/not financial advice/gi) || []).length === 1, q + ': a take on size with one "not financial advice"');
   if (shots) await p.screenshot({ path: shots + '/invest-' + q.replace(/\W+/g, '-') + '.png' });
