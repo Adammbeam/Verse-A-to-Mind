@@ -3,7 +3,7 @@
 //      each line has its own priced Pay button; subscriptions count in the total ("+ $X/mo")
 //   2. fallback cart with 1 line: one button with that line's exact price, opening that line's checkout
 //   3. Ask: Shopify/Wix checkout asks name Stripe and Gumroad and say Shopify/Wix checkout is not live yet
-//   4. /rom-workbench/ is a clean "not live yet" page linking /nes/, /arcade/, /cheat-codes/
+//   4. /rom-workbench/ opens the ROM Workbench, which /nes/, /arcade/ and /cheat-codes/ link
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -101,12 +101,12 @@ test('3. Ask answers Shopify/Wix checkout asks with Stripe, Gumroad, and "not li
   assert.match(j.answer, /Stripe/); assert.match(j.answer, /Gumroad/); assert.match(j.answer, /not live on Verse yet/);
 });
 
-test('4. /rom-workbench/ says it is not live yet and links the retro pages', () => {
-  const p = 'void-live-deploy/rom-workbench/index.html';
-  assert.ok(existsSync(resolve(root, p)));
-  const h = read(p);
-  assert.match(h, /<h1>ROM Workbench<\/h1>/);
-  assert.match(h, /isn't live yet/);
-  for (const l of ['/nes/', '/arcade/', '/cheat-codes/']) { assert.ok(h.includes('href="' + l + '"'), l); assert.ok(existsSync(resolve(root, 'void-live-deploy' + l + 'index.html')), l + ' exists'); }
+test('4. /rom-workbench/ opens the workbench, which links the retro pages', () => {
+  const red = read('void-live-deploy/_redirects');
+  assert.match(red, /^\/rom-workbench\/? \/games\/rom-workbench\/ 301$/m);
+  assert.ok(!existsSync(resolve(root, 'void-live-deploy/rom-workbench/index.html')), 'no second page under the short name');
+  const h = read('void-live-deploy/games/rom-workbench/index.html');
+  assert.match(h, /<h1>[\s\S]*ROM Workbench<\/h1>/);
+  for (const l of ['/nes/', '/arcade/', '/cheat-codes/']) assert.ok(read('void-live-deploy' + l + 'index.html').includes('/games/rom-workbench/'), l + ' links the workbench');
   assert.doesNotMatch(h, /no sign-?up/i);
 });
