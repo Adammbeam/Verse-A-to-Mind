@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" class="vs-tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>ROM Workbench · Verse</title>
+<link rel="canonical" href="https://a-to-mind.com/games/rom-workbench/">
+<meta property="og:title" content="ROM Workbench · Verse">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Run a NES ROM in your browser with shaders, patches, save states and a RAM watcher.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#05050a;color:#e8e6f5;font:13px/1.4 ui-monospace,SFMono-Regular,monospace}
+  body{display:flex;flex-direction:column}
+  #bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px}
+  h1{font-size:15px;margin:0 10px 0 0;letter-spacing:.14em;text-transform:uppercase}
+  h1 a{color:inherit;text-decoration:none}
+  button,select,.file,#upgrade{font:inherit;background:#151a33;color:#e8e6f5;border:1px solid #7aa7ff;border-radius:6px;padding:6px 10px;min-height:34px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+  button:hover,.file:hover,#upgrade:hover{background:#1d2547}
+  button[aria-pressed=true]{background:#243a5e}
+  #upgrade{border-color:#d6b25c;color:#f3dca0}
+  [hidden]{display:none!important}
+  #stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:0 8px 8px}
+  #c{height:100%;max-width:100%;aspect-ratio:240/224;object-fit:contain;background:#000;border:1px solid #273047}
+  #shelf,#bench{position:absolute;top:0;max-height:100%;overflow:auto;background:#0b1020ee;border:1px solid #7aa7ff;padding:8px;z-index:2;width:min(300px,42vw)}
+  #shelf{left:8px}#bench{right:8px}
+  .shelfItem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px;border-bottom:1px solid #273047;cursor:pointer}
+  .shelfItem:hover{background:#151a33}
+  #bench input[type=number]{width:90px;font:inherit;background:#0b0f20;color:inherit;border:1px solid #394a80;border-radius:4px;padding:4px}
+  .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+  #msg{padding:2px 8px 8px;min-height:1.6em;color:#a9b0d6}
+  body.corner #bar>*:not(h1):not(#corner):not(#shader):not(#upgrade),body.corner #shelf,body.corner #bench{display:none}
+</style>
+</head>
+<body>
+<div id="bar">
+  <h1><a href="/">Verse</a> ROM Workbench</h1>
+  <label class="file">ROM<input id="rom" type="file" accept=".nes" hidden></label>
+  <button id="sample" type="button">Sample ROM</button>
+  <select id="shader" aria-label="Shader"></select>
+  <a id="upgrade" href="/members/" hidden>MultiVerse</a>
+  <button id="pause" type="button" aria-pressed="false">Pause</button>
+  <button id="reset" type="button">Reset</button>
+  <button id="turbo" type="button" aria-pressed="false">Turbo</button>
+  <button id="compare" type="button" aria-pressed="false">Compare</button>
+  <button id="save" type="button">Save state</button>
+  <button id="load" type="button">Load state</button>
+  <button id="shelfToggle" type="button" aria-pressed="false">Shelf</button>
+  <button id="benchToggle" type="button" aria-pressed="false">Workbench</button>
+  <button id="corner" type="button" aria-pressed="false">Play Corner</button>
+  <button id="fullscreen" type="button">Fullscreen</button>
+</div>
+<div id="stage">
+  <canvas id="c" tabindex="0" aria-label="Game screen"></canvas>
+  <div id="shelf" hidden><b>ROM Shelf</b><div id="shelfBody"></div></div>
+  <div id="bench" hidden>
+    <b>Workbench</b>
+    <div class="row"><label class="file">Patch (.ips .bps)<input id="patch" type="file" accept=".ips,.bps" hidden></label><button id="export" type="button">Export .versepack</button></div>
+    <div class="row"><input id="ramValue" type="number" min="0" max="255" placeholder="value"><button id="ramFind" type="button">Find</button></div>
+    <div id="ramBody"></div>
+  </div>
+</div>
+<div id="msg" role="status" aria-live="polite"></div>
+<script type="module" src="/games/rom-workbench/app.js"></script>
+</body>
+</html>

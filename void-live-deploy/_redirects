@@ -192,3 +192,6 @@
 /rotate-letters /base64/ 301
 /rotate-letters/ /base64/ 301
 /rotate-letters/* /base64/ 301
+# the ROM Workbench (Beam, 2026-12-13): the short name opens it
+/rom-workbench /games/rom-workbench/ 301
+/rom-workbench/ /games/rom-workbench/ 301
