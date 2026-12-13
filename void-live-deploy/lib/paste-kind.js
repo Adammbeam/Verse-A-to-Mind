@@ -10,6 +10,7 @@
 import { telemetryOf } from './telemetry.js';
 import { isNote } from './note-ask.js';
 import { asksIn } from './paste-read.js';
+export { pasteHeading } from './paste-read.js';
 
 const CODE = /(?:VERSE|Verse|V01D)-CARD:[A-Za-z0-9_-]{8,}/;
 // the person's own words around a paste: a question, a command, or a request to Verse ("summarize this", "what do you think", "can you")
