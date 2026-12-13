@@ -88,3 +88,12 @@ replace the hand-rolled crypto rail.
       ([ap2-protocol.org](https://ap2-protocol.org/), community explainer [agentpaymentsprotocol.info](https://agentpaymentsprotocol.info)).
    Layering per [Crossmint's comparison](https://www.crossmint.com/learn/agentic-payments-protocols-compared): AP2 = authorization,
    ACP = checkout, x402/MPP = settlement. They compose, so supporting x402 now loses nothing later.
+
+## Posting to channels (`lib/channel-post.js`, `/api/channel/posts`)
+
+Verse posts to its own channels through one shared queue (`void_channel_posts`): agents draft, Atom approves,
+and only an approved draft can publish — dry-run until `CHANNEL_PUBLISH_LIVE=on`. YouTube is the first adapter
+(`ADAPTERS.youtube`, reusing the channel-ID guard from `tools/youtube.mjs`: a token for any other channel uploads
+nothing). Other channels plug in later with the same `publish(draft, ctx)` shape; drafts they cannot serve yet
+refuse as unknown channels. Media bytes come from the `FILMS` bucket by media key; the ledger records
+draft/approved/published/failed per post.
