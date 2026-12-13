@@ -7,6 +7,7 @@
 // cross-site writes from other websites' pages (Gumroad's server-to-server ping and Verse's own tools send no Origin), no CORS,
 // nosniff and no-store by default. Owner keys are compared in constant time.
 import { OWNER_ACCOUNTS, ACCOUNT_ID_RE } from './owner-accounts.js';
+import { noteHit } from './trace-hits.js';
 import { CHANGE_BODY } from './image-gen.js';
 
 export const WINDOW_MS = 60e3;
@@ -315,7 +316,11 @@ export async function guard(ctx) {
     if (!bytes) return plain(413, 'too big');
     req = new Request(request, { body: bytes.byteLength ? bytes : null });
   }
-  const res = await ctx.next(req);
+  // the nightly trace review (lib/trace-review.js) counts each /api answer that was a 5xx or slow (lib/trace-hits.js): route name only, after the answer
+  const t0 = Date.now(), count = (status) => { const p = noteHit(env, url.pathname, status, Date.now() - t0); if (typeof ctx.waitUntil === 'function') ctx.waitUntil(p); };
+  let res;
+  try { res = await ctx.next(req); } catch (e) { count(500); throw e; }
+  count(res.status);
   if (res.status === 101 || res.webSocket) return res; // an invite's WebSocket (functions/api/share/): rewrapping it would drop the socket
   if (res.status === 401 || res.status === 403) await bump(url.origin, 'fail:' + conn);
   const out = new Response(res.body, res);

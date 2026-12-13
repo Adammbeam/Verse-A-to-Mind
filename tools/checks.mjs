@@ -618,6 +618,7 @@ for (const [name, file] of [
   ['clef-probe', 'clef-probe.test.mjs'],
   ['route-bench', 'route-bench.test.mjs'],
   ['models', 'models.test.mjs'],
+  ['trace-hits', 'trace-hits.test.mjs'], // the 5xx / slow-answer counter guard.js calls after each /api answer: route name only, never a query or key
   ['families', 'families.test.mjs'],
   ['ai-gateway', 'ai-gateway.test.mjs'],
   ['helper-pr', 'helper-pr.test.mjs'],
