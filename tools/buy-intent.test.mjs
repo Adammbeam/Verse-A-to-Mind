@@ -48,6 +48,13 @@ test('the text answer has the name, price and a link; no denial wording anywhere
   assert.match(answerJs, /buyIntentOf\(ask\)/); assert.match(answerJs, /Verse does sell/);
 });
 
+test('the page lets a buyer ask reach the skill before the membership sentence and the gated order line', () => {
+  const page = readFileSync(new URL('../void-live-deploy/index.html', import.meta.url), 'utf8');
+  assert.match(page, /async function isBuyerAsk\(text\)/); assert.match(page, /const buyer = await isBuyerAsk\(text\);/);
+  assert.match(page, /if \(whichPrice \|\| buyer\)/); assert.match(page, /if \(!buyer && await handleGatedAsk\(text\)\) return;/);
+  for (const f of ['void.html', 'void-live-deploy/void.html']) assert.equal(readFileSync(new URL('../' + f, import.meta.url), 'utf8'), page);
+});
+
 test('the card renders the title, a named link, the price and a Buy link', () => {
   let el = { dataset: {} };
   skill.run('become a member', { showPage: (f) => f(el), esc: (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';') });

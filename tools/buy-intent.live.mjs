@@ -14,11 +14,17 @@ async function ask(q, n) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage();
   try {
     await p.goto(base + '/', { waitUntil: 'networkidle' }).catch(() => {});
-    await p.waitForTimeout(2000);
-    await p.click('#input'); await p.keyboard.type(q); await p.keyboard.press('Enter');
+    await p.waitForTimeout(3000);
+    await p.waitForSelector('#input', { timeout: 20000 });
+    for (let k = 0; k < 3; k++) { // the bar is not always ready when the page is: type, check it took, else try again
+      await p.click('#input'); await p.fill('#input', ''); await p.keyboard.type(q, { delay: 15 });
+      if ((await p.inputValue('#input')) === q) break;
+      await p.waitForTimeout(1500);
+    }
+    await p.keyboard.press('Enter');
     await p.waitForTimeout(8000);
     const r = await p.evaluate(() => {
-      const cards = [...document.querySelectorAll('.thing, #ask-answers > *, .vpage')].filter((e) => e.offsetParent);
+      const cards = [...document.querySelectorAll('.thing, #ask-answers > *, .vpage')].filter((e) => e.getClientRects().length);
       const card = cards.find((e) => e.querySelector('a[href*="/store/#"]')) || null;
       return { card: card ? card.innerText.replace(/\s+/g, ' ').trim().slice(0, 500) : '', hrefs: card ? [...card.querySelectorAll('a')].map((a) => a.getAttribute('href')) : [], any: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300) };
     });
@@ -31,7 +37,7 @@ const rows = await Promise.all(J.buy.map((x, i) => ask(x.ask, i + 1).then((r) =>
 for (const { x, r } of rows) {
   const t = TITLE[x.kind];
   const ok = !!r.card && (!t || t.test(r.card)) && /\$\d/.test(r.card) && /https:\/\/buy\.stripe\.com|checkout/.test(r.hrefs.join(' ')) && (!x.id || r.hrefs.includes('/store/#' + x.id)) && !DENY.test(r.card);
-  console.log((ok ? 'PASS ' : 'FAIL ') + JSON.stringify(x.ask) + ' -> ' + (r.card || r.any).slice(0, 110));
+  console.log((ok ? 'PASS ' : 'FAIL ') + JSON.stringify(x.ask) + ' -> ' + (r.card || r.any).slice(0, 110) + (ok ? '' : ' hrefs=' + r.hrefs.join(',')));
   if (ok) pass++; else fails.push(x.ask);
 }
 console.log('live: ' + pass + ' of ' + J.buy.length + (fails.length ? ' (failed: ' + fails.join(' | ') + ')' : ''));
