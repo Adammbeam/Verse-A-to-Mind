@@ -1,6 +1,7 @@
 import { analyzeSamples } from '../lib/cat-audio.js';
 import { classify, resultWording } from '../lib/cat-classify.js';
 import { CatStore } from '../lib/cat-store.js';
+import { humanToCat, safeSound, CAT_SOUND_LABELS } from '../lib/cat-talk.js';
 
 const $ = (id) => document.getElementById(id);
 const store = new CatStore();
@@ -110,6 +111,76 @@ function sample(kind) {
 }
 $('sampleGreet').onclick = () => sample('greet');
 $('sampleDemand').onclick = () => sample('demand');
+
+function addBubble(who, text) {
+  const log = $('chatLog');
+  const div = document.createElement('div');
+  div.style.margin = '6px 0';
+  div.style.padding = '8px 12px';
+  div.style.borderRadius = '12px';
+  div.style.maxWidth = '80%';
+  div.style.background = who === 'You' ? '#1d1d3d' : '#2a1a5e';
+  div.style.alignSelf = who === 'You' ? 'flex-end' : 'flex-start';
+  div.textContent = who + ': ' + text;
+  log.appendChild(div);
+  $('chat').style.display = 'block';
+}
+
+let conversation = false;
+$('talk').onclick = () => {
+  conversation = !conversation;
+  $('talk').textContent = conversation ? 'Stop' : 'Talk';
+  $('status').textContent = conversation ? 'Listening…' : '';
+  if (conversation) {
+    // start recording
+    navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+      const rec = new MediaRecorder(stream);
+      const chunks = [];
+      rec.ondataavailable = (e) => chunks.push(e.data);
+      rec.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        try {
+          const buf = await new Blob(chunks).arrayBuffer();
+          const ac = new (window.AudioContext || window.webkitAudioContext)();
+          const audioBuf = await ac.decodeAudioData(buf);
+          const data = audioBuf.getChannelData(0);
+          const features = analyzeSamples(data, audioBuf.sampleRate);
+          const r = classify(features, ctxSet);
+          if (r.top) {
+            addBubble('Cat', r.meaning + ' · ' + r.conf + '%');
+          } else {
+            addBubble('Cat', 'No clear cat sound');
+          }
+        } catch (e) { /* ignore */ }
+        if (conversation) $('talk').click();
+      };
+      rec.start();
+      setTimeout(() => { if (rec.state === 'recording') rec.stop(); }, 4000);
+    }).catch(() => { $('status').innerHTML = '<span class="err">Microphone blocked.</span>'; conversation = false; $('talk').textContent = 'Talk'; });
+  }
+};
+
+// human-to-cat: type a phrase
+const input = document.createElement('input');
+input.type = 'text';
+input.placeholder = 'Say something to your cat…';
+input.style.cssText = 'width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#1d1d3d;color:var(--txt);margin-top:8px';
+const btn = document.createElement('button');
+btn.textContent = 'Say it';
+btn.style.marginTop = '8px';
+btn.onclick = () => {
+  const text = input.value.trim();
+  if (!text) return;
+  addBubble('You', text);
+  const { sound } = humanToCat(text);
+  const safe = safeSound(sound);
+  addBubble('Cat', CAT_SOUND_LABELS[safe] || safe);
+  input.value = '';
+};
+const chatCard = $('result').parentElement;
+// append to result card area
+$('result').insertAdjacentElement('afterend', input);
+input.insertAdjacentElement('afterend', btn);
 
 $('talkback').onclick = () => {
   const ac = new (window.AudioContext || window.webkitAudioContext)();
