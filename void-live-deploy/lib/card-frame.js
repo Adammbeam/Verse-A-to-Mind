@@ -136,7 +136,7 @@ export const CARD_CSS = [
   '.vpage.vcard[data-rarity=mythic]{--foil:' + FOIL(RARITY.proven) + '}.vpage.vcard[data-rarity=rare]{--foil:' + FOIL(RARITY.checked) + '}.vpage.vcard[data-rarity=uncommon]{--foil:' + FOIL(RARITY.tested) + '}.vpage.vcard[data-rarity=common]{--foil:' + FOIL(RARITY.experiment) + '}',
   '.vcard>*:not(.vc-asked):not(.vc-art):not(.vc-type):not(.vc-foot):not(.vc-adds):not(.vc-title):not(style){margin-left:18px;margin-right:18px}',
   '.vcard .vc-asked,.vcard-plain .vc-asked{display:flex;align-items:baseline;gap:8px;margin:12px 54px 2px 16px;padding:6px 10px;border-radius:10px;background:rgba(139,123,255,.10);border:1px solid rgba(139,123,255,.24);font-size:13px;line-height:1.35;color:#eef0fb}',
-  '.vc-asked-lbl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#a99bff;flex:none}.vc-asked-q{font-weight:500;overflow-wrap:anywhere}',
+  '.vc-asked-lbl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#a99bff;flex:none}.vc-asked-q{font-weight:500;overflow-wrap:anywhere;white-space:pre-line;max-height:9.5em;overflow-y:auto}',
   '.vcard .vc-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 16px 0!important;padding:0;background:none;border:0;border-radius:0;font-weight:650;letter-spacing:-.01em;color:#eef0f6;font-size:20px;line-height:1.2;min-height:36px;overflow-wrap:anywhere;min-width:0}',
   '.vcard .vc-title::after{content:attr(data-cost);font-size:12px;font-weight:500;letter-spacing:.14em;color:hsl(var(--h) 40% 72%);white-space:nowrap}',
   '.vcard .vc-art{display:flex;align-items:center;justify-content:center;height:auto;aspect-ratio:16/10;max-height:min(220px,30vh);margin:10px 12px 0;border:1px solid rgba(255,255,255,.06);border-radius:10px;background:radial-gradient(ellipse at 50% 120%,hsl(var(--h) 50% 40% / .32),transparent 70%),linear-gradient(180deg,hsl(var(--h) 18% 9%),hsl(var(--h) 20% 13%));overflow:hidden}.vcard .vc-art{position:relative}.vcard .vc-art svg{display:block;width:100%;height:100%}.vpage.vcard .vc-art img.vc-art-photo{position:absolute!important;inset:0;float:none!important;margin:0!important;max-width:none!important;max-height:none!important;width:100%!important;height:100%!important;border-radius:0!important;object-fit:cover;object-position:50% 35%;filter:none}.vcard .vc-art.has-photo::before{content:none}.vpage.skyc .vc-art{height:72px}',
@@ -308,7 +308,7 @@ function syncAsked(el, esc) {
   const box = cur || document.createElement('div');
   if (box.dataset.q !== q) {
     box.className = 'vc-asked'; box.dataset.q = q;
-    box.innerHTML = '<span class="vc-asked-lbl">Asked</span><span class="vc-asked-q">' + esc(q) + '</span>'; // void-review: ok: q is escaped
+    box.innerHTML = '<span class="vc-asked-lbl">Asked</span><span class="vc-asked-q">' + esc(q.replace(/\s*\u23ce\s*/g, '\n')) + '</span>'; // void-review: ok: q is escaped
   }
   if (box !== el.firstElementChild) el.prepend(box);
 }

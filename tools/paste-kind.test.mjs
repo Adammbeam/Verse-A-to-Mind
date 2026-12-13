@@ -104,7 +104,7 @@ test('a long paste is named with a short heading, and the answer body is the rep
   const branch = page.split('\n').find((l) => l.includes('pk.answersAsPaste(paste.kind)'));
   assert.ok(branch, 'the paste branch is on the page');
   assert.match(page, /showAnswer\(text, null, head\)/);
-  assert.match(page, /const head = String\(text\)\.replace/);
+  assert.match(page, /const head = pk\.pasteHeading \? pk\.pasteHeading\(text, 72\) : String\(text\)\.replace/);
   assert.match(page, /class="vc-long"/);
   assert.match(page, /async function showAnswer\(text, page, heading\)/);
   assert.ok(!/<h2>' \+ esc\(text\)/.test(page.slice(page.indexOf('async function showAnswer'), page.indexOf('function whenSaid'))), 'showAnswer draws every heading from head');

@@ -7206,7 +7206,7 @@ say('nothing selected to remove');
       if (paste && pk.answersAsPaste(paste.kind)) { // before any skill: a paste that starts with "clock" or "timer" is still the whole paste
         if (!quiet) rememberAsk(text);
         currentAsk = lastAsk = text;
-        const head = String(text).replace(/\s*⏎\s*/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 72);
+        const head = pk.pasteHeading ? pk.pasteHeading(text, 72) : String(text).replace(/\s*⏎\s*/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 72);
         showAnswer(text, null, head).then((src) => { if (src === 'none') reportMiss('[paste]', lookedUp()); });
         loopLog({ domain: 'void.page', ask: '[paste]', score: 'pass', note: 'paste answered' });
         return;
