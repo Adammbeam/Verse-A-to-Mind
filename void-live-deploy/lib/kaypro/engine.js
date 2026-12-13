@@ -37,6 +37,7 @@ export function createGame(world, { seed = 1, io = {} } = {}) {
       award(key, pts, msg) { if (S.scored.includes(key)) return false; S.scored.push(key); S.score += pts; out.push('[Your score went up by ' + pts + '.' + (msg ? ' ' + msg : '') + ']'); return true; },
       win(text) { S.won = true; out.push(text, '', 'You scored ' + S.score + ' of ' + world.max + ' in ' + S.moves + ' moves. Rank: ' + rank() + '.', 'Type UNDO to step back, RESTART to begin again, or MAP to see the whole station.'); },
       goto: (room) => arrive(room, out) };
+    for (const [name, fn] of Object.entries(world.helpers || {})) c[name] = (...args) => fn(c, ...args);
     return c;
   };
 
@@ -130,7 +131,7 @@ export function createGame(world, { seed = 1, io = {} } = {}) {
     const h = world.hints.find((x) => !x.done(c) && (!x.when || x.when(c)));
     if (!h) return ['You have done everything there is to do. Head for the Beacon room and pull the lever!'];
     const n = S.hint[h.id] || 0; S.hint[h.id] = Math.min(n + 1, h.tiers.length);
-    return ['Hint ' + (Math.min(n, h.tiers.length - 1) + 1) + ' of ' + h.tiers.length + ': ' + h.tiers[Math.min(n, h.tiers.length - 1)] + (n >= h.tiers.length - 1 ? '' : ' (Type HINT again for more.)')];
+    return ['Hint ' + (Math.min(n, h.tiers.length - 1) + 1) + ' of ' + h.tiers.length + ': ' + (([t]) => (typeof t === 'function' ? t(c) : t))([h.tiers[Math.min(n, h.tiers.length - 1)]]) + (n >= h.tiers.length - 1 ? '' : ' (Type HINT again for more.)')];
   }
   function map() {
     const vis = new Set(S.visited), cells = new Map();
