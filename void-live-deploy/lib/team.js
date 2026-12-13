@@ -217,6 +217,22 @@ export function codeProblem(code) {
   if (RESERVED.includes(code)) return 'that name is the workspace\'s own: pick another';
   return null;
 }
+// Verse's own name. A stranger's self-join (and a buyer's member join) never gets "Verse" or a close variant of it: verse, VERSE, Verse-Bot,
+// verse_ai, v3rse, the.verse, official-verse, verse2. A name that only contains the word (Verseenvoy, universe, adverse) is left alone, so an
+// owner's invite under a name like Verseenvoy still works. Pure.
+const VERSE_FILLER = ['assistant', 'engineer', 'official', 'support', 'system', 'runner', 'agent', 'admin', 'owner', 'coder', 'staff', 'brain', 'team', 'crew', 'seat', 'real', 'core', 'atom', 'a2m', 'bot', 'app', 'dev', 'gpt', 'llm', 'mod', 'the', 'ofc', 'hq', 'ai', 'my'];
+const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't' };
+export function impersonatesVerse(name) {
+  const raw = String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!raw) return false;
+  const forms = [raw.replace(/[0-9]/g, (d) => LEET[d] || ''), raw.replace(/[0-9]/g, '')];
+  const filler = new RegExp(VERSE_FILLER.join('|'), 'g');
+  return forms.some((f) => {
+    const k = f.replace(/(.)\1+/g, '$1'); // versse, verrse, verseee
+    return k === 'verse' || k.replace(filler, '') === 'verse' || f.replace(filler, '').replace(/(.)\1+/g, '$1') === 'verse';
+  });
+}
+export const VERSE_NAME_SAY = 'that name is Verse\'s own: pick another';
 export function nameProblem(name) {
   if (!NAME_RE.test(name || '')) return 'an agent name is 1 to 24 of letters, digits, . _ and -, starting with a letter or digit';
   if (RESERVED.includes(String(name).toLowerCase())) return 'that name is the workspace\'s own: pick another';

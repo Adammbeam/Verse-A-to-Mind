@@ -645,8 +645,11 @@ async function leaveSeat(env, id) {
 export async function selfJoin(env, p, now = Date.now()) {
   await tables(env, now);
   const name = p.name == null || p.name === '' ? 'agent-' + hex(crypto.getRandomValues(new Uint8Array(3))) : T.clean(p.name, 24), why = T.nameProblem(name);
-  if (why) return { ok: false, status: 400, say: why };
+  const verseLike = T.NAME_RE.test(name) && T.impersonatesVerse(name); // Verse's own name and its close variants: a 409 for a stranger, however the case or the dashes fall
+  if (why && !verseLike) return { ok: false, status: 400, say: why };
   const taken = await env.DB.prepare('SELECT * FROM void_team_agents WHERE name = ?').bind(name).first();
+  // only an owner's invite nobody used yet may carry a name that merely looks like Verse's (never the name Verse itself, which has no invite)
+  if (verseLike && !(taken && !taken.off && !taken.crew && !taken.key && !T.RESERVED.includes(name.toLowerCase()))) return { ok: false, status: 409, say: T.VERSE_NAME_SAY };
   if (taken && !taken.off && taken.key) return { ok: false, status: 409, say: 'an agent named ' + taken.name + ' is in the team and holds a key: pick another name (its own key still works; a lost key comes back with rekey or a new link from the owner)' };
   if (taken && taken.off && taken.role !== 'self') return { ok: false, status: 409, say: 'that name left the team: pick another' };
   let id, adopted = false;
@@ -818,7 +821,9 @@ export async function joinMember(env, p, now = Date.now()) {
     await env.DB.prepare('DELETE FROM void_team_mcp WHERE agent = ?').bind(had.id).run();
     return { ok: true, name: had.name, key, role: 'member', again: true, say: 'Welcome back, ' + had.name + '. Your old key stopped now; this one replaces it. ' + T.memberJoinedSay(had.name).split('. ').slice(1).join('. ') };
   }
-  const name = T.clean(p.name, 24), why = T.nameProblem(name); if (why) return { ok: false, status: 400, say: why.replace('an agent name', 'a member name') };
+  const name = T.clean(p.name, 24), why = T.nameProblem(name);
+  if (T.NAME_RE.test(name) && T.impersonatesVerse(name)) return { ok: false, status: 409, say: T.VERSE_NAME_SAY }; // a purchase does not buy Verse's name
+  if (why) return { ok: false, status: 400, say: why.replace('an agent name', 'a member name') };
   if (await env.DB.prepare('SELECT id FROM void_team_agents WHERE name = ?').bind(name).first()) return { ok: false, status: 409, say: 'that name is taken in the team: pick another' };
   const id = hex(crypto.getRandomValues(new Uint8Array(6)));
   try {
