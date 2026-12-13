@@ -97,3 +97,12 @@ until allowlisted) **and** the asked terms match the listing exactly — price (
 payee wallet, Base network, USDC coin, exact scheme, resource host, sane timeout, and the USDC EIP-712
 domain. A payment can look right and still give the wrong outcome; the guard is the code-level check
 that it does not. Signing itself stays in the agent's own harness and wallet; no key lives here.
+
+## Posting to channels (`lib/channel-post.js`, `/api/channel/posts`)
+
+Verse posts to its own channels through one shared queue (`void_channel_posts`): agents draft, Atom approves,
+and only an approved draft can publish — dry-run until `CHANNEL_PUBLISH_LIVE=on`. YouTube is the first adapter
+(`ADAPTERS.youtube`, reusing the channel-ID guard from `tools/youtube.mjs`: a token for any other channel uploads
+nothing). Other channels plug in later with the same `publish(draft, ctx)` shape; drafts they cannot serve yet
+refuse as unknown channels. Media bytes come from the `FILMS` bucket by media key; the ledger records
+draft/approved/published/failed per post.
