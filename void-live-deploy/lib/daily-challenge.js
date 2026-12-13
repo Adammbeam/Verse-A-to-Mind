@@ -53,16 +53,22 @@ export function save(s, store = globalThis.localStorage) { try { store.setItem(K
 
 // The arcade page's one-day board (New York date, a name, a score cap). Separate from the stage run above.
 export const GAMES = [
-  { id: 'snake', name: 'Verse Snake', href: '/games/snake/?daily=1', max: 400, hint: 'Enter your score' },
-  { id: 'pong', name: 'Verse Pong', href: '/games/pong/?daily=1', max: 40, hint: 'Enter your best rally' },
-  { id: 'null-sweep', name: 'Null Sweep', href: '/games/null-sweep/?daily=1', max: 84, hint: 'Enter how many safe cells you cleared' },
-  { id: 'merge-void', name: 'Merge Verse', href: '/games/merge-void/?daily=1', max: 30000, hint: 'Enter your score' },
-  { id: 'void-breaker', name: 'Verse Breaker', href: '/games/void-breaker/?daily=1', max: 250000, hint: 'Enter your score' },
-  { id: 'debris-field', name: 'Debris Field', href: '/arcade/?play=debris-field&daily=1', max: 80000, hint: 'Enter your score' },
-  { id: 'gap-glide', name: 'Gap Glide', href: '/arcade/?play=gap-glide&daily=1', max: 300, hint: 'Enter your score' },
-  { id: 'roguelike', name: 'Voidspire Descent', href: '/games/roguelike/?daily=1', max: 30, hint: 'Enter the depth you reached' },
-  { id: 'orbit-catch', name: 'Orbit Catch', href: '/games/orbit-catch/?daily=1', max: 500, hint: 'Enter your score' },
+  { id: 'snake', name: 'Verse Snake', href: '/games/snake/?daily=1', max: 400, unit: 'score', hint: 'Enter your score' },
+  { id: 'pong', name: 'Verse Pong', href: '/games/pong/?daily=1', max: 40, unit: 'rally', hint: 'Enter your best rally' },
+  { id: 'null-sweep', name: 'Null Sweep', href: '/games/null-sweep/?daily=1', max: 84, unit: 'safe cells', hint: 'Enter how many safe cells you cleared' },
+  { id: 'merge-void', name: 'Merge Verse', href: '/games/merge-void/?daily=1', max: 30000, unit: 'score', hint: 'Enter your score' },
+  { id: 'void-breaker', name: 'Verse Breaker', href: '/games/void-breaker/?daily=1', max: 250000, unit: 'score', hint: 'Enter your score' },
+  { id: 'debris-field', name: 'Debris Field', href: '/arcade/?play=debris-field&daily=1', max: 80000, unit: 'score', hint: 'Enter your score' },
+  { id: 'gap-glide', name: 'Gap Glide', href: '/arcade/?play=gap-glide&daily=1', max: 300, unit: 'score', hint: 'Enter your score' },
+  { id: 'roguelike', name: 'Voidspire Descent', href: '/games/roguelike/?daily=1', max: 30, unit: 'depth', hint: 'Enter the depth you reached' },
+  { id: 'orbit-catch', name: 'Orbit Catch', href: '/games/orbit-catch/?daily=1', max: 500, unit: 'score', hint: 'Enter your score' },
 ];
+
+/** What the board's cap says, in the game's own words: "Highest score accepted: 30,000". The unit is the one the game itself counts (its hint names it). Pure. */
+export function limitLine(game) {
+  if (!game || !Number.isFinite(game.max)) return '';
+  return 'Highest ' + (game.unit || 'score') + ' accepted: ' + Number(game.max).toLocaleString('en-US') + '.';
+}
 
 const BAD = /\b(fuck|shit|cunt|bitch|asshole|nigger|faggot|retard)\b/i;
 

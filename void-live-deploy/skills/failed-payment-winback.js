@@ -3,10 +3,14 @@
  * Recovered from the older repo's open pull request helper/failed-payment-winback.
  * Nothing is sent. The card is a checklist the visitor can copy.
  */
+// Only a payment-failure ask: a failed charge, a declined card, dunning, past-due billing. The word "email" alone is not one
+// (owner QA, 2026-12-13: "write a professional email to my manager Alex" came back as a failed-payment win-back sequence).
+const PAYMENT_TROUBLE = /\b(?:failed[\s-]+(?:payments?|charges?|renewals?)|(?:payments?|charges?|renewals?|invoices?|cards?)\s+(?:that\s+|was\s+|were\s+|got\s+|has\s+|have\s+)?(?:fail(?:ed|s|ure)?|declin\w+|bounc\w+)|(?:card|payment)[\s-]+declin\w+|declined\s+(?:cards?|payments?|charges?)|dunning|past[\s-]+due|expired\s+cards?|card\s+retr(?:y|ies)|retry\s+(?:the\s+)?(?:card|payment|charge)|update\s+(?:the\s+|their\s+|your\s+)?(?:card|payment\s+method)|invoice\.payment_failed)\b/i;
+const SEQUENCE = /\b(?:sequences?|emails?|flows?|checklists?|win[\s-]?back|templates?|retry|dunning)\b/i;
 export function isWinback(text) {
   const t = String(text || '').trim().replace(/[?!.]+$/, '');
-  return /(?:generate|create|make|show|write|failed[\s-]payment|card[\s-]decline|win[\s-]?back|dunning|stripe).*(?:sequence|emails?|flow|checklist|win[\s-]?back)/i.test(t)
-    || /^(?:win[\s-]?back\s+sequence|failed[\s-]payment\s+win[\s-]?back)/i.test(t);
+  if (/^(?:win[\s-]?back\s+sequence|failed[\s-]payment\s+win[\s-]?back)/i.test(t)) return true;
+  return PAYMENT_TROUBLE.test(t) && SEQUENCE.test(t);
 }
 
 function extractProduct(text) {
@@ -58,7 +62,9 @@ export default {
       && !isWinback('win back customers')
       && !isWinback('payment failed')
       && !isWinback('email sequence')
-      && !isWinback('stripe webhook');
+      && !isWinback('stripe webhook')
+      && !isWinback('write a professional email to my manager Alex asking for Friday off')
+      && !isWinback('write an email to my landlord');
     return { ok, got: ok ? 'match works' : 'match broke' };
   },
 };

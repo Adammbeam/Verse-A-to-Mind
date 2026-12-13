@@ -1690,8 +1690,8 @@ Object.values(things).forEach((th) => {
       let t = document.getElementById('stage-tray');
       if (!t) {
         t = document.createElement('div'); t.id = 'stage-tray'; t.setAttribute('role', 'group'); t.setAttribute('aria-label', 'Tucked away while a game is open');
-        t.style.cssText = 'position:fixed;left:8px;bottom:calc(var(--dock-space,120px) + 4px);z-index:40;display:flex;flex-direction:column;gap:6px;align-items:flex-start;max-width:46vw';
-        document.body.appendChild(t);
+        t.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:8px auto 0;max-width:720px'; // inside the dock, under the ask bar: never over a card's buttons (owner QA, 2026-12-13: "Clock ↩" sat on the Video source buttons)
+        const dk = document.getElementById('dock'), rw = document.getElementById('row'); if (dk && rw) rw.after(t); else document.body.appendChild(t);
       }
       return t;
     }
@@ -1708,7 +1708,8 @@ Object.values(things).forEach((th) => {
         b.addEventListener('click', (e) => { e.stopPropagation(); untuckThing(th.id); });
         tray.appendChild(b);
       }
-      tray.hidden = !tray.childElementCount;
+      tray.hidden = !tray.childElementCount; tray.style.display = tray.hidden ? 'none' : 'flex';
+      try { dockSpace(); } catch (_) { /* the dock grew or shrank with the chips */ }
     }
     function untuckThing(id) { // one tap: it comes back, on the nearest clear spot to where it was, and stays there while this game is open
       const th = things[id]; if (!th || !th.tucked) return;

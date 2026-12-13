@@ -126,6 +126,8 @@ export function parseCalendar(text) {
   // a request for work is not an event (owner's review, 2026-10-30: "Review what Verse's loop shipped since the last summary ..." was saved
   // as a calendar event): an ask that opens with a work verb, or runs past MAX_EVENT_WORDS words, has no event in it; the explicit forms
   // ("add X to my calendar", "remind me to ...") were taken above or below and keep any length
+  // writing something that mentions a day is not an event (owner QA, 2026-12-13: "write a professional email to my manager Alex asking for Friday off" was saved on the calendar)
+  if (/^(?:please\s+)?(?:write|draft|compose|rewrite|redraft|polish|proofread|reply\s+to|respond\s+to)\b/i.test(t)) return null;
   if (/^(?:please\s+)?(?:review|summari[sz]e|list|explain|analy[sz]e|compare|audit|describe|tell\s+me|give\s+me|look\s+at|go\s+through|walk\s+me)\b/i.test(t)) return null;
   // how someone feels is not an event (stranger audit, 2026-11-26: "i feel sad today" was put on the calendar as "I feel sad", all day):
   // a first-person feeling or opinion ("i feel", "i'm", "i am", "i think", "i love", "i miss") with no event word in it goes to the answer
