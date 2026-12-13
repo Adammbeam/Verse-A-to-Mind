@@ -45,6 +45,7 @@
  "business-card": "\"make a business card\": a real 3.5 × 2 in card drawn in this browser from the visitor's own details, downloaded as a 300 dpi PNG",
  "business-clarify": "Capture and clarify a business idea into a system plan",
  "busy-blocks": "\"busy blocks: standup 9-9:30, lunch 12-1, review 2:30-4\" sketches one day as a bar of when you are taken and a line of when you are free (the gaps",
+ "buy-intent": "A buyer's ask (buy, sell me, cheapest, price, join, member, subscribe, tip, hire, agent) is answered from Verse's own catalog: the real product, its price",
  "calc": "One calculator on the stage: \"open a calculator\", \"calculator 2+5\" (worked out on the card), \"remove the calculator\"",
  "calc-more": "Two small converters the page's answers did not have: \"pixels to cm at 96 dpi\" / \"300 px in cm at 150 dpi\" / \"5 cm to pixels at 300 dpi\" pixels <-> cm, mm",
  "calendar": "A quiet timeline on the stage, from the same input as everything else",

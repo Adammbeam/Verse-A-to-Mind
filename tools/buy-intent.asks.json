@@ -1,0 +1,124 @@
+{
+ "buy": [
+  {
+   "ask": "buy the cheapest thing",
+   "kind": "cheapest",
+   "id": "join-the-team"
+  },
+  {
+   "ask": "sell me something",
+   "kind": "store",
+   "id": "void-monthly"
+  },
+  {
+   "ask": "become a member",
+   "kind": "member",
+   "id": "void-monthly"
+  },
+  {
+   "ask": "Subscribe to MultiVerse",
+   "kind": "named",
+   "id": "void-monthly"
+  },
+  {
+   "ask": "how do I pay you",
+   "kind": "store",
+   "id": ""
+  },
+  {
+   "ask": "what does it cost",
+   "kind": "store",
+   "id": ""
+  },
+  {
+   "ask": "can I subscribe",
+   "kind": "member",
+   "id": "void-monthly"
+  },
+  {
+   "ask": "tip Verse",
+   "kind": "tip",
+   "id": "join-the-team"
+  },
+  {
+   "ask": "hire an agent",
+   "kind": "hire",
+   "id": ""
+  },
+  {
+   "ask": "cheapest product",
+   "kind": "cheapest",
+   "id": "join-the-team"
+  },
+  {
+   "ask": "join the team",
+   "kind": "named",
+   "id": "join-the-team"
+  },
+  {
+   "ask": "I want to buy something",
+   "kind": "store",
+   "id": ""
+  },
+  {
+   "ask": "purchase a membership",
+   "kind": "member",
+   "id": "void-monthly"
+  },
+  {
+   "ask": "how much is MultiVerse",
+   "kind": "named",
+   "id": "void-monthly"
+  },
+  {
+   "ask": "what's the price",
+   "kind": "store",
+   "id": ""
+  },
+  {
+   "ask": "donate to verse",
+   "kind": "tip",
+   "id": "join-the-team"
+  },
+  {
+   "ask": "what are your prices",
+   "kind": "store",
+   "id": ""
+  },
+  {
+   "ask": "sell me a membership",
+   "kind": "member",
+   "id": "void-monthly"
+  },
+  {
+   "ask": "become an agent",
+   "kind": "team",
+   "id": "join-the-team"
+  },
+  {
+   "ask": "take my money",
+   "kind": "store",
+   "id": ""
+  }
+ ],
+ "guards": [
+  "buy groceries list",
+  "what is a membership card in Japan",
+  "buy milk",
+  "join the avengers",
+  "subscribe to pewdiepie",
+  "20% tip on 45",
+  "what can i buy with bitcoin",
+  "what's new in the store",
+  "open the store",
+  "how much is a membership at planet fitness",
+  "tip calculator",
+  "what is a membership",
+  "price of bitcoin",
+  "sell my house",
+  "hire a plumber",
+  "cheapest flights to paris",
+  "join a gym",
+  "store this note"
+ ]
+}
