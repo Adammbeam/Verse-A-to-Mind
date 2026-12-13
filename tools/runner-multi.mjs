@@ -112,7 +112,13 @@ export async function refreshCache(repo, { env, run = shAsync, say = () => {}, w
     const lock = repo + '.clone.lock';
     await withDirLock(lock, async () => {
       if (existsSync(join(repo, '.git'))) return;
-      const r = await run('git', ['clone', '--quiet', CS.URL_(), repo], { env });
+      let r;
+      for (let i = 0; i < 3; i++) { // plain HTTP: a push landing while the clone reads can list a commit before its pack, so a failed clone starts over
+        rmSync(repo, { recursive: true, force: true });
+        r = await run('git', ['clone', '--quiet', CS.URL_(), repo], { env });
+        if (r.ok) break;
+        await sleep(300 * (i + 1));
+      }
       if (!r.ok) throw new Error('cloning the code store: ' + String(r.out).trim().split('\n').slice(-2).join(' ').slice(0, 300));
       say('cloned the code store once into ' + repo + ' (every pass after this fetches only what is new)');
     }, { waitMs: 1800000 });
@@ -120,8 +126,14 @@ export async function refreshCache(repo, { env, run = shAsync, say = () => {}, w
   }
   const lock = join(await gitDirOf(repo, run), 'verse-runner-fetch.lock');
   await withDirLock(lock, async () => {
-    const r = await run('git', ['fetch', '--quiet', '--prune', '--force', 'origin', '+refs/heads/*:refs/remotes/origin/*'], { cwd: repo, env });
-    if (!r.ok) throw new Error('fetching the code store: ' + String(r.out).trim().split('\n').slice(-2).join(' ').slice(0, 300));
+    // the store is plain HTTP: a push that lands while this fetch reads can list a commit before its pack is listed, so a failed fetch is tried again
+    let r;
+    for (let i = 0; i < 4; i++) {
+      r = await run('git', ['fetch', '--quiet', '--prune', '--force', 'origin', '+refs/heads/*:refs/remotes/origin/*'], { cwd: repo, env });
+      if (r.ok) return;
+      await sleep(300 * (i + 1));
+    }
+    throw new Error('fetching the code store: ' + String(r.out).trim().split('\n').slice(-2).join(' ').slice(0, 300));
   }, { waitMs });
   return repo;
 }
