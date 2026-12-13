@@ -25,7 +25,7 @@ assert.ok(!r.id.includes(' ') && !r.id.includes('?'));
 const s = refusalOf('weather on mars', 'skill:weather');
 assert.equal(s.kind, 'skill');
 assert.equal(s.skill, 'weather');
-assert.match(refusalLine(s), /^Missing: the data this skill needs for that ask \(weather\)\. Noted as miss:weather-on-mars\.$/);
+assert.equal(refusalLine(s), "I can't make that one yet. I've noted it, so I can learn it."); assert.doesNotMatch(refusalLine(s), /miss:|Missing:|\(weather\)/); // plain words, no debug text
 
 assert.equal(refusalOf('', 'none').target, 'miss:nothing'); // never an empty target
 assert.equal(s.sources_checked, null, 'no lookup ran for a skill gap');
@@ -34,7 +34,7 @@ assert.equal(s.sources_checked, null, 'no lookup ran for a skill gap');
 const read = refusalOf('tell me about blorptangle', 'none:wikipedia,wiktionary');
 assert.equal(read.kind, 'knowledge'); assert.deepEqual(read.sources_checked, ['wikipedia', 'wiktionary']);
 assert.equal(read.id, 'cannot:knowledge:tell-me-about-blorptangle', 'the sources never change the gap\'s id');
-assert.match(refusalLine(read), /^Missing: what this is \(no source I can read knows it yet\)\. Looked in Wikipedia and Wiktionary\. Noted as miss:tell-me-about-blorptangle\.$/);
+assert.match(refusalLine(read), /^No source I can read knows this yet\. Looked in Wikipedia and Wiktionary\. I've noted it, so I can learn it\.$/);
 const unread = refusalOf('tell me about blorptangle', 'unreached');
 assert.equal(unread.kind, 'lookup'); assert.deepEqual(unread.sources_checked, []);
 assert.match(refusalLine(unread), /nothing was looked up/); assert.doesNotMatch(refusalLine(unread), /Looked in/);
