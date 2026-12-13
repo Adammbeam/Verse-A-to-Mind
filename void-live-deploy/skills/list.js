@@ -14,7 +14,8 @@
  * with every add, tick or removal because the card mounts again on each render. "clear the goal" takes both off; no goal, nothing shows.
  */
 import { append as noteAppend } from './notepad.js';
-import { errandOf } from '../lib/errand.js'; // "buy milk": an everyday errand opens the shopping list with the item on it (lib/errand.js)
+import { errandOf } from '../lib/errand.js';
+import { SHOPS, TOP_CHIPS, orderShops, readTaps, tap } from '../lib/shop-stores.js'; // the big store list, most tapped first, then by market share (lib/shop-stores.js) // "buy milk": an everyday errand opens the shopping list with the item on it (lib/errand.js)
 import { goalOf, density } from '../lib/list-goal.js';
 import { soundOf } from './soundscape.js'; // "add soft rain" is a sound for the soundscape, not a list item
 import { addMs } from './timer.js'; // "add one minute" is time for the timer, not a list item (#2326)
@@ -218,8 +219,7 @@ export function ask(lower, text, stageApi) {
 
 // the stores "shop this list" links to (owner, 2026-10-11: "should have links to stores ... sams walmart is good start"): one
 // search link per item still to buy, at the store picked. Nothing leaves the page until a link is tapped; no cart, no account.
-const SHOPS = [['walmart', 'Walmart', (q) => 'https://www.walmart.com/search?q=' + encodeURIComponent(q)],
-  ['sams', "Sam's Club", (q) => 'https://www.samsclub.com/s/' + encodeURIComponent(q)]];
+
 
 const quiet = (el) => { el.addEventListener('pointerdown', (e) => e.stopPropagation()); return el; }; // a control, not a drag
 function make(tag, className, props = {}) { const el = document.createElement(tag); if (className) el.className = className; return Object.assign(el, props); }
@@ -307,16 +307,31 @@ function mount(th, stageApi) {
     shop.appendChild(make('span', 'list-shop-label', { textContent: 'Shop this list' }));
     const stores = make('div', 'list-shop-stores');
     const links = make('div', 'list-shop-links');
-    SHOPS.forEach(([key, name]) => {
+    const ordered = orderShops(readTaps(stageApi.things()));
+    stores.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;max-width:100%';
+    const chip = ([key, name]) => {
       const b = quiet(make('button', 'list-shop-store', { type: 'button', textContent: name }));
       b.dataset.store = key;
       b.setAttribute('aria-pressed', String(th.shop === key));
-      b.addEventListener('click', () => { th.shop = th.shop === key ? '' : key; keep(); });
-      stores.appendChild(b);
-    });
+      b.addEventListener('click', () => { tap(key, th, stageApi.things()); th.shop = th.shop === key ? '' : key; keep(); });
+      return b;
+    };
+    const open = !!th.shopMore || ordered.slice(TOP_CHIPS).some((x) => x[0] === th.shop);
+    (open ? ordered : ordered.slice(0, TOP_CHIPS)).forEach((x) => stores.appendChild(chip(x)));
+    if (ordered.length > TOP_CHIPS) {
+      const more = quiet(make('button', 'list-shop-store list-shop-more', { type: 'button', textContent: open ? 'Less' : 'More' }));
+      more.setAttribute('aria-expanded', String(open));
+      more.addEventListener('click', () => { th.shopMore = !open; stageApi.render(); });
+      stores.appendChild(more);
+    }
     shop.appendChild(stores);
-    const s = SHOPS.find((x) => x[0] === th.shop);
-    if (s) toBuy.forEach((item) => links.appendChild(quiet(make('a', '', { href: s[2](item.text), target: '_blank', rel: 'noopener noreferrer', textContent: item.text + ' at ' + s[1] }))));
+    // no store picked: the item links go to the top store in this order
+    const s = SHOPS.find((x) => x[0] === th.shop) || ordered[0];
+    if (s) toBuy.forEach((item) => {
+      const a = quiet(make('a', '', { href: s[2](item.text), target: '_blank', rel: 'noopener noreferrer', textContent: item.text + ' at ' + s[1] }));
+      a.addEventListener('click', () => { tap(s[0], th, stageApi.things()); stageApi.save(); }); // opening a store's search counts as a tap on it
+      links.appendChild(a);
+    });
     group.append(shop, links);
     el.appendChild(group);
   }
