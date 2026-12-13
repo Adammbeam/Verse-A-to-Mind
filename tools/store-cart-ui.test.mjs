@@ -10,8 +10,9 @@ const page = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../v
 test('an empty cart hides Checkout and the drawer can close', () => {
   assert.match(page, /id="cartx"/);
   assert.match(page, /aria-label="Close cart"/);
-  assert.match(page, /\$\('#pay'\)\.hidden = !once\.length \|\| provider !== 'stripe'/);
-  assert.match(page, /\$\('#pay'\)\.disabled = !once\.length/);
+  assert.match(page, /\$\('#pay'\)\.hidden = !showPay;/);
+  assert.match(page, /const showPay = fallback \? !!\(one && payLink\(one\.p\)\) : once\.length > 0;/, 'an empty cart hides Checkout');
+  assert.match(page, /\$\('#pay'\)\.disabled = !showPay/); // an empty cart disables Checkout
   assert.ok(!page.includes('Checkout on Gumroad ('), 'no Gumroad N-tabs button in the cart');
   assert.match(page, /data-subscribe=/, 'subscriptions get their own subscribe button, labelled by their period');
   assert.match(page, /data-buy=/, 'a service card has one Buy door');
