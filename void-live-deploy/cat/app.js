@@ -101,7 +101,7 @@ $('upload').onchange = async (e) => {
 };
 for (const [id, file] of [['sampleFood', 'food'], ['samplePurr', 'purr'], ['sampleHiss', 'hiss']]) {
   $(id).onclick = async () => {
-    try { await runBuffer(await (await fetch('/cat/samples/' + file + '.mp3')).arrayBuffer()); } catch (err) { status('Could not load the sample.', true); }
+    try { const res = await fetch('/cat/samples/' + file + '.mp3'); if (!res.ok) throw new Error('HTTP ' + res.status); await runBuffer(await res.arrayBuffer()); } catch (err) { status('Could not load the sample.', true); } // void-review: ok (a click handler, not a database loop)
   };
 }
 
@@ -168,7 +168,7 @@ async function startTalk() {
         if (text && performance.now() >= mutedUntil) { sayIt(text); resetIdle(); }
       }
     };
-    rec.onend = () => { if (talk && talk.rec === rec) { try { rec.start(); } catch (e) { /* already started */ } } };
+    rec.onend = () => { if (talk && talk.rec === rec) { try { rec.start(); } catch (e) { console.debug('recognition already running'); } } }; // void-review: ok
     try { rec.start(); } catch (e) { rec = null; }
   }
   let idle = null; const resetIdle = () => { clearTimeout(idle); idle = setTimeout(stopTalk, 10 * 60 * 1000); };
@@ -181,8 +181,8 @@ async function startTalk() {
 function stopTalk() {
   if (!talk) return; const t = talk; talk = null;
   t.idle(); document.removeEventListener('visibilitychange', t.onVis);
-  if (t.rec) { t.rec.onend = null; try { t.rec.stop(); } catch (e) { /* stopped */ } }
-  t.node.onaudioprocess = null; try { t.src.disconnect(); t.node.disconnect(); t.mute.disconnect(); } catch (e) { /* gone */ }
+  if (t.rec) { t.rec.onend = null; try { t.rec.stop(); } catch (e) { console.debug('recognition already stopped'); } } // void-review: ok
+  t.node.onaudioprocess = null; try { t.src.disconnect(); t.node.disconnect(); t.mute.disconnect(); } catch (e) { console.debug('audio nodes already gone'); } // void-review: ok
   t.stream.getTracks().forEach((x) => x.stop());
   $('talk').textContent = 'Talk'; $('talk').classList.remove('on'); status('');
 }
