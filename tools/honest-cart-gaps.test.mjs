@@ -104,7 +104,9 @@ test('3. Ask answers Shopify/Wix checkout asks with Stripe, Gumroad, and "not li
 test('4. /rom-workbench/ opens the workbench, which links the retro pages', () => {
   const red = read('void-live-deploy/_redirects');
   assert.match(red, /^\/rom-workbench\/? \/games\/rom-workbench\/ 301$/m);
-  assert.ok(!existsSync(resolve(root, 'void-live-deploy/rom-workbench/index.html')), 'no second page under the short name');
+  const stub = read('void-live-deploy/rom-workbench/index.html');
+  assert.match(stub, /url=\/games\/rom-workbench\//, 'the short name is a bare forward to the workbench, not a second page');
+  assert.ok(!/isn.t live yet/i.test(stub));
   const h = read('void-live-deploy/games/rom-workbench/index.html');
   assert.match(h, /<h1>[\s\S]*ROM Workbench<\/h1>/);
   for (const l of ['/nes/', '/arcade/', '/cheat-codes/']) assert.ok(read('void-live-deploy' + l + 'index.html').includes('/games/rom-workbench/'), l + ' links the workbench');
