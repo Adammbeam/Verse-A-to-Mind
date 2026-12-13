@@ -236,6 +236,12 @@ function render() {
   recordHistory(state, result);
 }
 
+// a visitor sees the page in their browser's language: Russian or German when the browser asks for it, English otherwise (2026-12-04 visitor check: an en-US phone got the page in Russian)
+function browserLang() {
+  const n = String((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase();
+  return n.startsWith('ru') ? 'ru' : n.startsWith('de') ? 'de' : 'en';
+}
+
 function restoreState() {
   const q = new URLSearchParams(location.search);
   let saved = {};
@@ -243,7 +249,7 @@ function restoreState() {
   const amount = q.get('sum') || q.get('amount') || saved.amount || 1000;
   const rate = q.get('rate') || saved.rate || 22;
   const mode = q.get('mode') || saved.mode || 'extract';
-  const lang = q.get('lang') || saved.lang || 'ru';
+  const lang = q.get('lang') || saved.lang || browserLang();
   $('#amount').value = amount;
   $('#rate').value = rate;
   $('#mode').value = mode;
