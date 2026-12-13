@@ -41,9 +41,9 @@ for (const page of ['void-live-deploy/store/index.html', 'void-live-deploy/store
   test('2. the cart always has a Checkout: ' + page, () => {
     const h = read(page);
     assert.doesNotMatch(h, /Pay on each item/, 'no "pay on each item" note');
-    assert.match(h, /\$\('#pay'\)\.hidden = !once\.length;/, 'Checkout shows whenever the cart has a one-off item');
+    assert.match(h, /\$\('#pay'\)\.hidden = !showPay;/, 'with one-session Stripe checkout, Checkout shows whenever the cart has a one-off item; without it, only for a one-line cart (tools/honest-cart-gaps.test.mjs)');
     assert.match(h, /fetch\('\/api\/store\/checkout', \{ method: 'POST', body: JSON\.stringify\(\{ items: once\.map\(\(l\) => l\.id\), qty:/, 'the whole cart goes to one checkout session');
-    assert.match(h, /if \(provider !== 'stripe'\) \{ const first = once\.find\(\(l\) => payLink\(l\.p\)\); if \(first\) window\.open\(payLink\(first\.p\)/, 'without the Stripe key, Checkout opens a real card checkout on the click');
+    assert.match(h, /if \(provider !== 'stripe'\) \{ if \(all\.length === 1 && payLink\(all\[0\]\.p\)\) window\.open\(payLink\(all\[0\]\.p\)/, 'without the Stripe key, the one-line button opens that line\'s real card checkout; a bigger cart uses each line\'s own Pay');
     assert.match(h, /data-cartpay=/, 'every line has its own Pay');
     assert.match(h, /const payLink = \(p\) => \(p && \([^\n]*\? p\.stripeLink : p\.buy\)\)/, 'Stripe Payment Links come first, then Gumroad');
   });

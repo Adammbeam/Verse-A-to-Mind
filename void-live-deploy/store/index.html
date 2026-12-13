@@ -106,22 +106,37 @@ let products = [], provider = 'gumroad', cart = [], q = '', kind = '', sort = 'f
 const save = () => { localStorage.setItem('v01d-cart', JSON.stringify(cart)); draw(); };
 // a line's own checkout while the cart has no one-session Stripe checkout: its Stripe Payment Link (card, Apple Pay, Google Pay), else Gumroad
 const payLink = (p) => (p && (/^https:\/\/buy\.stripe\.com\//.test(p.stripeLink || '') ? p.stripeLink : p.buy)) || '';
+// honest cart (QA round 5, 2026-12-13): every total counts subscriptions ("$26.00 + $25.00/mo"), and without one-session Stripe checkout
+// no button ever promises a cart total that one click does not pay: one cart line gets its own priced button, two or more lines each get theirs
+const per = (p) => (p.every ? '/' + (p.every === 'month' ? 'mo' : p.every) : '');
+const linePrice = (l) => usdCents(l.p.cents * l.qty) + per(l.p);
+function cartTotalText(once, subs) {
+  const parts = [], by = new Map();
+  if (once.length) parts.push(usdCents(cartTotals(once.map((l) => ({ cents: l.p.cents, qty: l.qty }))).total));
+  for (const l of subs) { const k = per(l.p); by.set(k, (by.get(k) || 0) + l.p.cents * l.qty); }
+  for (const [k, c] of by) parts.push(usdCents(c) + k);
+  return parts.join(' + ') || usdCents(0);
+}
 function draw() {
   const lines = cart.map((c) => ({ ...c, p: products.find((p) => p.id === c.id) })).filter((l) => l.p);
-  const once = lines.filter((l) => !l.p.every), subs = lines.filter((l) => l.p.every); // subscriptions never mix into the one-off total (cart-one-checkout)
-  $('#items').innerHTML = once.map((l) => `<li><div class="cart-top"><span class="cart-name">${esc(l.p.name)}</span><a href="#" data-rm="${l.id}" aria-label="Remove ${esc(l.p.name)}">✕</a></div><div class="cart-bot"><span><button type="button" class="ghost qbtn" data-dec="${l.id}" aria-label="One fewer">−</button> Qty ${l.qty} <button type="button" class="ghost qbtn" data-inc="${l.id}" aria-label="One more">+</button></span><span><b>${esc(usdCents(l.p.cents * l.qty))}</b></span></div><div class="note">${esc(usdCents(l.p.cents))} each</div>${provider !== 'stripe' && payLink(l.p) ? `<a class="btn" href="${esc(payLink(l.p))}" target="_blank" rel="noopener" data-cartpay="${l.id}">Pay ${esc(usdCents(l.p.cents * l.qty))}</a>` : ''}</li>`).join('')
-    + subs.map((l) => `<li><div class="cart-top"><span class="cart-name">${esc(l.p.name)}</span><a href="#" data-rm="${l.id}" aria-label="Remove ${esc(l.p.name)}">✕</a></div><div class="cart-bot"><span class="note">${esc(usdCents(l.p.cents))}/${esc(l.p.every)}${l.qty > 1 ? ' · Qty ' + l.qty : ''}</span><button type="button" data-subscribe="${l.id}">Subscribe</button></div></li>`).join('')
+  const once = lines.filter((l) => !l.p.every), subs = lines.filter((l) => l.p.every);
+  const fallback = provider !== 'stripe', each = fallback && lines.length >= 2; // fallback with 2+ lines: each line's own priced button, no combined one
+  const payA = (l) => (payLink(l.p) ? `<a class="btn" href="${esc(payLink(l.p))}" target="_blank" rel="noopener" data-cartpay="${l.id}">Pay ${esc(linePrice(l))}</a>` : '');
+  $('#items').innerHTML = once.map((l) => `<li><div class="cart-top"><span class="cart-name">${esc(l.p.name)}</span><a href="#" data-rm="${l.id}" aria-label="Remove ${esc(l.p.name)}">✕</a></div><div class="cart-bot"><span><button type="button" class="ghost qbtn" data-dec="${l.id}" aria-label="One fewer">−</button> Qty ${l.qty} <button type="button" class="ghost qbtn" data-inc="${l.id}" aria-label="One more">+</button></span><span><b>${esc(usdCents(l.p.cents * l.qty))}</b></span></div><div class="note">${esc(usdCents(l.p.cents))} each</div>${each ? payA(l) : ''}</li>`).join('')
+    + subs.map((l) => `<li><div class="cart-top"><span class="cart-name">${esc(l.p.name)}</span><a href="#" data-rm="${l.id}" aria-label="Remove ${esc(l.p.name)}">✕</a></div><div class="cart-bot"><span class="note">${esc(linePrice(l))}${l.qty > 1 ? ' · Qty ' + l.qty : ''}</span>${each ? payA(l) : `<button type="button" data-subscribe="${l.id}">Subscribe</button>`}</div></li>`).join('')
     || '<li class="note">Empty for now. Everything here is digital: nothing ships.</li>'; // void-review: ok (names and amounts are escaped)
-  const t = cartTotals(once.map((l) => ({ cents: l.p.cents, qty: l.qty }))), n = lines.reduce((a, l) => a + l.qty, 0);
+  const n = lines.reduce((a, l) => a + l.qty, 0), totalText = cartTotalText(once, subs);
   $('#count').textContent = String(n);
-  $('#subtotal').textContent = usdCents(t.subtotal); $('#total').textContent = usdCents(t.total);
-  $('#subrow').hidden = !once.length; $('#totrow').hidden = !once.length;
+  $('#subtotal').textContent = totalText; $('#total').textContent = totalText;
+  $('#subrow').hidden = !once.length || !!subs.length; $('#totrow').hidden = !lines.length;
   $('#cartlink').href = cartUrl(lines); $('#cartlink').textContent = lines.length ? 'Share this cart (' + n + ' item' + (n > 1 ? 's' : '') + ')' : 'Share this cart';
-  $('#pay').disabled = !once.length;
-  $('#pay').hidden = !once.length; // one Stripe session for the whole cart once the Stripe key reaches the functions; until then each line's own card checkout
-  $('#pay').textContent = 'Checkout · ' + usdCents(t.total);
-  if (!once.length) $('#paynote').textContent = '';
+  const one = fallback && lines.length === 1 ? lines[0] : null;
+  const showPay = fallback ? !!(one && payLink(one.p)) : once.length > 0;
+  $('#pay').hidden = !showPay; $('#pay').disabled = !showPay;
+  $('#pay').textContent = one ? 'Pay ' + linePrice(one) : 'Checkout · ' + usdCents(cartTotals(once.map((l) => ({ cents: l.p.cents, qty: l.qty }))).total) + (subs.length ? ' now + ' + cartTotalText([], subs) + ' separately' : '');
+  if (!lines.length) $('#paynote').textContent = '';
 }
+
 async function load() {
   const r = await fetch('/api/store/catalog').then((r) => r.json()).catch(() => ({ products: [] }));
   products = r.products || [];
@@ -200,9 +215,10 @@ document.addEventListener('click', async (e) => {
 $('#cartbtn').onclick = () => { $('#cart').hidden = !$('#cart').hidden; };
 $('#cartx').onclick = () => { $('#cart').hidden = true; };
 $('#pay').onclick = async () => {
-  const once = cart.map((c) => ({ ...c, p: products.find((p) => p.id === c.id) })).filter((l) => l.p && !l.p.every);
+  const all = cart.map((c) => ({ ...c, p: products.find((p) => p.id === c.id) })).filter((l) => l.p);
+  if (provider !== 'stripe') { if (all.length === 1 && payLink(all[0].p)) window.open(payLink(all[0].p), '_blank', 'noopener'); return; } // one cart line only: its own checkout, opened on the click itself so no popup blocker
+  const once = all.filter((l) => !l.p.every);
   if (!once.length) return;
-  if (provider !== 'stripe') { const first = once.find((l) => payLink(l.p)); if (first) window.open(payLink(first.p), '_blank', 'noopener'); return; } // opened on the click itself, so no popup blocker; the other lines keep their Pay buttons
   $('#paynote').textContent = 'Opening the checkout…';
   const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: once.map((l) => l.id), qty: Object.fromEntries(once.map((l) => [l.id, l.qty])), email: $('#email').value }) }).then((r) => r.json()).catch(() => null);
   if (r && r.mode === 'stripe') { location.href = r.url; return; }
