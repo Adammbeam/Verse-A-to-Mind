@@ -7,13 +7,22 @@
 //      Cloudflare Pages (wrangler pages deploy, Direct Upload: it works for a Git-connected project too, docs: pages/get-started/direct-upload)
 //   5. ask the live site's /api/health; not ok -> roll back to the last good deploy (Pages API .../deployments/<id>/rollback) and say so
 //   6. mirror the store's main to GitHub when a mirror token is set (GitHub is a copy only)
+// Several change requests in one pass (owner, 2026-12-12: "build multiple"): every waiting change request is claimed first (one lock row each in the store, so
+// two runners never check the same one), checked side by side in its own worktree of ONE warm checkout (a fetch of what is new, never a re-clone), and the
+// green ones land together: merged onto the newest main, the gates run once more on that combined tree (the review gate always, in full), main moves by compare
+// and swap once, and ONE deploy ships the batch. Where the time went prints at the end, slowest first.
 // Usage: node tools/verse-runner.mjs [--check-only] [--cr cr/<name>] [--watch] [--every <sec>] [--max-runs <n>]
+//                                    [--concurrency <n|auto>] [--batch <n>] [--lock-wait <sec>] [--cache <dir>] [--no-cache]
 //   --check-only  steps 1-3 only (any seat with a team key can run it; no main move, no deploy)
+//   --concurrency how many change requests are checked at once (default auto: a share of the cores, fewer while the machine is busy)
+//   --batch       the most change requests claimed and landed in one pass (default 4)
+//   --lock-wait   seconds to wait for another runner's landing to finish before deferring (default 600 in the CLI)
+//   --cache       the warm checkout (default VERSE_RUNNER_CACHE, else ~/.cache/verse-runner/repo); --no-cache clones fresh for the pass
+//   run several runners side by side: start this command more than once (each claims different change requests); the merge lock keeps landings in turn
 // Env (never printed): VOID_OWNER_TOKEN (moves main, reports), CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID (deploy, rollback),
 //   GITHUB_MIRROR_TOKEN (Adammbeam's, optional), PAGES_PROJECT (default a-to-mind), HEALTH_URL (default https://a-to-mind.com/api/health).
-import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, cpus, loadavg } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as CS from './codestore.mjs';
@@ -21,24 +30,17 @@ import { wipeRefusal, deletedNames, allowWipe } from './wipe-guard.mjs';
 import { runnerSecrets } from './runner-token-guard.mjs';
 import { createAwake } from './keep-awake.mjs';
 import { fold } from './growth-fold.mjs';
+import { phaseTimer, fmtPhases, runnerConcurrency } from './gate-timing.mjs';
+import * as RM from './runner-multi.mjs';
 
 export const PROJECT = () => process.env.PAGES_PROJECT || 'a-to-mind';
 export const HEALTH = () => process.env.HEALTH_URL || 'https://a-to-mind.com/api/health';
 export const GATES = [['review', 'node', ['tools/review-pr.mjs', '--gate']], ['merge-gate', 'node', ['tools/merge-gate.mjs']]];
-const sh = (cmd, args, opts = {}) => { const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 26, ...opts }); return { ok: r.status === 0, out: String(r.stdout || '') + String(r.stderr || '') }; };
+const sh = RM.shAsync; // does not block the event loop, so change requests check side by side
 const tail = (s, n = 3) => String(s || '').trim().split('\n').slice(-n).join(' ').slice(0, 400);
 
 /** the change request to run next: the oldest-named one whose latest check is not green or running. status: the store's /status. Pure. */
-export function nextChange(status, only = null) {
-  const latest = new Map();
-  const rows = Array.isArray(status.latest_checks) ? status.latest_checks : (status.checks || []);
-  for (const c of rows) {
-    const key = c.ref + ' ' + c.sha, old = latest.get(key);
-    if (!old || c.at >= old.at) latest.set(key, c);
-  }
-  const done = new Set([...latest].filter(([, c]) => c.state === 'green' || c.state === 'running').map(([key]) => key));
-  return (status.changes || []).filter((r) => !only || r.name === 'refs/heads/' + only).filter((r) => !done.has(r.name + ' ' + r.sha)).sort((a, b) => (a.name < b.name ? -1 : 1))[0] || null;
-}
+export function nextChange(status, only = null) { return RM.pendingChanges(status, only)[0] || null; }
 /** what to do after a deploy, from the health answer: 'keep' | 'rollback' | 'nothing to roll back to'. Pure. */
 export function afterDeploy(health, good) { if (health && health.ok) return 'keep'; return good ? 'rollback' : 'nothing to roll back to'; }
 
@@ -53,25 +55,46 @@ export function cacheDirFromEnv(env = process.env) {
   return d && existsSync(join(d, '.git')) ? d : '';
 }
 
-/** merge a change request onto main in `dir` and run the gates. -> { ok, why, sha, gates, conflict?, files? } */
-export function check(dir, cr, { run = sh } = {}) {
-  const gates = [], g = (args) => run('git', ['-c', 'user.email=runner@verse', '-c', 'user.name=verse-runner', ...args], { cwd: dir });
-  const co = g(['checkout', '-q', '-B', 'land', 'origin/main']); if (!co.ok) return { ok: false, why: 'no main in the store: ' + tail(co.out, 1), gates };
-  const m = g(['merge', '--no-ff', '-q', '-m', 'change request ' + cr.name.replace('refs/heads/', '') + ' (' + cr.sha.slice(0, 9) + ')', cr.sha]);
+/** merge a change request onto main in `dir` (a clone or a worktree) and look for a wipe. -> { ok, why, base, conflict?, files? }; ok means merged cleanly. */
+export async function mergeChange(dir, cr, { run = sh, branch = null } = {}) {
+  const g = (args) => run('git', ['-c', 'user.email=runner@verse', '-c', 'user.name=verse-runner', ...args], { cwd: dir });
+  const co = await g(branch ? ['checkout', '-q', '-B', branch, 'origin/main'] : ['checkout', '-q', '--detach', 'origin/main']); if (!co.ok) return { ok: false, why: 'no main in the store: ' + tail(co.out, 1) };
+  const base = String((await g(['rev-parse', 'HEAD'])).out).trim();
+  const m = await g(['merge', '--no-ff', '-q', '-m', 'change request ' + cr.name.replace('refs/heads/', '') + ' (' + cr.sha.slice(0, 9) + ')', cr.sha]);
   if (!m.ok) {
-    const u = g(['diff', '--name-only', '--diff-filter=U']);
-    g(['merge', '--abort']);
+    const u = await g(['diff', '--name-only', '--diff-filter=U']);
+    await g(['merge', '--abort']);
     const files = String(u.ok ? u.out : '').split('\n').map((s) => s.trim()).filter(Boolean);
-    return { ok: false, conflict: true, files, why: 'it does not merge onto main: rebase it on the newest main and push again', gates };
+    return { ok: false, conflict: true, files, base, why: 'it does not merge onto main: rebase it on the newest main and push again' };
   }
-  const del = g(['diff', '--name-only', '--diff-filter=D', 'origin/main', 'HEAD']), tree = g(['ls-tree', '-r', '--name-only', 'HEAD']);
-  const wipe = wipeRefusal({ deleted: deletedNames(del.ok ? del.out : '').length, treeSize: tree.ok ? tree.out.split('\n').filter(Boolean).length : 0, allow: allowWipe() });
-  if (wipe) return { ok: false, why: wipe, gates };
-  for (const [name, cmd, args] of GATES) {
-    const r = run(cmd, args, { cwd: dir }); gates.push({ name, ok: r.ok, why: r.ok ? '' : tail(r.out) });
-    if (!r.ok) return { ok: false, why: name + ': ' + gates[gates.length - 1].why, gates };
+  const wipe = await wipeOf(dir, run);
+  return wipe ? { ok: false, why: wipe, base } : { ok: true, why: 'merged', base };
+}
+/** the wipe guard on the tree in `dir` against origin/main: '' when fine, else the refusal. */
+export async function wipeOf(dir, run = sh) {
+  const g = (args) => run('git', args, { cwd: dir });
+  const del = await g(['diff', '--name-only', '--diff-filter=D', 'origin/main', 'HEAD']), tree = await g(['ls-tree', '-r', '--name-only', 'HEAD']);
+  return wipeRefusal({ deleted: deletedNames(del.ok ? del.out : '').length, treeSize: tree.ok ? tree.out.split('\n').filter(Boolean).length : 0, allow: allowWipe() }) || '';
+}
+/** the gates, in order, stopping at the first red. Always both: the review gate (review-pr.mjs --gate, in full) and the merge gate. env: given to the gates (a runner running several gates side by side tells each to share the machine). */
+export async function runGates(dir, { run = sh, env = null, T = null, label = '', gates = GATES } = {}) {
+  const out = [];
+  for (const [name, cmd, args] of gates) {
+    const t = Date.now(), r = await run(cmd, args, env ? { cwd: dir, env } : { cwd: dir }), ms = Date.now() - t;
+    if (T) T.add(name + (label ? ' ' + label : ''), ms);
+    out.push({ name, ok: r.ok, ms, why: r.ok ? '' : tail(r.out) });
+    if (!r.ok) return { ok: false, why: name + ': ' + out[out.length - 1].why, gates: out };
   }
-  const sha = g(['rev-parse', 'HEAD']); return { ok: true, why: 'green', sha: sha.out.trim(), gates };
+  return { ok: true, why: 'green', gates: out };
+}
+/** merge a change request onto main in `dir` and run the gates. -> { ok, why, sha, base, gates, conflict?, files? } */
+export async function check(dir, cr, { run = sh, branch = null, env = null, T = null } = {}) {
+  const m = await mergeChange(dir, cr, { run, branch });
+  if (!m.ok) return { ...m, gates: [] };
+  const r = await runGates(dir, { run, env, T, label: cr.name.replace('refs/heads/cr/', '') });
+  if (!r.ok) return { ok: false, why: r.why, base: m.base, gates: r.gates };
+  const sha = await run('git', ['rev-parse', 'HEAD'], { cwd: dir });
+  return { ok: true, why: 'green', sha: String(sha.out).trim(), base: m.base, gates: r.gates };
 }
 
 const cf = async (path, { method = 'GET', f = fetch } = {}) => {
@@ -100,7 +123,7 @@ export async function deploy(dir, sha, { run = sh, f = fetch } = {}) {
   catch (e) { return { ok: false, why: 'changelog fold failed: ' + String(e && e.message || e).slice(0, 300) }; }
   const { cmd, args } = deployCommand(sha);
   // wrangler reads functions/ and wrangler.toml from where it runs, and both live in void-live-deploy: run there, or the upload has the files and no API (404 on /api/health)
-  const d = run(cmd, args, { cwd: join(dir, 'void-live-deploy'), env: process.env });
+  const d = await run(cmd, args, { cwd: join(dir, 'void-live-deploy'), env: process.env });
   if (!d.ok) return { ok: false, why: 'wrangler pages deploy failed: ' + tail(d.out) };
   const list = await cf('/deployments?env=production&per_page=1', { f }), top = (list || [])[0];
   return top ? { ok: true, deployment: top.id, url: top.url } : { ok: false, why: 'deployed, but the deployment list was empty' };
@@ -133,74 +156,150 @@ export async function releaseLock(key, token, { branch = 'main', f = fetch } = {
   try { await f(CS.URL_() + '/lock', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'release', branch, token }) }); } catch (_) {}
 }
 
-export async function runOnce({ checkOnly = false, only = null, key = CS.keyOf(), f = fetch, run = sh, say = console.log, waitMs = 5000, cacheDir = '', awake = null } = {}) {
-  const st = await CS.status(key, f), cr = nextChange(st, only);
-  if (!cr) { say('No change request waits for a check.'); return { ok: true, idle: true }; }
+/**
+ * One pass over every waiting change request (or just `only`): claim, check side by side in worktrees of one warm checkout, land the green ones together
+ * (compare and swap on main, once), one deploy, one health check. -> { ok, idle?, contended?, results: [{ cr, check }], landed?, deployed?, deployment?, rolledBack?, why?, check? }
+ * (check, why, landed and the rest describe the first change request, as the one-at-a-time runner answered.)
+ */
+export async function runBatch({ checkOnly = false, only = null, key = CS.keyOf(), f = fetch, run = sh, say = console.log, waitMs = 5000, cacheDir = '', awake = null,
+  concurrency = 1, maxBatch = 4, lockWaitMs = 0, lockPollMs = 3000, holder = 'verse-runner-' + process.pid, cores = cpus().length, load = () => loadavg()[0] } = {}) {
+  const T = phaseTimer(), wall0 = Date.now();
+  const st = await T.time('status', () => CS.status(key, f)), pending = RM.pendingChanges(st, only);
+  if (!pending.length) { say('No change request waits for a check.'); return { ok: true, idle: true }; }
+  const claims = new Map(), mine = [], stops = [];
+  for (const cr of pending) {
+    if (mine.length >= Math.max(1, maxBatch)) break;
+    const cl = await RM.claimChange(key, cr, { holder, f });
+    if (cl.ok) { claims.set(cr.name, cl); mine.push(cr); stops.push(RM.keepAlive(key, cl, { f })); }
+    else say('skipped, ' + (cl.contended ? 'another runner has it' : cl.say) + ': ' + cr.name.replace('refs/heads/', '') + ' ' + cr.sha.slice(0, 9));
+  }
+  if (!mine.length) { say('Every waiting change request is already claimed by another runner.'); return { ok: true, idle: true, busy: true }; }
   if (awake) awake.start();
-  const cached = cacheDir && existsSync(join(cacheDir, '.git')) ? cacheDir : '';
-  const dir = cached ? '' : mkdtempSync(join(tmpdir(), 'verse-runner-'));
-  const r = cached || join(dir, 'r');
+  const cached = !!cacheDir, tmp = mkdtempSync(join(tmpdir(), 'verse-runner-')), r = cached ? cacheDir : join(tmp, 'r');
+  const results = [], limit = () => runnerConcurrency({ want: concurrency, cores, load1: load() }), share = Math.max(1, Math.min(limit(), mine.length));
+  const gateEnv = share > 1 || process.env.VOID_POOL_SHARE ? { ...process.env, VOID_POOL_SHARE: String(share) } : null; // the gates of side-by-side change requests share the cores
+  let wtN = 0, mainStop = () => {}, mainLock = null;
+  const done = async () => { for (const s of stops) s(); mainStop(); for (const cl of claims.values()) await RM.releaseClaim(key, cl, { f }); if (mainLock && mainLock.token) await releaseLock(key, mainLock.token, { branch: 'main', f }); };
+  const out = (o) => { const lines = fmtPhases(T.list, { top: 10 }); say('where the time went (' + ((Date.now() - wall0) / 1000).toFixed(1) + 's wall, slowest first):'); for (const l of lines) say(l); return { results, ...o }; };
   try {
-    if (!cached) await CS.clone(key, r);
-    const c = check(r, cr, { run });
-    say((c.ok ? 'checked: ' : 'red: ') + cr.name + ' ' + cr.sha.slice(0, 9) + (c.ok ? '' : ' (' + c.why + ')'));
-    if (checkOnly) return { ok: c.ok, check: c };
-    if (!c.ok) {
-      await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: c.why }, f);
-      if (c.conflict) await patchCr(key, cr.name, { state: 'needs_rebase', verdict: conflictVerdict(c.files) }, f);
-      return { ok: false, check: c };
-    }
-    const lk = await acquireLock(key, { branch: 'main', holder: 'verse-runner', f });
-    if (!lk.ok) {
-      say('deferred (merge lock busy): ' + lk.say);
-      return { ok: true, contended: true, why: lk.say };
-    }
-    try {
-      await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'running', summary: c.why }, f);
-      await patchCr(key, cr.name, { state: 'merging', merge_sha: c.sha }, f);
-      let moved;
-      try { moved = await CS.push({ key, ref: c.sha, to: 'main', cwd: r, f }); } // compare and swap: a main that moved meanwhile refuses, the next pass re-checks
-      catch (e) {
-        const why = 'main move failed: ' + String(e && e.message || e);
-        await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: why }, f);
-        await patchCr(key, cr.name, { state: 'red', verdict: why }, f);
-        say('red: ' + why);
-        return { ok: false, check: c, why };
+    if (cached) await T.time('fetch the store (warm checkout)', () => RM.refreshCache(cacheDir, { env: CS.gitEnv(key), run, say }));
+    else await T.time('clone the store', () => CS.clone(key, r));
+    const task = async (cr) => {
+      const wt = join(tmp, 'wt-' + (wtN++));
+      const add = await T.time('worktree', () => RM.addWorktree(r, wt, 'origin/main', run));
+      if (!add.ok) return { cr, check: { ok: false, why: 'worktree: ' + tail(add.out, 1), gates: [], runnerError: true } };
+      try {
+        const c = await check(wt, cr, { run, env: gateEnv, T });
+        say((c.ok ? 'checked: ' : 'red: ') + cr.name + ' ' + cr.sha.slice(0, 9) + (c.ok ? '' : ' (' + c.why + ')'));
+        if (!c.ok && !checkOnly) {
+          await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'red', summary: c.why }, f);
+          if (c.conflict) await patchCr(key, cr.name, { state: 'needs_rebase', verdict: conflictVerdict(c.files) }, f);
+        }
+        return { cr, check: c };
+      } finally { await RM.removeWorktree(r, wt, run).catch(() => {}); }
+    };
+    const raw = await RM.mapLimit(mine, limit, task);
+    raw.forEach((x, i) => results.push(x && x.cr ? x : { cr: mine[i], check: { ok: false, why: 'runner error: ' + String(x && x.error && x.error.message || x && x.error || 'unknown').slice(0, 300), gates: [], runnerError: true } }));
+    const first = results[0].check, greens = results.filter((x) => x.check.ok);
+    if (checkOnly) return out({ ok: results.every((x) => x.check.ok), check: first });
+    if (!greens.length) return out({ ok: false, check: first });
+    const { land } = RM.planLanding(greens, maxBatch);
+    // the merge lock: one landing at a time. Another runner's landing in progress is waited for (lockWaitMs), then this pass defers and its claims are let go.
+    const lockT0 = Date.now(); let lk = await acquireLock(key, { branch: 'main', holder, f });
+    while (!lk.ok && lk.contended && Date.now() - lockT0 < lockWaitMs) { await new Promise((res) => setTimeout(res, lockPollMs)); lk = await acquireLock(key, { branch: 'main', holder, f }); }
+    T.add('wait for the merge lock', Date.now() - lockT0);
+    if (!lk.ok) { say('deferred (merge lock busy): ' + lk.say); return out({ ok: true, contended: true, why: lk.say, check: first }); }
+    mainLock = lk; mainStop = RM.keepAlive(key, { branch: 'main', token: lk.token, ttlMs: 600000 }, { f });
+    if (cached) await T.time('fetch the store (warm checkout)', () => RM.refreshCache(cacheDir, { env: CS.gitEnv(key), run, say })); // main may have moved while this pass was checking
+    const baseNow = String((await run('git', ['rev-parse', 'origin/main'], { cwd: r })).out).trim();
+    // the batch: one change request that was checked on this very main lands as checked; anything else is merged together onto the newest main and the gates run once more on that tree
+    let tip = null, batch = [];
+    if (land.length === 1 && land[0].check.base === baseNow) { tip = land[0].check.sha; batch = land; }
+    else {
+      for (const members of land.length > 1 ? [land, land.slice(0, 1)] : [land]) {
+        const wt = join(tmp, 'wt-tip-' + (wtN++));
+        const add = await RM.addWorktree(r, wt, 'origin/main', run);
+        if (!add.ok) { say('worktree for the batch: ' + tail(add.out, 1)); break; }
+        try {
+          const g = (args) => run('git', ['-c', 'user.email=runner@verse', '-c', 'user.name=verse-runner', ...args], { cwd: wt });
+          const merged = [];
+          for (const x of members) {
+            const m = await g(['merge', '--no-ff', '-q', '-m', 'change request ' + x.cr.name.replace('refs/heads/', '') + ' (' + x.cr.sha.slice(0, 9) + ')', x.cr.sha]);
+            if (m.ok) { merged.push(x); continue; }
+            const u = await g(['diff', '--name-only', '--diff-filter=U']); await g(['merge', '--abort']);
+            const files = String(u.ok ? u.out : '').split('\n').map((s) => s.trim()).filter(Boolean), why = 'it does not merge onto the newest main (another change landed first): ' + conflictVerdict(files);
+            say('red: ' + x.cr.name + ' (' + why + ')');
+            await report(key, 'checks', { ref: x.cr.name, sha: x.cr.sha, state: 'red', summary: why }, f);
+            await patchCr(key, x.cr.name, { state: 'needs_rebase', verdict: conflictVerdict(files) }, f);
+            x.check = { ok: false, conflict: true, why, gates: x.check.gates };
+          }
+          if (!merged.length) continue;
+          const wipe = await wipeOf(wt, run);
+          if (wipe) { say('red: ' + wipe); for (const x of merged) { await report(key, 'checks', { ref: x.cr.name, sha: x.cr.sha, state: 'red', summary: wipe }, f); x.check = { ok: false, why: wipe, gates: [] }; } continue; }
+          const gr = await runGates(wt, { run, env: gateEnv, T, label: 'on the batch (' + merged.length + ')' });
+          if (!gr.ok) {
+            say('the batch is red: ' + gr.why);
+            if (merged.length === 1) { await report(key, 'checks', { ref: merged[0].cr.name, sha: merged[0].cr.sha, state: 'red', summary: gr.why }, f); merged[0].check = { ok: false, why: gr.why, gates: gr.gates }; }
+            continue; // several: the first one alone next
+          }
+          tip = String((await run('git', ['rev-parse', 'HEAD'], { cwd: wt })).out).trim(); batch = merged; break;
+        } finally { await RM.removeWorktree(r, wt, run).catch(() => {}); }
       }
-      await report(key, 'checks', { ref: cr.name, sha: cr.sha, state: 'green', summary: c.why }, f);
-      say('green: ' + cr.name + ' ' + cr.sha.slice(0, 9));
-      say('main is ' + moved.sha.slice(0, 9));
-      const sec = runnerSecrets();
-      if (!sec.ok) { say(sec.why); return { ok: true, landed: c.sha, deployed: false }; }
-      const good = (await CS.status(key, f)).deploys || [], last = good.find((d) => d.state === 'live') || null; // newest first
-      const d = await deploy(r, c.sha, { run, f });
-      if (!d.ok) {
-        await patchCr(key, cr.name, { state: 'red', verdict: d.why }, f);
-        say(d.why);
-        return { ok: false, landed: c.sha, deployed: false, why: d.why };
-      }
-      const health = await healthOf(f, HEALTH(), waitMs), next = afterDeploy(health, last);
-      if (next === 'rollback') {
-        await rollback(last.deployment, f);
-        await report(key, 'deploys', { sha: c.sha, deployment: d.deployment, state: 'rolled back', url: d.url }, f);
-        await patchCr(key, cr.name, { state: 'rolled_back', deploy_id: d.deployment, verdict: 'health failed, rolled back to ' + last.deployment }, f);
-        say('Health failed: rolled back to ' + last.deployment);
-        return { ok: false, landed: c.sha, rolledBack: last.deployment };
-      }
-      await report(key, 'deploys', { sha: c.sha, deployment: d.deployment, state: next === 'keep' ? 'live' : 'failed', url: d.url }, f);
-      if (next === 'keep') await patchCr(key, cr.name, { state: 'verified', deploy_id: d.deployment, verdict: 'live and health ok: ' + d.url }, f);
-      else await patchCr(key, cr.name, { state: 'red', deploy_id: d.deployment, verdict: 'health failed and no earlier deploy to roll back to' }, f);
-      say(next === 'keep' ? 'live: ' + d.url : 'Health failed and there is no earlier good deploy to go back to');
-      if (process.env.GITHUB_MIRROR_TOKEN) { const p = run('git', ['push', '-q', 'https://github.com/Adammbeam/Verse-A-to-Mind.git', c.sha + ':refs/heads/main'], { cwd: r, env: { ...process.env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'http.extraHeader', GIT_CONFIG_VALUE_0: 'Authorization: Basic ' + Buffer.from('x-access-token:' + process.env.GITHUB_MIRROR_TOKEN).toString('base64'), GIT_TERMINAL_PROMPT: '0' } }); say(p.ok ? 'GitHub main mirrored' : 'GitHub mirror refused (fast-forward only): ' + tail(p.out, 1)); }
-      return { ok: next === 'keep', landed: c.sha, deployment: d.deployment };
-    } finally {
-      await releaseLock(key, lk.token, { branch: 'main', f });
     }
-  } finally { if (dir) rmSync(dir, { recursive: true, force: true }); if (awake) awake.stop(); }
+    if (!tip) return out({ ok: false, check: (results.find((x) => !x.check.ok) || results[0]).check, why: 'nothing in the batch could land on the newest main' });
+    const names = batch.map((x) => x.cr.name.replace('refs/heads/', '')).join(', ');
+    for (const x of batch) { await report(key, 'checks', { ref: x.cr.name, sha: x.cr.sha, state: 'running', summary: 'green' }, f); await patchCr(key, x.cr.name, { state: 'merging', merge_sha: tip }, f); }
+    let moved;
+    try { moved = await T.time('move main (compare and swap)', () => CS.push({ key, ref: tip, to: 'main', cwd: r, f })); } // a main that moved meanwhile refuses, the next pass re-checks
+    catch (e) {
+      const why = 'main move failed: ' + String(e && e.message || e);
+      for (const x of batch) { await report(key, 'checks', { ref: x.cr.name, sha: x.cr.sha, state: 'red', summary: why }, f); await patchCr(key, x.cr.name, { state: 'red', verdict: why }, f); }
+      say('red: ' + why);
+      return out({ ok: false, check: batch[0].check, why });
+    }
+    for (const x of batch) { await report(key, 'checks', { ref: x.cr.name, sha: x.cr.sha, state: 'green', summary: 'green' }, f); say('green: ' + x.cr.name + ' ' + x.cr.sha.slice(0, 9)); }
+    say('main is ' + moved.sha.slice(0, 9) + (batch.length > 1 ? ' (' + batch.length + ' change requests landed together: ' + names + ')' : ''));
+    const sec = runnerSecrets();
+    if (!sec.ok) { say(sec.why); return out({ ok: true, landed: tip, deployed: false, check: batch[0].check }); }
+    const good = (await CS.status(key, f)).deploys || [], last = good.find((d) => d.state === 'live') || null; // newest first
+    const dwt = join(tmp, 'wt-deploy');
+    const dadd = await RM.addWorktree(r, dwt, tip, run);
+    if (!dadd.ok) { const why = 'worktree for the deploy: ' + tail(dadd.out, 1); for (const x of batch) await patchCr(key, x.cr.name, { state: 'red', verdict: why }, f); say(why); return out({ ok: false, landed: tip, deployed: false, why }); }
+    let d;
+    try { d = await T.time('wrangler pages deploy (one for the batch)', () => deploy(dwt, tip, { run, f })); } finally { await RM.removeWorktree(r, dwt, run).catch(() => {}); }
+    if (!d.ok) {
+      for (const x of batch) await patchCr(key, x.cr.name, { state: 'red', verdict: d.why }, f);
+      say(d.why);
+      return out({ ok: false, landed: tip, deployed: false, why: d.why });
+    }
+    const health = await T.time('health check', () => healthOf(f, HEALTH(), waitMs)), next = afterDeploy(health, last);
+    if (next === 'rollback') {
+      await rollback(last.deployment, f);
+      await report(key, 'deploys', { sha: tip, deployment: d.deployment, state: 'rolled back', url: d.url }, f);
+      for (const x of batch) await patchCr(key, x.cr.name, { state: 'rolled_back', deploy_id: d.deployment, verdict: 'health failed, rolled back to ' + last.deployment }, f);
+      say('Health failed: rolled back to ' + last.deployment);
+      return out({ ok: false, landed: tip, rolledBack: last.deployment });
+    }
+    await report(key, 'deploys', { sha: tip, deployment: d.deployment, state: next === 'keep' ? 'live' : 'failed', url: d.url }, f);
+    for (const x of batch) {
+      if (next === 'keep') await patchCr(key, x.cr.name, { state: 'verified', deploy_id: d.deployment, verdict: 'live and health ok: ' + d.url }, f);
+      else await patchCr(key, x.cr.name, { state: 'red', deploy_id: d.deployment, verdict: 'health failed and no earlier deploy to roll back to' }, f);
+    }
+    say(next === 'keep' ? 'live: ' + d.url : 'Health failed and there is no earlier good deploy to go back to');
+    if (process.env.GITHUB_MIRROR_TOKEN) { const p = await run('git', ['push', '-q', 'https://github.com/Adammbeam/Verse-A-to-Mind.git', tip + ':refs/heads/main'], { cwd: r, env: { ...process.env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'http.extraHeader', GIT_CONFIG_VALUE_0: 'Authorization: Basic ' + Buffer.from('x-access-token:' + process.env.GITHUB_MIRROR_TOKEN).toString('base64'), GIT_TERMINAL_PROMPT: '0' } }); say(p.ok ? 'GitHub main mirrored' : 'GitHub mirror refused (fast-forward only): ' + tail(p.out, 1)); }
+    return out({ ok: next === 'keep', landed: tip, deployment: d.deployment, check: batch[0].check });
+  } finally {
+    await done();
+    if (cached) await run('git', ['worktree', 'prune'], { cwd: r }).catch(() => {});
+    rmSync(tmp, { recursive: true, force: true });
+    if (awake) awake.stop();
+  }
 }
+/** one change request at a time, as before: a pass that claims and lands at most one. */
+export const runOnce = (opts = {}) => runBatch({ ...opts, concurrency: 1, maxBatch: 1 });
 
 /** Always-on runner loop: polls for pending change requests on a fixed interval without crashing on transient errors. */
-export async function runLoop({ everyMs = 60000, maxRuns = Infinity, once = runOnce, say = console.log, opts = {}, signal = null } = {}) {
+export async function runLoop({ everyMs = 60000, maxRuns = Infinity, once = runBatch, say = console.log, opts = {}, signal = null } = {}) {
   let runs = 0, errors = 0;
   while (runs < maxRuns && !(signal && signal.aborted)) {
     runs++;
@@ -217,7 +316,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const val = (flag) => { const idx = a.indexOf(flag); return idx >= 0 && a[idx + 1] && !a[idx + 1].startsWith('--') ? a[idx + 1] : null; };
   const awake = createAwake({ say: console.log });
   process.on('exit', () => awake.stop());
-  const opts = { checkOnly: a.includes('--check-only'), only: val('--cr'), awake };
+  const conc = val('--concurrency') || 'auto', cacheArg = a.includes('--no-cache') ? '' : (val('--cache') || RM.defaultCacheDir());
+  const opts = { checkOnly: a.includes('--check-only'), only: val('--cr'), awake, concurrency: conc === 'auto' ? 'auto' : Number(conc) || 1, maxBatch: Math.max(1, Number(val('--batch')) || 4), lockWaitMs: Math.max(0, Number(val('--lock-wait') ?? 600)) * 1000, cacheDir: cacheArg };
   if (a.includes('--watch')) {
     const sec = Number(val('--every')) || 60;
     const max = val('--max-runs') ? Number(val('--max-runs')) : Infinity;
@@ -226,6 +326,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.on('SIGTERM', () => ac.abort());
     runLoop({ everyMs: Math.max(1000, sec * 1000), maxRuns: max, opts, signal: ac.signal }).then(() => process.exit(0), (e) => { console.error(e.message); process.exit(1); });
   } else {
-    runOnce(opts).then((r) => process.exit(r.ok ? 0 : 1), (e) => { console.error(e.message); process.exit(1); });
+    runBatch(opts).then((r) => process.exit(r.ok ? 0 : 1), (e) => { console.error(e.message); process.exit(1); });
   }
 }
