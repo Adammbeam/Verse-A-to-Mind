@@ -755,7 +755,7 @@ export async function handIdle(env, now, max = 4) {
   let rows = [];
   try { rows = (await env.DB.prepare("SELECT * FROM void_team_agents WHERE off = 0 AND key != '' AND (hook IS NULL OR hook = '' OR hook_fails >= ?) AND job IS NULL AND auto = 1 AND seen >= ? ORDER BY seen DESC LIMIT ?").bind(T.HOOK.tries, now - T.HAND_MS, max).all()).results; } catch (_) { return 0; }
   let n = 0;
-  for (const a of rows) { if (!(await handOut(env, a, now))) break; n++; } // void-review: ok (at most `max` agents, each claimed in one statement as for a pull)
+  for (const a of rows) { if (await handOut(env, a, now)) n++; } // void-review: ok (at most `max` agents, each claimed in one statement as for a pull; one seat with nothing it can take does not stop the rest)
   return n;
 }
 /** an agent's push address set ('' or none takes it off), then a first push with no job in it: -> { ok, hook, secret, answered, say } */
