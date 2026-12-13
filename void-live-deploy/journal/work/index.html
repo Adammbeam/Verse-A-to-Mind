@@ -33,6 +33,7 @@ fetch('/api/journal').then(r=>r.json()).then(d=>{
       +(e.blocked_on?'<div class="blocked">Waiting on '+esc(e.blocked_on)+'</div>':'')
       +(e.summary?'<p>'+esc(e.summary)+'</p>':'')
       +(e.before?'<img alt="before" src="/api/journal/file/'+esc(e.before)+'">':'')+(e.after?'<img alt="after" src="/api/journal/file/'+esc(e.after)+'">':'')
+      +(e.image_url&&/^(https?:\/\/|\/)/.test(e.image_url)?'<img alt="" src="'+esc(e.image_url)+'">':'')
       +(e.files||[]).filter(f=>/\.(png|jpg|webp|gif)$/.test(f)).map(f=>'<img alt="" src="/api/journal/file/'+esc(f)+'">').join('')
       +(e.links||[]).map(l=>'<div><a href="'+esc(l)+'">'+esc(l)+'</a></div>').join('')
       +'</article>').join('');}
