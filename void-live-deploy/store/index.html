@@ -10,24 +10,27 @@
 :root{--bg:#050507;--ink:#ededed;--muted:#9a9aa8;--line:#23232c;--card:#0f0f15;--accent:#8b7bff;--glow:#5ad1ff}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1a1440 0,var(--bg) 60%);color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif;min-height:100vh}
-main{max-width:1100px;margin:0 auto;padding:22px 16px 80px}a{color:var(--glow)}
+main{max-width:1100px;margin:0 auto;padding:18px 16px 80px}a{color:var(--glow)}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .logo{font-weight:800;letter-spacing:.18em;text-decoration:none;color:var(--ink)}.logo b{color:var(--accent)}
-h1{font-size:clamp(30px,6vw,48px);margin:26px 0 6px;line-height:1.1}.sub{color:var(--muted);margin:0 0 22px}
+h1{font-size:clamp(28px,5.5vw,44px);margin:14px 0 4px;line-height:1.1}.sub{color:var(--muted);margin:0 0 14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
-.card{background:linear-gradient(180deg,#14141d,var(--card));border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}
+@media (min-width:1040px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+.card{background:linear-gradient(180deg,#14141d,var(--card));border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,border-color .15s;scroll-margin-top:20px}
 .card:hover{transform:translateY(-2px);border-color:#3a3360}
-.view{height:180px;background:radial-gradient(circle at 50% 70%,#221c48,#07070b);position:relative;display:grid;place-items:center;font-size:44px}
+.view{height:168px;background:radial-gradient(circle at 50% 70%,#221c48,#07070b);position:relative;display:grid;place-items:center;font-size:44px;border-radius:16px 16px 0 0;overflow:hidden}
 .view svg{width:56px;height:56px;color:#a99bff}
+.view svg.art-svg{width:100%;height:100%;display:block}
 .view canvas{width:100%!important;height:100%!important;display:block}
-.tag{position:absolute;top:10px;left:10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;background:#0009;border:1px solid var(--line);padding:2px 8px;border-radius:99px;color:var(--muted)}
-.body{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}.body h3{margin:0;font-size:17px}.body p{margin:0;color:var(--muted);font-size:14px;flex:1}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.price{font-weight:700;font-size:18px}
+.tag{position:absolute;top:10px;left:10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;background:#0009;border:1px solid var(--line);padding:2px 8px;border-radius:99px;color:var(--muted);z-index:1}
+.body{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}.body h3{margin:0;font-size:17px;line-height:1.3;overflow-wrap:break-word}.body p{margin:0;color:var(--muted);font-size:14px;line-height:1.42;flex:1;overflow-wrap:break-word}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.price{font-weight:700;font-size:17px;white-space:nowrap}.card button{white-space:nowrap}.buyrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.intake{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-top:1px solid var(--line)}.intake[hidden]{display:none}.intake button{width:100%}.badges{display:inline-flex;flex-wrap:wrap;gap:4px}.badge{font-size:11px;line-height:1.5;border:1px solid var(--line);border-radius:99px;padding:1px 7px;color:var(--muted);background:#0006;white-space:nowrap}#q{flex:1 1 200px;min-width:0;max-width:340px}select{font:inherit;background:#0b0b10;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 10px}
 button,.btn{font:inherit;border:0;border-radius:10px;padding:8px 14px;background:var(--accent);color:var(--on-accent,#07080f);cursor:pointer;text-decoration:none;font-weight:600}
 button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}button:disabled{opacity:.5;cursor:default}
 #cartbtn{position:relative}#count{background:#fff;color:#000;border-radius:99px;padding:0 7px;margin-left:6px;font-size:13px}
-aside#cart{position:fixed;right:16px;top:70px;width:min(360px,calc(100vw - 32px));background:#0c0c12f2;border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(8px);z-index:5;box-shadow:0 20px 60px #0008}
-#cart ul{list-style:none;padding:0;margin:8px 0}#cart li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+aside#cart{position:fixed;right:16px;top:70px;width:min(360px,calc(100vw - 32px));max-height:calc(100dvh - 88px);overflow-y:auto;background:#10111a;border:1px solid #2e2c44;border-radius:16px;padding:16px;z-index:20;box-shadow:0 24px 64px #000c}
+#cart ul{list-style:none;padding:0;margin:8px 0}#cart li{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cart-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.cart-name{flex:1;min-width:0;overflow-wrap:break-word;font-weight:600}.cart-bot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .note{font-size:13px;color:var(--muted)}.ok{color:#56d364}
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}.controls label{font-size:13px;color:var(--muted)}
 .step{padding:2px 0}.step b{color:var(--accent)}
@@ -50,6 +53,8 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}
 <link rel="modulepreload" href="/lib/store-products.js">
 <link rel="modulepreload" href="/lib/pay-share.js">
 <link rel="modulepreload" href="/lib/alt-pay.js">
+<link rel="modulepreload" href="/lib/chess-preview.js">
+<link rel="modulepreload" href="/lib/store-art.js">
 <!-- /modulepreload -->
 </head>
 <body>
@@ -58,8 +63,7 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}
 <p class="sub" id="rlead" hidden><b>Your receipt.</b> Your order code, license keys and download links show here. Keep the order code: with your email, it finds this receipt again any time, on any device.</p>
 <div id="receipt" role="status" aria-live="polite" tabindex="-1" hidden></div>
 <h1>Made by Verse. Sold by Verse.</h1>
-<p class="sub">3D models and printable minis you can spin before you buy, plus Verse's tools and the crew's hands-on help. Turn any model with your finger.</p>
-<div class="controls"><label for="q">Search products</label> <input id="q" type="search" style="max-width:260px" placeholder="a name, a kind, words from the blurb" aria-label="Search products"> <label for="kind">Kind</label> <select id="kind" aria-label="Filter by kind"><option value="">All kinds</option></select> <label for="sort">Sort</label> <select id="sort" aria-label="Sort products"><option value="featured">featured</option><option value="price-asc">price, low to high</option><option value="price-desc">price, high to low</option><option value="newest">newest</option></select> <span class="note" id="shown"></span> <a class="note" id="csv" download="verse-store-price-list.csv" href="#">Download price list (CSV)</a></div> <!-- void-review: ok: CSV is the file kind in a label, not a code name -->
+<div class="controls"><input id="q" type="search" placeholder="Search" aria-label="Search products"> <select id="kind" aria-label="Filter by kind"><option value="">All kinds</option></select> <select id="sort" aria-label="Sort products"><option value="featured">featured</option><option value="price-asc">price, low to high</option><option value="price-desc">price, high to low</option><option value="newest">newest</option></select></div> <!-- void-review: ok: CSV is the file kind in a label, not a code name -->
 <p class="note" id="offlinenote" hidden>You are offline: this is your last visit's catalogue, from this device. Your cart is kept too.</p>
 <div class="grid" id="grid"></div>
 <section class="lookup" id="new" hidden><h2 style="font-size:20px;margin:0 0 6px">New from Verse</h2><p class="note">Verse publishes its own products here. Every change, as it happens (<a href="/store/changelog.json">changelog.json</a>):</p><ul id="log" class="note" style="padding-left:18px"></ul></section>
@@ -67,16 +71,17 @@ footer{margin-top:40px;color:var(--muted);font-size:13px}
 <p class="note">Lost your receipt? Give the email you paid with and the 8-letter order code. (Gumroad orders: your files and keys are in Gumroad's email.)</p>
 <form id="lookup"><label for="le">Email you paid with</label> <input id="le" type="email" autocomplete="email" placeholder="you@example.com" required> <label for="lc">Order code</label> <input id="lc" placeholder="8 letters" maxlength="8" size="10" autocapitalize="characters" autocomplete="off" required> <button>Find it</button></form><p id="lout" class="note"></p></section>
 <section class="lookup" id="delivery"><h2 style="font-size:20px;margin:0 0 6px">How a Verse order arrives</h2><p class="note">Everything sold here is digital: <b>nothing ships</b>. Your receipt, found any time by your email and the 8-letter order code, marks each step:</p><ol id="steps" class="note" style="padding-left:18px"></ol><p class="note">Downloads are signed links that last 24 hours — open your receipt any time for fresh ones. The license key is checked on this page, not only in an email.</p></section>
-<footer>Checkout runs on a hosted payment page (<span id="prov">Gumroad</span>): Verse never sees your card. Downloads are signed links that expire after 24 hours; open your receipt any time for fresh ones. Like what Verse makes? <a href="https://moonbeam846.gumroad.com/l/join-the-team?utm_source=a-to-mind&amp;utm_medium=store-footer&amp;utm_campaign=v01d-store" target="_blank" rel="noopener">Tip the crew $1</a>. Ask Verse "what can I buy" on the <a href="/">home page</a>. No ads, no trackers, no account: your cart and orders are kept on this device, the cart is shared as a link, and this page works offline after your first visit.</footer>
+<footer>Checkout runs on a hosted payment page (Stripe or Gumroad): Verse never sees your card. Downloads are signed links that expire after 24 hours; open your receipt any time for fresh ones. Like what Verse makes? <a href="https://moonbeam846.gumroad.com/l/join-the-team?utm_source=a-to-mind&amp;utm_medium=store-footer&amp;utm_campaign=v01d-store" target="_blank" rel="noopener">Tip the crew $1</a>. Ask Verse "what can I buy" on the <a href="/">home page</a>. No ads, no trackers, no account: your cart and orders are kept on this device, the cart is shared as a link, and this page works offline after your first visit. Price list: <a class="note" id="csv" download="verse-store-price-list.csv" href="#">Download price list (CSV)</a>.</footer> <!-- void-review: ok: CSV names a file type in prose, not a constant -->
 </main>
-<aside id="cart" hidden><b>Your cart</b><ul id="items"></ul><div class="row"><span>Subtotal</span><b id="subtotal">$0</b></div><div class="row"><span>Total</span><span class="price" id="total">$0</span></div><p class="note">The payment page shows the final total, with any tax, before you confirm. No account needed here; the cart is kept on this device.</p><p class="note"><a id="cartlink" href="/store/">Share this cart</a> — a link that carries exactly what is in it.</p>
+<aside id="cart" hidden><div class="row"><b>Your cart</b><button type="button" id="cartx" class="ghost" aria-label="Close cart" style="min-height:44px;min-width:44px">×</button></div><ul id="items"></ul><div class="row" id="subrow"><span>Subtotal</span><b id="subtotal">$0</b></div><div class="row" id="totrow"><span>Total</span><span class="price" id="total">$0</span></div><p class="note">The payment page shows the final total, with any tax, before you confirm. No account needed here; the cart is kept on this device.</p><p class="note"><a id="cartlink" href="/store/">Share this cart</a> — a link that carries exactly what is in it.</p>
 <input id="email" type="email" placeholder="email for your receipt (optional)" style="width:100%;margin:10px 0">
 <button id="pay" style="width:100%">Checkout</button><p class="note" id="paynote"></p></aside>
 <script type="module">
 import { plainWhat } from '/lib/store-log.js'; // the changelog in plain words (lib/store-log.js)
-import { cartLines, cartTotals, usdCents, cartUrl, catalogCsv, searchProducts, kindsOf, sortProducts, DELIVERY_STEPS, deliveryDone } from '/lib/store.js';
+import { cartLines, cartTotals, usdCents, cartUrl, checkoutOptions, catalogCsv, searchProducts, kindsOf, sortProducts, DELIVERY_STEPS, deliveryDone } from '/lib/store.js';
+import { arrangeChessBoard } from '/lib/chess-preview.js';
+import { cardArt } from '/lib/store-art.js';
 const $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const TIP = 'https://moonbeam846.gumroad.com/l/join-the-team?utm_source=a-to-mind&utm_medium=store-pwyw&utm_campaign=v01d-store';
 // the picture on a card with no 3D preview: drawn line icons, one per kind (never an emoji or another product's picture: tools/card-art.test.mjs)
 const ICON = {
   membership: '<svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6z"/></svg>',
@@ -99,21 +104,29 @@ let products = [], provider = 'gumroad', cart = [], q = '', kind = '', sort = 'f
 const save = () => { localStorage.setItem('v01d-cart', JSON.stringify(cart)); draw(); };
 function draw() {
   const lines = cart.map((c) => ({ ...c, p: products.find((p) => p.id === c.id) })).filter((l) => l.p);
-  $('#items').innerHTML = lines.map((l) => `<li><span>${esc(l.p.name)}<br><span class="note">${esc(usdCents(l.p.cents))} each${l.p.every ? ' · ' + esc(l.p.every) + 'ly' : ''}</span></span><span><button type="button" class="ghost qbtn" data-dec="${l.id}" aria-label="One fewer">−</button> Qty ${l.qty} <button type="button" class="ghost qbtn" data-inc="${l.id}" aria-label="One more">+</button> <b>${esc(usdCents(l.p.cents * l.qty))}</b> <a href="#" data-rm="${l.id}">✕</a></span></li>`).join('') || '<li class="note">Empty for now. Everything here is digital: nothing ships.</li>'; // void-review: ok (names and amounts are escaped)
-  const t = cartTotals(lines.map((l) => ({ cents: l.p.cents, qty: l.qty }))), n = lines.reduce((a, l) => a + l.qty, 0);
+  const once = lines.filter((l) => !l.p.every), subs = lines.filter((l) => l.p.every); // subscriptions never mix into the one-off total (cart-one-checkout)
+  $('#items').innerHTML = once.map((l) => `<li><div class="cart-top"><span class="cart-name">${esc(l.p.name)}</span><a href="#" data-rm="${l.id}" aria-label="Remove ${esc(l.p.name)}">✕</a></div><div class="cart-bot"><span><button type="button" class="ghost qbtn" data-dec="${l.id}" aria-label="One fewer">−</button> Qty ${l.qty} <button type="button" class="ghost qbtn" data-inc="${l.id}" aria-label="One more">+</button></span><span><b>${esc(usdCents(l.p.cents * l.qty))}</b></span></div><div class="note">${esc(usdCents(l.p.cents))} each</div></li>`).join('')
+    + subs.map((l) => `<li><div class="cart-top"><span class="cart-name">${esc(l.p.name)}</span><a href="#" data-rm="${l.id}" aria-label="Remove ${esc(l.p.name)}">✕</a></div><div class="cart-bot"><span class="note">${esc(usdCents(l.p.cents))}/${esc(l.p.every)}${l.qty > 1 ? ' · Qty ' + l.qty : ''}</span><button type="button" data-subscribe="${l.id}">Subscribe</button></div></li>`).join('')
+    || '<li class="note">Empty for now. Everything here is digital: nothing ships.</li>'; // void-review: ok (names and amounts are escaped)
+  const t = cartTotals(once.map((l) => ({ cents: l.p.cents, qty: l.qty }))), n = lines.reduce((a, l) => a + l.qty, 0);
+  $('#count').textContent = String(n);
   $('#subtotal').textContent = usdCents(t.subtotal); $('#total').textContent = usdCents(t.total);
+  $('#subrow').hidden = !once.length; $('#totrow').hidden = !once.length;
   $('#cartlink').href = cartUrl(lines); $('#cartlink').textContent = lines.length ? 'Share this cart (' + n + ' item' + (n > 1 ? 's' : '') + ')' : 'Share this cart';
-  $('#pay').disabled = !lines.length;
-  $('#pay').textContent = provider === 'stripe' ? 'Checkout securely' : lines.length > 1 ? 'Checkout on Gumroad (' + lines.length + ' tabs)' : 'Checkout on Gumroad';
+  $('#pay').disabled = !once.length;
+  $('#pay').hidden = !once.length || provider !== 'stripe'; // one Stripe session for the whole one-off cart; Gumroad stays on the item cards
+  $('#pay').textContent = 'Checkout · ' + usdCents(t.total);
+  $('#paynote').textContent = provider !== 'stripe' && once.length ? 'Pay on each item’s card for now.' : '';
 }
 async function load() {
   const r = await fetch('/api/store/catalog').then((r) => r.json()).catch(() => ({ products: [] }));
   products = r.products || [];
   if (products.length) { try { localStorage.setItem('v01d-catalog', JSON.stringify(products)); } catch (_) {} } // the last good catalogue, for an offline visit
   else { try { products = JSON.parse(localStorage.getItem('v01d-catalog') || '[]'); } catch (_) { products = []; } offline = products.length > 0; }
-  provider = r.provider || 'gumroad'; $('#prov').textContent = provider === 'stripe' ? 'Stripe' : 'Gumroad';
+  provider = r.provider || 'gumroad'; const prov = $('#prov'); if (prov) prov.textContent = provider === 'stripe' ? 'Stripe' : 'Gumroad';
   const spec = new URLSearchParams(location.search).get('cart');
   if (spec) { const next = cartLines(products, spec); if (next.length) { cart = next.map((l) => ({ id: l.id, qty: l.qty })); save(); $('#cart').hidden = false; } } // a cart that arrived as a link
+  draw(); // the persisted cart renders on load too: header count, drawer and totals share this one path (cart-count-sync)
   $('#steps').innerHTML = DELIVERY_STEPS.map((st) => '<li>' + esc(st) + '</li>').join('');
   $('#q').oninput = (e) => { q = e.target.value; renderGrid(); };
   $('#kind').onchange = (e) => { kind = e.target.value; renderGrid(); };
@@ -126,13 +139,13 @@ function renderGrid() {
   const kinds = kindsOf(products);
   if ($('#kind').options.length <= 1) $('#kind').innerHTML = '<option value="">All kinds</option>' + kinds.map(([k, n]) => `<option value="${esc(k)}">${esc(k)} (${n})</option>`).join(''); // void-review: ok (escaped)
   const list = sortProducts(searchProducts(products, q), sort).filter((p) => !kind || (p.kind || 'other') === kind);
-  $('#shown').textContent = 'Showing ' + list.length + ' of ' + products.length + ' products';
   $('#csv').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(catalogCsv(products));
   $('#offlinenote').hidden = !offline;
-  $('#grid').innerHTML = list.map((p) => `<article class="card" id="${p.id}" data-id="${p.id}"><div class="view" ${p.preview ? `data-glb="${p.preview}"` : ''}><span class="tag">${esc(p.status === 'needs-gumroad' ? 'coming soon · ' + (p.wouldBe || '') : p.soon ? 'coming soon' : p.pack ? 'made by Verse' : p.kind)}</span>${p.preview ? '' : ICON[p.kind] || ICON.membership}</div>
-    <div class="body"><h3>${esc(p.name)}</h3><p>${esc(p.blurb)}</p><div class="row"><span class="price">${esc(p.price)}</span><span class="avail">${p.soon ? 'Coming soon' : 'Available now'}</span>
-    ${p.soon ? '<button disabled>Soon</button>' : p.share ? `<button data-share="${p.id}">Pay ${esc(usd(p.cents))}</button>` : p.cents === 0 ? `<button data-free="${p.id}">Download</button>` : `<button data-add="${p.id}">Add to cart</button>`}</div>
-    ${p.buy && !p.soon ? `<a class="note" href="${p.buy}" target="_blank" rel="noopener">or buy on Gumroad</a>` : ''}${p.share ? shareBox(p) : ''}${p.id === 'join-the-team' ? `<a class="note" href="${TIP}" target="_blank" rel="noopener">Tip more</a>` : ''}${p.license ? `<span class="note">${esc(p.license)}</span>` : ''}</div></article>`).join('');
+  const svcOf = (p) => p.kind === 'service' && p.cents > 0 && !p.share && !p.soon; // one door only: Buy -> intake -> on-site checkout (service-one-door-intake)
+  $('#grid').innerHTML = list.map((p) => `<article class="card" id="${p.id}" data-id="${p.id}"><div class="view" ${p.preview ? `data-glb="${p.preview}"` : ''}><span class="tag">${esc(p.status === 'needs-gumroad' ? 'coming soon · ' + (p.wouldBe || '') : p.soon ? 'coming soon' : p.pack ? 'made by Verse' : p.kind)}</span>${cardArt(p, ICON)}</div>
+    <div class="body"><h3>${esc(p.name)}</h3><p>${esc(p.blurb)}</p><div class="row"><span class="price">${esc(p.every ? p.price.replace(' a ' + p.every, '/' + p.every) : p.price)}</span>
+    ${p.soon ? '<button disabled>Soon</button>' : p.share ? `<button data-share="${p.id}">Pay ${esc(usd(p.cents))}</button>` : svcOf(p) ? `<button data-buy="${p.id}">Buy</button>` : p.cents === 0 ? `<button data-free="${p.id}">Download</button>` : `<button data-add="${p.id}">Add to cart</button>`}</div>
+    ${svcOf(p) ? `<div class="intake" id="intake-${p.id}" hidden><input type="text" data-field="business" placeholder="Business type" aria-label="Business type" autocomplete="organization"><select data-field="tool" aria-label="What do you use now"><option value="">What do you use now?</option><option>Zapier</option><option>Make</option><option>n8n</option><option>custom</option><option>other</option></select><input type="text" data-field="contact" placeholder="Phone or email" aria-label="Phone or email" autocomplete="email"><button type="button" data-pay="${p.id}">Checkout</button>${p.buy ? `<a class="note" href="${esc(p.buy)}" target="_blank" rel="noopener">or Gumroad</a>` : ''}<p class="note intake-note" role="status"></p></div>` : ''}${svcOf(p) ? '' : checkoutOptions(p).map((o) => `<span class="buyrow"><a class="note" href="${esc(o.url)}" target="_blank" rel="noopener">Buy ${o.id === 'stripe' ? 'with Stripe' : 'on Gumroad'}</a><span class="badges">${o.badges.map((b) => `<span class="badge">${esc(b)}</span>`).join('')}</span></span>`).join('')}${p.share ? shareBox(p) : ''}${p.license ? `<span class="note">${esc(p.license)}</span>` : ''}</div></article>`).join('');
 }
 document.addEventListener('input', (e) => {
   const id = e.target.dataset && e.target.dataset.slide; if (!id) return; const p = products.find((x) => x.id === id), pay = +e.target.value;
@@ -147,6 +160,26 @@ document.addEventListener('click', async (e) => {
   if (sb) { e.preventDefault(); const id = sb.dataset.share, pay = +document.querySelector(`[data-slide="${id}"]`).value;
     const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: [id], pay, email: $('#email').value }) }).then((r) => r.json()).catch(() => null);
     if (r && r.mode === 'stripe') { location.href = r.url; return; } const u = (r && r.urls && r.urls[0]) || (products.find((p) => p.id === id) || {}).buy; if (u) window.open(u, '_blank', 'noopener'); return; }
+  const sub = e.target.closest('[data-subscribe]');
+  if (sub) { e.preventDefault(); const id = sub.dataset.subscribe;
+    const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: [id], email: $('#email').value }) }).then((r) => r.json()).catch(() => null);
+    if (r && r.mode === 'stripe') { location.href = r.url; return; }
+    const p = products.find((x) => x.id === id), u = (r && r.urls && r.urls[0]) || (p && p.stripeLink) || (p && p.buy);
+    if (u) window.open(u, '_blank', 'noopener'); else $('#paynote').textContent = 'Subscribe is busy; try the item card.'; return; }
+  const buy = e.target.closest('[data-buy]');
+  if (buy) { e.preventDefault(); const panel = document.getElementById('intake-' + buy.dataset.buy); if (panel) { panel.hidden = !panel.hidden; if (!panel.hidden) panel.querySelector('input')?.focus({ preventScroll: true }); } return; }
+  const pay1 = e.target.closest('[data-pay]');
+  if (pay1) { e.preventDefault(); const panel = document.getElementById('intake-' + pay1.dataset.pay), f = (k) => panel.querySelector(`[data-field="${k}"]`)?.value || '', note = panel.querySelector('.intake-note');
+    const intake = { businessType: f('business').trim(), tool: f('tool'), contact: f('contact').trim() }, email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(intake.contact) ? intake.contact : '', contactOk = email || /^\+?[0-9][0-9 ()-]{6,19}$/.test(intake.contact);
+    if (!intake.businessType || !intake.tool || !contactOk) { note.textContent = !intake.businessType ? 'Add your business type.' : !intake.tool ? 'Pick what you use now.' : 'Add a phone or email so Verse can reach you.'; return; }
+    pay1.disabled = true; note.textContent = 'Opening the checkout…';
+    const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: [pay1.dataset.pay], email, intake }) }).then((r) => r.json()).catch(() => null); // void-review: ok (a failed or non-JSON reply becomes null, and the lines below fall back to the product's own checkout link)
+    pay1.disabled = false;
+    if (r && r.mode === 'stripe') { location.href = r.url; return; }
+    const p = products.find((x) => x.id === pay1.dataset.pay), u = (r && r.urls && r.urls[0]) || (p && p.stripeLink) || (p && p.buy);
+    if (u) { window.open(u, '_blank', 'noopener'); note.textContent = 'Opened checkout in a new tab; your files and license keys come by email.'; }
+    else note.textContent = (r && r.error) || 'Checkout is busy; try again in a minute.';
+    return; }
   const t = e.target.closest('[data-add],[data-rm],[data-free],[data-inc],[data-dec]'); if (!t) return; e.preventDefault();
   if (t.dataset.add) { const l = cart.find((c) => c.id === t.dataset.add); if (l) l.qty = Math.min(9, l.qty + 1); else cart.push({ id: t.dataset.add, qty: 1 }); save(); $('#cart').hidden = false; }
   if (t.dataset.rm) { cart = cart.filter((c) => c.id !== t.dataset.rm); save(); }
@@ -155,13 +188,14 @@ document.addEventListener('click', async (e) => {
   if (t.dataset.free) { t.disabled = true; const r = await fetch('/api/store/free', { method: 'POST', body: JSON.stringify({ id: t.dataset.free }) }).then((r) => r.json()); showReceipt(r); t.disabled = false; }
 });
 $('#cartbtn').onclick = () => { $('#cart').hidden = !$('#cart').hidden; };
+$('#cartx').onclick = () => { $('#cart').hidden = true; };
 $('#pay').onclick = async () => {
+  const once = cart.map((c) => ({ ...c, p: products.find((p) => p.id === c.id) })).filter((l) => l.p && !l.p.every);
+  if (!once.length) return;
   $('#paynote').textContent = 'Opening the checkout…';
-  const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: cart.map((c) => c.id), email: $('#email').value }) }).then((r) => r.json()).catch(() => null);
+  const r = await fetch('/api/store/checkout', { method: 'POST', body: JSON.stringify({ items: once.map((l) => l.id), qty: Object.fromEntries(once.map((l) => [l.id, l.qty])), email: $('#email').value }) }).then((r) => r.json()).catch(() => null);
   if (r && r.mode === 'stripe') { location.href = r.url; return; }
-  const urls = (r && r.urls) || cart.map((id) => (products.find((p) => p.id === id) || {}).buy).filter(Boolean);
-  urls.forEach((u) => window.open(u, '_blank', 'noopener'));
-  $('#paynote').innerHTML = 'Checkout opened on Gumroad: it sends your files and license keys by email. ' + urls.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">link ${i + 1}</a>`).join(' · '); // void-review: ok (every url is escaped)
+  $('#paynote').textContent = (r && r.error) || 'Checkout is busy; try again in a minute.';
 };
 function showReceipt(r) {
   const el = $('#receipt'); el.hidden = false; $('#rlead').hidden = false;
@@ -202,11 +236,11 @@ async function previews() {
       const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(w, h); r.toneMapping = THREE.ACESFilmicToneMapping;
       const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
       const cam = new THREE.PerspectiveCamera(35, w / h, 0.01, 100);
-      const gltf = await (cache[url] ||= loader.loadAsync(url)); const obj = gltf.scene.clone(true); scene.add(obj);
+      const gltf = await (cache[url] ||= loader.loadAsync(url)); const obj = gltf.scene.clone(true); arrangeChessBoard(obj, THREE); scene.add(obj);
       const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()).length(), c = box.getCenter(new THREE.Vector3());
       obj.position.sub(c); const pivot = new THREE.Group(); scene.remove(obj); pivot.add(obj); scene.add(pivot);
-      cam.position.set(0, size * 0.45, size * 0.85); cam.lookAt(0, 0, 0);
-      el.appendChild(r.domElement); let drag = null, spin = 0.004, yaw = 0;
+      cam.position.set(0, size * 0.52, size * 0.66); cam.lookAt(0, 0, 0);
+      el.appendChild(r.domElement); let drag = null, spin = 0.004, yaw = 0.35;
       el.onpointerdown = (e) => { drag = e.clientX; spin = 0; }; el.onpointerup = el.onpointerleave = () => { drag = null; spin = 0.004; };
       el.onpointermove = (e) => { if (drag !== null) { yaw += (e.clientX - drag) * 0.01; drag = e.clientX; } };
       (function tick() { yaw += spin; pivot.rotation.y = yaw; r.render(scene, cam); requestAnimationFrame(tick); })();

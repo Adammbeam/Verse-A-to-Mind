@@ -2,7 +2,7 @@
 
 **The owner (2026-10-26):** "make sure you reverse-engineer each site so we dont miss any hidden features". Searches and marketing pages (`docs/playbooks/feature-research.md`) name what a site sells. Its own client code and loaded page also hold the keyboard shortcuts, URL parameters, settings, export and import formats, API paths, offline and share support, embeds, hidden routes, flags and languages. Parity means those too, for every tower floor and lane site (`lib/tower.js` FLOORS).
 
-**Starts when:** once a week (`.github/workflows/site-re.yml` takes the six entries never scanned or scanned 30 or more days ago, smallest site first), or by hand: `gh workflow run site-re.yml -f floor="photos: squoosh.app,pdf: 10015.io"` (ids as the gate names them, commas between). The session container cannot reach the sites; a GitHub runner can. Easiest site first (`docs/RULES.md`): a builder about to work a site reads `domains/features/re/<id>.json` and the `re` block of the floor's features file before building.
+**Starts when:** once a week (`.github/workflows-parked/site-re.yml` takes the six entries never scanned or scanned 30 or more days ago, smallest site first), or by hand: `gh workflow run site-re.yml -f floor="photos: squoosh.app,pdf: 10015.io"` (ids as the gate names them, commas between). The session container cannot reach the sites; a GitHub runner can. Easiest site first (`docs/RULES.md`): a builder about to work a site reads `domains/features/re/<id>.json` and the `re` block of the floor's features file before building.
 
 ## What it does (`tools/site-re.mjs`, test `tools/site-re.test.mjs`)
 

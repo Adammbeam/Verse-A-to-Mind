@@ -4,6 +4,7 @@
  * (mini/connect4.js), lifted by skills/lift3d.js with this card beside it; the flat grid here is the fallback.
  */
 import { loadLater } from '../lib/load-later.js';
+import { howToStart, playing } from '../lib/how-to-start.js';
 
 // the rules engine, the 3D lift, the level and the arena line
 // load with the first game, not with the routing order (lib/load-later.js, owner 2026-10-30)
@@ -36,7 +37,7 @@ function mount(th, stageApi) {
     const b = document.createElement('button'); b.type = 'button'; b.dataset.i = c; b.className = 'c4-col'; b.setAttribute('aria-label', 'drop in column ' + (c + 1));
     b.style.cssText = 'grid-column:' + (c + 1) + ';grid-row:1/7;display:grid;grid-template-rows:repeat(6,1fr);gap:4px;border:0;padding:0;background:none;cursor:pointer';
     b.addEventListener('pointerdown', (e) => e.stopPropagation());
-    b.addEventListener('click', (e) => { e.stopPropagation(); if (th.state.turn !== 1 || th.state.over) return; const n = K.drop(th.state, c); if (n !== th.state) { th.state = n; save(); paint(); voidPlays(); } });
+    b.addEventListener('click', (e) => { e.stopPropagation(); if (!playing() || th.state.turn !== 1 || th.state.over) return; const n = K.drop(th.state, c); if (n !== th.state) { th.state = n; save(); paint(); voidPlays(); } });
     for (let r = 0; r < K.R; r++) { const h = document.createElement('i'); h.style.cssText = 'display:block;aspect-ratio:1;border-radius:50%;background:#0d1a33'; b.appendChild(h); holes[r * K.C + c] = h; }
     frame.appendChild(b); cols.push(b);
   }
@@ -78,7 +79,8 @@ function mount(th, stageApi) {
   stageApi.bindDrag(el, th);
   stageApi.stage.appendChild(el);
   voidPlays();
-  lift3d(th, stageApi, el, { kind: 'connect4', board: frame, title: 'Four in a Row', W: 440, H: 380,
+  howToStart('connect4');
+  lift3d(th, stageApi, el, { kind: 'connect4', board: frame, title: 'Four in a Row', W: 440, H: 380, side: 'below', skipHow: true,
     snapshot: () => ({ board: th.state.board.slice(), last: th.state.last, win: th.state.over && th.state.over !== 'draw' ? K.winLine(th.state.board, th.state.over === 'you' ? 1 : 2) : null }) });
 }
 

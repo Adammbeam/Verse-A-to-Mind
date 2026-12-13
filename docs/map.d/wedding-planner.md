@@ -1,0 +1,1 @@
+The skill `wedding-planner` puts a Wedding Planner system card on the stage for a wedding with a deadline: parts dated back from that day, a live checklist, one next step for today, and a Deadline Risk Monitor. A feeling in the ask is one acknowledgement line, and the plan still appears.

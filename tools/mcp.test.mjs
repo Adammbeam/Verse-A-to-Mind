@@ -148,11 +148,11 @@ test('mcp: ask_void hands the question to /api/answer and words its answer, sour
 
 // asked by Verse (2026-10-15): "Define and implement the MCP tool definitions for my top 10 most 'proven' skills to ensure seamless
 // cross-agent invocation" and "a 'Skill Discovery' endpoint for the MCP registry that returns my current skill-family health metrics".
-// The ten are chosen from the ratings (tools/mcp-skills.mjs), each answered on ask_void's own path; skill_health reads families.json.
+// The tools are chosen from the ratings (tools/mcp-skills.mjs), each answered on ask_void's own path; skill_health reads families.json.
 const FAMILIES = JSON.parse(readFileSync(new URL('../void-live-deploy/skills/families.json', import.meta.url), 'utf8'));
 const ratingOf = (n) => FAMILIES.families.flatMap((f) => f.skills.map((s) => ({ ...s, family: f.id }))).find((s) => s.name === n);
 
-test('mcp skills: the skill tools (up to ten) are proven, in families that answer in words, not held back, and the most evidence of what qualifies', () => {
+test('mcp skills: the skill tools (up to TOP) are proven, in families that answer in words, not held back, and the most evidence of what qualifies', () => {
   assert.ok(SKILL_TOOLS.length > 0 && SKILL_TOOLS.length <= TOP);
   for (const pin of ['worldtime', 'define']) assert.ok(SKILL_TOOLS.some((s) => s.skill === pin), pin + ' is offered');
   for (const s of SKILL_TOOLS) assert.equal(evidenceOf(ratingOf(s.skill).why).suite, true, s.skill + ' passes a self-test');
@@ -229,6 +229,39 @@ test('mcp skills: through the real route, skill_define runs the define skill\'s 
     assert.deepEqual([j.result.structuredContent.skill, j.result.structuredContent.path], ['define', 'skill_code']);
     const wikt = seen.filter((x) => x.url.includes('wiktionary.org'));
     assert.ok(wikt.length, 'the skill reached Wiktionary'); for (const x of wikt) assert.match(x.ua, /^Verse\/1 \(https:\/\/a-to-mind\.com/);
+  } finally { globalThis.fetch = real; }
+});
+
+test('mcp skills: quote is the next proven skill offered, and media-pick is held back with its reason', () => {
+  const offered = SKILL_TOOLS.map((s) => s.skill);
+  assert.ok(offered.includes('quote'), 'the next proven read-only skill is offered');
+  assert.ok(offered.indexOf('quote') < SKILL_TOOLS.length, 'quote sits inside the cap');
+  const media = ratingOf('media-pick');
+  assert.equal(media.tier, 'proven'); assert.equal(evidenceOf(media.why).suite, true);
+  assert.ok(!offered.includes('media-pick'), 'a card that needs the page is not offered');
+  assert.match(HELD['media-pick'], /api\/media[\s\S]*answer engine/);
+});
+
+test('mcp skills: through the real route, skill_quote runs the quote skill\'s own code against Wikiquote and cites the page', async () => {
+  // only the network is stubbed: the MCP route, lib/mcp.js, lib/mcp-run.js and skills/quote.js run for real
+  const real = globalThis.fetch, seen = [];
+  const html = '<table class="cquote"><tr><td>To be or not to be.</td><td></td><td><cite>William Shakespeare</cite></td></tr></table>';
+  globalThis.fetch = async (u, o = {}) => {
+    const url = String(u); seen.push({ url, ua: new Headers(o.headers || {}).get('user-agent') });
+    if (url.startsWith('https://en.wikiquote.org/w/api.php')) return Response.json({ parse: { title: 'Wikiquote:Quote of the day/December 3, 2026', text: html } });
+    return new Response('', { status: 404 });
+  };
+  try {
+    const res = await onRequestPost({ request: new Request('https://a-to-mind.com/api/mcp', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'skill_quote', arguments: { ask: 'tell me a quote' } } }) }), env: {} });
+    const j = await res.json();
+    assert.equal(j.result.isError, false, JSON.stringify(j));
+    assert.match(j.result.content[0].text, /“To be or not to be\.”\nWilliam Shakespeare[\s\S]*Sources:\n- Wikiquote, [^\n]+: https:\/\/en\.wikiquote\.org\/wiki\//);
+    assert.match(j.result.content[0].text, /The quote skill on its card: https:\/\/a-to-mind\.com\/\?q=tell%20me%20a%20quote$/);
+    assert.deepEqual([j.result.structuredContent.skill, j.result.structuredContent.path], ['quote', 'skill_code']);
+    assert.match(j.result.structuredContent.sources[0].url, /^https:\/\/en\.wikiquote\.org\/wiki\//);
+    const wq = seen.filter((x) => x.url.includes('wikiquote.org'));
+    assert.ok(wq.length, 'the skill reached Wikiquote'); for (const x of wq) assert.match(x.ua, /^Verse\/1 \(https:\/\/a-to-mind\.com/);
   } finally { globalThis.fetch = real; }
 });
 

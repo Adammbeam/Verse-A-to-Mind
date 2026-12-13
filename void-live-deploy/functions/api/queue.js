@@ -3,6 +3,7 @@
 import { ownerOk } from '../../lib/guard.js';
 import { track } from '../../lib/actions.js';
 import { draftOnClaim, draftFromThread } from '../../lib/job-draft.js';
+import { compareJobs, isFlakeJob, rankOpen } from '../../lib/queue-money.js';
 const ok = ownerOk; // constant-time, fails closed without READ_TOKEN (lib/guard.js)
 // The owner's view names its columns one by one in each query: a column added later (the way `draft` was) is shown
 // only once it is written in, never by accident. Every handler is owner-gated (`guard`); nothing public reads this table.
@@ -16,9 +17,9 @@ const ensureDraft = async (env) => {
 };
 const view = async (env) => {
   await ensureDraft(env);
-  const { results } = await env.DB.prepare('SELECT id, ask, target, state, note, at, updated, draft FROM void_queue ORDER BY at DESC LIMIT 20').all();
+  const { results } = await env.DB.prepare("SELECT id, ask, target, state, note, at, updated, draft FROM void_queue WHERE state IN ('queued','building') AND lower(target) NOT LIKE 'flake:%' LIMIT 2000").all();
   const hb = await env.DB.prepare("SELECT v FROM void_kv WHERE k = 'heartbeat'").first('v');
-  return { items: results.reverse().map((r) => ({ ...r, note: r.note || '' })), heartbeat: hb || null };
+  return { items: rankOpen(results).slice(0, 40).map((r) => ({ ...r, note: r.note || '' })), heartbeat: hb || null };
 };
 const body = async (req) => { try { return JSON.parse(await req.text()); } catch (_) { return {}; } };
 const guard = (fn) => async (ctx) => {
@@ -26,8 +27,8 @@ const guard = (fn) => async (ctx) => {
   try { return await fn(ctx); } catch (e) { return new Response('queue error', { status: 500 }); }
 };
 
-// ?state=queued,building&limit=N[&kind=tv]: every job in those states, oldest first, for the conductor (tools/conductor.mjs), which has to see
-// the whole backlog, not the newest 20; the plain GET stays the owner's view
+// ?state=queued,building&limit=N[&kind=tv]: every job in those states, money impact first, for the conductor (tools/conductor.mjs), which has to see
+// the whole backlog, not the newest 20; the plain GET stays the owner's view. flake: rows stay in the table and stay off this list.
 const STATES = new Set(['queued', 'building', 'failed', 'done', 'live', 'set aside']);
 export const onRequestGet = guard(async ({ request, env }) => {
   const u = new URL(request.url), want = (u.searchParams.get('state') || '').split(',').map((s) => s.trim()).filter((s) => STATES.has(s));
@@ -35,9 +36,11 @@ export const onRequestGet = guard(async ({ request, env }) => {
   const limit = Math.max(1, Math.min(500, parseInt(u.searchParams.get('limit'), 10) || 200));
   // &kind=tv: only that kind's jobs (target "tv:..."), so a reader of one lane (tools/watch-build.mjs) is not cut off by 500 older rows of others
   const kind = /^[a-z][a-z-]{0,19}$/.test(u.searchParams.get('kind') || '') ? u.searchParams.get('kind') : '';
-  const { results } = await env.DB.prepare(`SELECT id, ask, target, state, note, at, updated FROM void_queue WHERE state IN (${want.map(() => '?').join(',')})${kind ? ' AND target LIKE ?' : ''} ORDER BY at ASC LIMIT ?`) // void-review: ok (only ? placeholders; values go through bind)
-    .bind(...want, ...(kind ? [kind + ':%'] : []), limit).all();
-  return Response.json({ items: results.map((r) => ({ ...r, note: r.note || '' })) });
+  const open = want.some((s) => s === 'queued' || s === 'building');
+  const { results } = await env.DB.prepare(`SELECT id, ask, target, state, note, at, updated FROM void_queue WHERE state IN (${want.map(() => '?').join(',')})${kind ? ' AND target LIKE ?' : ''}${open ? " AND lower(target) NOT LIKE 'flake:%'" : ''} LIMIT ?`) // void-review: ok (only ? placeholders; values go through bind)
+    .bind(...want, ...(kind ? [kind + ':%'] : []), open ? 2000 : limit).all();
+  const items = (open ? results.sort(compareJobs) : results).slice(0, limit);
+  return Response.json({ items: items.map((r) => ({ ...r, note: r.note || '' })) });
 });
 
 // Wake the on-request builder the moment a job is queued (secrets set in the Pages project:
@@ -85,6 +88,11 @@ export const onRequestPatch = guard(async ({ request, env }) => {
   if (b.from && (b.target || b.id)) {
     await ensureDraft(env);
     const from = String(b.from).slice(0, 20), target = b.target ? String(b.target).slice(0, 40) : null;
+    if (target && isFlakeJob({ target })) return new Response('not found', { status: 404 });
+    if (!target) {
+      const named = await env.DB.prepare('SELECT target FROM void_queue WHERE id = ?').bind(String(b.id)).first();
+      if (named && isFlakeJob(named)) return new Response('not found', { status: 404 });
+    }
     // the claimer is named at the front of the note, keeping what the note already said (a miss job's counts, say)
     const by = b.by ? String(b.by).slice(0, 60) : null;
     const r = await env.DB.prepare(target

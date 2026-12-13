@@ -149,6 +149,30 @@ test('CR lifecycle, cross-seat ownership protection, check invalidation on new p
     now += 31000;
     const lk4 = await api('/lock', OWNER, { method: 'POST', body: JSON.stringify({ action: 'acquire', branch: 'main', holder: 'runner-3', ttlMs: 30000 }) });
     assert.equal(lk4.status, 201);
+
+    // Runner registration rejects raw vr1 keys, accepts sha-256, authenticates vr1 runner key, and expires stale leases
+    const runnerKey = 'vr1.box-runner.' + 'a'.repeat(64); // secret-scan: ok
+    const badKey = 'vr1.box-runner.' + 'b'.repeat(64); // secret-scan: ok
+    assert.equal((await api('/runners', ALICE_KEY, { method: 'POST', body: JSON.stringify({ name: 'box-runner', hash: 'c'.repeat(64) }) })).status, 403);
+    assert.equal((await api('/runners', OWNER, { method: 'POST', body: JSON.stringify({ name: 'box-runner', hash: runnerKey }) })).status, 400);
+    const runnerHash = await C.sha256Hex(runnerKey);
+    assert.equal((await api('/runners', OWNER, { method: 'POST', body: JSON.stringify({ name: 'box-runner', hash: runnerHash }) })).status, 201);
+    assert.equal((await api('/status', badKey)).status, 404);
+    assert.equal((await api('/status', runnerKey)).status, 200);
+
+    // Release runner-3 lock, mark CR checking/running, advance past 3 min -> /status clears zombie checking CR and running check
+    const lk4j = await lk4.json();
+    await api('/lock', runnerKey, { method: 'POST', body: JSON.stringify({ action: 'release', branch: 'main', token: lk4j.token }) });
+    await api('/checks', runnerKey, { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/cr/alice/fix-1', sha: p2.sha, state: 'running', summary: 'clone starting' }) });
+    const mid = await (await api('/crs/' + encodeURIComponent('alice/fix-1'), runnerKey)).json();
+    assert.equal(mid.cr.state, 'checking');
+    now += 3 * 60 * 1000 + 1000;
+    const stAfter = await (await api('/status', runnerKey)).json();
+    assert.equal(stAfter.ok, true);
+    const expiredCr = await (await api('/crs/' + encodeURIComponent('alice/fix-1'), runnerKey)).json();
+    assert.equal(expiredCr.cr.state, 'submitted');
+    assert.equal(expiredCr.cr.check_summary, 'runner lease expired; retrying');
+    assert.equal(stAfter.latest_checks.find((c) => c.ref === 'refs/heads/cr/alice/fix-1').state, 'red');
   } finally {
     if (keepUrl === undefined) delete process.env.CODE_URL; else process.env.CODE_URL = keepUrl;
     srv.close();

@@ -128,8 +128,8 @@ function barOrLineSvg(q, rows, kind) {
     const valY = r.value >= 0 ? y - 8 : y + 16;
     body += '<text x="' + cx.toFixed(1) + '" y="' + valY.toFixed(1) + '" text-anchor="middle" fill="#e6e8f0" font-size="11">' + xmlEsc(fmt(r.value)) + '</text>';
     const labY = H - 20;
-    const lab = r.label.length > 12 ? r.label.slice(0, 11) + '\u2026' : r.label;
-    body += '<text x="' + cx.toFixed(1) + '" y="' + labY + '" text-anchor="middle" fill="rgba(230,232,240,.85)" font-size="12">' + xmlEsc(lab) + '</text>';
+    const lab = r.label;
+    body += '<text x="' + cx.toFixed(1) + '" y="' + labY + '" text-anchor="middle" fill="rgba(230,232,240,.85)" font-size="' + (lab.length > 12 ? 10 : 12) + '">' + xmlEsc(lab) + '</text>';
   });
   if (kind === 'line' && pts.length) {
     body = '<polyline fill="none" stroke="#7eb8ff" stroke-width="2.5" points="' + pts.join(' ') + '" />' + body;

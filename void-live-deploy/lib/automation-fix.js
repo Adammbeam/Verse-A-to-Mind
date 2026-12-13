@@ -4,6 +4,8 @@
 // Nothing here names or prices a product; any product line comes afterwards, from the live catalog (lib/gumroad.js).
 import { isBuildersReport, isStatusReport } from './telemetry.js';
 import { isChatLog } from './note-ask.js';
+// what a fix costs: the real offers (lib/meta-ask.js), so a price question on the page and on the server say the same thing
+export { isFixPriceAsk, fixPriceHtml } from './meta-ask.js';
 
 const TROUBLE = /\b(broken|broke|breaks|breaking|fail(s|ed|ing|ure)?|not (working|running|firing|triggering|sending|syncing)|stopped (working|running|firing|triggering|sending|syncing)|(isn'?t|is not|aren'?t|doesn'?t|does not|won'?t|didn'?t|never) (work|run|fire|trigger|send|sync|start)s?|errors?|erroring|crash(es|ed|ing)?|stuck|dead|keeps? (failing|breaking|erroring|timing out)|times? out|timed out|timing out|returns? (a )?[45]\d\d|[45]\d\d error|fix|debug|repair|troubleshoot|double[- ]send(s|ing)?|duplicat(e|es|ing))\b/i;
 const THING = /\b(automations?|automated|workflows?|integrations?|webhooks?|web hooks?|scripts?|cron( jobs?)?|crontab|jobs?|scenarios?|zaps?|zapier|flows?|power automate|pipelines?|github actions?|actions? (workflow|run)|triggers?|bots?|syncs?|n8n|make\.com|make scenario|ifttt|applets?|apps script|lambdas?|cloud functions?|scheduled tasks?|task scheduler|macros?|api calls?|endpoints?|recipes?|pipedream|workato|tray\.io|airflow|dags?)\b/i;

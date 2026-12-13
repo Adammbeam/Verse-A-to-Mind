@@ -203,7 +203,7 @@ test('the shopping floor fights from Verse\'s own store, and the store page exis
   const { PROBES } = await import('./tower-probes.mjs');
   const probe = PROBES.shopping;
   assert.ok(probe, 'the shopping floor has a probe');
-  assert.match(probe.ask.verse, /cart=void-monthly%2Ccode-review-pro%3A2|cart=void-monthly,code-review-pro:2/);
+  assert.match(probe.ask.verse, /cart=one-time-fix%3A2%2Cchess-set-glb|cart=one-time-fix:2,chess-set-glb/);
   assert.ok(probe.truth.length >= 4, 'accuracy is judged against a worked-out answer');
   for (const a of ['catalogue', 'checkout', 'delivery tracking']) assert.ok(probe.askParts[a] && probe.askParts[a].length >= 5, a + ' is measured');
   assert.ok(probe.facts.length >= 18, 'completeness has a real checklist');

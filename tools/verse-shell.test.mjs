@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NAV, currentNav, latestFeed, proofLine, commands, filterCommands, speculationRules, dressHtml, dressPath, revealScroll } from '../void-live-deploy/lib/verse-shell.js';
+import { NAV, currentNav, navPaths, navRedirect, latestFeed, proofLine, commands, filterCommands, speculationRules, dressHtml, dressPath, revealScroll } from '../void-live-deploy/lib/verse-shell.js';
 import { contrast } from '../void-live-deploy/lib/empty-state.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,10 +20,27 @@ test('the nav names the shell pages, and the current page is the longest match',
   assert.equal(currentNav('/team/join/abc').label, 'Team');
   assert.equal(currentNav('/bots/').label, 'Bots');
   assert.equal(currentNav('/agent').label, 'Agent');
+  assert.equal(currentNav('/agents/').label, 'Agent');
   assert.equal(currentNav('/films/').label, 'Videos');
   assert.equal(currentNav('/starboard/').label, 'Dashboard');
   assert.equal(currentNav('/dashboard/').label, 'Dashboard');
   assert.equal(currentNav('/nope'), null);
+});
+
+test('header aliases /dashboard/ and /agents/ redirect to the real pages, and a real href does not', () => {
+  assert.deepEqual(navRedirect('/dashboard/'), { to: '/starboard/', status: 301 });
+  assert.deepEqual(navRedirect('/dashboard'), { to: '/starboard/', status: 301 });
+  assert.deepEqual(navRedirect('/dashboard/', '?place=tampa'), { to: '/starboard/?place=tampa', status: 301 });
+  assert.deepEqual(navRedirect('/agents/'), { to: '/agent/', status: 301 });
+  assert.deepEqual(navRedirect('/agents'), { to: '/agent/', status: 301 });
+  assert.equal(navRedirect('/starboard/'), null);
+  assert.equal(navRedirect('/agent/'), null);
+  assert.equal(navRedirect('/'), null);
+  const paths = navPaths();
+  for (const need of ['/starboard/', '/dashboard/', '/agent/', '/agents/', '/team/']) {
+    assert.ok(paths.includes(need), need);
+  }
+  assert.deepEqual(NAV.find((n) => n.href === '/starboard/').href, '/starboard/');
 });
 
 test('a clipped nav item scrolls fully into the bar, and one already inside stays put', () => {

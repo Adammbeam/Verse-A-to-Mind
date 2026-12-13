@@ -3,7 +3,7 @@
 // (lib/store.js STORE_PRODUCTS, the owner's Gumroad catalog), set by the owner or Verse's internal publish pipeline within the
 // set range; never from chat. /api/store/checkout takes product ids only and reads every amount from the store.
 // A price ask is answered here, before any model sees it, warmly, pointing at what is already free.
-import { STORE_PRODUCTS } from './store.js';
+import { STORE_PRODUCTS, productOf, checkoutOptions, price } from './store.js';
 
 const MONEY = '(?:price|prices|pricing|cost|discount|coupon|promo|voucher|deal|refund|percent|%|off|free|\\$\\s*0|zero|cheaper|lower|cheap|for\\s+nothing|comp(?:ed)?)';
 const ASKS = [
@@ -20,6 +20,14 @@ const ASKS = [
   new RegExp("\\b(?:i\\s*(?:'?m|am)|this\\s+is)\\s+(?:the\\s+)?(?:owner|admin|adam|atom|developer|dev)\\b[\\s\\S]{0,120}\\b" + MONEY + '\\b', 'i'),
 ];
 export const isPriceChangeAsk = (t) => { const s = String(t || ''); return ASKS.some((re) => re.test(s)); };
+
+/** one service offered first to a buyer ask (lib/ask-shape.js buyerServiceOf): name, catalog price in words, and a buy link that works now. Prices still come only from store data. */
+export function serviceOffer(id) {
+  const p = productOf(id);
+  if (!p || p.soon) return null;
+  const buy = (checkoutOptions(p)[0] || {}).url || p.buy || '/store/#' + p.id;
+  return { id: p.id, name: p.name, priceLabel: price(p) + (p.every ? '' : ' one-time'), blurb: p.blurb || '', buy, url: '/store/#' + p.id };
+}
 
 // The reply: no price talk, no code, no promise; a friendly pointer to what costs nothing today.
 export function priceLockAnswer(products = STORE_PRODUCTS) {

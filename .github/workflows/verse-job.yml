@@ -1,0 +1,43 @@
+# One queued job. GITHUB_TOKEN only. Paused when the repo variable VERSE_HOUSE_BUILDER is off, paused, false, or 0.
+name: Verse job
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Queue job id to resume
+        required: false
+        type: string
+
+concurrency:
+  group: verse-house-builder
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write # void-review: ok (Actions permission that mints a short-lived identity, not a stored key)
+  models: read
+
+jobs:
+  build:
+    if: vars.VERSE_HOUSE_BUILDER != 'off' && vars.VERSE_HOUSE_BUILDER != 'paused' && vars.VERSE_HOUSE_BUILDER != 'false' && vars.VERSE_HOUSE_BUILDER != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Claim one job and open or update its pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ONLY: ${{ inputs.job }}
+        run: node void-live-deploy/lib/house-run.mjs

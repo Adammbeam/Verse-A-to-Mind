@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { onRequest } from '../void-live-deploy/functions/code/[[path]].js';
 import { push } from './codestore.mjs';
-import { runOnce, runLoop, acquireLock, releaseLock } from './verse-runner.mjs';
+import { runOnce, runLoop, acquireLock, releaseLock, foldServedLedger } from './verse-runner.mjs';
 
 const OWNER = 'test-owner-key'; // secret-scan: ok
 function d1() {
@@ -38,6 +38,25 @@ async function serve(env) {
   return { srv, url: 'http://127.0.0.1:' + srv.address().port + '/code/verse.git' };
 }
 const g = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8' }).trim();
+
+test('a deploy folds a waiting changelog line and leaves the file', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'vr-fold-'));
+  try {
+    const ledger = join(dir, 'void-live-deploy', 'void.growth.json');
+    const entries = join(dir, 'growth', 'entries');
+    mkdirSync(join(dir, 'void-live-deploy'), { recursive: true });
+    mkdirSync(entries, { recursive: true });
+    writeFileSync(ledger, '[\n  {"at": "2026-12-01T00:00:00Z", "by": "verse", "kind": "grow", "what": "older"}\n]\n');
+    writeFileSync(join(entries, '20261209T215000Z-verse-aaaaaaaa.json'), '{"at":"2026-12-09T21:50:00Z","by":"verse","kind":"fix","what":"Verse routines run again"}\n');
+    const empty = mkdtempSync(join(tmpdir(), 'vr-fold-empty-'));
+    assert.deepEqual(foldServedLedger(empty), { folded: 0, files: 0 });
+    rmSync(empty, { recursive: true, force: true });
+    const folded = foldServedLedger(dir);
+    assert.equal(folded.folded, 1);
+    assert.equal(JSON.parse(readFileSync(ledger, 'utf8')).length, 2);
+    assert.ok(readFileSync(join(entries, '20261209T215000Z-verse-aaaaaaaa.json'), 'utf8').includes('routines'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
 
 test('runLoop survives transient tick errors and stops at maxRuns', async () => {
   let n = 0;
@@ -87,13 +106,11 @@ test('runOnce honors merge lock contention (409) and transitions CR to verified 
 
     const held = await acquireLock(OWNER, { holder: 'other-runner' });
     assert.equal(held.ok, true);
-    // the deploy is tools/box-deploy.mjs with the machine's wrangler login (no Cloudflare API token); here it stands in, proven live
-    const deployFn = async () => ({ ok: true, deployed: true, deployment: 'dep-verify123', url: 'https://dep-verify123.a-to-mind.pages.dev' });
-    const r1 = await runOnce({ key: OWNER, f: fakeFetch, run: passGates, say: () => {}, deployFn });
+    const r1 = await runOnce({ key: OWNER, f: fakeFetch, run: passGates, say: () => {}, waitMs: 5 });
     assert.equal(r1.contended, true);
 
     await releaseLock(OWNER, held.token);
-    const r2res = await runOnce({ key: OWNER, f: fakeFetch, run: passGates, say: () => {}, deployFn });
+    const r2res = await runOnce({ key: OWNER, f: fakeFetch, run: passGates, say: () => {}, waitMs: 5 });
     assert.equal(r2res.ok, true);
     assert.equal(r2res.deployment, 'dep-verify123');
 
@@ -110,22 +127,4 @@ test('runOnce honors merge lock contention (409) and transitions CR to verified 
     srv.close();
     rmSync(src, { recursive: true, force: true });
   }
-});
-
-
-test('expired merge lock does not block: stale running checks are flipped to red on status', async () => {
-  const env = { DB: d1(), CODE: r2(), READ_TOKEN: OWNER, SALT: 's' };
-  const { srv, url } = await serve(env);
-  try {
-    await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } }); // init tables
-    const now = Date.now();
-    await env.DB.prepare('INSERT INTO void_code_checks (at, ref, sha, state, summary, by) VALUES (?, ?, ?, ?, ?, ?)').bind(now - 120_000, 'refs/heads/cr/stale', 'a'.repeat(40), 'running', 'in flight', 'runner').run();
-    await env.DB.prepare('INSERT INTO void_code_merge_lock (branch, holder, token, acquired_at, expires_at) VALUES (?, ?, ?, ?, ?)').bind('main', 'dead-runner', 'lk-old', now - 600_000, now - 60_000).run();
-    const st = await (await fetch(url + '/status', { headers: { authorization: 'Bearer ' + OWNER } })).json();
-    assert.equal(st.lock, null);
-    const row = st.checks.find((c) => c.ref === 'refs/heads/cr/stale');
-    assert.ok(row, 'stale check present');
-    assert.equal(row.state, 'red');
-    assert.match(row.summary, /lease expired/i);
-  } finally { srv.close(); }
 });

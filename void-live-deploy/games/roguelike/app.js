@@ -1,13 +1,16 @@
 // Voidspire Descent — Verse's own turn-based tactical roguelike. Seeded rooms, telegraphed intents, stackable relics.
 import { runSummary, summarySvg } from '/lib/verse-world-bridge.js';
+import { howToStart, playing } from '/lib/how-to-start.js';
 const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180, GW = 16, GH = 9, T = 20;
 g.imageSmoothingEnabled = false;
 const hpEl = document.getElementById('hp'), depthEl = document.getElementById('depth'), roomEl = document.getElementById('room'), seedEl = document.getElementById('seed'), msg = document.getElementById('msg'), draftEl = document.getElementById('draft');
 const fit = () => { const s = Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H))); c.style.width = W * s + 'px'; c.style.height = H * s + 'px'; c.style.left = (innerWidth - W * s) / 2 + 'px'; c.style.top = (innerHeight - H * s) / 2 + 'px'; };
 addEventListener('resize', fit); fit();
-let audio = null, muted = false;
+let audio = null, muted = true;
+try { muted = localStorage.getItem('a2m.void.arcade.sound.v1') !== '1'; } catch (_) {}
 const beep = (f, d = 0.06) => { if (muted) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), v = audio.createGain(); o.type = 'square'; o.frequency.value = f; v.gain.value = 0.035; o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime + d); } catch (_) {} };
-document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; beep(700); };
+document.getElementById('mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'Sound off' : 'Sound on'; try { localStorage.setItem('a2m.void.arcade.sound.v1', muted ? '0' : '1'); } catch (_) {} if (!muted) beep(700); };
+document.getElementById('mute').textContent = muted ? 'Sound off' : 'Sound on';
 const mulberry = (s) => () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const RELICS = [
   { id: 'spark', name: 'Chain Spark', text: 'Strikes jump to a second enemy.' },
@@ -88,14 +91,18 @@ function draw() {
   g.fillStyle = '#0a0f22'; g.fillRect(0, 0, W, H);
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const t = S.grid[y][x]; g.fillStyle = t === '#' ? '#2b3a6b' : '#141a35'; g.fillRect(x * T, y * T, T, T); }
   for (const e of S.enemies) if (e.hp > 0) { if (e.intent) { g.strokeStyle = '#ff6b7e'; g.lineWidth = 2; g.strokeRect(e.intent[0] * T + 2, e.intent[1] * T + 2, T - 4, T - 4); } g.fillStyle = e.boss ? '#ff6b7e' : '#a58bff'; g.fillRect(e.x * T + 4, e.y * T + 4, T - 8, T - 8); g.fillStyle = '#0a0f22'; g.fillRect(e.x * T + 6, e.y * T + 6, T - 12, 2); }
-  g.fillStyle = '#f4d58d'; g.fillRect(S.p.x * T + 5, S.p.y * T + 5, T - 10, T - 10);
-  g.fillStyle = '#e8e6f5'; g.font = '11px monospace'; g.fillText('Relics: ' + (S.relics.length ? S.relics.join(', ') : 'none'), 4, 12);
+  g.fillStyle = '#f4d58d'; g.fillRect(S.p.x * T + 3, S.p.y * T + 3, T - 6, T - 6);
+  g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(S.p.x * T + 1, S.p.y * T + 1, T - 2, T - 2);
+  g.fillStyle = '#141028'; g.font = 'bold 8px monospace'; g.fillText('YOU', S.p.x * T + 2, S.p.y * T + 13);
+  g.fillStyle = '#e8e6f5'; g.font = '11px monospace'; g.fillText('Gold YOU  ·  purple enemy  ·  red box = incoming', 4, H - 6);
+  g.fillText('Move: arrows or WASD. Bump to strike. 1 spark  2 frost  3 mend', 4, 12);
 }
-addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
+addEventListener('keydown', (e) => { if (!playing()) return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   if (k === 'arrowup' || k === 'w') move(0, -1); if (k === 'arrowdown' || k === 's') move(0, 1); if (k === 'arrowleft' || k === 'a') move(-1, 0); if (k === 'arrowright' || k === 'd') move(1, 0);
   if (k === '1' || k === '2' || k === '3') skill(Number(k)); });
-c.addEventListener('pointerdown', (e) => { if (S.phase !== 'play') return; const r = c.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * W / T), y = Math.floor((e.clientY - r.top) / r.height * H / T); const dx = x - S.p.x, dy = y - S.p.y; if (Math.abs(dx) + Math.abs(dy) === 1) move(dx, dy); });
+c.addEventListener('pointerdown', (e) => { if (!playing() || S.phase !== 'play') return; const r = c.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * W / T), y = Math.floor((e.clientY - r.top) / r.height * H / T); const dx = x - S.p.x, dy = y - S.p.y; if (Math.abs(dx) + Math.abs(dy) === 1) move(dx, dy); });
 document.getElementById('new').onclick = () => { newRun(); };
+howToStart('roguelike');
 document.getElementById('runcard').onclick = async () => {
   const svg = summarySvg(runSummary('Voidspire Descent', { depth: S.depth, relics: S.relics, seed: S.seed, note: 'Relics found: ' + S.codex.length + '/' + RELICS.length }));
   try { await navigator.clipboard.writeText(svg); msg.textContent = 'Run card copied — ' + svg.length + ' chars of VERSE-CARD SVG.'; }

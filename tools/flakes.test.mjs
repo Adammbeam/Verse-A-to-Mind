@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { recorded, due, targetOf, askOf, text, DAYS } from './flakes.mjs';
+import { recorded, due, targetOf, askOf, text, DAYS, jobsToFile } from './flakes.mjs';
 import { keyOf, APPEND_JSON } from './records.mjs';
 import { decide, namesOf } from './flake-rerun.mjs';
 
@@ -12,13 +12,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 const now = new Date('2026-10-11T12:00:00Z'), day = (d) => new Date(now.getTime() - d * 864e5).toISOString();
 
-test('one heal queues nothing; two in a week queue exactly one job', () => {
+test('one heal queues nothing; two in a week are recorded and not filed', () => {
   let e = recorded([], 'aaaaaaa', ['chess / pixels'], day(1));
   assert.deepEqual(due(e, now), [], 'once is not a pattern');
   e = recorded(e, 'bbbbbbb', ['chess / pixels', 'sky / still'], day(0));
   const jobs = due(e, now);
   assert.equal(jobs.length, 1);
   assert.equal(jobs[0].check, 'chess / pixels'); assert.equal(jobs[0].times, 2); assert.equal(jobs[0].target, 'flake:chess-pixels');
+  assert.deepEqual(jobsToFile(jobs), [], 'a check that healed on its own is not a job');
 });
 
 test('an old heal falls out of the week, and the same check on the same commit counts once', () => {

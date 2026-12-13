@@ -3,12 +3,31 @@
 // network, no heavy lock) go through the gate side by side; browser checks run one after another beside them (tools/heavy.mjs
 // still decides who holds the browser).
 import { spawn } from 'node:child_process';
-import { cpus } from 'node:os';
+import { cpus, loadavg } from 'node:os';
 
-/** how many pure checks may run at once: one per core up to 4, and one fewer while a browser check runs so it is not starved */
-export function poolSize(browserRunning, cores = cpus().length) {
-  const n = Math.max(1, Math.min(4, cores));
+/**
+ * How many pure workers fit right now. cores: the machine's; load1: its one-minute load average (null when unknown); cap: the most one gate
+ * ever runs; share: how many gates share the machine (runners side by side), so two runners do not each take every core.
+ * A quiet machine gets min(cap, cores / share); a busy one gets what is left of its cores, never fewer than one. Pure.
+ */
+export function safeWorkers({ cores = 1, load1 = null, cap = 4, share = 1 } = {}) {
+  const c = Math.max(1, Math.floor(Number(cores) || 1)), s = Math.max(1, Math.floor(Number(share) || 1));
+  const mine = Math.max(1, Math.min(Math.max(1, Math.floor(Number(cap) || 1)), Math.ceil(c / s)));
+  if (load1 == null || !Number.isFinite(Number(load1))) return mine;
+  const free = Math.round(c - Number(load1));
+  return Math.max(1, Math.min(mine, free));
+}
+
+/** how many pure checks may run at once: one per core up to 4, and one fewer while a browser check runs so it is not starved.
+ *  live (optional): { load1, share, cap } makes it load-aware (VOID_POOL_SHARE / VOID_POOL_MAX are set by a runner that runs several gates side by side). */
+export function poolSize(browserRunning, cores = cpus().length, live = null) {
+  const n = live ? safeWorkers({ cores, load1: live.load1 ?? null, cap: live.cap ?? 4, share: live.share ?? 1 }) : Math.max(1, Math.min(4, cores));
   return browserRunning ? Math.max(1, n - 1) : n;
+}
+/** the live inputs for poolSize from this machine and the environment (read each time a slot frees, so a busy machine slows the pool down). */
+export function livePool(env = process.env, load = () => loadavg()[0]) {
+  let load1 = null; try { load1 = load(); } catch (_) {}
+  return { load1, share: Number(env.VOID_POOL_SHARE) || 1, cap: Number(env.VOID_POOL_MAX) || 4 };
 }
 
 /**

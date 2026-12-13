@@ -6,7 +6,7 @@
 //   node tools/merge-gate.mjs
 import { spawnSync } from 'node:child_process';
 import { surfacesOf } from './vision-judge.mjs';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, rmdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +14,9 @@ import { BUILD_OUTPUTS } from './generated.mjs';
 import { APPEND_JSON, APPEND_TEXT, keyOf } from './records.mjs';
 import { settleText } from './shared-merge.mjs';
 import { wipeRefusal, allowWipe } from './wipe-guard.mjs';
+import { phaseTimer, fmtPhases } from './gate-timing.mjs';
+import { fmtMs } from './pool.mjs';
+import { cacheDirOf, fullRun, gateKey, mainRedKey, recall, remember, sharedModules, sharedModulesHome } from './gate-cache.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = new Set(BUILD_OUTPUTS);
@@ -168,6 +171,9 @@ function redOnMain({ repo, base, failed, installFrom }) {
 }
 
 function main() {
+  // where the time went, slowest first, on every exit (owner, 2026-12-12: "can you build it to be better and faster?"); MERGE_GATE_FULL=1 (or --full) runs every step uncached
+  const T = phaseTimer(), full = fullRun();
+  process.on('exit', () => { if (T.list.length) { console.log('merge-gate: where the time went (slowest first; ' + fmtMs(T.total()) + ' timed):'); for (const l of fmtPhases(T.list)) console.log(l); } });
   const repo = process.env.MERGE_GATE_ROOT ? resolve(process.env.MERGE_GATE_ROOT) : root;
   const dir = mkdtempSync(resolve(tmpdir(), 'merge-gate-'));
   const rm = () => git(['worktree', 'remove', '--force', dir], repo);
@@ -179,7 +185,7 @@ function main() {
     git(['config', 'user.email', 'merge-gate@users.noreply.github.com'], dir);
     git(['config', 'user.name', 'merge-gate'], dir);
     const ours = String(git(['rev-parse', 'HEAD'], dir).stdout || '').trim();
-    const merged = git(['merge', '--no-commit', '--no-ff', base], dir);
+    const merged = T.timeSync('merge main in', () => git(['merge', '--no-commit', '--no-ff', base], dir));
     let conflicted = []; // the paths the merge could not take whole: their settles stay as committed, never put back from ours
     if (merged.status !== 0) {
       const files = String(git(['diff', '--name-only', '--diff-filter=U'], dir).stdout || '').split('\n').map((s) => s.trim()).filter(Boolean);
@@ -242,11 +248,16 @@ function main() {
     const committed = git(['commit', '-q', '--no-edit'], dir);
     if (committed.status === 0) console.log('merge-gate: committed the merge');
     if (process.env.MERGE_GATE_STOP_AFTER_WIPE === '1') return;
+    // the same merged tree against the same main has been through every check below and came out green: say so and stop (a green is the only thing remembered)
+    const gcache = cacheDirOf(repo), gtree = String(git(['rev-parse', 'HEAD^{tree}'], dir).stdout || '').trim(), gbase = String(git(['rev-parse', base], dir).stdout || '').trim();
+    const gkey = gtree && gbase ? gateKey({ tree: gtree, base: gbase }) : '';
+    const hit = !full && gkey ? recall(gcache, 'green', gkey) : null;
+    if (hit) { console.log('merge-gate: this merged tree was already green against ' + base + ' (' + hit.at + '): the checks are not run again. MERGE_GATE_FULL=1 runs everything.'); rm(); process.exit(0); }
     // the generators, so a build output that conflicted is rewritten before we put the tree back. The files the
     // merge itself rewrote (the append-mostly settles, and build outputs taken from ours) stay as committed in the
     // merge commit: resetting them would drop the settle and re-break the very files this branch appends to.
     const keep = new Set([...APPEND_MOSTLY, ...conflicted]);
-    for (const args of [
+    const generate = () => { for (const args of [
       ['tools/skills-index.mjs', '--write'],
       ['tools/deps.mjs'],
       ['tools/families.mjs'],
@@ -257,23 +268,43 @@ function main() {
     ]) {
       const r = spawnSync(process.execPath, [resolve(dir, args[0]), ...args.slice(1)], { cwd: dir, encoding: 'utf8' });
       if (r.status !== 0) console.log('merge-gate: ' + args[0] + ' exited ' + r.status + ' (the check below says if that matters)');
-    }
+    } };
+    // the generators rewrite build outputs, and every one they rewrite on a clean merge is put straight back below; they matter only to settle a conflict
+    if (conflicted.length || full) T.timeSync('generators', generate);
+    else console.log('merge-gate: no conflict, so the generators are skipped (they only rewrite build outputs that are put back); MERGE_GATE_FULL=1 runs them');
     // put the regenerated build outputs back so a rewritten file does not pull a pre-existing red check into this
     // pull request — but never the conflicted paths: those carry this branch's settle and stay as merged
     const changed = String(git(['diff', '--name-only'], dir).stdout || '').split('\n').map((s) => s.trim()).filter(Boolean);
     const restore = changed.filter((f) => !keep.has(f));
     if (restore.length) git(['checkout', '--', ...restore], dir);
     git(['clean', '-fd'], dir);
-    const guard = spawnSync(process.execPath, [resolve(dir, 'tools/guard-source.mjs')], { cwd: dir, encoding: 'utf8', maxBuffer: 20e6 });
+    const guard = T.timeSync('guard-source', () => spawnSync(process.execPath, [resolve(dir, 'tools/guard-source.mjs')], { cwd: dir, encoding: 'utf8', maxBuffer: 20e6 }));
     if (guard.stdout) process.stdout.write(guard.stdout);
     if (guard.stderr) process.stderr.write(guard.stderr);
     if ((guard.status ?? 1) !== 0) { console.error('merge-gate: guard-source failed (scripts must parse and ledgers must not be wiped)'); process.exit(guard.status ?? 1); }
-    const runChecks = () => spawnSync(process.execPath, [resolve(dir, 'tools/checks.mjs'), '--changed', '--skip-browser'], {
+    const runChecks = () => T.timeSync('checks.mjs --changed', () => spawnSync(process.execPath, [resolve(dir, 'tools/checks.mjs'), '--changed', '--skip-browser'], {
       cwd: dir, encoding: 'utf8', maxBuffer: 20e6,
       env: { ...process.env, VOID_ALLOW_CHANGED: '1', VOID_SKIP_BENCH: '1', VOID_GATE: '1', VOID_GATE_FAILED: '1', CI: '', GITHUB_ACTIONS: '' },
-    });
+    }));
     let install = null; // the lockfile is installed at most once per gate (no install scripts), whoever needs it first
-    const installOnce = () => install || (install = spawnSync('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: dir, encoding: 'utf8', maxBuffer: 20e6, timeout: 300000 }));
+    // an install this machine already made for this exact lockfile is linked in, not made again (a fresh worktree has no node_modules)
+    const lockText = existsSync(resolve(dir, 'package-lock.json')) ? readFileSync(resolve(dir, 'package-lock.json'), 'utf8') : '';
+    const nmHome = gcache && lockText ? sharedModulesHome(gcache, lockText) : '';
+    const linkKind = process.platform === 'win32' ? 'junction' : 'dir';
+    if (nmHome && !full && !existsSync(resolve(dir, 'node_modules'))) {
+      const have = sharedModules(gcache, lockText);
+      if (have) { try { symlinkSync(have.path, resolve(dir, 'node_modules'), linkKind); console.log('merge-gate: linked the node_modules this machine already installed for this lockfile'); } catch (_) {} }
+    }
+    // the install just made is kept for the next gate (copied beside the cache; a failure here only means the next gate installs again)
+    const keepModules = () => {
+      try {
+        const from = resolve(dir, 'node_modules'), tmp = nmHome + '.tmp-' + process.pid;
+        if (!nmHome || !existsSync(from) || lstatSync(from).isSymbolicLink() || existsSync(nmHome)) return;
+        mkdirSync(tmp, { recursive: true }); cpSync(from, resolve(tmp, 'node_modules'), { recursive: true, verbatimSymlinks: true });
+        try { renameSync(tmp, nmHome); } catch (_) { rmSync(tmp, { recursive: true, force: true }); }
+      } catch (_) {}
+    };
+    const installOnce = () => install || (install = T.timeSync('npm ci', () => { const r = spawnSync('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: dir, encoding: 'utf8', maxBuffer: 20e6, timeout: 300000 }); if (r.status === 0) keepModules(); return r; }));
     const prFiles = String(git(['diff', '--name-only', base + '...HEAD'], dir).stdout || '').split('\n').map((s) => s.trim()).filter(Boolean);
     let checks;
     if (dependencyOnly(prFiles)) {
@@ -313,7 +344,12 @@ function main() {
     if (code !== 0) {
       const failed = failedChecks(report);
       if (failed.length) {
-        const onMain = redOnMain({ repo, base, failed, installFrom: dir });
+        // the comparison run is slow and the answer is a fact about main: the same names red on the same main are remembered
+        const rkey = mainRedKey({ baseTree: String(git(['rev-parse', base + '^{tree}'], dir).stdout || '').trim(), failed });
+        const known = !full ? recall(gcache, 'main-red', rkey) : null;
+        const onMain = known ? { failed: known.failed || [], timedOut: false } : T.timeSync('red checks on main alone', () => redOnMain({ repo, base, failed, installFrom: dir }));
+        if (known) console.log('merge-gate: the main-alone answer for these checks is remembered from ' + known.at);
+        else if (!onMain.error && !onMain.timedOut) remember(gcache, 'main-red', rkey, { failed: onMain.failed });
         if (onMain.error) console.error('merge-gate: could not run the red checks on main alone: ' + onMain.error);
         else if (onMain.timedOut) console.error('merge-gate: the main-alone run timed out; the red checks hold this pull request');
         else {
@@ -333,12 +369,13 @@ function main() {
         if (!existsSync(resolve(dir, 'node_modules/playwright-core'))) installOnce();
         const shots = process.env.VISION_JUDGE_SHOTS; const vj = [resolve(dir, 'tools/vision-judge.mjs'), '--files', files.join(',')];
         if (shots) vj.push('--shots', resolve(shots));
-        const seen = spawnSync(process.execPath, vj, { cwd: dir, encoding: 'utf8', maxBuffer: 20e6, timeout: 480000 });
+        const seen = T.timeSync('vision-judge (browser)', () => spawnSync(process.execPath, vj, { cwd: dir, encoding: 'utf8', maxBuffer: 20e6, timeout: 480000 }));
         if (seen.stdout) process.stdout.write(seen.stdout);
         if (seen.stderr) process.stderr.write(seen.stderr);
         if ((seen.status ?? 1) !== 0) { console.error('merge-gate: the runtime gate failed (tools/vision-judge.mjs): a changed page broke in the browser'); code = seen.status ?? 1; }
       }
     }
+    if (code === 0 && gkey) remember(gcache, 'green', gkey, { tree: gtree, base: gbase });
   } finally { rm(); }
   process.exit(code);
 }

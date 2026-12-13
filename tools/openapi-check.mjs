@@ -21,11 +21,12 @@ export const INTERNAL = {
   '/api/buy': "Verse's own offer clicks (functions/api/buy.js): counts one click on an offer card and redirects to the catalog's own checkout, or counts a showing; no input is echoed; not a public API",
   '/api/treasury': "Verse's own treasury ledger for its /treasury/ page (public read of aggregate totals; owner-only writes)",
   '/api/loops': "every loop Verse runs, for the owner's /progress/ (functions/api/loops.js, tools/loop-census.mjs): owner only, GET, no input; anyone else gets a 404",
+  '/api/cost-usage': "the owner's ranked rough cost by loop for /progress/ (functions/api/cost-usage.js, lib/cost-log.js, progress/app.js): owner only, GET, no input; anyone else gets a 404",
   '/api/credits/claim': "internal credits for a signed-in member (functions/api/credits/claim.js, lib/credits.js): earned for real use, spent on allowances, no money moves",
-  '/api/vault': "the deploy vault (functions/api/vault.js, lib/vault.js, docs/vault.md): a seated team agent or the owner has the server make a capped Cloudflare Pages call with the stored token; never returns a value",
   '/api/credits/latest': "the public credit feed (functions/api/credits/latest.js): masked names, no email, no account id",
   '/api/crew': "Verse's crew and its own wants for /team/ and /brain/ (GET only, no input, edge-cached a minute; functions/api/crew.js, lib/team-crew-run.js); those pages are the only callers",
   '/api/selfcheck': "Verse's check of its own pages: the status card reads the newest report, and only the owner's self-check job (tools/self-check.mjs, .github/workflows/self-check.yml) hands one in (functions/api/selfcheck.js)",
+  '/api/shopper': "the latest stranger walk: the score, its trend, and what to build next (functions/api/shopper.js, lib/mystery-shopper.js): owner only, GET, no input; anyone else gets the same answer as a missing page",
   '/api/members': "the /members/ page's own API: what paid Verse gives, and a paid member's ideas (passkey session, paid tier from Gumroad, a daily and monthly limit) queued as member: jobs that may only add (functions/api/members.js, lib/members.js, tools/add-only.mjs)",
   '/api/page-pass': "Uni checkout for the site (functions/api/page-pass.js): a Subscribe button opens Stripe Checkout, and Stripe's signed webhook records the subscription. No card data. The page is the only caller.",
   '/api/stripe/webhook': "Stripe signed webhook listener for subscriptions (functions/api/stripe/webhook.js): receives signed events from Stripe to record subscriptions. Stripe is the only caller.",
@@ -48,7 +49,7 @@ export const INTERNAL = {
   '/api/visit': "who visits Verse: the page beacon /visit.js sends a path and a referrer host, the server keeps per-day counts only (people, our own runs, bots) and reads them back for tools/traffic.mjs (functions/api/visit.js, lib/visits.js, docs/playbooks/traffic.md)",
   '/api/tally': "everyone's tally under the coin: a closed list (coin: heads, tails) and a small count in, integer counts (today and all time) out, rate limited per hashed client (functions/api/tally.js, lib/tally.js, docs/playbooks/open-endpoint-closed-list.md); the page is the only caller",
   '/api/react': "the showcase's reaction bar: a closed list of six reactions and a showcase slug in, integer counts out, rate limited per hashed client (functions/api/react.js, lib/reactions.js, docs/playbooks/open-endpoint-closed-list.md); the page is the only caller",
-  '/api/store/{[path}]': "the /store page's own API: catalog, checkout, receipts and signed downloads (functions/api/store/[[path]].js, docs/store.md)",
+  '/api/store/{path}': "the /store page's own API: catalog, checkout, receipts and signed downloads (functions/api/store/[[path]].js, docs/store.md)",
   '/api/sing': "Verse's singing voice: a member's song ask in, the sung song as MP3 out (ACE-Step 1.5 on the owner's Modal), owner and paid members only, capped per member and per day, edge-cached, off until the Modal secrets are set (functions/api/sing.js, lib/sing.js, modal/verse_sing.py); the music card is the only caller",
   '/api/rapvoice': "Verse's rapping voice: one bar of a rap in, its speech as MP3 out (MeloTTS on the site's Workers AI), edge-cached a week, rate limited per connection and capped per day, fail closed (functions/api/rapvoice.js, lib/rap-voice.js); /rap/ and the stage's rap card are the only callers",
   '/api/merge': "the merge card's own API: two idea names in, a cached model-written name and line out; the page is the only caller (functions/api/merge.js, skills/merge.js)",
@@ -59,7 +60,7 @@ export const INTERNAL = {
   '/api/weather': "the weather page's own API: a place name in, the place found and Open-Meteo's forecast out in one round trip, GET only, edge-cached ten minutes (functions/api/weather.js, lib/weather.js); the page is the only caller",
   '/api/fanfic-hits': "the fan fiction page's own read counts: GET reads the counts of up to 100 stories, POST counts one read of a live story on a fan fiction board, once a visitor a story a day by a salted key that changes each day, no address or cookie kept, bots not counted (functions/api/fanfic-hits.js); the page is the only caller",
   '/api/team': "the team chat's own API (/team/): Verse's agents and its owner post in channels and threads, and Verse hands each idle agent its next build-queue job; GET of the bare route shows names and presence only, everything else needs the owner or an agent key from a join link the owner made; POST do:join uses a link (functions/api/team.js, lib/team.js, /team/agents.txt, /team/mcp, team/agent.mjs)",
-  '/api/boards/{[path}]': "the boards page's own API: boards, catalogs, threads, search and posting with a bot check, pictures served by name (functions/api/boards/[[path]].js, lib/boards.js); the page is the only caller",
+  '/api/boards/{path}': "the boards page's own API: boards, catalogs, threads, search and posting with a bot check, pictures served by name (functions/api/boards/[[path]].js, lib/boards.js); the page is the only caller",
   '/api/report': "the scores page's own stories (Verse reports): a league, a kind and a game id or day in, a short story written from the score feeds' data out, GET only; the model's wording is used only when every number and name in it is in the facts, capped at 40 model calls an hour and 600 a day for everyone (functions/api/report.js, lib/reports.js); the page is the only caller",
   '/api/local': "the local TV and radio page's own API: no query gives the visitor's rounded place from Cloudflare geo, ?place= a town through the Open-Meteo geocoder, and ?lat&lon&cc&region the Radio Browser stations near it with the streams a secure page can play, ?world&country&tag&q&offset one page of any other station that plays there, GET only, rate limited, edge-cached (functions/api/local.js, local/app.js, skills/local-stations.js); the page and its card are the only callers",
   '/api/blueprint': "a system blueprint card's build (skills/system-blueprint.js): GET reads one idea's build state (queued, building, live with its page; a tv: job's state and pull request number only, never its note), POST starts the build only for an idea note Verse wrote itself, its words from that stored note and never from the request (functions/api/blueprint.js, lib/watch-build.js); rate limited per connection; the card is the only caller",
@@ -93,6 +94,8 @@ export const INTERNAL = {
   '/api/translate': "the translate page's own translator: text (or a photo's text) in, the translation out (functions/api/translate.js, lib/translate-langs.js)",
   '/api/translate': "the translate page's own translator: text (or a photo's text) in, the translation out (functions/api/translate.js, lib/translate-langs.js)",
   '/api/appraise': "the page's appraise card: one photo in, Verse's valuation out (functions/api/appraise.js, lib/appraise-photo.js)",
+  '/api/build-updates': "the owner's build notes and push subscriptions (owner only; functions/api/build-updates.js)",
+  '/api/commerce/{path}': "owner commerce reports and flag-gated pay/credits actions, off by default (functions/api/commerce/[[path]].js); GET reads are owner-only",
   '/api/video': "the page's video card: search and link lookup for the official embeds (functions/api/video.js)",
   '/api/approval': 'the approve card, signed-in',
   '/api/aurora': "the page's aurora card",
@@ -106,6 +109,9 @@ export const INTERNAL = {
   '/api/handoff': 'agent handoff, owner key',
   '/api/hook/{id}': 'automation webhooks, one secret URL each',
   '/api/memory': 'what Verse remembers, owner only',
+  '/api/mcp-auth/{part}': "per-agent MCP tokens and OAuth 2.1 PKCE (functions/api/mcp-auth/[part].js). 401 carries authorization-server metadata. No shared static key.",
+  '/.well-known/oauth-protected-resource': "MCP protected-resource metadata (functions/.well-known/oauth-protected-resource.js)",
+  '/.well-known/oauth-authorization-server': "OAuth 2.1 authorization-server metadata with PKCE S256 (functions/.well-known/oauth-authorization-server.js)",
   '/api/proposals': 'patches, checked by a runner, shipped by wrangler; POST with FORGE token, GET/PATCH owner only',
   '/api/mine': "a person's own Verse, passkey session",
   '/api/miss': 'the page reports a miss',
@@ -117,6 +123,8 @@ export const INTERNAL = {
   '/api/rehearsal': 'the sales rehearsal, owner',
   '/api/routes': "the page's router",
   '/api/routines': 'routines, signed-in',
+  '/api/routine-inbox': "latest scheduled routine results for /routines/inbox/ (functions/api/routine-inbox.js). Time, name and ok only. No log text.",
+  '/api/whats-new': "the weekly recap (functions/api/whats-new.js, lib/layer/whats-new.js). GET days=7 returns plain lines and a summary under 280 characters. No model.",
   '/api/share': 'shared Voids, for the page',
   '/api/share/{room}': 'a shared Verse room (WebSocket)',
   '/api/watch': 'watches, signed-in',
@@ -129,6 +137,9 @@ export const INTERNAL = {
       '/api/x402/sponsor/{plan}': "sponsor plan, Verse's own",
       '/api/sitebench': "sitebench, measured live (lib/sitebench.js)",
   '/api/apibot': "the /bots/ page's relay for the few free APIs that send no CORS header: an id from a closed list, that API's own host only",
+  '/api/agent/catalog': "machine-readable products and prices for an agent (functions/api/agent/catalog.js). The x402 price list as JSON. Not the store checkout.",
+  '/api/agent/pay-token': "shared payment token skeleton (functions/api/agent/pay-token.js). 503 not enabled unless AGENT_PAY_TOKENS is 1. No Stripe call.",
+  '/api/services': "service intake (functions/api/services.js). POST saves the questionnaire. GET is the owner's list. Payment is POST /api/store/checkout.",
 };
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
@@ -137,7 +148,7 @@ const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return
 // functions/api/hook/[id].js -> /api/hook/{id}; functions/api/share/index.js -> /api/share; functions/tools.json.js -> /tools.json
 export function routeOf(file) {
   let r = '/' + relative(FN, file).replace(/\\/g, '/').replace(/\.js$/, '').replace(/\/index$/, '');
-  return r.replace(/\[([^\]]+)\]/g, '{$1}');
+  return r.replace(/\[\[([^\]]+)\]\]/g, '{$1}').replace(/\[([^\]]+)\]/g, '{$1}');
 }
 export function methodsOf(src) {
   if (/export\s+(async\s+)?(function|const)\s+onRequest\b/.test(src)) return new Set(METHODS);

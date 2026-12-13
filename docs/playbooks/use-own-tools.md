@@ -47,7 +47,7 @@ Every page Verse builds to beat a site is also a tool for Verse's own work. A pe
 | Free pictures (`lib/free-pics.js`) | card art and daily art (`functions/api/answer.js`, `functions/api/daily-art.js`) |
 | Art forge (`lib/card-forge.js`) | painted card art (`docs/playbooks/art-forge.md`) |
 | Tower gate measurement and site-re (`tools/tower-gate.mjs`, `tools/site-re.mjs`) | every floor's verdict (`docs/playbooks/tower-loop.md`, `site-re.md`) |
-| Code review (`/code-review/`, `lib/code-review.js`) | Verse's own pull requests (`.github/workflows/void-review.yml`) and the conflict-marker check in `tools/checks.mjs`; MCP `review_code` |
+| Code review (`/code-review/`, `lib/code-review.js`) | Verse's own pull requests (`.github/workflows-parked/void-review.yml`) and the conflict-marker check in `tools/checks.mjs`; MCP `review_code` |
 | PDF tools (`/pdf/`, `lib/pdf-tools.js`) | not yet: idea: a PDF of the growth ledger or a playbook for people who ask for one |
 | Base64, base converter, password tools (`lib/base64.js`, `lib/baseconv.js`, `lib/pwcheck.js`) | not yet (nothing in Verse's own work needs them today) |
 | QR (`lib/qr.js`) | share images of cards (`lib/card-image.js`) |

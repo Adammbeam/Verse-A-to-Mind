@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(root, 'void-live-deploy/lib/mcp-skills.js');
 const PAGE = resolve(root, 'void-live-deploy/code-review/index.html');
-export const TOP = 12;
+export const TOP = 13;
 // Atom, 2026-11-03: world clock and word definitions come first, then other proven skills that pass a self-test.
 export const PINNED = ['worldtime', 'define'];
 // a tool an agent could use to send, spend or forget is never offered
@@ -38,6 +38,7 @@ export const HELD = {
   'night-sky': LIVE, 'sky-card': LIVE, sky: LIVE, suntimes: LIVE, crypto: LIVE, news: LIVE, sport: LIVE, coral: LIVE,
   trialwatch: LIVE, releasenotes: LIVE,
   util: 'passwords and random picks must never come from a shared answer cache',
+  'media-pick': 'its cards need the page\'s own /api/media lookup, and choosing a song or show asks the answer engine, so a server-side run could only say it cannot verify',
   counter: 'a thing on the stage', place: 'a map on the stage', 'pdf-card': 'needs a PDF file', video: 'plays a video', 'video-play': 'plays a video',
   moon: 'moon_phase is its tool already', meteors: 'meteor_showers is its tool already',
 };

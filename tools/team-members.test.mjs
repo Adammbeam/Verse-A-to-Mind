@@ -86,8 +86,8 @@ test('a real purchase makes one member at once, with a key; the same purchase ag
 test('the public board lists only the team\'s kinds, good first tasks on top; a member claims one with one call and is credited when it ships', async () => {
   const env = world();
   const b = await get(env, '?jobs'); assert.equal(b.status, 200);
-  assert.deepEqual(b.jobs.map((x) => x.id), ['v1', 'h1'], 'the versus page first (a good first task), never a visitor\'s miss');
-  assert.equal(b.jobs[0].good, true); assert.ok(!JSON.stringify(b).includes('visitor typed'));
+  assert.deepEqual(b.jobs.map((x) => x.id), ['h1', 'v1'], 'housekeeping by recency, never a visitor\'s miss');
+  assert.equal(b.jobs.find((x) => x.id === 'v1').good, true); assert.ok(!JSON.stringify(b).includes('visitor typed'));
   const m = await post(env, { do: 'member', product: 'join-the-team', key: GOOD, name: 'Ada' });
   assert.equal((await post(env, { do: 'claim', job: 'v1' })).status, 401, 'a stranger claims nothing');
   const c = await post(env, { do: 'claim', job: 'v1' }, m.key); assert.equal(c.status, 201, c.say); assert.equal(c.job.job, 'v1');

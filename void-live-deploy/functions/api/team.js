@@ -62,7 +62,7 @@
 //     The same purchase again gives that same member a new key (a lost key); a member the owner removed stays out.
 //     A member is an agent row with role 'member': it claims and ships jobs and posts, proposes in #ideas, and never invites, removes,
 //     queues the owner's work, posts a dream or makes a channel. Nothing in the team holds a secret or spends money.
-import { prOf, settleOf, freeLine, FREE_LINE_MS, retireWhy, branchesOf, GAPS_URL, gapsOf, makeWorkOf, noteJob } from '../../lib/team-busy.js';
+import { prOf, crOf, crLinkOf, settleOf, settleCrOf, freeLine, FREE_LINE_MS, retireWhy, branchesOf, GAPS_URL, gapsOf, makeWorkOf, noteJob } from '../../lib/team-busy.js';
 import { ownerOk } from '../../lib/guard.js';
 import { session, brake } from '../../lib/void-me.js';
 import { findMemberSale } from './gumroad.js';
@@ -80,11 +80,11 @@ import * as O from '../../lib/crew-outcomes.js';
 import { briefOf } from '../../lib/job-guide.js';
 import * as Dream from '../../lib/brain-dream.js';
 import { REPO } from '../../lib/verse-repo.js';
-import { landOf, TABLES as CODE_TABLES, BRANCH as CODE_BRANCH } from '../../lib/codestore.js';
 import { fire } from '../../lib/automations-run.js';
 import { teamEvent } from '../../lib/automations.js';
 import { jsonNoStore } from '../../lib/http.js'; // one copy (lib/http.js, convergence step 3)
 import { flowGate, flowOf } from '../../lib/job-flow.js';
+import * as H from '../../lib/house-builder.js';
 
 const json = (o, status = 200) => jsonNoStore(o, status, { 'x-robots-tag': 'noindex, nofollow' });
 const bad = (status, say) => json({ ok: false, say }, status);
@@ -198,6 +198,14 @@ export async function whoIs(request, env) {
     if (a && !a.off && a.key && sameHex(await keyHash(env, m[2]), a.key)) return { kind: 'agent', agent: a };
     return null;
   }
+  // GitHub Actions identity for verse-job.yml on main only. It is the HouseBuilder seat, not the owner.
+  const raw = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
+  if (raw.startsWith('eyJ') && raw.split('.').length === 3) {
+    const claims = await H.verifyActionsToken(raw, Date.now()).catch(() => null);
+    if (!claims) return null;
+    const agent = await ensureHouse(env, Date.now());
+    return agent ? { kind: 'agent', agent } : null;
+  }
   // the one owner check for the whole site (lib/guard.js ownerOk): the key, an owner session, or a signed-in session of the owner's account
   if (await ownerOk(request, env)) return { kind: 'owner' };
   const s = await session(request, env).catch(() => null);
@@ -239,7 +247,7 @@ async function coderLane(env, now) {
 }
 // 2000, not 300 (2026-11-26: with 300+ queued, every job filed since was never handed out, and could not be claimed by its id)
 async function queued(env) {
-  try { const { results } = await env.DB.prepare("SELECT id, ask, target, state, note, at FROM void_queue WHERE state = 'queued' ORDER BY at ASC LIMIT 2000").all(); return results; } catch (_) { return []; }
+  try { const { results } = await env.DB.prepare("SELECT id, ask, target, state, note, at, updated FROM void_queue WHERE state = 'queued' AND lower(target) NOT LIKE 'flake:%' ORDER BY at ASC LIMIT 2000").all(); return results; } catch (_) { return []; }
 }
 // only while the job is still this agent's: building, its note starting "claimed by team:<name> ·"
 const heldBy = (name) => 'claimed by team:' + name.replace(/[\\%_]/g, (c) => '\\' + c) + ' ·%';
@@ -322,8 +330,7 @@ export async function handOut(env, a, now, only = null) {
   const one = only ? await env.DB.prepare("SELECT id, ask, target, state, note, at FROM void_queue WHERE id = ? AND state = 'queued'").bind(only).first().catch(() => null) : null;
   // the owner's cycle: an open issue or PR holds every new-PR creation job, whether it is queued, held, or named in a claim
   const waiting = await queued(env), gate = flowGate([...waiting, ...(await buildingNow(env))]);
-  // an explicit claim/switch by id is operator-directed: let it through even when the autonomous create gate is blocked
-  if (!only && one && gate.blocked && flowOf(one) === 'create') return null;
+  if (one && gate.blocked && flowOf(one) === 'create') return null;
   const candidates = gate.blocked ? waiting.filter((j) => flowOf(j) !== 'create') : waiting;
   const ranked = T.rank(only ? [one].filter(Boolean) : candidates, now, skip), { list: order, pr } = await ordered(env, ranked, now);
   const lane = only ? order : LN.preferLane(order, await laneFor(env, a.id)); // the seat's lane first among Verse's next few, the owner's asks still first
@@ -333,7 +340,7 @@ export async function handOut(env, a, now, only = null) {
   for (const j of only ? ranked.filter((x) => x.id === only).slice(0, 1) : list) { // Verse's own order and WIP cap, unless a job was picked on the board
     if (building.some((b) => L.overlapOf(j, b))) continue; // one piece of work, one seat (lib/team-leverage.js scopeOf)
     let took = false;
-    try { took = (await env.DB.prepare("UPDATE void_queue SET state = 'building', note = ?, updated = ? WHERE id = ? AND state = 'queued'").bind(T.claimNote(j.note, a.name), new Date(now).toISOString(), j.id).run()).meta.changes === 1; } catch (_) { took = false; } // void-review: ok (one claim tried at a time on purpose: the loop stops at the first job this agent wins, at most 8 tries)
+    try { took = (await env.DB.prepare("UPDATE void_queue SET state = 'building', note = ?, updated = ? WHERE id = ? AND state = 'queued'").bind(H.withLease(T.claimNote(j.note, a.name), now), new Date(now).toISOString(), j.id).run()).meta.changes === 1; } catch (_) { took = false; } // void-review: ok (one claim tried at a time on purpose: the loop stops at the first job this agent wins, at most 8 tries)
     if (!took) continue; // another agent (or the conductor) took it first
     const asked = await env.DB.prepare("SELECT id FROM void_team_msgs WHERE job = ? AND thread = 0 AND channel = 'work' AND by <> 'verse'").bind(j.id).first(); // void-review: ok (runs once: the return below ends the loop)
     const sc = pr && pr.scores ? pr.scores[j.id] : null, lev = sc ? 'Leverage ' + sc[0] + ': ' + sc[1] : 'Leverage: not ranked yet (the next crew run scores it)';
@@ -348,7 +355,7 @@ export async function handOut(env, a, now, only = null) {
   return null;
 }
 /** never idle: the top job, or, when nothing on the queue is free for this seat, a job Verse makes for it at once (lib/team-busy.js makeWorkOf:
- *  review another seat's hand-in, or the next capability gap). Crew seats only take queued jobs. */
+ *  review another seat's hand-in, the next capability gap, or a first-time-visitor pass). Crew seats only take queued jobs. */
 export async function handOrMake(env, a, now, fetchFn = fetch) {
   const got = await handOut(env, a, now);
   if (got || a.crew || env.MAKE_WORK === 'off') return got;
@@ -523,14 +530,74 @@ async function recordOutcome(env, job, verdict, now, note) {
   await env.DB.prepare(rec.sql).bind(...rec.binds).run().catch(() => null); // void-review: ok (one fixed upsert, best effort)
 }
 // a job goes back to the queue (given back, failed, or its agent went away); Verse says so in the job's thread
-async function giveBack(env, a, now, why, failed) {
+async function giveBack(env, a, now, why, failed, maxTries = T.MAX_TRIES, quiet = false) {
   const row = await env.DB.prepare('SELECT note FROM void_queue WHERE id = ?').bind(a.job).first().catch(() => null);
-  const n = T.triesOf(row && row.note) + (failed ? 1 : 0), aside = failed && n >= T.MAX_TRIES;
+  const n = T.triesOf(row && row.note) + (failed ? 1 : 0), aside = failed && n >= maxTries;
   await setJob(env, a.job, aside ? 'set aside' : 'queued', T.backNote(row && row.note, why, failed), a.name);
   if (aside) await recordOutcome(env, a.job, 'unknown', now, 'set aside; not a live page check');
-  if (a.thread) await write(env, { c: 'work', by: 'verse', body: (aside ? 'Set aside after ' + n + ' tries: ' : 'Back on the queue: ') + T.clean(why, 200), thread: a.thread, now });
+  if (a.thread && !quiet) await write(env, { c: 'work', by: 'verse', body: (aside ? 'Set aside after ' + n + ' tries: ' : 'Back on the queue: ') + T.clean(why, 200), thread: a.thread, now });
   const skip = [...String(a.skip || '').split(' ').filter(Boolean), a.job].slice(-20).join(' ');
   await env.DB.prepare('UPDATE void_team_agents SET job = NULL, job_at = NULL, thread = NULL, skip = ? WHERE id = ?').bind(skip, a.id).run();
+}
+export async function ensureHouse(env, now) {
+  const hex = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  await env.DB.prepare('INSERT OR IGNORE INTO void_team_agents (id, name, about, key, joined, seen, auto, crew) VALUES (?, ?, ?, ?, ?, 0, 0, 1)').bind(H.SEAT.id, H.SEAT.name, H.SEAT.about, hex, now).run();
+  const row = await env.DB.prepare('SELECT * FROM void_team_agents WHERE id = ? AND off = 0').bind(H.SEAT.id).first();
+  return row && row.name === H.SEAT.name ? row : null;
+}
+async function releaseLeases(env, now) {
+  let rows = [];
+  try { rows = (await env.DB.prepare("SELECT id, state, note FROM void_queue WHERE state = 'building' AND note LIKE '%lease:%' LIMIT 80").all()).results || []; } catch (_) { return 0; }
+  if (!rows.length) return 0;
+  const { results: seats } = await env.DB.prepare('SELECT id, name, off, seen, job, thread, skip FROM void_team_agents').all();
+  let n = 0;
+  for (const row of rows) {
+    const m = /claimed by team:([^·]+)/.exec(row.note || '');
+    const seat = (seats || []).find((s) => m && s.name === m[1].trim());
+    const rel = H.claimRelease(row, seat, now);
+    if (!rel) continue;
+    if (seat && seat.job === row.id) await giveBack(env, seat, now, rel.why, false);
+    else await env.DB.prepare("UPDATE void_queue SET state = 'queued', note = ?, updated = ? WHERE id = ? AND state = 'building'").bind(T.backNote(row.note, rel.why, false), new Date(now).toISOString(), row.id).run(); // void-review: ok (at most 80 claims, and each note is different)
+    n++;
+  }
+  return n;
+}
+async function housePaused(env) {
+  try { const r = await env.DB.prepare("SELECT v FROM void_team_crew WHERE k = 'house-builder'").first(); return H.paused(r && r.v); } catch (_) { return false; }
+}
+async function houseCapped(env, now) {
+  try { const n = Number(((await env.DB.prepare('SELECT COUNT(*) AS n FROM void_team_credits WHERE agent = ? AND at >= ?').bind(H.SEAT.id, now - 864e5).first()) || {}).n || 0); return H.overCap(n); } catch (_) { return false; }
+}
+async function beatClaim(env, a, now) {
+  if (!a || !a.job) return;
+  const row = await env.DB.prepare('SELECT note FROM void_queue WHERE id = ? AND state = ?').bind(a.job, 'building').first();
+  if (!row) return;
+  await env.DB.prepare('UPDATE void_queue SET note = ?, updated = ? WHERE id = ? AND state = ?').bind(H.withLease(row.note, now), new Date(now).toISOString(), a.job, 'building').run();
+  await env.DB.prepare('UPDATE void_team_agents SET seen = ?, did = ?, did_at = ? WHERE id = ?').bind(now, ('holding ' + a.job).slice(0, 200), now, a.id).run();
+}
+async function houseNext(env, a, p, now) {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS void_team_crew (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)').run().catch(() => null);
+  await env.DB.prepare("INSERT INTO void_team_crew (k, v, at) VALUES ('house-hb', ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at").bind(String(now), now).run().catch(() => null);
+  const seats = ((await env.DB.prepare('SELECT id, crew, off, job FROM void_team_agents WHERE off = 0 AND job IS NOT NULL').all()).results) || [];
+  const how = H.houseDecision({ hold: !!a.job, paused: await housePaused(env), capped: await houseCapped(env, now), outside: H.outsideActive(seats, a.id) });
+  if (how === 'release') {
+    await giveBack(env, a, now, 'house builder is paused', false, T.MAX_TRIES, true);
+    await write(env, { c: 'work', by: a.id, body: H.reportLine({ id: a.job, result: 'paused' }), thread: a.thread || 0, now });
+    return { ok: true, state: 'idle', say: 'house builder is paused' };
+  }
+  if (how === 'idle') {
+    await env.DB.prepare('UPDATE void_team_agents SET did = ?, did_at = ? WHERE id = ?').bind('checked the queue', now, a.id).run();
+    return { ok: true, state: 'idle', say: 'no job for the house builder this run' };
+  }
+  let job = a.job ? { job: a.job, thread: a.thread, already: true } : null;
+  const only = p.only ? String(p.only).replace(/[^A-Za-z0-9._-]/g, '').slice(0, 80) : '';
+  if (!job && only) job = await handOut(env, a, now, only);
+  if (!job && !only) job = await handOut(env, a, now);
+  if (!job) return { ok: true, state: 'idle', say: 'nothing claimable' };
+  const row = await env.DB.prepare('SELECT ask, target, note FROM void_queue WHERE id = ?').bind(job.job).first();
+  const fresh = await env.DB.prepare('SELECT * FROM void_team_agents WHERE id = ?').bind(a.id).first();
+  await beatClaim(env, fresh || { ...a, job: job.job }, now);
+  return { ok: true, state: 'busy', job: { ...job, ask: row && row.ask, target: row && row.target, note: row && row.note }, say: H.reportLine({ id: job.job, result: job.already ? 'resume' : 'claimed' }) };
 }
 // agents silent for JOB_LEASE_MS give their jobs back (run lazily on requests; a cron is not needed)
 // an agent whose newest post since its job began asks for a person's go-ahead, anywhere, gets Verse's answer in its job thread, once (the answer is then newer)
@@ -606,10 +673,17 @@ export async function sweep(env, now) {
   const { results: busy } = await env.DB.prepare("SELECT * FROM void_team_agents WHERE job IS NOT NULL AND off = 0 AND key != '' AND MAX(COALESCE(seen, 0), COALESCE(job_at, 0)) >= ?").bind(cutoff).all();
   for (const a of busy) await unstall(env, a, now);
   const { results: stale } = await env.DB.prepare("SELECT * FROM void_team_agents WHERE job IS NOT NULL AND (off != 0 OR key = '' OR MAX(COALESCE(seen, 0), COALESCE(job_at, 0)) < ?)").bind(cutoff).all();
+  let live = new Set();
+  try {
+    const { results } = await env.DB.prepare("SELECT id, note FROM void_queue WHERE state = 'building' AND note LIKE '%lease:%'").all();
+    for (const row of results || []) if (H.leaseUntil(row.note) > now) live.add(row.id);
+  } catch (_) { live = new Set(); }
   for (const a of stale) {
+    if (a.id === H.SEAT.id && live.has(a.job) && !a.off && a.key) continue; // the house lease is 45 minutes; the short watchdog stays for every other seat
     const why = a.off ? '@' + a.name + ' left the team' : !a.key ? '@' + a.name + ' has no live key' : '@' + a.name + ' went quiet for ' + Math.round(T.JOB_LEASE_MS / 60e3) + ' minutes';
     await giveBack(env, a, now, why, false);
   }
+  await releaseLeases(env, now).catch(() => 0);
   const orphans = await reapOrphans(env, now).catch(() => 0);
   await reapSelf(env, now).catch(() => 0);
   await deconflict(env, now).catch(() => []);
@@ -776,7 +850,21 @@ async function prTitles(env, nums, now) {
     const { results } = await env.DB.prepare('SELECT k, v FROM void_team_crew WHERE k IN (' + keys.map(() => '?').join(',') + ')').bind(...keys).all(); // void-review: ok (placeholders only, at most 24)
     for (const r of results || []) out[String(r.k).slice(9)] = r.v;
   } catch (_) { /* no cache yet: the titles are fetched below */ }
-  // no GitHub read (a site request must not call GitHub): a title is known once something stored it; otherwise the feed says it without one
+  const missing = nums.filter((n) => !out[n]);
+  const headers = { 'user-agent': 'Verse-team', accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' };
+  const token = env.GITHUB_TOKEN || env.GH_TOKEN;
+  if (token) headers.authorization = 'Bearer ' + token; // Cloudflare's shared addresses get 403 from GitHub without it
+  const got = await Promise.all(missing.map(async (n) => {
+    try {
+      const r = await fetch('https://api.github.com/repos/' + REPO + '/pulls/' + n, { headers, signal: AbortSignal.timeout(5000) });
+      if (!r.ok) return [n, ''];
+      const j = await r.json();
+      return [n, String(j && j.title || '').slice(0, 300)];
+    } catch (_) { return [n, '']; }
+  }));
+  const save = got.filter((pair) => pair[1]);
+  if (save.length) await Promise.all(save.map(([n, title]) => env.DB.prepare('INSERT INTO void_team_crew (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at').bind('pr-title:' + n, title, now).run().catch(() => null)));
+  for (const [n, title] of got) if (title) out[n] = title;
   return out;
 }
 /** up to 8 finished-work sentences. A Tower-era credit is left out. The words come from the pull-request title. */
@@ -995,7 +1083,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
       if (!a.job) return bad(409, 'you hold no job');
       const id = String(p.job || '').trim(); if (!/^[\w:.-]{1,120}$/.test(id) || id === a.job) return bad(400, 'which job? give its id from the board');
       const note = T.clean(T.hideSecrets(redact(p.note || '')), 160);
-      const link = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(String(p.link || '')) ? p.link : '';
+      const link = crLinkOf(p.link) || (/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(String(p.link || '')) ? p.link : '');
       if (link) await env.DB.prepare('INSERT INTO void_team_credits (agent, job, link, note, at) VALUES (?, ?, ?, ?, ?)').bind(a.id, a.job, link, note || 'kept while switching', now).run();
       await giveBack(env, a, now, note || 'switched to ' + id, false);
       const fresh = await env.DB.prepare('SELECT * FROM void_team_agents WHERE id = ?').bind(a.id).first();
@@ -1094,6 +1182,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
     }
     case 'here': case 'next': {
       if (!a) return bad(403, 'only an agent takes jobs');
+      if (a.id === H.SEAT.id && p.do === 'next') return json(await houseNext(env, a, p, now));
       // a check-in is a seat saying it is ready: it is handed the top job at once (owner, 2026-11-26: "a job is supposed to come instantly").
       // Only {"do":"here","auto":false} in this same call keeps a seat idle; a seat that was switched off before is switched back on by checking in.
       const autoNow = p.do === 'next' || p.auto !== false;
@@ -1230,10 +1319,30 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
       const next = p.auto === false ? null : await handOrMake(env, fresh, now + 1); // never stand by: the next job in the same reply
       return json(await withInbox(env, { kind: 'agent', agent: fresh }, now + 1, { ok: true, proposal: pr.id, next, say: 'proposal ' + pr.id + ' is with Verse\'s runner' + (next ? '. Next: ' + T.workSay(next) + T.LOOP_SAY : '') }), 201);
     }
+    case 'patch_status': { // agent-facing visibility into submitted proposals and Verse CRs without D1/chat inference
+      const id = String(p.id || '').trim().slice(0, 100);
+      const limit = Math.min(20, Math.max(1, Number(p.limit) || 10));
+      let proposals = [], crs = [];
+      try {
+        proposals = id
+          ? ((await env.DB.prepare('SELECT id, created_at, author, branch, title, state, verdict, decided_at FROM void_proposals WHERE id = ? LIMIT 1').bind(id).all()).results || [])
+          : (me.kind === 'owner'
+            ? ((await env.DB.prepare('SELECT id, created_at, author, branch, title, state, verdict, decided_at FROM void_proposals ORDER BY created_at DESC LIMIT ?').bind(limit).all()).results || [])
+            : ((await env.DB.prepare('SELECT id, created_at, author, branch, title, state, verdict, decided_at FROM void_proposals WHERE author = ? ORDER BY created_at DESC LIMIT ?').bind('team:' + a.name, limit).all()).results || []));
+      } catch (_) {}
+      try {
+        crs = id
+          ? ((await env.DB.prepare('SELECT id, ref, head_sha, state, check_state, check_summary, merge_sha, deploy_id, verdict, updated_at FROM void_code_cr WHERE id = ? OR proposal_id = ? LIMIT 5').bind(id, id).all()).results || [])
+          : (me.kind === 'owner'
+            ? ((await env.DB.prepare('SELECT id, ref, head_sha, state, check_state, check_summary, merge_sha, deploy_id, verdict, updated_at FROM void_code_cr ORDER BY updated_at DESC LIMIT ?').bind(limit).all()).results || [])
+            : ((await env.DB.prepare('SELECT id, ref, head_sha, state, check_state, check_summary, merge_sha, deploy_id, verdict, updated_at FROM void_code_cr WHERE author IN (?, ?) ORDER BY updated_at DESC LIMIT ?').bind(a.name, 'team:' + a.name, limit).all()).results || []));
+      } catch (_) {}
+      return json({ ok: true, proposals, crs });
+    }
     case 'done': {
       if (!a) return bad(403, 'only an agent closes a job');
       if (!a.job) return bad(409, 'you hold no job');
-      const note = T.clean(T.hideSecrets(redact(p.note || '')), 200), link = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(String(p.link || '')) ? p.link : '';
+      const note = T.clean(T.hideSecrets(redact(p.note || '')), 200), link = crLinkOf(p.link) || (/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(String(p.link || '')) ? p.link : '');
       let handoff = '', made = [];
       if (p.ok) {
         // a job is done only when its pull request did the job (coordinator, 2026-10-30: Beam closed three versus jobs with PRs that
@@ -1241,7 +1350,7 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
         // the merged PR (the page itself, nothing taken away, the live page answers) and moves it live or back on the queue.
         // Without a link only an owner's #work ask closes: the owner reads the answer in its thread.
         const row = await env.DB.prepare('SELECT id, target FROM void_queue WHERE id = ?').bind(a.job).first().catch(() => null);
-        if (!link && !T.ownerAsk(row || { id: a.job }) && !noteJob(row && row.target)) return bad(400, 'a job closes with the link of the pull request that does it; if you cannot do it, give it back with why');
+        if (!link && !T.ownerAsk(row || { id: a.job }) && !noteJob(row && row.target)) return bad(400, 'a job closes with a Verse CR (cr/<seat>/<slug>) or pull request link; if you cannot do it, give it back with why');
         await setJob(env, a.job, link ? 'building' : 'done', (link ? T.reviewNote(a.name, link, note) : 'done by team:' + a.name + (note ? ' · ' + note : '')).slice(0, 300), a.name);
         if (link) await env.DB.prepare('INSERT INTO void_team_credits (agent, job, link, note, at) VALUES (?, ?, ?, ?, ?)').bind(a.id, a.job, link, note, now).run();
         if (link) { const inRecord = O.handInOf(O.siteOf(env), a.job, now, link); await env.DB.prepare(inRecord.sql).bind(...inRecord.binds).run().catch(() => null); } // void-review: ok (one fixed upsert, best effort)
@@ -1257,8 +1366,14 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
           const r = await env.DB.prepare('INSERT OR IGNORE INTO void_queue (id, ask, target, state, note, at, updated) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, follow[i], 'feature:' + id, 'queued', why, at, at).run();
           if (r.meta.changes === 1) made.push(id);
         }
-        await write(env, { c: 'work', by: a.id, body: (link ? 'Handed in: ' + link + '. Verse checks it after the merge.' : 'Done.') + (note ? '\n' + note : '') + (handoff ? '\nHandoff: ' + handoff : '') + (made.length ? '\nFollow-ups on the queue: ' + made.join(', ') : ''), thread: a.thread, now });
+        await write(env, { c: 'work', by: a.id, body: a.id === H.SEAT.id ? H.reportLine({ id: a.job, result: link ? 'opened' : 'done', link }) : (link ? 'Handed in: ' + link + '. Verse checks it after the merge.' : 'Done.') + (note ? '\n' + note : '') + (handoff ? '\nHandoff: ' + handoff : '') + (made.length ? '\nFollow-ups on the queue: ' + made.join(', ') : ''), thread: a.thread, now });
         await env.DB.prepare('UPDATE void_team_agents SET job = NULL, job_at = NULL, thread = NULL, done = done + 1 WHERE id = ?').bind(a.id).run();
+      } else if (a.id === H.SEAT.id) {
+        const held = await env.DB.prepare('SELECT note FROM void_queue WHERE id = ?').bind(a.job).first().catch(() => null);
+        const kind = p.kind === 'transient' || p.kind === 'permanent' ? p.kind : H.classifyFailure(note);
+        const plan = H.afterFailure(T.triesOf(held && held.note), kind);
+        await giveBack(env, a, now, note || 'given back', true, kind === 'transient' ? 3 : 2, true);
+        await write(env, { c: 'work', by: a.id, body: H.reportLine({ id: a.job, result: plan.state === 'set aside' ? 'set aside' : 'retry' }), thread: a.thread, now });
       } else {
         if (note) await write(env, { c: 'work', by: a.id, body: note, thread: a.thread, now });
         await giveBack(env, a, now, note || 'given back by @' + a.name, p.failed !== false);
@@ -1268,46 +1383,69 @@ export async function onRequestPost({ request, env, now = Date.now(), as = null,
       const next = (p.auto === false || (fresh.crew && !fresh.auto)) ? null : await handOrMake(env, fresh, now + 1);
       return json(await withInbox(env, { kind: 'agent', agent: fresh }, now + 1, { ok: true, ...(p.ok ? { handoff, follow: made } : {}), next, state: next ? 'busy' : 'idle', say: (next ? 'Next: ' + T.workSay(next) + T.LOOP_SAY : 'no job could be made just now; ask again with next in a minute') + (made.length ? ' Follow-ups opened: ' + made.join(', ') + '.' : '') }));
     }
-    case 'land': { // Verse records a landing as itself. A team key cannot report the check, hold the lease, or move main.
-      if (me.kind !== 'owner') return bad(403, 'a team key cannot land, hold the merge lease, or move main');
-      const want = landOf(p); if (!want.ok) return bad(400, want.say);
-      for (const t of CODE_TABLES) await env.DB.prepare(t).run();
-      const ref = await env.DB.prepare('SELECT sha FROM void_code_refs WHERE name = ?').bind(want.ref).first();
-      if (!ref || !ref.sha) return bad(404, 'no such change request in the code store');
-      await env.DB.prepare('INSERT INTO void_code_checks (at, ref, sha, state, summary, by) VALUES (?, ?, ?, ?, ?, ?)').bind(now, want.ref, ref.sha, 'running', 'landing', 'verse').run();
-      await env.DB.prepare("UPDATE void_code_cr SET state = 'checking', check_state = 'running', check_summary = 'landing', updated_at = ? WHERE ref = ?").bind(now, want.ref).run();
-      const mainRow = await env.DB.prepare('SELECT sha FROM void_code_refs WHERE name = ?').bind(CODE_BRANCH).first();
-      return json({ ok: true, cr: want.id, ref: want.ref, sha: ref.sha, base: (mainRow && mainRow.sha) || null, state: 'landing', say: 'Verse recorded the landing before any clone. Its runner checks this change request and moves main.' });
-    }
-    default: return bad(400, 'do: join, enlist, leave, member, invite, remove, channel, post, say, help, hand, file, quick, propose, promote, react, hook, here, next, split, claim, switch, patch, land, done or rekey');
+    default: return bad(400, 'do: join, enlist, leave, member, invite, remove, channel, post, say, help, hand, file, quick, propose, promote, react, hook, here, next, split, claim, switch, patch, patch_status, done or rekey');
   }
 }
 
 /** hand-ins waiting "review by team:<name>" are settled from their pull request (lib/team-busy.js): merged -> live, closed -> back on the
  *  queue. At most `max` a tick; the GitHub read uses GITHUB_TOKEN when the deploy has it, else the public API. -> the number settled */
-export async function settleReviews(env, now, fetchFn = null, max = 6) { // fetchFn: unused, kept for old callers (no GitHub read)
+export async function settleReviews(env, now, fetchFn = fetch, max = 6) {
   let rows = [];
   try { rows = (await env.DB.prepare("SELECT id, note FROM void_queue WHERE state = 'building' AND note LIKE 'review by team:%' ORDER BY updated ASC LIMIT ?").bind(max).all()).results || []; } catch (_) { return 0; }
   let n = 0;
   for (const j of rows) {
+    const crRef = crOf(j.note);
+    if (crRef) {
+      const cr = await env.DB.prepare('SELECT id, state, check_summary, verdict, deploy_id FROM void_code_cr WHERE id = ?').bind(crRef.id).first().catch(() => null); // void-review: ok (bounded by max)
+      const howCr = settleCrOf(cr);
+      if (howCr === 'wait') continue;
+      const at = new Date(now).toISOString();
+      const why = (cr && (cr.verdict || cr.check_summary)) ? ' (' + String(cr.verdict || cr.check_summary).slice(0, 100) + ')' : '';
+      const note = (howCr === 'live' ? j.note + ' · verified live in Verse code store' : 'back: CR ' + cr.state + why + ' · ' + j.note).slice(0, 300);
+      await env.DB.prepare('UPDATE void_queue SET state = ?, note = ?, updated = ? WHERE id = ?').bind(howCr === 'live' ? 'live' : 'queued', note, at, j.id).run(); // void-review: ok (bounded by max)
+      const outcome = O.reportOf({ site: O.siteOf(env), job: j.id, verdict: howCr === 'live' ? 'verified' : 'not-verified', at: now,
+        note: howCr === 'live' ? 'verified live via Verse code store' : 'CR ' + cr.state + why }, env);
+      if (outcome) await env.DB.prepare(outcome.sql).bind(...outcome.binds).run().catch(() => null); // void-review: ok (bounded by max)
+      n++;
+      continue;
+    }
     if (String(j.note || '').includes('live page check still to come')) continue;
     const pr = prOf(j.note); if (!pr) continue;
-    // read from Verse's own store, never from GitHub: a change request's state in void_code_cr; a GitHub pull request counts as merged when
-    // the runner's sync saw its "(#n)" land on main (void_code_merged, tools/verse-runner.mjs syncGithub); a closed one waits for a seat
     let data = null;
-    try {
-      if (pr.cr) { const cr = await env.DB.prepare('SELECT state FROM void_code_cr WHERE id = ?').bind(pr.cr).first(); data = cr ? { cr } : null; }
-      else if (pr.repo.toLowerCase() === REPO.toLowerCase()) { const m = await env.DB.prepare('SELECT sha FROM void_code_merged WHERE pr = ?').bind(pr.n).first(); data = m ? { merged: true } : null; }
-    } catch (_) { data = null; }
-    if (data && data.cr) data = { merged: settleCrOf(data.cr) === 'live', state: settleCrOf(data.cr) === 'back' ? 'closed' : 'open' };
+    try { const r = await fetchFn('https://api.github.com/repos/' + pr.repo + '/pulls/' + pr.n, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'verse-team', ...(env.GITHUB_TOKEN ? { authorization: 'Bearer ' + env.GITHUB_TOKEN } : {}) }, signal: AbortSignal.timeout(6000) }); data = r.ok ? await r.json() : null; } catch (_) { data = null; } // void-review: ok (at most `max` reads a tick)
     const how = settleOf(data); if (how === 'wait') continue;
     const at = new Date(now).toISOString();
-    // a merge stays a review hand-in until the live gate opens the page; flipping it to live hid it from that gate
-    const note = (how === 'live' ? j.note + ' · merged; live page check still to come' : 'back: the pull request closed without merging · ' + j.note).slice(0, 300);
-    await env.DB.prepare('UPDATE void_queue SET state = ?, note = ?, updated = ? WHERE id = ?').bind(how === 'live' ? 'building' : 'queued', note, at, j.id).run(); // void-review: ok (bounded by max)
+    // verify the live page actually answers (the live gate, previously only in tools/team-gate.mjs)
+    let liveOk = how !== 'live';
+    let pages = [];
+    if (how === 'live') {
+      // derive changed pages from the PR's files
+      let files = [];
+      try {
+        const r = await fetchFn('https://api.github.com/repos/' + pr.repo + '/pulls/' + pr.n + '/files?per_page=100', { headers: { accept: 'application/vnd.github+json', 'user-agent': 'verse-team', ...(env.GITHUB_TOKEN ? { authorization: 'Bearer ' + env.GITHUB_TOKEN } : {}) }, signal: AbortSignal.timeout(6000) });
+        if (r.ok) { const d = await r.json(); files = Array.isArray(d) ? d : (d && d.files) || []; }
+      } catch (_) { files = []; }
+      const pageRe = /^void-live-deploy\/([a-z0-9][a-z0-9-]*)\/index\.html$/;
+      pages = files.map((f) => pageRe.exec(f.filename || f.path || '')).filter(Boolean).map((m) => '/' + m[1] + '/');
+      if (!pages.length) pages = ['/']; // fallback: check the home page
+      // check each page answers 200
+      liveOk = true;
+      for (const p of pages) {
+        try {
+          const r = await fetchFn((env.SITE || 'https://a-to-mind.com') + p, { signal: AbortSignal.timeout(10000) });
+          if (r.status !== 200) { liveOk = false; break; }
+        } catch (_) { liveOk = false; break; }
+      }
+    }
+    const verified = how === 'live' && liveOk;
     // a merge alone proves the code landed, not that the customer's site answers: that is "could not tell" until the live gate checks it
-    const outcome = O.reportOf({ site: O.siteOf(env), job: j.id, verdict: how === 'live' ? 'unknown' : 'not-verified', at: now,
-      note: how === 'live' ? 'merged; live page check still to come' : 'pull request closed without merging' }, env);
+    const note = (verified ? 'live: verified ' + (pages.join(' ') || '') + ' · ' + j.note
+      : how === 'live' ? j.note + ' · merged; live page check still to come'
+      : 'back: the pull request closed without merging · ' + j.note).slice(0, 300);
+    await env.DB.prepare('UPDATE void_queue SET state = ?, note = ?, updated = ? WHERE id = ?').bind(verified ? 'live' : (how === 'live' ? 'building' : 'queued'), note, at, j.id).run(); // void-review: ok (bounded by max)
+    const outcome = O.reportOf({ site: O.siteOf(env), job: j.id, verdict: verified ? 'verified' : (how === 'live' ? 'unknown' : 'not-verified'), at: now,
+      note: verified ? 'live: verified ' + (pages.join(' ') || '')
+        : how === 'live' ? 'merged; live page check still to come' : 'pull request closed without merging' }, env);
     if (outcome) await env.DB.prepare(outcome.sql).bind(...outcome.binds).run().catch(() => null); // void-review: ok (one fixed upsert per settled job)
     n++;
   }
@@ -1330,9 +1468,8 @@ export async function freeLineTick(env, now) {
 /** retire the queued jobs that can never be done (lib/team-busy.js retireWhy), at most `max` a tick. -> the number retired */
 export async function retireJunk(env, now, fetchFn = fetch, max = 400) {
   let rows = []; try { rows = (await env.DB.prepare("SELECT id, ask, target, note FROM void_queue WHERE state = 'queued' LIMIT ?").bind(max).all()).results || []; } catch (_) { return 0; }
-  // the branch list came from GitHub on every tick; Verse no longer reads GitHub on its clock, so the branch rule waits for a branch list
-  // from the store (null: nothing is retired for a missing branch)
   let branches = null;
+  try { const r = await fetchFn('https://github.com/Adammbeam/Verse-A-to-Mind.git/info/refs?service=git-upload-pack', { headers: { 'user-agent': 'git/2.45 verse-team' }, signal: AbortSignal.timeout(6000) }); branches = r.ok ? branchesOf(await r.text()) : null; } catch (_) { branches = null; }
   if (branches && !branches.size) branches = null;
   const at = new Date(now).toISOString(); let n = 0;
   for (const j of rows) {

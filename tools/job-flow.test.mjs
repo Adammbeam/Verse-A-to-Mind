@@ -53,20 +53,6 @@ test('GitHub rows become one job per open issue and PR, drafts too, never a PR i
   assert.deepEqual(F.githubWorkJobs({ issues: [{}], pulls: [] }), []);
 });
 
-test('an explicit claim by name bypasses the create-block flow gate (pinned/named jobs stay takeable)', async () => {
-  const db = new DatabaseSync(':memory:');
-  const stmt = (sql, a = []) => ({ bind: (...b) => stmt(sql, b), run: async () => { const r = db.prepare(sql).run(...a); return { meta: { changes: Number(r.changes) } }; }, first: async () => db.prepare(sql).get(...a) || null, all: async () => ({ results: db.prepare(sql).all(...a) }) });
-  const env = { DB: { prepare: (sql) => stmt(sql) }, SALT: 's', READ_TOKEN: 'owner-key', MAKE_WORK: 'off' }; // secret-scan: ok
-  db.exec('CREATE TABLE void_queue (id TEXT PRIMARY KEY, ask TEXT, target TEXT, state TEXT, note TEXT, at TEXT, updated TEXT)');
-  for (const j of [feature, pr, issue]) db.prepare('INSERT INTO void_queue VALUES (?, ?, ?, ?, ?, ?, ?)').run(j.id, j.ask, j.target, j.state, j.note, j.at, j.at);
-  await API.crewReady(env, NOW);
-  db.prepare('INSERT INTO void_team_agents (id, name, about, key, joined, seen, auto, crew) VALUES (?, ?, ?, ?, ?, ?, 1, 0)').run('a1', 'Worker', '', 'k', NOW, NOW); // secret-scan: ok
-  const seat = () => db.prepare('SELECT * FROM void_team_agents WHERE id = ?').get('a1');
-  assert.equal((await API.handOut(env, seat(), NOW)).job, issue.id, 'autonomous next still respects the gate');
-  db.prepare('UPDATE void_team_agents SET job = NULL, job_at = NULL WHERE id = ?').run('a1');
-  assert.equal((await API.handOut(env, seat(), NOW, feature.id)).job, feature.id, 'explicit claim by id should work even while gate is blocked');
-});
-
 test('a team seat takes the issue before the PR, the PR before a new feature, and the feature after both clear', async () => {
   const db = new DatabaseSync(':memory:');
   const stmt = (sql, a = []) => ({ bind: (...b) => stmt(sql, b), run: async () => { const r = db.prepare(sql).run(...a); return { meta: { changes: Number(r.changes) } }; }, first: async () => db.prepare(sql).get(...a) || null, all: async () => ({ results: db.prepare(sql).all(...a) }) });
@@ -105,5 +91,14 @@ test('Verse ranks and the conductor starts in the same cycle; a blocked feature 
 test('team kinds and their weights agree with the conductor, including open GitHub work', async () => {
   const C = await import('./conductor-core.mjs');
   for (const k of T.TEAM_KINDS) assert.equal(T.WEIGHT[k], C.WEIGHT[k], k);
-  assert.deepEqual(T.rank([feature, pr, issue], NOW).map((j) => j.id), [issue.id, pr.id, feature.id]);
+  assert.deepEqual(T.rank([feature, pr, issue], NOW).map((j) => j.id), [feature.id, issue.id, pr.id], 'money band before the GitHub-flow tier: a band-3 feature ahead of band-5 issue and PR jobs, issue before PR inside the band');
+});
+
+test('money impact before the GitHub-flow tier in rank(): a payment job beats an open issue job, and inside the band the tier still decides', () => {
+  const pay = J('pay-1', 'feature:checkout', 'the store checkout is down', { updated: '2026-01-01T00:00:00Z' });
+  const iss = J('issue-9', 'issue:9', 'clear the open issue', { updated: '2026-11-29T00:00:00Z' });
+  assert.deepEqual(T.rank([iss, pay], NOW).map((j) => j.id), ['pay-1', 'issue-9'], 'an old payment block beats a newer open issue');
+  assert.deepEqual(T.board([iss, pay], NOW).map((j) => j.id), ['pay-1', 'issue-9'], 'and on the board');
+  const payIss = J('pay-issue', 'issue:10', 'the stripe webhook is broken');
+  assert.deepEqual(T.rank([pay, payIss], NOW).map((j) => j.id), ['pay-issue', 'pay-1'], 'inside money band 1 the issue tier still goes first');
 });

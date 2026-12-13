@@ -54,7 +54,7 @@ async function run(text, api) {
   const q = servicesOf(text);
   if (!q) return 'none';
   // the fallback card first, so the page never waits on the store; the live prices land over it when the catalog answers
-  const el = showPage((p) => { p.innerHTML = cardHtml(esc, null); });
+  const el = showPage((p) => { p.dataset.noForge = '1'; p.dataset.cardCompact = '1'; p.innerHTML = cardHtml(esc, null); });
   try {
     const r = await fetch('/api/catalog');
     const j = r.ok ? await r.json() : null;

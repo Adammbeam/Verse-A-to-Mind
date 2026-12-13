@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en" class="vs-tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Credit score estimate - Verse</title>
+<meta name="description" content="Estimate your FICO and VantageScore range from a credit report or a few numbers, see what moves it, run what-ifs and write a dispute letter. Free, on your device.">
+<link rel="canonical" href="https://a-to-mind.com/credit-score/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Verse">
+<meta property="og:title" content="Credit score estimate - Verse">
+<meta property="og:description" content="Estimate your FICO and VantageScore range, see the factors helping or hurting it, run what-ifs and write a dispute letter. Nothing leaves your device.">
+<meta property="og:url" content="https://a-to-mind.com/credit-score/">
+<meta property="og:image" content="https://a-to-mind.com/credit-score/credit-score.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/verse.css">
+<!-- seo -->
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Credit score estimate","url":"https://a-to-mind.com/credit-score/","description":"Estimate a FICO and VantageScore range from a credit report's text or a few numbers, see the factors helping or hurting it, simulate paying down balances or removing a collection, rank the next moves and write a dispute letter. Free and on the device.","applicationCategory":"FinanceApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"keywords":"credit score estimate, FICO estimate, VantageScore estimate, credit utilization calculator, credit report parser, dispute letter generator, what if credit simulator","publisher":{"@type":"Organization","name":"Verse","url":"https://a-to-mind.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Verse","item":"https://a-to-mind.com/"},{"@type":"ListItem","position":2,"name":"Credit score estimate","item":"https://a-to-mind.com/credit-score/"}]}]}</script>
+<!-- /seo -->
+<style>
+  main { max-width: 980px; margin: 0 auto; padding: 18px 16px 48px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 14px; }
+  h2 { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  .panel { border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin: 0 0 14px; background: var(--box); }
+  .tabs { display: flex; gap: 8px; margin: 0 0 12px; flex-wrap: wrap; }
+  .tabs button { border-radius: 999px; padding: 7px 14px; }
+  .tabs button.on { background: var(--tint); border-color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .grid :is(input, select) { width: 100%; box-sizing: border-box; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--soft); min-width: 0; }
+  input, select, textarea, button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  input, select, button { min-height: 40px; }
+  textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input[type=range] { padding: 0; accent-color: var(--accent); min-height: 24px; }
+  input[type=checkbox] { min-height: 24px; min-width: 24px; }
+  .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .score { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .score span { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .score b { display: block; font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .score small { color: var(--soft); font-size: 13px; }
+  .fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  #f-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  #f-list li { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .f-head { display: flex; align-items: center; gap: 8px; }
+  .f-head b { flex: 1; font-size: 15px; }
+  .chip { font-size: 11px; border-radius: 999px; padding: 2px 8px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .chip.helping { color: var(--good); border-color: var(--good); }
+  .chip.neutral { color: var(--warn); border-color: var(--warn); }
+  .chip.hurting { color: var(--bad); border-color: var(--bad); }
+  .bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 8px 0; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .f-detail { font-size: 14px; }
+  .f-advice { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .whatif label { flex-direction: row; align-items: center; gap: 10px; margin: 10px 0; }
+  .whatif label input[type=range] { flex: 1; }
+  .whatif output { min-width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
+  #w-result { font-size: 17px; font-variant-numeric: tabular-nums; margin: 12px 0 0; }
+  .up { color: var(--good); } .down { color: var(--bad); } .flat { color: var(--muted); }
+  #p-list { margin: 0; padding-left: 22px; }
+  #p-list li { margin: 8px 0; }
+  #p-list b { font-variant-numeric: tabular-nums; }
+  #p-list .gain { color: var(--good); font-weight: 600; }
+  #p-list .why { color: var(--muted); font-size: 13px; }
+  #l-out { min-height: 280px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  [hidden] { display: none !important; }
+  nav#related { margin: 18px 0 8px; font-size: 14px; }
+  nav#related a { color: var(--accent); margin-right: 10px; }
+  .tk-label { color: var(--muted); margin-right: 8px; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 18px; }
+  footer a { color: var(--accent); }
+</style>
+
+<!-- modulepreload: tools/preload.mjs -->
+<link rel="modulepreload" href="/lib/credit-score.js">
+<!-- /modulepreload -->
+</head>
+<body>
+<main>
+  <h1>Credit score</h1>
+
+  <section class="panel" id="input" aria-label="Your numbers">
+    <div class="tabs" role="tablist">
+      <button type="button" id="tab-quick" class="on" role="tab" aria-selected="true">Quick enter</button>
+      <button type="button" id="tab-report" role="tab" aria-selected="false">Report</button>
+    </div>
+    <div id="pane-quick" class="grid">
+      <label>Total balances <input id="q-balance" type="number" min="0" step="100" value="3000" inputmode="decimal"></label>
+      <label>Total credit limits <input id="q-limit" type="number" min="0" step="100" value="10000" inputmode="decimal"></label>
+      <label>Late payments <input id="q-late" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+      <label>Collections <input id="q-collections" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+      <label>Inquiries (12 months) <input id="q-inquiries" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+      <label>Oldest account (years) <input id="q-age" type="number" min="0" step="0.5" value="5" inputmode="decimal"></label>
+    </div>
+    <div id="pane-report" hidden>
+      <div class="grid">
+        <label>Report file (PDF or text) <input id="r-file" type="file" accept=".pdf,.txt,text/plain,application/pdf"></label> <!-- void-review: ok: PDF names a file type in a label, not a constant -->
+        <label style="grid-column: 1 / -1">Or paste the report's text <textarea id="r-text" rows="7" placeholder="Paste the text of an AnnualCreditReport, Credit Karma, Experian, Equifax or TransUnion report"></textarea></label>
+      </div>
+      <div class="row"><button type="button" id="r-read">Read report</button><span class="note" id="r-status"></span></div>
+    </div>
+  </section>
+
+  <section class="panel" id="score" aria-label="Estimated score" aria-live="polite">
+    <div class="scores">
+      <div class="score"><span>Estimated FICO</span><b id="s-fico">-</b><small id="s-fico-sub"></small></div> <!-- void-review: ok: FICO is the score's name, not a constant -->
+      <div class="score"><span>Estimated VantageScore</span><b id="s-vantage">-</b><small id="s-vantage-sub"></small></div>
+      <div class="score"><span>Credit use</span><b id="s-util">-</b><small id="s-util-sub"></small></div>
+    </div>
+    <p class="fine">An estimate from the factors you enter, not a FICO or VantageScore score from a bureau.</p> <!-- void-review: ok: FICO and VantageScore are score names in prose, not constants -->
+  </section>
+
+  <section class="panel" id="factors" aria-label="What moves the estimate">
+    <h2>What moves it</h2>
+    <ul id="f-list"></ul>
+  </section>
+
+  <section class="panel whatif" id="whatif" aria-label="What if">
+    <h2>What if</h2>
+    <label>Pay down cards <input id="w-pay" type="range" min="0" max="10000" step="100" value="0"><output id="w-pay-out">$0</output></label>
+    <label><input id="w-collection" type="checkbox"> Remove one collection</label>
+    <label>On-time months <input id="w-ontime" type="range" min="0" max="24" step="1" value="0"><output id="w-ontime-out">0</output></label>
+    <label>New inquiries <input id="w-inquiry" type="range" min="0" max="3" step="1" value="0"><output id="w-inquiry-out">0</output></label>
+    <p id="w-result" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" id="plan" aria-label="Next moves">
+    <h2>Next moves</h2>
+    <ol id="p-list"></ol>
+  </section>
+
+  <section class="panel" id="letter" aria-label="Dispute letter">
+    <h2>Dispute letter</h2>
+    <div class="grid">
+      <label>Type <select id="l-type"></select></label>
+      <label>Bureau <select id="l-bureau"></select></label>
+      <label>Your name <input id="l-name" autocomplete="name" placeholder="Your name"></label>
+      <label>Address <input id="l-address" autocomplete="street-address" placeholder="Street, city, state ZIP"></label>
+      <label>Creditor or collector <input id="l-creditor" placeholder="Who reported it"></label>
+      <label>Account (last 4 is enough) <input id="l-account" placeholder="1234"></label>
+      <label style="grid-column: 1 / -1">Reason in your words <input id="l-reason" placeholder="Why this item is wrong"></label>
+    </div>
+    <textarea id="l-out" readonly aria-label="The letter" style="margin-top:10px"></textarea>
+    <div class="row"><button type="button" id="l-copy">Copy</button><button type="button" id="l-download">Download</button></div>
+  </section>
+
+  <nav id="related" aria-label="Related tools"><span class="tk-label">Use with</span><a href="/budget/">Budget &amp; Subscriptions</a><a href="/spend/">Spend planner</a><a href="/tools/">All tools</a></nav>
+  <footer>Everything stays on this device: the report text is read in the page and never uploaded, and nothing is saved after you close it. An estimate only, not financial advice. <a href="/">Ask Verse anything</a></footer>
+</main>
+<script type="module">
+  import { parseReport, estimateScore, simulate, actionPlan, disputeLetter, extractPdfText, dollars, BUREAUS, LETTER_TYPES } from '/lib/credit-score.js';
+  const $ = (id) => document.getElementById(id);
+  const num = (id) => Math.max(0, Number($(id).value) || 0);
+  const round = (n) => Math.round(n);
+
+  // the six quick numbers are the profile; a read report replaces it with everything the report held
+  const quickProfile = () => {
+    const collections = round(num('q-collections'));
+    return {
+      balance: num('q-balance'), limit: num('q-limit'), latePayments: round(num('q-late')),
+      collections: Array.from({ length: collections }, (_, i) => ({ name: 'Collection ' + (i + 1), amount: 0 })),
+      inquiries: round(num('q-inquiries')), oldestAccountMonths: round(num('q-age') * 12), accountTypes: ['card'],
+    };
+  };
+  const fillQuick = (p) => {
+    $('q-balance').value = p.balance; $('q-limit').value = p.limit; $('q-late').value = p.latePayments;
+    $('q-collections').value = p.collections.length; $('q-inquiries').value = p.inquiries;
+    $('q-age').value = +(p.oldestAccountMonths / 12).toFixed(1);
+  };
+  let profile = quickProfile();
+
+  // the pay slider can only pay what is owed
+  const syncPay = () => {
+    const max = Math.max(1000, Math.ceil((profile.balance || 0) / 100) * 100);
+    $('w-pay').max = String(max);
+    $('w-pay').value = String(Math.min(Number($('w-pay').value) || 0, max));
+    $('w-pay-out').textContent = dollars(Number($('w-pay').value));
+    $('w-collection').disabled = !profile.collections.length;
+    if (!profile.collections.length) $('w-collection').checked = false;
+  };
+
+  const signed = (n) => (n > 0 ? '+' + n : String(n));
+  function draw() {
+    const r = estimateScore(profile);
+    $('s-fico').textContent = r.fico.low + '-' + r.fico.high;
+    $('s-fico-sub').textContent = 'around ' + r.fico.point;
+    $('s-vantage').textContent = r.vantage.low + '-' + r.vantage.high;
+    $('s-vantage-sub').textContent = 'around ' + r.vantage.point;
+    $('s-util').textContent = r.utilization == null ? 'n/a' : round(r.utilization * 100) + '%';
+    $('s-util-sub').textContent = r.utilization == null ? 'enter a credit limit' : dollars(profile.balance) + ' of ' + dollars(profile.limit);
+    $('f-list').replaceChildren(...r.factors.map((f) => {
+      const li = document.createElement('li');
+      const head = document.createElement('div'); head.className = 'f-head';
+      const b = document.createElement('b'); b.textContent = f.label;
+      const chip = document.createElement('span'); chip.className = 'chip ' + f.status; chip.textContent = f.status;
+      head.append(b, chip);
+      const bar = document.createElement('div'); bar.className = 'bar';
+      const fill = document.createElement('i'); fill.style.width = round((f.points / f.max) * 100) + '%'; bar.append(fill);
+      const detail = document.createElement('div'); detail.className = 'f-detail'; detail.textContent = f.detail;
+      const advice = document.createElement('div'); advice.className = 'f-advice'; advice.textContent = f.advice;
+      li.append(head, bar, detail, advice);
+      return li;
+    }));
+    // what if, live
+    const s = simulate(profile, { payDown: Number($('w-pay').value), removeCollection: $('w-collection').checked, onTimeMonths: Number($('w-ontime').value), newInquiries: Number($('w-inquiry').value) });
+    $('w-pay-out').textContent = dollars(Number($('w-pay').value));
+    $('w-ontime-out').textContent = $('w-ontime').value;
+    $('w-inquiry-out').textContent = $('w-inquiry').value;
+    $('w-result').replaceChildren(
+      document.createTextNode('FICO estimate ' + s.before.fico.point + ' to ' + s.fico.point + ' '),
+      Object.assign(document.createElement('span'), { className: s.delta > 0 ? 'up' : s.delta < 0 ? 'down' : 'flat', textContent: '(' + signed(s.delta) + ')' }),
+      document.createTextNode('  VantageScore estimate ' + s.before.vantage.point + ' to ' + s.vantage.point + ' '),
+      Object.assign(document.createElement('span'), { className: s.vantageDelta > 0 ? 'up' : s.vantageDelta < 0 ? 'down' : 'flat', textContent: '(' + signed(s.vantageDelta) + ')' }),
+    );
+    // the plan, best first
+    $('p-list').replaceChildren(...actionPlan(profile).map((item) => {
+      const li = document.createElement('li');
+      const title = document.createElement('div'); title.textContent = item.title + ' ';
+      const gain = document.createElement('span'); gain.className = 'gain'; gain.textContent = item.gain ? '+' + item.gain + ' points' : 'no points to add';
+      title.append(gain);
+      const why = document.createElement('div'); why.className = 'why'; why.textContent = item.detail;
+      li.append(title, why);
+      return li;
+    }));
+    drawLetter();
+  }
+
+  function drawLetter() {
+    $('l-out').value = disputeLetter({
+      type: $('l-type').value, bureau: $('l-bureau').value, name: $('l-name').value, address: $('l-address').value,
+      creditor: $('l-creditor').value, account: $('l-account').value, reason: $('l-reason').value,
+    });
+  }
+
+  // the two input modes
+  const setTab = (which) => {
+    const quick = which === 'quick';
+    $('tab-quick').classList.toggle('on', quick); $('tab-report').classList.toggle('on', !quick);
+    $('tab-quick').setAttribute('aria-selected', String(quick)); $('tab-report').setAttribute('aria-selected', String(!quick));
+    $('pane-quick').hidden = !quick; $('pane-report').hidden = quick;
+  };
+  $('tab-quick').addEventListener('click', () => setTab('quick'));
+  $('tab-report').addEventListener('click', () => setTab('report'));
+  for (const id of ['q-balance', 'q-limit', 'q-late', 'q-collections', 'q-inquiries', 'q-age']) {
+    $(id).addEventListener('input', () => { profile = quickProfile(); syncPay(); draw(); });
+  }
+
+  // a report, from a file or pasted text
+  async function readFile() {
+    const f = $('r-file').files && $('r-file').files[0];
+    if (!f) return;
+    $('r-status').textContent = 'Reading ' + f.name;
+    try {
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      const text = /\.pdf$/i.test(f.name) ? await extractPdfText(bytes) : new TextDecoder().decode(bytes);
+      $('r-text').value = text;
+      $('r-status').textContent = text ? 'Read ' + f.name + ': ' + text.length + ' characters' : 'No text layer in ' + f.name + ': paste the report text instead';
+      if (text) readReport();
+    } catch (err) {
+      $('r-status').textContent = 'Could not read ' + f.name + ': ' + (err && err.message ? err.message : 'unknown error');
+    }
+  }
+  function readReport() {
+    const text = $('r-text').value;
+    if (!text.trim()) { $('r-status').textContent = 'Paste a report or choose a file first.'; return; }
+    profile = parseReport(text);
+    fillQuick(profile); syncPay(); draw();
+    $('r-status').textContent = profile.parsed.accounts + ' accounts, ' + profile.collections.length + ' collections, ' + profile.inquiries + ' inquiries read' + (profile.warnings.length ? '. ' + profile.warnings.join(' ') : '.');
+  }
+  $('r-file').addEventListener('change', readFile);
+  $('r-read').addEventListener('click', readReport);
+
+  // what-if controls
+  for (const id of ['w-pay', 'w-ontime', 'w-inquiry']) $(id).addEventListener('input', draw);
+  $('w-collection').addEventListener('change', draw);
+
+  // the letter
+  $('l-type').replaceChildren(...LETTER_TYPES.map(([value, label]) => Object.assign(document.createElement('option'), { value, textContent: label })));
+  $('l-bureau').replaceChildren(...Object.keys(BUREAUS).map((name) => Object.assign(document.createElement('option'), { value: name, textContent: name })));
+  for (const id of ['l-type', 'l-bureau', 'l-name', 'l-address', 'l-creditor', 'l-account', 'l-reason']) $(id).addEventListener('input', drawLetter);
+  $('l-copy').addEventListener('click', async () => {
+    const text = $('l-out').value;
+    try { await navigator.clipboard.writeText(text); } catch (_) { $('l-out').select(); document.execCommand('copy'); }
+    $('l-copy').textContent = 'Copied';
+    setTimeout(() => { $('l-copy').textContent = 'Copy'; }, 1500);
+  });
+  $('l-download').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([$('l-out').value], { type: 'text/plain' }));
+    a.download = 'dispute-letter.txt';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  syncPay(); draw();
+</script>
+</body>
+</html>

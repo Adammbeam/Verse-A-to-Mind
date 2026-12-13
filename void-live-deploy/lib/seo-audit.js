@@ -55,14 +55,15 @@ export function auditPage(html, path, files) {
   for (const m of html.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     try { JSON.parse(m[1]); } catch (e) { add('json-ld', 'JSON-LD does not parse: ' + String(e.message).slice(0, 80)); }
   }
-  const h1 = (html.match(/<h1\b/gi) || []).length;
+  const body = html.replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<style\b[\s\S]*?<\/style>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+  const h1 = (body.match(/<h1\b/gi) || []).length;
   if (h1 !== 1) add('h1', h1 ? h1 + ' h1 headings' : 'no h1 heading');
   if (!/<html\b[^>]*\slang\s*=/i.test(html)) add('lang', 'no lang on <html>');
   if (!metaOf(head, 'property', 'og:title')) add('share', 'no og:title (a shared link shows no card title)');
   const ogImage = metaOf(head, 'property', 'og:image');
   if (!ogImage) add('share', 'no og:image (a shared link shows no picture)');
   // every link and picture the page names, without the parts written by scripts (a template literal or a string in code is not a link)
-  const body = html.replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<style\b[\s\S]*?<\/style>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+  // (body, above, is the page without its scripts and styles: links and headings count there, not in template strings)
   const links = [], seen = new Set();
   for (const m of body.matchAll(/<(a|link|img|source|script)\b[^>]*>/gi)) {
     const tag = m[0], name = m[1].toLowerCase(), rel = (attr(tag, 'rel') || '').toLowerCase();

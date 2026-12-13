@@ -80,6 +80,21 @@ test('measure and improved read the same evidence the want was made from; a metr
   assert.ok(C.improved('up', 73.9, 80) && !C.improved('up', 73.9, 73.9) && C.improved('down', 2, 1) && !C.improved('down', 2, null));
 });
 
+test('StatusWatch and SiteOperator check every header nav link, including /dashboard/ and /agents/', () => {
+  const pages = C.probePages();
+  assert.ok(pages.length <= C.PROBE_CAP, 'every nav link fits in one StatusWatch probe');
+  for (const href of C.NAV_PAGES) assert.ok(pages.includes(href), href);
+  for (const need of ['/starboard/', '/dashboard/', '/agent/', '/agents/', '/tools/', '/contribute/']) {
+    assert.ok(pages.includes(need), need);
+  }
+  const from = C.withHeaderLinks(new Map([['/store/', '/']]));
+  assert.equal(from.get('/store/'), '/');
+  for (const href of C.NAV_PAGES) assert.ok(from.has(href), href);
+  assert.equal(from.get('/dashboard/'), 'header');
+  const w = C.wantsOf({ probe: [{ path: '/dashboard/', status: 404 }] });
+  assert.equal(w[0].key, 'page-dashboard');
+});
+
 test('the crew reads: links, sitemaps, feeds, sections, promos with a real measured win and a one-tap X link', () => {
   assert.deepEqual(C.linksIn('<a href="/a/">a</a><a href="/a/#x">a</a><a href="https://a-to-mind.com/b?x=1">b</a><a href="//evil.com/">e</a><a href="/f.pdf">f</a>'), ['/a/', '/b']);
   assert.deepEqual(C.sitemapsIn('Sitemap: https://x.com/s1.xml\nsitemap:https://x.com/s2.xml'), ['https://x.com/s1.xml', 'https://x.com/s2.xml']);
@@ -99,7 +114,7 @@ test('a run seats the crew, files wants as queue jobs with #work threads, and ea
   stocked(env, 12); // a full stock (lib/team-lanes.js MIN_STOCK): the base two a run
   const out = await crewTick(env, T0);
   assert.equal(out.crew.length, C.CREW.length);
-  const ags = rows(env, 'SELECT * FROM void_team_agents');
+  const ags = rows(env, 'SELECT * FROM void_team_agents').filter((a) => a.name !== 'HouseBuilder');
   assert.equal(ags.length, C.CREW.length); assert.ok(ags.every((a) => a.crew === 1 && a.auto === 0 && a.key.length === 64 && a.seen === T0));
   assert.deepEqual(out.filed, ['link-gone', 'exam-images'], 'two a run, most urgent first');
   const q = rows(env, "SELECT * FROM void_queue WHERE id LIKE 'want-%' ORDER BY id");
@@ -193,7 +208,9 @@ test('a crew card says when the member runs next, not a bare idle (owner, 2026-1
 
 test('a TV or radio idea is built once, by the blueprint lane: the want adopts the lane\'s tv: job, and an older want with its own job is folded into it', async () => {
   const idea = { h: 'abc123def456', topic: 'Art provenance tracker', note: 'Track who owned a painting.', show: 'Antiques Roadshow', value_cents: 900 };
-  assert.equal(C.wantsOf({ ideas: [idea] }).find((x) => x.lane === 'idea'), undefined, 'TV and radio product ideas are not auto-filed as jobs');
+  const w = C.wantsOf({ ideas: [idea] }).find((x) => x.lane === 'idea');
+  assert.equal(w.target, 'tv:art-provenance-tracker'); assert.equal(C.jobOf(w).target, 'tv:art-provenance-tracker', 'filed in the blueprint lane, never as a feature: job beside it');
+  assert.match(w.why, /\/photos\/details\//, 'art provenance is a mode of the photo page');
   const env = world(); await crewTick(env, T0);
   // an older want (filed before this) whose own feature: job waits beside the lane's tv: job for the same idea
   const ins = (id, target, state) => env.DB.raw.prepare('INSERT INTO void_queue (id, ask, target, state, note, at, updated) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, 'build it', target, state, '', '2026-11-04T00:00:00Z', '2026-11-04T00:00:00Z');

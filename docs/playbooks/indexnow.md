@@ -2,7 +2,7 @@
 
 The owner, 2026-10-26: "wire IndexNow into the deployment pipeline so that search engines utilizing the protocol (like Bing and Yandex) are notified within minutes whenever new single-purpose utility pages go live."
 
-**Starts when:** every main deploy, by itself: the step "Tell IndexNow engines which pages changed" in `.github/workflows/deploy.yml` runs once a-to-mind.com serves the new deploy. By hand only to look (`--dry-run`) or after a deploy whose step failed.
+**Starts when:** every main deploy, by itself: the step "Tell IndexNow engines which pages changed" in `.github/workflows-parked/deploy.yml` runs once a-to-mind.com serves the new deploy. By hand only to look (`--dry-run`) or after a deploy whose step failed.
 
 **What it does:** `tools/indexnow.mjs` diffs the last successful main deploy's commit against this one, maps each changed file to the page it makes (`tools/sitemap.mjs` `pages()` names each page's files; a file in a page's own folder counts for that page, the deepest folder wins, never the home page's folder; the repo's `void.html` is the home page; the `/is-it/` function and skill are every `/is-it/` day), keeps only URLs listed in `void-live-deploy/sitemap.xml`, and POSTs them in one request to `https://api.indexnow.org/indexnow` (`{ host, key, keyLocation, urlList }`, at most 10,000 URLs a request; api.indexnow.org shares them with every IndexNow engine). The key comes from the key file at the site root, `void-live-deploy/<key>.txt` holding the key: public by protocol design (the engine fetches it to check the site is ours), so it is not a secret and never needs rotating.
 

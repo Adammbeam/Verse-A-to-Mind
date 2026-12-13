@@ -20,8 +20,9 @@
   if (!(w && w.controller)) after(2000, function () { var s = {}; performance.getEntriesByType('resource').forEach(function (e) {
     var u = new URL(e.name), p = u.pathname; if (u.origin != location.origin || !/\.m?js$/.test(p) || p == '/visit.js' || !p.indexOf('/vendor/') || s[p] || e.transferSize || !e.decodedBodySize) return;
     s[p] = 1; fetch(u.href, { cache: 'no-cache' }).catch(function () {}); }); }); // void-review: ok (offline)
-  // Verse Brain on every page: lib/brain-everywhere.js (window.verseBrain), after load
+  // Verse Brain on every page (window.verseBrain), after load
   after(1500, function () { var s = d.createElement('script'); s.type = 'module'; s.src = '/lib/brain-everywhere.js'; d.head.appendChild(s); });
+  after(0, function () { var s = d.createElement('script'); s.type = 'module'; s.src = '/keep-screen.js'; d.head.appendChild(s); });
   // modes on the page that already covers the job (notes, photo details, weather)
   after(0, function () {
     var p = location.pathname;

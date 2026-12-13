@@ -22,7 +22,7 @@ import { parse as parseColour, contrast as contrastOf, passes, toHex } from './c
 import { SERVICES } from './x402.js';
 
 export const PROTOCOL = '2025-06-18';
-export const SERVER = { name: 'void', title: 'Verse (a-to-mind.com)', version: '1.6.0' };
+export const SERVER = { name: 'void', title: 'Verse (a-to-mind.com)', version: '1.7.0' };
 // Verse's MCP Server Card (SEP-2127, Final; schema v1): the static card at the reserved place beside the endpoint,
 // /api/mcp/server-card (functions/api/mcp/server-card.js). Identity matches server.json (the registry entry) and the
 // endpoint is the one initialize answers on, with the protocol version it speaks; no tools are listed (the card format

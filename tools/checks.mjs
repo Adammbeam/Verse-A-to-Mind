@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { conflictMarkers } from '../void-live-deploy/lib/code-review.js';
-import { makeGate, poolSize, runNode, slowest, fmtMs } from './pool.mjs';
+import { makeGate, poolSize, livePool, runNode, slowest, fmtMs } from './pool.mjs';
 import { inlineScripts } from './inline-scripts.mjs';
 import { select as selectChanged, changedFiles, readDeps, REACHES_ALL } from './checks-changed.mjs';
 import { discoveredChecks } from './checks-list.mjs';
@@ -80,7 +80,8 @@ const changedVsMain = () => {
 const skipWhy = (file) => (ALL || !ONLY_WHEN[file] || !changedVsMain() || changedVsMain().some((f) => covers(ONLY_WHEN[file], f)) ? '' : 'skipped: nothing it covers changed (verify.yml runs it on main; --all runs it here)');
 const BROWSER = new Set(['art-pixels.mjs', 'draft-check.mjs', 'perf3d.test.mjs', 'test_extension.mjs', 'test_glyphs.mjs', 'test_sky.mjs', 'glitch-titles.mjs', 'persona-playtest.mjs', 'real-pages.mjs', 'handoff-e2e.mjs', 'fanfic-first-writer.test.mjs', 'fresh-scripts.test.mjs', 'converter-phone.test.mjs', 'local-stage-dock.test.mjs', 'notes-rivals-e2e.mjs', 'translate-rivals-e2e.mjs', 'calendar-rivals-e2e.mjs']);
 let browserRunning = 0;
-const gate = makeGate(() => poolSize(browserRunning > 0));
+// load-aware (tools/gate-timing.mjs safeWorkers): a busy machine, or a runner running gates side by side (VOID_POOL_SHARE), gets a smaller pool
+const gate = makeGate(() => poolSize(browserRunning > 0, undefined, livePool()));
 const root = resolve(here, '..');
 // run a script: pure ones wait for a pool slot; a browser one starts at once (the heavy lock queues it). r.ms is the time it ran, not the wait.
 const run = (a, browser = false) => { const go = async () => { const t = Date.now(); const r = await runNode(a, { cwd: root }); r.ms = Date.now() - t; return r; }; return browser ? go() : gate(go); };
@@ -830,7 +831,7 @@ addScript('moved-check', 'moved-check.mjs');
 addScript('deps-json', 'deps.mjs', ['--check']);
 // the book (skills/guide.json) names every skill, game and miniature on one page each; stale or a skill on no page fails (tools/guide.mjs)
 addScript('guide-json', 'guide.mjs', ['--check']);
-// the MCP skill tools (lib/mcp-skills.js) are the ten proven read-only skills with the most evidence, as the ratings now say (asked by Verse)
+// the MCP skill tools (lib/mcp-skills.js) are the proven read-only skills with the most evidence, as the ratings now say (asked by Verse)
 addScript('mcp-skills', 'mcp-skills.mjs', ['--check']);
 // stale docs (docs/multipliers.md #4): a doc may not newly name a repo file that does not exist
 addScript('doc-drift', 'doc-drift.mjs', ['--check']);
@@ -877,14 +878,17 @@ const wanted = jobs.filter((j) => (!skipBrowser || !j.browser) && (!only.length 
 const t0 = Date.now(), results = new Array(wanted.length), timings = [];
 const exec = async (j, i) => { const s = Date.now(); let r; try { r = await j.fn(); } catch (e) { r = [false, 'check crashed: ' + (e && e.message || e)]; }
   results[i] = [j.name, r[0], r[1]]; timings.push({ name: j.name, ms: r[2] ?? Date.now() - s, browser: j.browser }); };
+// the timing checks (route-bench reads answers on a clock) run after the rest of the pool is done, so a busy pool never starves them (they timed out under load)
+const QUIET = new Set(['route-bench']);
 const lane = wanted.reduce((p, j, i) => (j.browser ? p.then(async () => { browserRunning++; try { await exec(j, i); } finally { browserRunning--; gate.poke(); } }) : p), Promise.resolve());
-await Promise.all([lane, ...wanted.map((j, i) => (j.browser ? null : exec(j, i)))]);
+await Promise.all([lane, ...wanted.map((j, i) => (j.browser || QUIET.has(j.name) ? null : exec(j, i)))]);
+for (const [i, j] of wanted.entries()) if (!j.browser && QUIET.has(j.name)) await exec(j, i);
 const wall = Date.now() - t0;
 if (process.env.VOID_SKIP_BENCH && !only.length && !skipBrowser && !results.some(([n, , l]) => n === 'bench' && /^skipped/.test(l))) results.push(['self', false, 'VOID_SKIP_BENCH is set but the bench row did not say skipped']);
 for (const [n, ok, line] of results) console.log((ok ? (/^inconclusive/.test(line) ? 'inconclusive ' : 'ok   ') : 'FAIL ') + n.padEnd(9) + line);
 { const pure = timings.filter((t) => !t.browser), br = timings.filter((t) => t.browser);
-  console.log(`\n${results.length} checks in ${fmtMs(wall)} (${pure.length} pure, up to ${poolSize(false)} at once: ${fmtMs(pure.reduce((t, x) => t + x.ms, 0))} of work; ${br.length} browser: ${fmtMs(br.reduce((t, x) => t + x.ms, 0))})${chosen ? '; ' + chosen.line.replace(/^--changed: /, '--changed ran ') : ''}`);
-  console.log('slowest: ' + slowest(timings).map((t) => `${t.name}${t.browser ? ' (browser)' : ''} ${fmtMs(t.ms)}`).join(', ')); }
+  console.log(`\n${results.length} checks in ${fmtMs(wall)} (${pure.length} pure, up to ${poolSize(false, undefined, livePool())} at once: ${fmtMs(pure.reduce((t, x) => t + x.ms, 0))} of work; ${br.length} browser: ${fmtMs(br.reduce((t, x) => t + x.ms, 0))})${chosen ? '; ' + chosen.line.replace(/^--changed: /, '--changed ran ') : ''}`);
+  console.log('slowest: ' + slowest(timings, process.env.VOID_TIMINGS === '1' ? timings.length : 8).map((t) => `${t.name}${t.browser ? ' (browser)' : ''} ${fmtMs(t.ms)}`).join(', ')); }
 // the names a red gate run hands back to merge-gate.mjs, which runs them again on main alone: only a check this pull
 // request turned red holds it (tools/suite-diff.mjs's rule for a batch, applied to one pull request)
 if (process.env.VOID_GATE_FAILED === '1') for (const [n, ok] of results) if (!ok) console.log('FAILED-CHECK ' + n);

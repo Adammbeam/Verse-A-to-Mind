@@ -6,7 +6,7 @@ export const NAV = Object.freeze([
   { href: '/', label: 'Ask' },
   { href: '/team/', label: 'Team' },
   { href: '/bots/', label: 'Bots' },
-  { href: '/agent/', label: 'Agent' },
+  { href: '/agent/', label: 'Agent', also: ['/agents/'] },
   { href: '/films/', label: 'Videos' },
   { href: '/arcade/', label: 'Arcade' },
   { href: '/tools/', label: 'Tools' }, // every tool page, one click from any page (owner, 2026-11-20: could not get to the tools pages)
@@ -17,6 +17,40 @@ export const NAV = Object.freeze([
   { href: '/limits/', label: 'Limits' },
   { href: '/contribute/', label: 'Contribute' },
 ]);
+
+
+/** every header href and its aliases, in nav order, each form kept as written. */
+export function navPaths(nav = NAV) {
+  const out = [], seen = new Set();
+  for (const item of nav) {
+    for (const h of [item.href].concat(item.also || [])) {
+      if (!h || seen.has(h)) continue;
+      seen.add(h);
+      out.push(h);
+    }
+  }
+  return out;
+}
+
+/** a 301 to the real nav href when the path is an alias such as /dashboard/ or /agents/; otherwise null. */
+export function navRedirect(pathname, search = '', nav = NAV) {
+  const raw = String(pathname || '');
+  if (!raw || raw === '/') return null;
+  const p = raw.endsWith('/') ? raw : raw + '/';
+  for (const item of nav) {
+    const dest = item.href;
+    if (!dest) continue;
+    for (const h of item.also || []) {
+      const n = h === '/' ? '/' : (String(h).endsWith('/') ? h : h + '/');
+      if (p !== n) continue;
+      const toDest = dest === '/' ? '/' : (dest.endsWith('/') ? dest : dest + '/');
+      if (p === toDest) return null;
+      const q = search && search !== '?' ? (dest.includes('?') ? '&' + String(search).replace(/^\?/, '') : search) : '';
+      return { to: dest + q, status: 301 };
+    }
+  }
+  return null;
+}
 
 /** the nav item this path is on, or null. `/` is Ask and nothing else. */
 export function currentNav(path, nav = NAV) {
@@ -76,6 +110,7 @@ export function commands(path, nav = NAV) {
   const list = nav.map((n) => ({ label: n.label, href: n.href }));
   const p = String(path || '/');
   if (p === '/' || p === '') list.unshift({ label: 'Ask Verse', href: '#ask' });
+  list.push({ label: 'Updates', href: '/updates/' });
   return list;
 }
 

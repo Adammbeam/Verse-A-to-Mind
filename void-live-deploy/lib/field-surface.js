@@ -87,14 +87,14 @@ export function yardLineFor(surface, point) {
   return null;
 }
 
-/** whether a point has settled inside a zone (not on a rail, within bounds). Pure. */
+/** whether a point has settled on the surface (within bounds, low speed). Pure. */
 export function isSettled(surface, point, velocity = { vx: 0, vy: 0 }) {
   if (!surface || !point) return false;
   const { vx = 0, vy = 0 } = velocity;
   if (Math.abs(vx) > 0.5 || Math.abs(vy) > 0.5) return false;
-  const b = surface.bounds;
-  if (point.x < b.x || point.x > b.x + b.w || point.y < b.y || point.y > b.y + b.h) return false;
-  return zoneFor(surface, point) !== null;
+  const b = surface && surface.bounds;
+  if (!b) return false;
+  return point.x >= b.x && point.x <= b.x + b.w && point.y >= b.y && point.y <= b.y + b.h;
 }
 
 /** write settled zone fields onto a stage thing. Pure (returns a new object). */

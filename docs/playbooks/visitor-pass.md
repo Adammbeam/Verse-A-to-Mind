@@ -4,7 +4,7 @@ A person types an everyday question. This checks that Verse answers it.
 
 ## What starts it
 
-Nothing by hand. `tools/site-test.mjs` (the site tester, `.github/workflows/site-test.yml`, after every deploy and hourly) runs the short list first: `node` imports `pass()` from `tools/visitor-pass.mjs` with `TOP`. The conductor (`tools/conductor.mjs`, every 10 minutes from grow-clock.yml) reads the newest `visitor` row in `tools/site-test.log.json` and files each failed ask once as a `visit:` job on the build queue. Verse's will (`tools/will.py`) reads the same row into its candidates.
+Nothing by hand. `tools/site-test.mjs` (the site tester, `.github/workflows-parked/site-test.yml`, after every deploy and hourly) runs the short list first: `node` imports `pass()` from `tools/visitor-pass.mjs` with `TOP`. The conductor (`tools/conductor.mjs`, every 10 minutes from grow-clock.yml) reads the newest `visitor` row in `tools/site-test.log.json` and files each failed ask once as a `visit:` job on the build queue. Verse's will (`tools/will.py`) reads the same row into its candidates.
 
 A person can run the whole fifty: `node tools/visitor-pass.mjs --full --out /tmp/visitor.json`. `--only desktop` or `phone,slow`. `slow` is a phone width on a 400 kbps link with 400 ms delay. `VOID_SITE` points it somewhere else.
 

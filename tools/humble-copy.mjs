@@ -20,6 +20,8 @@ export const BOASTS = [
 
 /** ALLOW: [file, boast id, a piece of the matched line, why]. Keep it small and explicit. */
 export const ALLOW = [
+  ['skills/we-own-it-pack.js', 'heavy-lifting', 'heavy lifting|verse does it', 'a matcher pattern for asks that say heavy lifting, not words the site itself says'],
+  ['skills/we-own-it-pack.js', 'heavy-lifting', 'package the heavy lifting', "the skill's own self-test ask, test data rather than copy people see"],
 ];
 
 /** the text with comments taken out: block, HTML and line comments (a line comment needs a space or start before //, so https:// stays). Pure. */
