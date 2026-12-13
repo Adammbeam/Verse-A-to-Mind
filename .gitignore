@@ -33,3 +33,4 @@ tools/capability-sweep/shots/
 
 # cat translator eval: licensed clips are fetched on demand, never committed
 tools/.cat-eval-clips/
+tools/.cache/
