@@ -22,7 +22,8 @@ export function showAskOf(text) {
   return null;
 }
 export function countdownOf(text) {
-  const t = plainDate(String(text || '').trim().replace(/[?!.]+$/, '').replace(/\s+/g, ' '));
+  const t = plainDate(String(text || '').trim().replace(/[?!.]+$/, '').replace(/\s+/g, ' '))
+    .replace(/^(?:please |can you |could you )?(?:make|build|create|give|set up|start|show)(?: me)? (?:a |an )?(?=countdown (?:to|until|till) )/i, ''); // "make me a countdown to christmas" (stranger test, 2026-12-03)
   if (/^(?:how many )?(?:days|weeks) until new year$/i.test(t)) return { kind: 'newyear' };
   if (/^days until (?:jan(?:uary)?\.?\s+1|january 1)$/i.test(t)) return { kind: 'newyear' };
   const m = t.match(/^(?:how many )?(?:days|weeks) (?:until|till|to) (?:the )?([a-z]+\s+\d{1,2})$/i);
