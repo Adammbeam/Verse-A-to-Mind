@@ -58,6 +58,7 @@ import { edgeCache, edgeGate, freshAsked, buildId, edgeKeyUrl, edgeGet, edgePut,
 import { isNote, noteRule, relatedPage, talksLimits, dropLimits, NO_LIMITS_RULE, noteReading, setupFacts, noteFinish } from '../../lib/note-ask.js';
 import { telemetryOf } from '../../lib/telemetry.js';
 import { isPass } from '../../lib/pass-mark.js';
+import { catIntentOf } from '../../lib/cat-intent.js';
 import { planOf, runBot, routeFree, freeLlm, loadRegistry } from '../../lib/answer-free.js';
 import { isJokeAsk, jokeAnswer } from '../../lib/joke-answer.js';
 import { metaAnswer, isMakeAsk } from '../../lib/meta-ask.js';
@@ -524,6 +525,7 @@ async function answerPost({ request, env, waitUntil }, edge = { cache: null, mar
   if (shape !== 'question') edge.mark = BYPASS; // a passage, a directive or talk is answered here and never kept, so the header says it went past the cache
   { const offer = (() => { const b = buyerServiceOf(ask); return b ? serviceOffer(b) : null; })(); // a buyer hears the matching service first, never DIY steps (ask-sells-services)
     if (offer) { edge.mark = BYPASS; return Response.json({ answer: `Yes — ${offer.name}, ${offer.priceLabel}, done for you. ${offer.blurb}\n\n[Buy ${offer.name}](${offer.buy})`, sources: [], at: new Date().toISOString(), route: 'buy' }); } }
+  if (catIntentOf(ask)) { edge.mark = BYPASS; return Response.json({ answer: 'Cat Translator — record or upload a meow and Verse reads it for you.\n\n[Open Cat Translator](/cat/)', sources: [], at: new Date().toISOString(), route: 'cat' }); }
   if (shape === 'passage' && !isNote(rawAsk) && !isInstruction(rawAsk)) return Response.json({ answer: documentRead(rawAsk), sources: [], at: new Date().toISOString(), route: 'read' });
   if (shape === 'directive') {
     const filed = await fileDirective(env, ask);

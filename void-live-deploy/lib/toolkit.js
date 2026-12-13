@@ -38,7 +38,7 @@ export const MORE_PAGES = Object.freeze([['/prizes/', 'Prize Wheel'], ['/is-it/c
   ['/hosting/', 'Hosting Calculator'], ['/lab/', 'Lab'], ['/autopilot/', 'Status'], ['/progress/', 'Progress'], ['/username/', 'Username finder'],
   // pages a search engine found nothing linking to (tools/seo-audit.mjs orphans, 2026-11-29): linked here so each has a way in
   ['/budget/', 'Budget & Subscriptions'], ['/resume/', 'Resume & Cover Letter'], ['/line-speed/', 'Line Speed Check'],
-  ['/games/orbit-catch/', 'Orbit Catch'], ['/nes/', 'NES Emulator'], ['/lab/v86/', 'v86 Lab'], ['/phase/', 'Phase'], ['/internet-history/', 'Internet History'],
+  ['/games/orbit-catch/', 'Orbit Catch'], ['/nes/', 'NES Emulator'], ['/cat/', 'Cat Translator'], ['/lab/v86/', 'v86 Lab'], ['/phase/', 'Phase'], ['/internet-history/', 'Internet History'],
   // orphans found 2026-12-10 (tools/seo-audit.mjs): linked here so each has a way in
   ['/agentic-payments/', 'Agentic Payments'], ['/blub/', 'Blub, the blobfish'], ['/cheat-codes/', 'AI Cheat Codes'], ['/embeddings/', 'Embeddings playground'],
   ['/learn/', 'Learn Python for AI'], ['/proposals/', 'Proposals'], ['/research/', 'Research'], ['/routines/inbox/', 'Routine results'],
