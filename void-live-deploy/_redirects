@@ -129,8 +129,10 @@
 # scores + calculator family members
 /scores/sports /scores/?mode=sports 301
 /scores/sports/ /scores/?mode=sports 301
-/calculators /calculator/?mode=formulas 301
-/calculators/ /calculator/?mode=formulas 301
+# the formula library reads ?calc= and carries #keypad, and a target that has its own query drops the caller's
+# (Cloudflare keeps ?a=1 across a redirect only when the target has none), so point at the page, not the ?mode=
+/calculators /calculator/modes/formulas 301
+/calculators/ /calculator/modes/formulas 301
 
 # random + markets family members
 /random/coin /flip/ 301
