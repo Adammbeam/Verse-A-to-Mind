@@ -14,7 +14,7 @@
  "bench_at": "2026-11-24",
  "totals": {
   "experiment": 3,
-  "tested": 30,
+  "tested": 31,
   "checked": 20,
   "proven": 458
  },
@@ -2120,16 +2120,16 @@
     "proven": 46
    },
    "sources": {
-    "read": 29,
+    "read": 30,
     "named": 27,
     "second": 16,
     "answered": 0,
-    "points": 1.48,
+    "points": 1.43,
     "one_live_from_proven": [
      "faddeev-popov",
      "animal-hospital"
     ],
-    "words": "Source reliability: 29 skills answer from outside sources; 27 name the source on the card, 16 have a second source, 0 have a kept live answer from it (1.48 of 3 on average). One kept live answer each would make 2 more proven: faddeev-popov, animal-hospital."
+    "words": "Source reliability: 30 skills answer from outside sources; 27 name the source on the card, 16 have a second source, 0 have a kept live answer from it (1.43 of 3 on average). One kept live answer each would make 2 more proven: faddeev-popov, animal-hospital."
    },
    "skills": [
     {
@@ -2739,7 +2739,17 @@
      "last_tested": "2026-11-24",
      "last_tested_by": "the benchmark",
      "success_rate": 1,
-     "streak": 35
+     "streak": 35,
+     "source": {
+      "sites": [
+       "archive.org"
+      ],
+      "named": false,
+      "second": false,
+      "answered": false,
+      "points": 0,
+      "words": "source 0 of 3: archive.org; not named on the card; no second source; no kept live answer yet"
+     }
     },
     {
      "name": "pdf-tools",
@@ -4007,7 +4017,7 @@
    "for": "how Verse grows, what it wants, what it can do and sell, and acting on your behalf",
    "count": {
     "experiment": 2,
-    "tested": 12,
+    "tested": 13,
     "checked": 6,
     "proven": 97
    },
@@ -4020,6 +4030,13 @@
      "last_tested_by": "the benchmark",
      "success_rate": 1,
      "promoted": "2026-11-07"
+    },
+    {
+     "name": "buy-intent",
+     "tier": "tested",
+     "why": "a self-test",
+     "last_tested": "2026-12-13",
+     "last_tested_by": "its tests"
     },
     {
      "name": "team-chat",
@@ -4387,8 +4404,8 @@
     {
      "name": "store",
      "tier": "proven",
-     "why": "a self-test, 15 browser-suite mentions, 3 real asks in the benchmark",
-     "last_tested": "2026-12-11",
+     "why": "a self-test, 16 browser-suite mentions, 3 real asks in the benchmark",
+     "last_tested": "2026-12-13",
      "last_tested_by": "its tests",
      "success_rate": 1
     },

@@ -1,0 +1,43 @@
+// Re-runs the buyer phrasings against a live Verse in headless Chrome (BASE=https://a-to-mind.com): each is typed into the ask bar and the card
+// that comes back is read, so "fixed" is only said from what a visitor sees. Prints pass or fail for each and the count; exit 1 under 18 of 20.
+//   node tools/buy-intent.live.mjs [--shots dir]
+import { readFileSync, mkdirSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+const J = JSON.parse(readFileSync(new URL('./buy-intent.asks.json', import.meta.url), 'utf8'));
+const base = process.env.BASE || 'https://a-to-mind.com';
+const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : '';
+if (shots) mkdirSync(shots, { recursive: true });
+const TITLE = { cheapest: /cheapest first/i, store: /verse store/i, member: /membership/i, tip: /tip verse/i, hire: /hire verse/i, team: /join the team/i, named: null };
+const DENY = /(do not|don't|cannot|can't) sell|no membership|not for sale/i;
+const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+async function ask(q, n) {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage();
+  try {
+    await p.goto(base + '/', { waitUntil: 'networkidle' }).catch(() => {});
+    await p.waitForTimeout(2000);
+    await p.click('#input'); await p.keyboard.type(q); await p.keyboard.press('Enter');
+    await p.waitForTimeout(8000);
+    const r = await p.evaluate(() => {
+      const cards = [...document.querySelectorAll('.thing, #ask-answers > *, .vpage')].filter((e) => e.offsetParent);
+      const card = cards.find((e) => e.querySelector('a[href*="/store/#"]')) || null;
+      return { card: card ? card.innerText.replace(/\s+/g, ' ').trim().slice(0, 500) : '', hrefs: card ? [...card.querySelectorAll('a')].map((a) => a.getAttribute('href')) : [], any: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300) };
+    });
+    if (shots && n != null) await p.screenshot({ path: shots + '/' + String(n).padStart(2, '0') + '.png' });
+    return r;
+  } catch (e) { return { card: '', hrefs: [], any: String(e).slice(0, 120) }; } finally { await ctx.close(); }
+}
+let pass = 0; const fails = [];
+const rows = await Promise.all(J.buy.map((x, i) => ask(x.ask, i + 1).then((r) => ({ x, r }))));
+for (const { x, r } of rows) {
+  const t = TITLE[x.kind];
+  const ok = !!r.card && (!t || t.test(r.card)) && /\$\d/.test(r.card) && /https:\/\/buy\.stripe\.com|checkout/.test(r.hrefs.join(' ')) && (!x.id || r.hrefs.includes('/store/#' + x.id)) && !DENY.test(r.card);
+  console.log((ok ? 'PASS ' : 'FAIL ') + JSON.stringify(x.ask) + ' -> ' + (r.card || r.any).slice(0, 110));
+  if (ok) pass++; else fails.push(x.ask);
+}
+console.log('live: ' + pass + ' of ' + J.buy.length + (fails.length ? ' (failed: ' + fails.join(' | ') + ')' : ''));
+let held = 0;
+const g = await Promise.all(J.guards.map((q) => ask(q).then((r) => ({ q, r }))));
+for (const { q, r } of g) { const hijacked = !!r.card && /\$\d/.test(r.card) && /Buy/.test(r.card) && !/store/i.test(q); console.log((hijacked ? 'HIJACKED ' : 'left alone ') + JSON.stringify(q)); if (!hijacked) held++; }
+console.log('guards: ' + held + ' of ' + J.guards.length + ' left alone');
+await b.close();
+process.exit(pass >= 18 ? 0 : 1);

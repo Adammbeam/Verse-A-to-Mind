@@ -579,11 +579,11 @@ export default {
     "name": "csv-table",
     "examples": [
      "csv table: name,age ⏎ ann,30 ⏎ bo,25",
+     "csv table",
      "paste csv: item;price ⏎ tea;3 ⏎ cake;5",
      "table from csv: a,b ⏎ 1,2",
      "show the dropped files",
-     "drag a file onto the stage",
-     "make a table from a,b,c"
+     "drag a file onto the stage"
     ]
    },
    {
