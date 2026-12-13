@@ -9,6 +9,7 @@
 // The section carries data-share-skip and the vtell-box class: a shared card's text, its picture and the frame's layout leave it out.
 // Everything typed or read goes in with textContent, never as markup.
 import { addCorrection, skillName } from './corrections.js';
+import { isVote, readVote, saveVote } from './answer-feedback.js';
 
 export const REPLY = { title: 'Reply to what I said, or correct me', max: 600, thread: 6, saidMax: 800 };
 export const LINES = {
@@ -92,25 +93,42 @@ const showReply = (doc, talk, r) => { addLine(doc, talk, 'You', r.text, 'v-you')
  * Returns the section, or null when the card has one already. The buttons work through bindReply, on the card itself, so a section that a
  * card copies when it rewrites itself (innerHTML +=) still sends.
  */
-export function mountReply(el, doc, { owner = '', fetchFn, card } = {}) {
+export function mountReply(el, doc, { owner = '', storage, fetchFn, card } = {}) {
   if (!el || hasReply(el)) return null;
   const mk = (tag, props = {}) => Object.assign(doc.createElement(tag), props);
   const sec = mk('section', { className: 'vtell-box vreply' });
   sec.setAttribute('data-share-skip', '1');
   // the speaker reads the card's own words; "Reply to what I said, or correct me" and the Send row are controls, so it skips them (void.html speakText)
   sec.setAttribute('data-nospeak', '1');
+  const cardData = card ? card() : {};
+  const info = aboutCard(cardData);
+  const prevVote = info ? readVote(info.ask, storage) : '';
+  const voteRow = mk('div', { className: 'vvote-row' });
+  voteRow.setAttribute('role', 'group');
+  voteRow.setAttribute('aria-label', 'Was this answer helpful?');
+  if (voteRow.style) voteRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px';
+  const mkVote = (id, label) => {
+    const b = mk('button', { type: 'button', className: 'tr-copy vvote-btn', textContent: label });
+    b.setAttribute('data-vote', id);
+    b.setAttribute('aria-pressed', prevVote === id ? 'true' : 'false');
+    return b;
+  };
+  const voteStatus = mk('span', { className: 'sub', textContent: prevVote === 'helpful' ? 'Marked helpful' : prevVote === 'not_helpful' ? 'Marked not helpful' : '' });
+  voteStatus.setAttribute('data-vote-status', '1');
+  voteStatus.setAttribute('aria-live', 'polite');
+  voteRow.append(mkVote('helpful', 'Helpful'), mkVote('not_helpful', 'Not helpful'), voteStatus);
   const h = mk('h3', { className: 'vreply-h', textContent: REPLY.title });
   const talk = mk('div', { className: 'v-talk' }); talk.setAttribute('data-reply-talk', '1'); talk.setAttribute('aria-live', 'polite');
   const box = mk('textarea', { maxLength: REPLY.max, rows: 2, placeholder: REPLY.title }); box.setAttribute('data-reply-box', '1'); box.setAttribute('aria-label', 'Your reply to Verse about this card');
   const send = mk('button', { type: 'button', className: 'tr-copy', textContent: 'Send' }); send.setAttribute('data-reply-send', '1');
   const sub = mk('div', { className: 'sub', textContent: owner ? LINES.owner : LINES.guest });
-  sec.append(h, talk, box, send, sub);
+  sec.append(voteRow, h, talk, box, send, sub);
   placeReply(el, sec);
   // the replies already sent on this ask are not drawn on the card again (owner, 2026-11-03: "those replies shouldn't stay on the card like
   // that", "the card holds all the replies to it"): every Versus card opened with up to six old "You: … Verse: …" exchanges under it, so
   // the card grew with every reply. They stay in Verse's memory (the same store its reflection reads); the card says only how many there
   // are, in one line, and a reply sent now shows under it until the card closes. threadOf is kept for that count.
-  const about = owner && fetchFn ? aboutCard(card ? card() : {}) : null;
+  const about = owner && fetchFn ? info : null;
   if (about) fetchFn('/api/voice-reply', { headers: { authorization: 'Bearer ' + owner } })
     .then((r) => (r.ok ? r.json() : null)).then((j) => { const n = j ? threadOf(j.replies, about.ask).length : 0; if (n) sub.textContent = earlierLine(n) + ' ' + sub.textContent; }).catch(() => {});
   return sec;
@@ -137,6 +155,41 @@ export function bindReply(el, doc, { owner = '', storage, fetchFn, card } = {}) 
   const inBox = (e) => e.target && e.target.closest && e.target.closest('.vreply [data-reply-box]');
   for (const ev of ['pointerdown', 'keydown']) el.addEventListener(ev, (e) => { if (inBox(e)) e.stopPropagation(); });
   el.addEventListener('click', async (e) => {
+    const vbtn = e.target && e.target.closest && e.target.closest('.vreply [data-vote]');
+    if (vbtn) {
+      const vote = vbtn.getAttribute('data-vote');
+      if (!isVote(vote)) return;
+      e.preventDefault(); e.stopPropagation();
+      const sec = vbtn.closest('.vreply');
+      const about = aboutCard(card ? card() : {});
+      if (!about || !sec) return;
+      const res = saveVote(about.ask, vote, storage);
+      const btns = sec.querySelectorAll ? sec.querySelectorAll('[data-vote]') : [];
+      for (const b of btns) b.setAttribute('aria-pressed', b.getAttribute('data-vote') === vote ? 'true' : 'false');
+      const status = sec.querySelector('[data-vote-status]');
+      if (status) status.textContent = vote === 'helpful' ? 'Marked helpful. Thank you.' : 'Marked not helpful — tell Verse what was wrong below.';
+      if (vote === 'not_helpful') {
+        const box = sec.querySelector('[data-reply-box]');
+        if (box) {
+          box.placeholder = 'Tell Verse what was wrong';
+          if (typeof box.focus === 'function') box.focus();
+          if (typeof box.scrollIntoView === 'function') box.scrollIntoView({ block: 'nearest' });
+        }
+      }
+      if (res.changed && typeof fetchFn === 'function') {
+        fetchFn('/api/miss', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            kind: 'feedback',
+            ask: about.ask,
+            vote,
+            ...(typeof navigator !== 'undefined' && navigator.webdriver ? { origin: 'robot' } : {}),
+          }),
+        }).catch(() => {});
+      }
+      return;
+    }
     const send = e.target && e.target.closest && e.target.closest('.vreply [data-reply-send]'); if (!send || send.disabled) return;
     e.preventDefault(); e.stopPropagation();
     const sec = send.closest('.vreply'), box = sec.querySelector('[data-reply-box]'), talk = sec.querySelector('[data-reply-talk]');
