@@ -89,6 +89,15 @@ replace the hand-rolled crypto rail.
    Layering per [Crossmint's comparison](https://www.crossmint.com/learn/agentic-payments-protocols-compared): AP2 = authorization,
    ACP = checkout, x402/MPP = settlement. They compose, so supporting x402 now loses nothing later.
 
+## Buying with x402: buyer guards (`lib/x402.js`)
+
+Verse agents that buy data or APIs mid-task check every field before signing: `guardBuyerPayment`
+refuses unless the seller is allowlisted (block always wins; unknown or probationary sellers are refused
+until allowlisted) **and** the asked terms match the listing exactly — price (no overpay, no underpay),
+payee wallet, Base network, USDC coin, exact scheme, resource host, sane timeout, and the USDC EIP-712
+domain. A payment can look right and still give the wrong outcome; the guard is the code-level check
+that it does not. Signing itself stays in the agent's own harness and wallet; no key lives here.
+
 ## Posting to channels (`lib/channel-post.js`, `/api/channel/posts`)
 
 Verse posts to its own channels through one shared queue (`void_channel_posts`): agents draft, Atom approves,
