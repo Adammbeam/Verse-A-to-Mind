@@ -33,7 +33,7 @@ function rainbow(k) { const h = ((k * 47) % 360) / 60, f = h - Math.floor(h), q 
 function starPath(x, cx, cy, r, points, inner) { x.beginPath(); for (let i = 0; i < points * 2; i++) { const a = -Math.PI / 2 + (i * Math.PI) / points, rr = i % 2 ? r * inner : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); }
 
 export function createArt(ctx, still) {
-  let T = 0, dpr = 1, ldpr = 1, zm = false, cam = { x: 0, y: 0 }, camInit = false, key = '', sky, near, walls, dustImg, starImg, glows = {}, parts = [], pops = [], rings = [], banners = [], twinkles = [];
+  let SX = 0, T = 0, dpr = 1, ldpr = 1, zm = false, cam = { x: 0, y: 0 }, camInit = false, key = '', sky, near, walls, dustImg, starImg, glows = {}, parts = [], pops = [], rings = [], banners = [], twinkles = [];
   let amb = [], theme = THEMES[0], world = -1, punch = 0, trainEaten = 0, trainBest = 0, shake = 0, flash = 0, trail = [], prev = null, lastDust = -1, chomp = 0, face = [1, 0], aura = 0, last = 0, blink = 3, burstDone = false;
   const layer = (w, h, fn) => { const c = document.createElement('canvas'); c.width = Math.ceil(w * ldpr); c.height = Math.ceil(h * ldpr); const x = c.getContext('2d'); x.setTransform(ldpr, 0, 0, ldpr, 0, 0); fn(x); return c; };
   // one soft light per colour, drawn once and stamped wherever something glows (far cheaper on phones than shadowBlur every frame)
@@ -48,13 +48,13 @@ export function createArt(ctx, still) {
 
   // ---- built once per maze and size: nebula sky, a drifting near-star layer, neon walls, pickup sprites
   function build(m, level, th) {
-    const w = W * T, h = H * T, r = rng(level * 7 + 3), hue = th.wall, bw = w + 2 * M * T, bh = h + 2 * M * T;
+    const w = W * T, h = H * T, r = rng(level * 7 + 3), hue = th.wall, bw = w + 2 * SX, bh = h + 2 * M * T;
     sky = layer(bw, bh, (x) => { const bg = x.createLinearGradient(0, 0, 0, bh); bg.addColorStop(0, th.sky[0]); bg.addColorStop(1, th.sky[1]); x.fillStyle = bg; x.fillRect(0, 0, bw, bh);
       for (let i = 0; i < 5; i++) { const cx = r() * bw, cy = r() * bh, rr = (0.3 + r() * 0.4) * bw, g = x.createRadialGradient(cx, cy, 0, cx, cy, rr), c = th.neb[(i + level) % 5]; g.addColorStop(0, c + 'a0'); g.addColorStop(1, c + '00'); x.fillStyle = g; x.fillRect(0, 0, bw, bh); }
       for (let i = 0; i < th.stars; i++) { x.globalAlpha = 0.15 + r() * 0.45; x.fillStyle = r() < 0.2 ? '#ffd9f2' : '#cdd8ff'; x.fillRect(r() * bw, r() * bh, 1, 1); } x.globalAlpha = 1; th.decor(x, bw, bh, r); });
     amb = Array.from({ length: still ? 14 : 30 }, () => ({ x: r(), y: r(), v: 0.3 + r() * 0.7, p: r() * TAU }));
-    near = layer(w + 4 * M * T, h + 4 * M * T, (x) => { x.fillStyle = '#ffffff'; for (let i = 0; i < 40; i++) { const px = r() * (w + 4 * M * T), py = r() * (h + 4 * M * T), rr = 0.5 + r() * 1.1; x.globalAlpha = 0.12; x.beginPath(); x.arc(px, py, rr * 3, 0, TAU); x.fill(); x.globalAlpha = 0.5 + r() * 0.5; x.beginPath(); x.arc(px, py, rr, 0, TAU); x.fill(); } });
-    twinkles = Array.from({ length: 14 }, () => [r() * w, r() * h, r() * TAU]);
+    near = layer(w + 2 * SX + 2 * M * T, h + 4 * M * T, (x) => { x.fillStyle = '#ffffff'; for (let i = 0; i < 40 + SX / T * 4; i++) { const px = r() * (w + 2 * SX + 2 * M * T), py = r() * (h + 4 * M * T), rr = 0.5 + r() * 1.1; x.globalAlpha = 0.12; x.beginPath(); x.arc(px, py, rr * 3, 0, TAU); x.fill(); x.globalAlpha = 0.5 + r() * 0.5; x.beginPath(); x.arc(px, py, rr, 0, TAU); x.fill(); } });
+    twinkles = Array.from({ length: 14 + Math.round(SX / T) * 2 }, () => [r() * (w + 2 * SX) - SX, r() * h, r() * TAU]);
     // walls: one neon tube traced just inside every wall edge, turning neatly at inner and outer corners
     const wall = (i, y) => y < 0 || y >= m.length || i < 0 || i >= m[0].length || m[y][i] === '#', ins = T * 0.22, path = new Path2D();
     for (let y = 0; y < m.length; y++) for (let i = 0; i < m[0].length; i++) {
@@ -183,7 +183,7 @@ export function createArt(ctx, still) {
   // life in the background: each world has its own things drifting past (drawn before the walls, so they sit behind the maze)
   function ambient(now, ox, oy, w, h) {
     const t = still ? 0 : now / 1000, kind = theme.ambient; ctx.globalAlpha = 1;
-    for (const a of amb) { let x = a.x * w, y = a.y * h, sz = T * 0.12 * a.v;
+    for (const a of amb) { let x = a.x * (w + 2 * SX) - SX, y = a.y * h, sz = T * 0.12 * a.v;
       if (kind === 'bubbles') { y = (a.y - t * 0.05 * a.v + 10) % 1 * h; x += Math.sin(t * 1.3 + a.p) * T * 0.4; ctx.strokeStyle = '#d8f6ffaa'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, sz * 1.6, 0, TAU); ctx.stroke(); }
       else if (kind === 'snow') { y = (a.y + t * 0.04 * a.v) % 1 * h; x += Math.sin(t + a.p) * T * 0.5; ctx.fillStyle = '#ffffffcc'; ctx.beginPath(); ctx.arc(x, y, sz, 0, TAU); ctx.fill(); }
       else if (kind === 'rain') { y = (a.y + t * 0.5 * a.v) % 1 * h; ctx.strokeStyle = '#9fe8ff66'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - T * 0.15, y + T * 0.7); ctx.stroke(); }
@@ -196,7 +196,7 @@ export function createArt(ctx, still) {
   function draw(now, s, tile, ratio, vw = W * tile, vh = H * tile) {
     const zoomed = vw < W * tile - 1 || vh < H * tile - 1; // phones: the camera is close in and follows the comet
     if (tile !== T || ratio !== dpr || zoomed !== zm) { T = tile; dpr = ratio; zm = zoomed; ldpr = zm ? Math.min(dpr, 1.5) : dpr; key = ''; glows = {}; }
-    const wi = worldOf(s), k = s.level + s.mazeName + wi; if (k !== key) { key = k; theme = THEMES[wi]; build(s.maze, s.level, theme); if (world !== wi && s.phase !== 'over') banners.push({ text: theme.name, t: 1.8 }); world = wi; }
+    const wi = worldOf(s), k = s.level + s.mazeName + wi + '/' + vw; if (k !== key) { key = k; SX = Math.max(M * T, (vw - W * T) / 2 + T); /* wide screens: the world's scenery fills the sides */ theme = THEMES[wi]; build(s.maze, s.level, theme); if (world !== wi && s.phase !== 'over') banners.push({ text: theme.name, t: 1.8 }); world = wi; }
     let dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; if (s.slowT > 0 && !still) dt *= 0.45;
     const m = s.maze, c = s.comet, w = W * T, h = H * T, hx = (c.x + 0.5) * T, hy = (c.y + 0.5) * T;
     // camera: follows the comet a little ahead of where it is heading, eased; a maze that fits the screen just stays centred
@@ -209,8 +209,8 @@ export function createArt(ctx, still) {
     if (lastDust >= 0 && s.dustLeft < lastDust) { chomp = 1; spark(hx + face[0] * T * 0.35, hy + face[1] * T * 0.35, 3, ['#cfe3ff', '#ffffff'], 0.4, 0.6, 0.35); } lastDust = s.dustLeft;
     // sky: nebula far back, a brighter star layer nearer, both drifting a little against the comet
     const ox = still ? 0 : Math.max(-1, Math.min(1, 1 - 2 * c.x / (W - 1))) * M * T * 0.5, oy = still ? 0 : Math.max(-1, Math.min(1, 1 - 2 * c.y / (H - 1))) * M * T * 0.5;
-    ctx.drawImage(sky, -M * T + ox * 0.5, -M * T + oy * 0.5, w + 2 * M * T, h + 2 * M * T);
-    ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(near, -2 * M * T + ox, -2 * M * T + oy, w + 4 * M * T, h + 4 * M * T);
+    ctx.drawImage(sky, -SX + ox * 0.5, -M * T + oy * 0.5, w + 2 * SX, h + 2 * M * T);
+    ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(near, -SX - M * T + ox, -2 * M * T + oy, w + 2 * SX + 2 * M * T, h + 4 * M * T);
     for (const [x, y, p] of twinkles) stamp('#dfe8ff', x + ox * 0.5, y + oy * 0.5, T * 0.3, still ? 0.5 : 0.25 + 0.45 * Math.sin(now / 600 + p));
     ambient(now, ox, oy, w, h);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.drawImage(walls, 0, 0, w, h);
