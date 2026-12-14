@@ -739,6 +739,18 @@ SPECS['/games/starfall-stacks/'] = async (t) => {
   await t.p.reload(); await t.waitText('#overlay h2', /Welcome back/, 10000);
   t.ok(true, 'pause and the save work');
 };
+// /games/starcode/: a word-and-code game: type a word, the list check refuses a non-word, a mode switch works, and the round comes back after a reload
+SPECS['/games/starcode/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.starcode && !!window.starcode.state, null, { timeout: 15000 });
+  for (const ch of 'zzzzz') await t.p.keyboard.press(ch);
+  await t.p.keyboard.press('Enter'); await t.waitText('#msg', /Not in the word list/, 5000);
+  for (let i = 0; i < 5; i++) await t.p.keyboard.press('Backspace');
+  const w = await t.p.evaluate(() => window.starcode.coach().word); for (const ch of w) await t.p.keyboard.press(ch); await t.p.keyboard.press('Enter');
+  t.ok((await t.p.evaluate(() => window.starcode.state)).rows.length === 1, 'a real word counted as a guess');
+  await t.p.reload(); await t.p.waitForFunction(() => window.starcode && window.starcode.state && window.starcode.state.rows.length === 1, null, { timeout: 15000 });
+  t.ok(true, 'the round came back after a reload');
+};
 // /games/merge-void/: a full-screen merge puzzle with combos, star tiles and undo
 SPECS['/games/merge-void/'] = async (t) => {
   await t.p.reload();

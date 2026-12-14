@@ -18,6 +18,7 @@ const STANDALONE_IDS = new Set([
   'color-match',
   'stack-tower',
   'starfall-stacks',
+  'starcode',
   'maze-dash',
   'comet-chase',
   'baseball',
