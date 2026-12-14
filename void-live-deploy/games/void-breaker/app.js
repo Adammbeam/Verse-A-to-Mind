@@ -34,7 +34,9 @@ function crunch(vol = 0.06) {
 const wake = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume().catch(() => {}); };
 // ---- state ----
 let S, best = +store.get(BEST, 0) || 0, daily = false, paused = false, shake = 0, hitstop = 0, flash = 0, frames = 0;
-let begun = false;
+let begun = false, duelMode = new URLSearchParams(location.search).get('mode') === 'duel';
+const PONG_BEST = 'a2m.pong.best.v1', DUEL_Y = 24, DUEL_TO = 7; // Verse Pong folded in: the old Pong's best rally is the Duel best
+let duelBest = +store.get(PONG_BEST, 0) || 0;
 const parts = [], pops = [], stars = Array.from({ length: 90 }, (_, i) => ({ x: (i * 97) % W, y: (i * 233) % H, z: 0.3 + ((i * 37) % 10) / 12 }));
 const target = () => 2500 + (day % 89) * 40;
 function layout(level, rand) {
@@ -52,11 +54,13 @@ function newBall(stuck = true) { return { x: S ? S.px : W / 2, y: PY - R - 1, vx
 function start() {
   const seed = daily ? day : (Math.random() * 1e9) >>> 0;
   S = { seed, rand: rng(seed), level: 1, score: 0, lives: 3, px: W / 2, pw: F.PW, wideT: 0, slowT: 0, fireT: 0, combo: 0, comboT: 0, hits: 0, balls: [], bricks: [], caps: [], over: false, overAt: 0, drop: 0, dropT: 0, ramp: 0, won: null };
-  S.bricks = layout(1, S.rand); S.balls = [newBall()]; parts.length = pops.length = 0; hud();
+  S.bricks = duelMode ? [] : layout(1, S.rand); S.balls = [newBall()]; parts.length = pops.length = 0;
+  S.duel = duelMode ? { ex: W / 2, ew: F.PW, us: 0, them: 0, think: 0, aim: W / 2, rally: 0, best: duelBest, skill: 0.45, last: '' } : null; hud();
 }
-const speed = () => Math.min(760, ((F.wide ? 360 : 310) + 26 * (S.level - 1)) * (1 + Math.min(0.5, S.ramp)) * (S.slowT > 0 ? 0.65 : 1));
+const speed = () => Math.min(760, ((F.wide ? 360 : 310) + 26 * (S.level - 1)) * (1 + Math.min(S.duel ? 0.85 : 0.5, S.ramp)) * (S.slowT > 0 ? 0.65 : 1));
 function launch() { for (const b of S.balls) if (b.stuck) { b.stuck = false; const a = launchAngle(S.rand); b.vx = Math.sin(a) * speed(); b.vy = -Math.cos(a) * speed(); tone(520, 0.06, 'triangle', 0.05, 1.6); } }
 function hud() {
+  if (S.duel) { const D = S.duel; $('score').textContent = 'You ' + D.us + ' · Verse ' + D.them; $('best').textContent = 'Best rally ' + D.best; $('lives').textContent = 'Rally ' + D.rally; $('level').textContent = 'First to ' + DUEL_TO; return; }
   $('score').textContent = 'Score ' + S.score.toLocaleString(); $('best').textContent = (daily ? 'Daily best ' : 'Best ') + (daily ? +(store.get(DBEST, {})[day] || 0) : best).toLocaleString();
   $('lives').textContent = '♥'.repeat(Math.max(0, S.lives)) || '–'; $('level').textContent = 'Level ' + S.level + (daily ? ' · target ' + target().toLocaleString() : '');
 }
@@ -90,7 +94,7 @@ function loseLife() {
 function gameOver() {
   S.over = true; S.overAt = performance.now(); S.lives = 0;
   if (daily) { const d = store.get(DBEST, {}); if (S.score > (d[day] || 0)) { d[day] = S.score; store.set(DBEST, d); } S.won = S.score >= target(); try { finish('void-breaker', S.won ? 'you' : 'void'); } catch (_) {} }
-  S.newBest = !daily && S.score > best; if (S.newBest) { best = S.score; store.set(BEST, best); }
+  S.newBest = !daily && S.score > best; if (S.newBest && !S.duel) { best = S.score; store.set(BEST, best); }
   tone(392, 0.15, 'triangle', 0.06); tone(330, 0.15, 'triangle', 0.06, 0, 0.15); tone(262, 0.4, 'triangle', 0.06, 0, 0.3); hud();
 }
 function nextLevel() {
@@ -115,6 +119,7 @@ const togglePause = () => { autoPaused = false; paused = !paused && !S.over; $('
 const toggleMute = () => { muted = !muted; store.set('a2m.breaker.mute', muted); $('mute').textContent = muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', String(muted)); wake(); tone(700, 0.05); };
 $('pause').onclick = (e) => { e.currentTarget.blur(); togglePause(); };
 $('mute').onclick = (e) => { e.currentTarget.blur(); toggleMute(); };
+$('duel').onclick = (e) => { e.currentTarget.blur(); duelMode = !duelMode; daily = false; $('daily').setAttribute('aria-pressed', 'false'); $('daily').textContent = 'Daily wall'; $('duel').setAttribute('aria-pressed', String(duelMode)); $('daily').disabled = duelMode; paused = false; start(); history.replaceState(null, '', duelMode ? '?mode=duel' : location.pathname); };
 $('daily').onclick = (e) => { e.currentTarget.blur(); daily = !daily; $('daily').setAttribute('aria-pressed', String(daily)); $('daily').textContent = daily ? 'Daily wall ✓' : 'Daily wall'; paused = false; start(); };
 // leaving the tab pauses a ball in play (never the wait to launch) and coming back resumes it
 let autoPaused = false;
@@ -124,8 +129,37 @@ document.addEventListener('visibilitychange', () => {
 });
 $('mute').textContent = muted ? 'Sound off' : 'Sound on';
 // ---- simulation ----
+// Duel (the old Verse Pong): Verse's paddle sits at the top. It watches the ball through a short reaction delay, aims a little off, and plays
+// better when you are ahead and worse when it is ahead, so a match stays close. A point is a ball past a paddle; first to 7; the rally speeds the ball up.
+function duelStep(dt) {
+  const D = S.duel, live = S.balls.find((b) => !b.stuck && b.vy < 0) || S.balls.find((b) => !b.stuck);
+  D.skill = Math.max(0.25, Math.min(1, 0.45 + 0.09 * (D.us - D.them))); D.ew += (F.PW * (1.05 - 0.15 * D.skill) - D.ew) * Math.min(1, dt * 8);
+  if ((D.think -= dt) <= 0) { D.think = 0.16 - 0.08 * D.skill + Math.min(0.14, S.hits * 0.007); D.aim = live ? live.x + (S.rand() - 0.5) * (1.3 - D.skill + S.ramp * 1.6) * D.ew * 0.9 : W / 2; }
+  const sp = 260 + D.skill * 300 + Math.min(120, S.ramp * 400), mv = Math.max(-sp * dt, Math.min(sp * dt, D.aim - D.ex)); D.ex = Math.max(D.ew / 2 + 4, Math.min(W - D.ew / 2 - 4, D.ex + mv));
+  const kd = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+  if (kd) { S.px += kd * (F.wide ? 780 : 620) * dt; pointerX = null; } else if (pointerX != null) S.px += (pointerX - S.px) * Math.min(1, dt * 28);
+  S.px = Math.max(S.pw / 2 + 4, Math.min(W - S.pw / 2 - 4, S.px)); S.pw += (F.PW - S.pw) * Math.min(1, dt * 10);
+  const v = speed();
+  for (const b of S.balls) {
+    if (b.stuck) { b.x = S.px; b.y = PY - R - 1; continue; }
+    const m = Math.hypot(b.vx, b.vy) || 1; b.vx *= v / m; b.vy *= v / m; const n = Math.ceil((v * dt) / 4);
+    for (let i = 0; i < n; i++) { b.x += (b.vx * dt) / n; b.y += (b.vy * dt) / n; collide(b); if (b.dead) break; }
+    b.trail.push(b.x, b.y); if (b.trail.length > 16) b.trail.splice(0, 2);
+  }
+  const gone = S.balls.find((b) => b.dead); S.balls = S.balls.filter((b) => !b.dead); if (gone) duelPoint(gone.out);
+}
+function duelPoint(who) {
+  const D = S.duel; D.best = Math.max(D.best, D.rally); if (D.best > duelBest) { duelBest = D.best; store.set(PONG_BEST, duelBest); }
+  if (who === 'us') D.us++; else D.them++; D.last = who; D.rally = 0; S.ramp = 0; S.hits = 0; addShake(who === 'us' ? 6 : 10); flash = 0.25;
+  const x = who === 'us' ? W / 2 : S.px, y = who === 'us' ? DUEL_Y : PY; burst(x, y, who === 'us' ? '#69f0ae' : '#ff7aa8', 26, 220);
+  tone(who === 'us' ? 784 : 196, 0.25, who === 'us' ? 'triangle' : 'sawtooth', 0.06, who === 'us' ? 1.5 : 0.5); pop(W / 2, H / 2, who === 'us' ? 'POINT!' : 'Verse scores', who === 'us' ? '#69f0ae' : '#ff7aa8');
+  if (D.us >= DUEL_TO || D.them >= DUEL_TO) { S.over = true; S.overAt = performance.now(); S.won = D.us > D.them; try { finish('void-breaker', S.won ? 'you' : 'void'); } catch (_) { /* none */ } tone(S.won ? 523 : 262, 0.4, 'triangle', 0.06); }
+  else S.balls = [newBall()];
+  hud();
+}
 function step(dt) {
   if (!begun) return;
+  if (S.duel) return duelStep(dt);
   S.wideT = Math.max(0, S.wideT - dt); S.slowT = Math.max(0, S.slowT - dt); S.fireT = Math.max(0, S.fireT - dt);
   if (S.comboT > 0 && (S.comboT -= dt) <= 0) S.combo = 0;
   const pw = S.wideT > 0 ? F.PW_WIDE : F.PW; S.pw += (pw - S.pw) * Math.min(1, dt * 10);
@@ -152,11 +186,16 @@ function step(dt) {
 function collide(b) {
   if (b.x < R) { b.x = R; b.vx = Math.abs(b.vx); tone(900, 0.02, 'square', 0.015); }
   if (b.x > W - R) { b.x = W - R; b.vx = -Math.abs(b.vx); tone(900, 0.02, 'square', 0.015); }
-  if (b.y < R) { b.y = R; b.vy = Math.abs(b.vy); tone(900, 0.02, 'square', 0.015); }
-  if (b.y > H + 20) { b.dead = true; return; }
+  if (S.duel) {
+    const D = S.duel;
+    if (b.vy < 0 && b.y - R <= DUEL_Y + PH && b.y + R >= DUEL_Y && Math.abs(b.x - D.ex) <= D.ew / 2 + R) { const off = Math.max(-1, Math.min(1, (b.x - D.ex) / (D.ew / 2))), a = off * 1.05, v = Math.hypot(b.vx, b.vy);
+      b.vx = Math.sin(a) * v; b.vy = Math.abs(Math.cos(a) * v); b.y = DUEL_Y + PH + R; S.ramp += 0.03; D.flash = 1; tone(330 + 40 * Math.abs(off), 0.06, 'triangle', 0.06); burst(b.x, DUEL_Y + PH, '#ff7aa8', 5, 80); hud(); }
+    if (b.y < -R * 2) { b.dead = true; b.out = 'us'; return; }
+  } else if (b.y < R) { b.y = R; b.vy = Math.abs(b.vy); tone(900, 0.02, 'square', 0.015); }
+  if (b.y > H + 20) { b.dead = true; b.out = 'them'; return; }
   if (b.vy > 0 && b.y + R >= PY && b.y - R <= PY + PH && Math.abs(b.x - S.px) <= S.pw / 2 + R) {
     const off = Math.max(-1, Math.min(1, (b.x - S.px) / (S.pw / 2))), a = off * 1.05, v = Math.hypot(b.vx, b.vy);
-    b.vx = Math.sin(a) * v; b.vy = -Math.abs(Math.cos(a) * v); b.y = PY - R; S.hits++; S.ramp += 0.018; S.squash = 1;
+    b.vx = Math.sin(a) * v; b.vy = -Math.abs(Math.cos(a) * v); b.y = PY - R; S.hits++; S.ramp += S.duel ? 0.03 : 0.018; S.squash = 1; if (S.duel) { S.duel.rally++; hud(); }
     tone(196 + 60 * Math.abs(off), 0.07, 'triangle', 0.07); burst(b.x, PY, '#7af5ff', 5, 80);
   }
   for (const br of S.bricks) {
@@ -205,6 +244,11 @@ function draw(dt) {
   g.drawImage(brickLayer, 0, 0, W, H);
   for (const br of S.bricks) if (br.hit > 0) { g.fillStyle = 'rgba(255,255,255,' + br.hit * 0.8 + ')'; g.fillRect(br.x, br.y, BW, BH); br.hit = Math.max(0, br.hit - dt * 6); }
   for (const c of S.caps) { const [col, ch] = POW[c.k]; g.fillStyle = col + '44'; rr(c.x - 18, c.y - 12, 36, 24, 12); g.fill(); g.fillStyle = col; rr(c.x - 14, c.y - 8, 28, 16, 8); g.fill(); g.fillStyle = '#1a0b2e'; g.font = '800 11px system-ui'; g.textAlign = 'center'; g.fillText(ch, c.x, c.y + 4); }
+  if (S.duel) { const D = S.duel; g.strokeStyle = '#ffffff22'; g.setLineDash([10, 12]); g.beginPath(); g.moveTo(14, H / 2); g.lineTo(W - 14, H / 2); g.stroke(); g.setLineDash([]);
+    g.globalAlpha = 0.08; g.fillStyle = '#fff'; g.font = '900 150px system-ui'; g.textAlign = 'center'; g.fillText(String(D.them), W / 2, H / 2 - 40); g.fillText(String(D.us), W / 2, H / 2 + 150); g.globalAlpha = 1;
+    D.flash = Math.max(0, (D.flash || 0) - dt * 6); const pg2 = g.createLinearGradient(0, DUEL_Y, 0, DUEL_Y + PH); pg2.addColorStop(0, '#ffd1e3'); pg2.addColorStop(0.5, '#ff7aa8'); pg2.addColorStop(1, '#6b1b3f');
+    g.fillStyle = '#ff7aa833'; rr(D.ex - D.ew / 2 - 6, DUEL_Y - 6, D.ew + 12, PH + 12, 12); g.fill(); g.fillStyle = pg2; rr(D.ex - D.ew / 2, DUEL_Y, D.ew * (1 + 0.1 * D.flash), PH * (1 - 0.25 * D.flash), 6); g.fill();
+    g.fillStyle = '#ffd1e3'; g.font = '700 10px system-ui'; g.fillText('VERSE', D.ex, DUEL_Y + PH + 14); }
   S.squash = Math.max(0, (S.squash || 0) - dt * 6); const pw = S.pw * (1 + 0.12 * S.squash), ph = PH * (1 - 0.3 * S.squash);
   const pc = S.fireT > 0 ? '#ff7a45' : '#7af5ff', pg = g.createLinearGradient(0, PY, 0, PY + PH); pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.4, pc); pg.addColorStop(1, '#1b4f6b');
   g.fillStyle = pc + '33'; rr(S.px - pw / 2 - 6, PY + (PH - ph) - 6, pw + 12, ph + 12, 12); g.fill(); g.fillStyle = pg; rr(S.px - pw / 2, PY + (PH - ph), pw, ph, 6); g.fill();
@@ -224,11 +268,11 @@ function draw(dt) {
   if (begun && !S.over && S.balls.some((b) => b.stuck)) { g.globalAlpha = 0.68 + 0.32 * Math.sin(performance.now() / 220); g.fillStyle = '#7af5ff'; g.font = '700 15px system-ui'; g.fillText(matchMedia('(pointer: coarse)').matches ? 'Tap to launch · drag to move' : 'Space or click to launch · ← → or mouse to move', W / 2, PY - 40); g.globalAlpha = 1; }
   if (paused && !S.over) { g.fillStyle = '#05030ccc'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = '900 30px system-ui'; g.fillText('PAUSED', W / 2, H / 2); g.font = '600 13px system-ui'; g.fillText('Tap or press Space to keep going', W / 2, H / 2 + 26); }
   if (S.over) {
-    g.fillStyle = '#05030cdd'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = '900 32px system-ui'; g.fillText('GAME OVER', W / 2, H / 2 - 90);
-    g.font = '800 46px system-ui'; g.fillStyle = '#ffe066'; g.fillText(S.score.toLocaleString(), W / 2, H / 2 - 30); g.font = '600 14px system-ui'; g.fillStyle = '#cfc4ff';
-    g.fillText('Level ' + S.level + (daily ? '' : ' · best ' + best.toLocaleString()), W / 2, H / 2);
+    g.fillStyle = '#05030cdd'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = '900 32px system-ui'; g.fillText(S.duel ? (S.won ? 'YOU WIN' : 'VERSE WINS') : 'GAME OVER', W / 2, H / 2 - 90);
+    g.font = '800 46px system-ui'; g.fillStyle = '#ffe066'; g.fillText(S.duel ? S.duel.us + ' – ' + S.duel.them : S.score.toLocaleString(), W / 2, H / 2 - 30); g.font = '600 14px system-ui'; g.fillStyle = '#cfc4ff';
+    g.fillText(S.duel ? 'Longest rally ' + S.duel.best : 'Level ' + S.level + (daily ? '' : ' · best ' + best.toLocaleString()), W / 2, H / 2);
     if (S.newBest) { g.fillStyle = '#69f0ae'; g.font = '800 18px system-ui'; g.fillText('NEW BEST!', W / 2, H / 2 + 30); }
-    if (daily) { g.fillStyle = S.won ? '#69f0ae' : '#ff7aa8'; g.font = '800 16px system-ui'; g.fillText(S.won ? 'You beat today’s target (' + target().toLocaleString() + '). Round to you.' : 'Today’s target is ' + target().toLocaleString() + '. Round to Verse.', W / 2, H / 2 + 30); }
+    if (daily && !S.duel) { g.fillStyle = S.won ? '#69f0ae' : '#ff7aa8'; g.font = '800 16px system-ui'; g.fillText(S.won ? 'You beat today’s target (' + target().toLocaleString() + '). Round to you.' : 'Today’s target is ' + target().toLocaleString() + '. Round to Verse.', W / 2, H / 2 + 30); }
     if (performance.now() - S.overAt > 600) { g.fillStyle = '#7af5ff'; g.font = '700 15px system-ui'; g.fillText('Tap or press Space to play again', W / 2, H / 2 + 70); }
     g.fillStyle = '#cfc4ff99'; g.font = '500 11px system-ui'; g.fillText('Verse Breaker · Update ' + update, W / 2, H - 30);
   }
@@ -250,5 +294,6 @@ start();
 const note0 = $('new-note'); note0.textContent = '';
 howToStart('void-breaker', () => { begun = true; });
 requestAnimationFrame(loop);
-window.__game = () => ({ id: 'void-breaker', update, score: S.score, lives: S.lives, level: S.level, speed: Math.round(speed()), over: S.over, waiting: S.balls.some((b) => b.stuck), paddle: normalizedPaddle(S.px, W), bricks: S.bricks.length, sounds, audio: !!ac, frames, paused });
+$('duel').setAttribute('aria-pressed', String(duelMode)); $('daily').disabled = duelMode;
+window.__game = () => ({ id: 'void-breaker', update, fieldW: W, mode: S.duel ? 'duel' : 'wall', duel: S.duel && { you: S.duel.us, verse: S.duel.them, rally: S.duel.rally, best: S.duel.best, skill: +S.duel.skill.toFixed(2) }, score: S.score, lives: S.lives, level: S.level, speed: Math.round(speed()), over: S.over, waiting: S.balls.some((b) => b.stuck), paddle: normalizedPaddle(S.px, W), bricks: S.bricks.length, sounds, audio: !!ac, frames, paused });
 if (new URLSearchParams(location.search).has('probe')) window.__gameCheat = { clear() { S.bricks = S.bricks.filter((b) => b.steel); }, ball() { const b = S.balls[0]; return b && { x: b.x, y: b.y, vy: b.vy }; }, bot() { const b = S.balls.filter((x) => !x.stuck).sort((p, q) => q.y - p.y)[0]; return { x: b ? b.x : W / 2, launch: S.balls.some((x) => x.stuck) }; } };

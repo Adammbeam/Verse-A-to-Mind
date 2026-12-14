@@ -54,7 +54,7 @@ export function save(s, store = globalThis.localStorage) { try { store.setItem(K
 // The arcade page's one-day board (New York date, a name, a score cap). Separate from the stage run above.
 export const GAMES = [
   { id: 'snake', name: 'Verse Snake', href: '/games/snake/?daily=1', max: 400, unit: 'score', hint: 'Enter your score' },
-  { id: 'pong', name: 'Verse Pong', href: '/games/pong/?daily=1', max: 40, unit: 'rally', hint: 'Enter your best rally' },
+  { id: 'pong', name: 'Verse Pong', href: '/games/void-breaker/?mode=duel', max: 40, unit: 'rally', hint: 'Enter your best rally' },
   { id: 'null-sweep', name: 'Null Sweep', href: '/games/null-sweep/?daily=1', max: 84, unit: 'safe cells', hint: 'Enter how many safe cells you cleared' },
   { id: 'merge-void', name: 'Merge Verse', href: '/games/merge-void/?daily=1', max: 30000, unit: 'score', hint: 'Enter your score' },
   { id: 'void-breaker', name: 'Verse Breaker', href: '/games/void-breaker/?daily=1', max: 250000, unit: 'score', hint: 'Enter your score' },
