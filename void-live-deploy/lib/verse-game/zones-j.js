@@ -26,7 +26,7 @@ function cubes(api) {
     update(dt) { for (let r = dt; r > 0; r -= 1 / 120) G.tick(Math.min(1 / 120, r)); const d = s.score - lastScore; lastScore = s.score; if (d > 0) api.score(Math.round(d * 0.5)); events();
       if (!pyr) { const px = (s.p.x + 0.5) * 12, py = 8 + (s.p.y + 0.5) * 12; for (const c of carried) if (!c.got && Math.abs(c.x - px) < 18 && Math.abs(c.y - py) < 18) { c.got = true; api.score(250, 180, 300, 'Bonus!'); api.good(0.12); } } },
     draw(g) { const k = kk(), ox = (Math.max(360, api.viewW || 360) - 480 * k) / 2; g.save(); g.translate(ox, 0); g.scale(k, k);
-      paint(g, s, api.t, [], api.still, pyr ? vw() : 480);
+      const lv = s.lives; s.lives = Math.max(0, Math.min(5, api.runLives ?? 3)); paint(g, s, api.t, [], api.still, pyr ? vw() : 480); s.lives = lv; // the art prints one heart per life; the world keeps 99 so the run's own hearts decide
       for (const c of carried) debris(g, kind, c.x, c.y + Math.sin(api.t * 3 + c.i) * 3, 26, api.t, c.i);
       g.restore();
  },
