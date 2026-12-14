@@ -2,7 +2,7 @@
 // makes them catchable, side tunnels wrap, lives and levels move on, a turn pressed early is kept, and a save restores the exact game.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, MAZES, WISPS, RUSH, DASH, DIRS, mazeOrder, dailySeed, speeds, TICK } from '../void-live-deploy/lib/comet-chase/engine.js';
+import { createGame, MAZES, WISPS, RUSH, DASH, DRIFT, DIRS, mazeOrder, dailySeed, speeds, TICK } from '../void-live-deploy/lib/comet-chase/engine.js';
 
 const run = (g, sec) => { for (let i = 0; i < Math.round(sec / TICK); i++) g.tick(); };
 const play = (g) => { for (let i = 0; i < 1000 && g.state.phase !== 'play'; i++) g.tick(); };
@@ -207,4 +207,14 @@ test('dash (Maze Dash folded in): no wisps, a beacon at the far end, ten beacons
   for (let n = 0; s.phase !== 'over' && n < 60 * 400; n++) { if (s.phase === 'play' && s.goal) { const d = route(); if (d) g.input(d); } g.tick(); }
   assert.equal(s.phase, 'over'); assert.equal(s.beacons, DASH.beacons); assert.equal(s.level, 2); assert.ok(s.score >= DASH.beacons * DASH.floor && s.dashTotal > 10);
   assert.equal(s.events.filter((e) => e.type === 'beacon').length >= 1, true);
+});
+
+test('drift: endless, no clock, the maze refills instead of ending, three lives, and 60 grains in a row send the hunters home', () => {
+  const g = createGame({ seed: 8, mode: 'drift' }), s = g.state; assert.equal(s.timeLeft, null); assert.equal(s.lives, DRIFT.lives); assert.equal(s.nextLife, DRIFT.lifeEvery);
+  for (let n = 0; n < 60 * 120; n++) g.tick(); // two minutes: no time-up
+  assert.ok(!s.events.some((e) => e.type === 'time-up'));
+  const h = createGame({ seed: 8, mode: 'drift' }), t = h.state; for (let n = 0; n < 120; n++) h.tick(); t.maze = t.maze.map((r) => r.replace(/[.o]/g, '_')); t.dustLeft = 0; h.tick(); h.tick();
+  assert.notEqual(t.phase, 'cleared'); assert.ok(t.maze.join('').includes('.') || t.bonus, 'an emptied maze calls the refill');
+  const w = createGame({ seed: 8, mode: 'drift' }), u = w.state; u.streak = DRIFT.waveEvery - 1; for (let n = 0; n < 200 && !u.events.some((e) => e.type === 'surge'); n++) { w.input('left'); w.tick(); }
+  assert.ok(u.events.some((e) => e.type === 'surge'), 'a drift wave');
 });
