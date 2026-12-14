@@ -6,7 +6,7 @@ export function makeArt(c, g, reduce) {
   let W = 300, H = 300, dpr = 1, GW = 12, GH = 8, T = 40, ox = 0, oy = 0;
   function resize(gw, gh, top, bottom) {
     GW = gw; GH = gh; dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px';
-    T = Math.floor(Math.min((W - 28) / GW, (H - top - bottom - 12) / GH, 64)); ox = Math.round((W - GW * T) / 2); oy = Math.round(top + (H - top - bottom - GH * T) / 2);
+    T = Math.floor(Math.min((W - 28) / GW, (H - top - bottom - 12) / GH, 140)); ox = Math.round((W - GW * T) / 2); oy = Math.round(top + (H - top - bottom - GH * T) / 2);
   }
   const cellAt = (px, py) => { const x = Math.floor((px - ox) / T), y = Math.floor((py - oy) / T); return [x, y]; };
   function mine(cx, cy, r, boom) {
