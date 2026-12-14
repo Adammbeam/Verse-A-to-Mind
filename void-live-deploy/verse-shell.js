@@ -168,6 +168,10 @@ const PHONE_NAV_CSS = `
   #verse-nav .vs-links a { min-width: 0; padding: 0 9px; }
   #verse-nav .vs-k { margin-left: 10px; }
 }
+/* a small laptop (721-1199 px): tighter still, so Contribute ends before ⌘K instead of fading under it */
+@media (min-width: 721px) and (max-width: 1199px) {
+  #verse-nav .vs-links a { padding: 0 6px; font-size: 13px; }
+}
 @media (max-width: 720px) {
   #verse-nav.vs-app { position: relative; gap: 8px; flex-wrap: wrap; min-height: 48px; }
   #verse-nav .vs-menu { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.24); background: transparent; color: inherit; font: inherit; cursor: pointer; }
