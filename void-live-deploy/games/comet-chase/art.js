@@ -154,7 +154,7 @@ export function createArt(ctx, still) {
     ctx.globalAlpha = still ? 0.5 : 0.35 + 0.25 * Math.sin(now / 220); ctx.strokeStyle = pale ? '#fff3c4' : '#ffffff'; ctx.lineWidth = Math.max(1.5, T * 0.07); ctx.beginPath(); ctx.arc(hx, hy, T * (0.95 + (still ? 0 : 0.08 * Math.sin(now / 220))), 0, TAU); ctx.stroke(); // a bright ring so the comet is the first thing the eye finds
     if (pale) { ctx.save(); ctx.translate(hx, hy); ctx.rotate(still ? 0 : now / 400); ctx.fillStyle = '#ffd86b'; ctx.globalAlpha = 0.75; for (let k = 0; k < 8; k++) { ctx.rotate(TAU / 8); ctx.beginPath(); ctx.moveTo(T * 0.5, -T * 0.06); ctx.lineTo(T * 0.74, 0); ctx.lineTo(T * 0.5, T * 0.06); ctx.fill(); } ctx.restore(); }
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    const r = T * 0.56 * (dying ? 1 + since * 0.6 : 1 + chomp * 0.06), ang = Math.atan2(face[1], face[0]);
+    const r = T * 0.56 * CS * (dying ? 1 + since * 0.6 : 1 + chomp * 0.06), ang = Math.atan2(face[1], face[0]);
     if (!dying) { // a flickering mane of flame streams back from the head, so the comet reads as a comet even standing still
       ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang + Math.PI);
       for (let k = -2; k <= 2; k++) { const len = r * (2.3 - Math.abs(k) * 0.4) * (still ? 1 : 1 + 0.15 * Math.sin(now / 70 + k * 1.7)), g2 = ctx.createLinearGradient(0, 0, len, 0);
@@ -195,6 +195,7 @@ export function createArt(ctx, still) {
 
   function draw(now, s, tile, ratio, vw = W * tile, vh = H * tile) {
     if (s.maze[0].length !== W || s.maze.length !== H) { W = s.maze[0].length; H = s.maze.length; key = ''; }
+    wideArt = W > 19; CS = wideArt ? 1.22 : 1;
     const zoomed = vw < W * tile - 1 || vh < H * tile - 1; // phones: the camera is close in and follows the comet
     if (tile !== T || ratio !== dpr || zoomed !== zm) { T = tile; dpr = ratio; zm = zoomed; ldpr = zm ? Math.min(dpr, 1.5) : dpr; key = ''; glows = {}; }
     const wi = worldOf(s), k = s.level + s.mazeName + wi + '/' + vw; if (k !== key) { key = k; SX = Math.max(M * T, (vw - W * T) / 2 + T); /* wide screens: the world's scenery fills the sides */ theme = THEMES[wi]; build(s.maze, s.level, theme); if (world !== wi && s.phase !== 'over') banners.push({ text: theme.name, t: 1.8 }); world = wi; }
@@ -205,6 +206,7 @@ export function createArt(ctx, still) {
     if (!camInit || still || Math.abs(goalX - cam.x) > vw * 0.6 || Math.abs(goalY - cam.y) > vh * 0.6) { cam.x = goalX; cam.y = goalY; camInit = true; } else { const k = Math.min(1, dt * 7); cam.x += (goalX - cam.x) * k; cam.y += (goalY - cam.y) * k; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     if (shake > 0) { shake = Math.max(0, shake - dt); if (!still) ctx.translate((Math.random() - 0.5) * T * shake * 1.2, (Math.random() - 0.5) * T * shake * 1.2); }
+    ctx.fillStyle = theme.sky[1]; ctx.fillRect(0, 0, vw, vh); // clear: a view taller than the maze can reach past the painted sky
     ctx.translate(-cam.x, -cam.y);
     punch += ((s.slowT > 0 && !still ? 1 : 0) - punch) * Math.min(1, dt * 14); if (punch > 0.01) { ctx.translate(hx, hy); ctx.scale(1 + punch * 0.07, 1 + punch * 0.07); ctx.translate(-hx, -hy); }
     if (lastDust >= 0 && s.dustLeft < lastDust) { chomp = 1; spark(hx + face[0] * T * 0.35, hy + face[1] * T * 0.35, 3, ['#cfe3ff', '#ffffff'], 0.4, 0.6, 0.35); } lastDust = s.dustLeft;
@@ -219,7 +221,12 @@ export function createArt(ctx, still) {
     if (wa > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = wa; ctx.drawImage(walls, 0, 0, w, h); ctx.globalCompositeOperation = 'source-over'; }
     for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) {
       const ch = m[y][x], cx = (x + 0.5) * T, cy = (y + 0.5) * T;
-      if (ch === '.') { ctx.globalAlpha = still ? 0.9 : 0.7 + 0.3 * Math.sin(now / 260 + x * 1.7 + y * 2.3); ctx.drawImage(dustImg, cx - T / 2, cy - T / 2, T, T); }
+      if (ch === '.') { ctx.globalAlpha = still ? 0.95 : 0.8 + 0.2 * Math.sin(now / 260 + x * 1.7 + y * 2.3);
+        if (wideArt) { const rr = T * 0.2;
+          ctx.fillStyle = theme.dust; ctx.globalAlpha *= 0.35; ctx.beginPath(); ctx.arc(cx, cy, rr * 1.9, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+          const g = ctx.createRadialGradient(cx - rr * 0.35, cy - rr * 0.35, rr * 0.1, cx, cy, rr); g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#fff4d0'); g.addColorStop(1, '#ffc857'); ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.fill(); ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = Math.max(1, T * 0.035); ctx.stroke();
+        } else ctx.drawImage(dustImg, cx - T / 2, cy - T / 2, T, T); }
       else if (ch === 'o') { ctx.globalAlpha = 1; const p = still ? 1 : 0.85 + 0.2 * Math.sin(now / 200 + x); ctx.save(); ctx.translate(cx, cy); if (!still) ctx.rotate(Math.sin(now / 500 + y) * 0.35); ctx.scale(p, p); ctx.drawImage(starImg, -T, -T, 2 * T, 2 * T); ctx.restore(); }
       else if (ch === '-') { ctx.globalAlpha = still ? 0.8 : 0.6 + 0.3 * Math.sin(now / 90 + x); ctx.fillStyle = '#ff9be0'; ctx.fillRect(x * T + 2, cy - T * 0.08, T - 4, T * 0.16); }
     }
@@ -234,8 +241,8 @@ export function createArt(ctx, still) {
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
     (s.sleepers || []).forEach((z, i) => { if (z.state === 'gone') return; const trail = z.state === 'trail', pale = z.state === 'pale';
       if (pale && !still) { ctx.globalCompositeOperation = 'lighter'; stamp('#9fb8ff', (z.x + 0.5) * T, (z.y + 0.5) * T, T * (1 + 0.25 * Math.sin(now / 140 + i)), 0.5); ctx.globalCompositeOperation = 'source-over'; }
-      wisp(WISPS[i % 4], i, z.state === 'doze' ? 'doze' : pale ? 'pale' : 'normal', (z.x + 0.5) * T, (z.y + 0.5) * T, null, T * (trail ? 0.43 : 0.38), now, s, trail ? rainbow(z.k) : undefined); });
-    s.wisps.forEach((q, i) => wisp(WISPS[i], i, q.mode === 'eyes' || q.mode === 'home' ? 'eyes' : q.mode === 'pale' ? 'pale' : 'normal', (q.x + 0.5) * T, (q.y + 0.5) * T, q.dir, T * 0.47, now, s));
+      wisp(WISPS[i % 4], i, z.state === 'doze' ? 'doze' : pale ? 'pale' : 'normal', (z.x + 0.5) * T, (z.y + 0.5) * T, null, T * (trail ? 0.43 : 0.38) * CS, now, s, trail ? rainbow(z.k) : undefined); });
+    s.wisps.forEach((q, i) => wisp(WISPS[i], i, q.mode === 'eyes' || q.mode === 'home' ? 'eyes' : q.mode === 'pale' ? 'pale' : 'normal', (q.x + 0.5) * T, (q.y + 0.5) * T, q.dir, T * 0.47 * CS, now, s));
     hero(s, now, dt);
     // effects: sparks and rings add light; score pops rise and settle
     ctx.globalCompositeOperation = 'lighter';
@@ -247,8 +254,8 @@ export function createArt(ctx, still) {
     ctx.globalAlpha = 1;
     if (s.phase === 'ready' || clear || s.phase === 'over') {
       const t = s.phase === 'ready' ? 'Ready' : clear ? 'Lanes clear!' : 'Game over', ty = (s.start[1] - 2.2) * T + T * 0.8;
-      ctx.globalCompositeOperation = 'lighter'; stamp('#ffd86b', 9.5 * T, ty - T * 0.3, T * 2.6, 0.3); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-      text(t, 9.5 * T, ty, T * 0.9, '#ffd86b', still || s.phase !== 'ready' ? 1 : 1 + 0.35 * Math.max(0, (s.phaseT - 1.3) / 0.3));
+      ctx.globalCompositeOperation = 'lighter'; stamp('#ffd86b', W / 2 * T, ty - T * 0.3, T * 2.6, 0.3); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+      text(t, W / 2 * T, ty, T * 0.9, '#ffd86b', still || s.phase !== 'ready' ? 1 : 1 + 0.35 * Math.max(0, (s.phaseT - 1.3) / 0.3));
     }
     if (s.slowT > 0) { // a close call: the edges go red and speed lines rush past while the comet stays sharp
       const vg = ctx.createRadialGradient(hx, hy, T * 3, hx, hy, Math.max(w, h) * 0.75); vg.addColorStop(0, '#ff3b5c00'); vg.addColorStop(1, '#ff3b5c' + (still ? '33' : '66')); ctx.fillStyle = vg; ctx.fillRect(cam.x - 2 * T, cam.y - 2 * T, vw + 4 * T, vh + 4 * T);
@@ -260,10 +267,26 @@ export function createArt(ctx, still) {
         ctx.save(); ctx.translate(px, py); ctx.rotate(a); ctx.globalAlpha = 0.9; ctx.fillStyle = col; ctx.strokeStyle = '#0a0820'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-6, -7); ctx.lineTo(-3, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); };
       s.wisps.forEach((q, i) => { if (q.mode === 'out' || q.mode === 'pale') pt((q.x + 0.5) * T, (q.y + 0.5) * T, q.mode === 'pale' ? '#8fb3ff' : WISPS[i].color); });
       if (s.goal) pt((s.goal.x + 0.5) * T, (s.goal.y + 0.5) * T, '#ffd86b'); if (s.bonus) pt((s.bonus.x + 0.5) * T, (s.bonus.y + 0.5) * T, '#ff9b5c'); ctx.globalAlpha = 1; }
+    if (wideArt && !zm) edgeShelf(now, vw, vh, h);
     if (flash > 0) { ctx.globalAlpha = flash; ctx.fillStyle = '#ffffff'; ctx.fillRect(cam.x - 2 * T, cam.y - 2 * T, vw + 4 * T, vh + 4 * T); ctx.globalAlpha = 1; flash = Math.max(0, flash - dt * 2.5); }
     aura = Math.max(0, aura - dt * 0.5);
   }
 
+  function shelfIcon(v, x, y, r, now) { // small copies of the bonus objects, drawn straight on the screen
+    const kind = Math.max(0, POINTS.bonus.indexOf(v)) % 5;
+    ctx.save(); ctx.translate(x, y); ctx.globalCompositeOperation = 'lighter'; stamp(['#ff9b5c', '#d8e0ff', '#7dffb0', '#ff7a7a', '#9be8ff'][kind], 0, 0, r * 2.1, 0.6); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    if (kind === 0) { ctx.strokeStyle = '#fff0c2'; ctx.lineWidth = r * 0.18; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.3, r * 0.38, -0.4, 0, TAU); ctx.stroke(); ball(r * 0.8, '#ffe0b8', '#e8622a'); }
+    else if (kind === 1) { ball(r, '#ffffff', '#8e97bd'); ctx.fillStyle = '#7d86ad'; for (const [a, c, k] of [[-0.3, -0.2, 0.22], [0.32, 0.25, 0.16]]) { ctx.beginPath(); ctx.arc(a * r, c * r, k * r, 0, TAU); ctx.fill(); } }
+    else if (kind === 2) { const g = ctx.createLinearGradient(0, -r * 0.3, 0, r * 0.3); g.addColorStop(0, '#d9fff0'); g.addColorStop(1, '#2fae74'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.2, r * 0.42, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#bff7ffcc'; ctx.beginPath(); ctx.ellipse(0, -r * 0.15, r * 0.45, r * 0.5, 0, Math.PI, TAU); ctx.fill(); }
+    else if (kind === 3) { ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(-r * 0.25, r * 0.7); ctx.lineTo(0, r * 1.25); ctx.lineTo(r * 0.25, r * 0.7); ctx.fill(); ctx.fillStyle = '#f4f6ff'; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.42, r * 0.9, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#ff5d73'; ctx.beginPath(); ctx.moveTo(-r * 0.6, r * 0.8); ctx.lineTo(0, r * 0.1); ctx.lineTo(r * 0.6, r * 0.8); ctx.fill(); }
+    else { const g = ctx.createLinearGradient(-r, -r, r, r); g.addColorStop(0, '#e8fbff'); g.addColorStop(1, '#3fa8e0'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r * 0.65, -r * 0.2); ctx.lineTo(0, r); ctx.lineTo(-r * 0.65, -r * 0.2); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+  function edgeShelf(now, vw, vh, h) { // caught bonuses line the bottom edge, left side then right side, newest toward the middle
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const band = (vh - h) / 2, r = band >= 30 ? Math.min(16, band * 0.4) : Math.max(10, T * 0.3), y = band >= 30 ? vh - band / 2 : vh - r - 8;
+    gotBonus.forEach((v, i) => { const side = i % 2, k = Math.floor(i / 2), x = side ? vw - 14 - r - k * r * 2.8 : 14 + r + k * r * 2.8; shelfIcon(v, x, y, r, now); });
+  }
   function event(e, s) {
     const c = s.comet, hx = (c.x + 0.5) * T, hy = (c.y + 0.5) * T;
     if (e.type === 'woke') { const col = rainbow(e.train || 1); spark(hx, hy, 12, [col, '#ffffff'], 0.9); ring(hx, hy, T * (1.4 + 0.15 * (e.train || 1)), col, 0.45, 3); pop(hx, hy - T * 0.8, 'train ×' + e.train, col, 0.5); }
@@ -275,7 +298,7 @@ export function createArt(ctx, still) {
       spark(x, y, 18 + ch * 6, [col, '#ffffff', '#8fb3ff'], 1 + ch * 0.2); ring(x, y, T * (1.5 + ch * 0.5), col, 0.5, 4); pop(x, y, '+' + e.value, ch >= 3 ? '#ffd86b' : '#ffffff', 0.55 + ch * 0.1); aura = Math.min(1, aura + 0.3); if (ch >= 2 && !still) shake = Math.min(0.45, 0.1 * ch); return; }
     if (e.type === 'power') { spark(hx, hy, 24, ['#ffd86b', '#fff3c4', '#ffffff'], 1.2); ring(hx, hy, T * 2.5, '#ffd86b', 0.6, 4); if (!still) flash = 0.15; }
     if (e.type === 'hit' && !still) shake = 0.35;
-    if (e.type === 'bonus') { spark(hx, hy, 22, ['#ff9b5c', '#ffd86b', '#ffffff'], 1.1); ring(hx, hy, T * 2, '#ff9b5c', 0.5, 3); }
+    if (e.type === 'bonus') { edgeBonus(e.value); spark(hx, hy, 22, ['#ff9b5c', '#ffd86b', '#ffffff'], 1.1); ring(hx, hy, T * 2, '#ff9b5c', 0.5, 3); }
     if (e.type === 'bonus-appears' && s.bonus) ring((s.bonus.x + 0.5) * T, (s.bonus.y + 0.5) * T, T * 1.5, '#ffffff', 0.5, 2);
     if (e.type === 'beacon') { spark(hx, hy, 20, ['#ffd86b', '#ffffff'], 1.2); ring(hx, hy, T * 2.2, '#ffd86b', 0.5, 4); }
     if (e.type === 'cleared') { for (let k = 0; k < 6; k++) spark((2 + k * 3) * T, (3 + (k % 3) * 6) * T, 10, THEMES.map((q) => q.wall), 0.9, 1, 1); if (!still) flash = 0.3; }
@@ -284,6 +307,8 @@ export function createArt(ctx, still) {
     if (e.type === 'extra-life') pop(hx, hy - T, '+1 life', '#7dffb0', 0.6);
     if (e.value && e.type !== 'bonus-appears') pop(hx, hy, '+' + e.value, '#ffffff', 0.55);
   }
-  function reset() { camInit = false; parts = []; pops = []; rings = []; banners = []; shake = 0; flash = 0; trail = []; prev = null; lastDust = -1; aura = 0; }
+  let CS = 1, wideArt = false, gotBonus = []; // wide mazes: characters grow to fill the lanes; bonuses caught line the edges
+  const edgeBonus = (b) => { if (wideArt) { gotBonus.push(b); if (gotBonus.length > 12) gotBonus.shift(); } };
+  function reset() { gotBonus = []; camInit = false; parts = []; pops = []; rings = []; banners = []; shake = 0; flash = 0; trail = []; prev = null; lastDust = -1; aura = 0; }
   return { world: () => theme.wall, draw, event, reset, banner: (text) => banners.push({ text, t: 1 }) };
 }

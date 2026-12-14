@@ -102,6 +102,33 @@
   html[data-layout="wide"] #rside #legend{max-width:250px}
   html[data-layout="wide"] #rside #info{flex-direction:row;align-items:center;gap:8px}
   html[data-layout="wide"] #stage{top:var(--topbar,118px)}
+  /* tidy top bars on wide mazes: one slim row each, small buttons, no repeated title block */
+  html[data-layout="wide"] #lside,html[data-layout="wide"] #rside{flex-wrap:nowrap;padding:4px 8px;gap:4px 8px;top:8px;border-radius:12px}
+  html[data-layout="wide"] #lside{max-width:none}html[data-layout="wide"] #rside{max-width:none}
+  html[data-layout="wide"] #lside h1{display:none}
+  html[data-layout="wide"] #lside button,html[data-layout="wide"] #lside .bar a,html[data-layout="wide"] #rside button,html[data-layout="wide"] #rside .bar2 button{min-height:34px;min-width:34px;padding:0 9px;font-size:13px;border-radius:8px}
+  html[data-layout="wide"] #lside .bar,html[data-layout="wide"] #rside .bar2{gap:4px}
+  html[data-layout="wide"] .hud .cell{padding:1px 8px 2px;min-width:64px}
+  html[data-layout="wide"] .hud small{font-size:9px}
+  html[data-layout="wide"] .hud b{font-size:19px}html[data-layout="wide"] .hud .c b{font-size:21px}html[data-layout="wide"] .hud .l b{font-size:21px}
+  html[data-layout="wide"] .hud .row2{font-size:12px}
+  html[data-layout="wide"] #rside #legend{max-width:none;font-size:11px;gap:4px}
+  html[data-layout="wide"] #rside #legend span{padding:1px 5px}
+  html[data-layout="wide"] #stage{bottom:4px}
+  #strip{display:none}
+  html[data-layout="wide"] #strip{position:absolute;z-index:3;top:8px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;gap:6px;padding:4px 8px;border-radius:12px;background:#070614b8;border:1px solid color-mix(in srgb,var(--glow,#7aa7ff) 55%,transparent)}
+  #strip .sp{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:62px;padding:0 6px;border-radius:8px;background:#0a0820b0}
+  #strip small{font:800 9px/1.2 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#b9b3d9}
+  #strip b{font:800 26px/1.05 ui-monospace,Menlo,Consolas,monospace;color:#ffe9a0;text-shadow:0 0 8px #ffb52eaa;font-variant-numeric:tabular-nums}
+  #strip .sp:nth-child(2) b{color:#8ff6ff;text-shadow:0 0 8px #3fe0ffaa}
+  #strip .sp:nth-child(3) b{color:#ff9be0;text-shadow:0 0 8px #ff5ad1aa}
+  #strip .shelf{min-width:120px}#strip #sp-bonus{display:flex;gap:3px;min-height:24px;align-items:center;font-size:20px;line-height:1}
+  #strip .heat{min-width:90px}#strip #sp-heat{display:block;width:80px;height:8px;margin-top:6px;border-radius:4px;background:#1a1633;overflow:hidden}
+  #strip #sp-heat i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7aa7ff,#ffd86b,#ff5d73)}
+  @media (max-width:1439px){html[data-layout="wide"] #strip .shelf{display:none}}
+  html[data-layout="wide"] .hud .c{display:none}
+  html[data-layout="wide"] #lside .bar a,html[data-layout="wide"] #lside .bar button{padding:0 7px}
+  @media (max-width:1439px){html[data-layout="wide"] #rside #legend{display:none}}
   @media (min-width:900px) and (min-height:520px) and (min-aspect-ratio:5/4) and (hover:hover) and (pointer:fine){
     html:not(.touch) #pad [data-d]{display:none}
     html:not(.touch) #pad{grid-template-columns:auto;grid-template-rows:auto}
@@ -118,6 +145,7 @@
 <p id="how">Eat stardust, dodge wisps; ★ flips the chase.<span class="wide"> Arrows or WASD, B bursts, P pauses.</span></p>
 <div class="hud"><div class="cell l"><small>Score</small><b id="scorefx" aria-hidden="true">0</b></div><div class="cell c" id="midcell"><small id="midlabel">Level</small><b id="midfx" aria-hidden="true">1</b></div><div class="cell r"><small>Best</small><b id="bestfx" aria-hidden="true">—</b></div><div class="row2" id="hearts" aria-hidden="true"></div><div class="sr" aria-live="polite"><span id="score">Score 0</span> <span id="best">Best —</span> <span id="lives">Lives 3</span> <span id="level">Level 1</span></div></div>
 </div>
+<div id="strip" aria-hidden="true"><div class="sp"><small>Time</small><b id="sp-clock">0:00</b></div><div class="sp"><small>Speed</small><b id="sp-speed">100</b></div><div class="sp"><small>Train</small><b id="sp-train">0</b></div><div class="sp shelf"><small>Bonuses</small><span id="sp-bonus"></span></div><div class="sp heat"><small>Heat</small><span id="sp-heat"><i></i></span></div></div>
 <div id="stage"><canvas id="c" role="img" aria-label="Comet Chase maze"></canvas>
 <div id="overlay" hidden><h2 id="otitle">Comet Chase</h2><p id="otext"></p><div class="row" id="obtns"></div></div></div>
 <div id="rside"><div id="info"><div id="legend" aria-live="off"></div><div id="meter" hidden title="Rush heat: faster and worth more"><span id="heatbar"></span></div><div class="bar2"><button id="zoom" type="button" aria-pressed="true" title="Close view follows the comet on phones">Close view</button><button id="relaxed" type="button" aria-pressed="false">Relaxed</button><button id="sound" type="button" aria-pressed="false">Sound off</button><button id="dashmode" type="button">Dash</button></div></div>
