@@ -749,6 +749,19 @@ SPECS['/games/orbit-arena/'] = async (t) => {
   t.ok(k.mode === 'tanks' && k.walls.length > 4 && k.clock < 136, 'Tank Maze runs in a maze on its clock');
   await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.orbitArena.paused), 'pause works');
 };
+// /games/parlor/: a puzzle game on a canvas: quiz answers with 1-4, words with letters, pause works
+SPECS['/games/parlor/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.verseParlor, null, { timeout: 10000 });
+  await t.p.evaluate(() => window.verseParlor.start('quiz')); const a = await t.p.evaluate(() => window.verseParlor.state.q.answer);
+  await t.p.keyboard.press('Digit' + (a + 1)); await t.p.waitForTimeout(300);
+  t.ok((await t.p.evaluate(() => window.verseParlor.state.score)) >= 100, 'a right quiz answer scored');
+  await t.p.evaluate(() => window.verseParlor.start('words')); const c = await t.p.evaluate(() => window.verseParlor.state.word[0]);
+  await t.p.keyboard.press('Key' + c); await t.p.waitForTimeout(200);
+  t.ok((await t.p.evaluate(() => window.verseParlor.state.guessed.length)) === 1, 'a letter guess was counted in Words');
+  await t.p.keyboard.press('KeyP'); await t.p.waitForTimeout(200);
+  t.ok(await t.p.evaluate(() => window.verseParlor.paused), 'P paused');
+};
 // /games/cubes/: a puzzle game on a canvas: Pyramid hops with a key, Claim draws with a key, pause works
 SPECS['/games/cubes/'] = async (t) => {
   await t.p.reload();
