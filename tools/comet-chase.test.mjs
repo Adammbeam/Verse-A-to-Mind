@@ -132,3 +132,12 @@ export function towardDust(s) {
   return s.comet.want;
 }
 
+test('the arcade lists Comet Chase next to Maze Dash, an ask finds it, and Maze Dash links to it', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { GAMES } = await import('../void-live-deploy/lib/arcade-list.js'), { verseGameOf } = await import('../void-live-deploy/skills/verse-game.js');
+  const ids = GAMES.map((x) => x.id); assert.equal(ids.indexOf('comet-chase'), ids.indexOf('maze-dash') + 1);
+  assert.equal(GAMES.find((x) => x.id === 'comet-chase').where, '/games/comet-chase/');
+  assert.equal(verseGameOf('play comet chase')?.id, 'comet-chase');
+  for (const page of ['arcade/index.html', 'games/maze-dash/index.html']) assert.match(readFileSync(new URL('../void-live-deploy/' + page, import.meta.url), 'utf8'), /\/games\/comet-chase\//, page);
+  assert.ok(JSON.parse(readFileSync(new URL('../data/game-manifest.json', import.meta.url), 'utf8')).games['comet-chase']);
+});
