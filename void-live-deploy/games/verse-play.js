@@ -126,6 +126,10 @@
   // replay: every input, as when it happened after the page loaded, with targets named by a stable path
   var keepQ = function () { var u = new URLSearchParams(location.search); ['vdaily', 'vseed', 'vreplay', 'vfast'].forEach(function (k) { u.delete(k); }); return u.toString(); };
   var rec = { game: id, seed: seed, daily: daily, search: keepQ(), at: new Date().toISOString(), url: location.pathname, events: [] };
+  // saved games: remember what the device had saved when recording began, and put it back before a replay loads the game
+  var snapKeys = function () { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('verse.') !== 0) o[k] = localStorage.getItem(k); } } catch (_) {} return o; };
+  if (exact && watch && watch.exact && watch.ls0) { try { var cur = snapKeys(); Object.keys(cur).forEach(function (k) { if (!(k in watch.ls0)) localStorage.removeItem(k); }); Object.keys(watch.ls0).forEach(function (k) { localStorage.setItem(k, watch.ls0[k]); }); } catch (_) {} }
+  if (exact && !watch) { try { var prev = store.get(RK); rec.ls0 = snapKeys(); } catch (_) { rec.ls0 = snapKeys(); } }
   var pathOf = function (el) {
     if (!el || el === document || el === window) return 'window';
     if (el === document.body) return 'body';
