@@ -15,6 +15,7 @@ export const GAMES = [
   row('jrpg', 'Verse JRPG', 'solo', '/games/jrpg/', 'A short role-playing journey. Walk with the keys and talk to people you meet.'),
   row('merge-void', 'Merge Verse', 'solo', '/games/merge-void/', 'Slide the board and fuse tiles of the same number.'),
   row('null-sweep', 'Null Sweep', 'solo', '/games/null-sweep/', 'Open the safe cells. The first tap is always safe. Flag the mines.'),
+  row('parlor', 'Verse Puzzle Parlor', 'solo', '/games/parlor/', 'Quiz questions, sums, a word garden, a colour code to crack, falling tiles to catch and line up, and picture pairs.'),
   row('cubes', 'Verse Cubes', 'solo', '/games/cubes/', 'Hop a fuzzy explorer over a sunset pyramid of cubes, or fence off a meadow to reveal a hidden painting.'),
   row('speedway', 'Verse Speedway', 'solo', '/games/speedway/', 'Race three Verse drivers around a seaside circuit, or drive a highway through day, sunset, night and snow.'),
   row('climb', 'Verse Climb', 'solo', '/games/climb/', 'Run, jump, climb and punch: a treehouse of rolling logs, a jungle of vines, ponds and treasure, and a dojo with a big panda.'),

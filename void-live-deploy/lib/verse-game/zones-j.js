@@ -2,7 +2,7 @@
 // the meadow), on its own engine and art. Stages alternate Pyramid then Claim, one stage per visit, like the original's Mix mode.
 import { createPyramid, pos } from '../cubes/pyramid.js';
 import { createClaim } from '../cubes/claim.js';
-import { paint } from '../cubes/art.js';
+import { paintCubesWorld as paint } from './cubes-art.js';
 import { debris, glowText } from './art.js';
 import { NAMES } from './zones-a.js';
 const plural = (n, k) => n + ' ' + (NAMES[k] || 'piece') + (n === 1 ? '' : 's');
