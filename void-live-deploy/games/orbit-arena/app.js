@@ -36,13 +36,20 @@ function sky() {
   x.globalAlpha = 1; return c;
 }
 const twinkles = Array.from({ length: 34 }, (_, i) => ({ x: (i * 211) % SIZE, y: (i * 389 + 97) % SIZE, p: i * 1.7, r: 1 + (i % 3) * 0.5 }));
-function maze() { // neon blocks, drawn once per maze
+function maze() { // Tank Maze is set in a sunny garden: mown grass, dirt patches, flowers and clipped hedge walls, drawn once per maze
   const c = document.createElement('canvas'); c.width = c.height = Math.round(SIZE * k * dpr); const x = c.getContext('2d'); x.scale(k * dpr, k * dpr);
-  x.strokeStyle = 'rgba(122,167,255,.07)'; x.lineWidth = 1; for (let i = 0; i <= SIZE; i += 40) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, SIZE); x.moveTo(0, i); x.lineTo(SIZE, i); x.stroke(); }
+  const gr = x.createLinearGradient(0, 0, SIZE, SIZE); gr.addColorStop(0, '#7ccf5b'); gr.addColorStop(1, '#4fa94a'); x.fillStyle = gr; x.fillRect(0, 0, SIZE, SIZE);
+  for (let i = 0; i < SIZE; i += 80) { x.fillStyle = (i / 80) % 2 ? 'rgba(255,255,255,.06)' : 'rgba(0,60,0,.05)'; x.fillRect(i, 0, 80, SIZE); }
+  let seed = g.state.seed * 7 + 3; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 9; i++) { const px = rnd() * SIZE, py = rnd() * SIZE, r = 30 + rnd() * 50, d = x.createRadialGradient(px, py, 4, px, py, r); d.addColorStop(0, 'rgba(160,110,60,.55)'); d.addColorStop(1, 'rgba(160,110,60,0)'); x.fillStyle = d; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); }
+  for (let i = 0; i < 420; i++) { x.strokeStyle = rnd() < 0.5 ? 'rgba(40,110,30,.5)' : 'rgba(170,230,120,.45)'; const px = rnd() * SIZE, py = rnd() * SIZE; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (rnd() - 0.5) * 4, py - 5); x.stroke(); }
+  for (let i = 0; i < 60; i++) { const px = rnd() * SIZE, py = rnd() * SIZE, col = ['#ffffff', '#ffd84a', '#ff8fc8', '#9fd2ff'][i % 4]; if (g.state.walls.some((w) => px > w.x - 8 && px < w.x + w.w + 8 && py > w.y - 8 && py < w.y + w.h + 8)) continue;
+    x.fillStyle = col; for (let a = 0; a < 5; a++) { x.beginPath(); x.arc(px + Math.cos(a * 1.26) * 2.6, py + Math.sin(a * 1.26) * 2.6, 2, 0, 7); x.fill(); } x.fillStyle = '#f6b21b'; x.beginPath(); x.arc(px, py, 1.5, 0, 7); x.fill(); }
   for (const w of g.state.walls) {
-    const gr = x.createLinearGradient(w.x, w.y, w.x + w.w, w.y + w.h); gr.addColorStop(0, '#2a2060'); gr.addColorStop(1, '#140f33'); x.fillStyle = gr; x.shadowColor = '#8f7bff'; x.shadowBlur = 14; x.fillRect(w.x + 2, w.y + 2, w.w - 4, w.h - 4); x.shadowBlur = 0;
-    x.save(); x.beginPath(); x.rect(w.x + 2, w.y + 2, w.w - 4, w.h - 4); x.clip(); x.strokeStyle = 'rgba(170,150,255,.14)'; for (let d = -w.h; d < w.w; d += 9) { x.beginPath(); x.moveTo(w.x + d, w.y); x.lineTo(w.x + d + w.h, w.y + w.h); x.stroke(); } x.restore();
-    x.strokeStyle = '#a58bff'; x.lineWidth = 2; x.strokeRect(w.x + 2, w.y + 2, w.w - 4, w.h - 4); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(w.x + 4, w.y + 4); x.lineTo(w.x + w.w - 4, w.y + 4); x.stroke();
+    x.fillStyle = 'rgba(0,40,0,.28)'; x.beginPath(); if (x.roundRect) x.roundRect(w.x + 6, w.y + 8, w.w - 4, w.h - 4, 12); else x.rect(w.x + 6, w.y + 8, w.w - 4, w.h - 4); x.fill();
+    const hg = x.createLinearGradient(w.x, w.y, w.x, w.y + w.h); hg.addColorStop(0, '#3f9b3a'); hg.addColorStop(1, '#1f6a2a'); x.fillStyle = hg; x.beginPath(); if (x.roundRect) x.roundRect(w.x + 2, w.y + 2, w.w - 4, w.h - 4, 12); else x.rect(w.x + 2, w.y + 2, w.w - 4, w.h - 4); x.fill();
+    x.save(); x.clip(); for (let n = 0; n < w.w * w.h / 60; n++) { const lx = w.x + rnd() * w.w, ly = w.y + rnd() * w.h; x.fillStyle = rnd() < 0.5 ? 'rgba(120,200,90,.55)' : 'rgba(10,70,20,.45)'; x.beginPath(); x.ellipse(lx, ly, 3.2, 2, rnd() * 3, 0, 7); x.fill(); } x.restore();
+    x.strokeStyle = 'rgba(190,255,150,.55)'; x.lineWidth = 2; x.beginPath(); x.moveTo(w.x + 8, w.y + 4); x.lineTo(w.x + w.w - 8, w.y + 4); x.stroke();
   }
   mazeFor = g.state.walls; return c;
 }
@@ -66,7 +73,7 @@ function drawShip(sh, i, t) {
   cx.restore();
 }
 function drawTank(sh, i, t) {
-  const C = COL[i]; cx.save(); cx.translate(sh.x, sh.y); cx.rotate(sh.a); sh._tread = (sh._tread || 0) + (sh.moving ? 0.6 : 0); sh._recoil = Math.max(0, (sh._recoil || 0) - 0.5);
+  const C = COL[i]; cx.save(); cx.translate(sh.x, sh.y); cx.rotate(sh.a); cx.scale(1.35, 1.35); cx.fillStyle = 'rgba(0,40,0,.3)'; cx.fillRect(-16, -13, 36, 30); sh._tread = (sh._tread || 0) + (sh.moving ? 0.6 : 0); sh._recoil = Math.max(0, (sh._recoil || 0) - 0.5);
   cx.shadowColor = C.glow; cx.shadowBlur = sh.spin > 0 ? 24 : 10;
   for (const m of [-1, 1]) { cx.fillStyle = '#17132e'; cx.fillRect(-17, m * 10 - 5, 34, 10); cx.fillStyle = C.deep; for (let x = -17 + (sh._tread % 6); x < 17; x += 6) cx.fillRect(x, m * 10 - 5, 3, 10); cx.strokeStyle = C.main; cx.lineWidth = 1; cx.strokeRect(-17, m * 10 - 5, 34, 10); }
   const body = cx.createLinearGradient(0, -9, 0, 9); body.addColorStop(0, C.main); body.addColorStop(1, C.deep); cx.fillStyle = body; cx.beginPath(); if (cx.roundRect) cx.roundRect(-14, -8, 28, 16, 4); else cx.rect(-14, -8, 28, 16); cx.fill(); cx.shadowBlur = 0;
@@ -101,13 +108,13 @@ function paint(t, dt) {
   bg ||= sky(); cx.drawImage(bg, 0, 0, side, side);
   const sx = shake > 0 ? (Math.random() - 0.5) * shake * 10 : 0, sy = shake > 0 ? (Math.random() - 0.5) * shake * 10 : 0; shake = Math.max(0, shake - dt * 2.5);
   cx.setTransform(dpr * k, 0, 0, dpr * k, sx * dpr, sy * dpr);
-  for (const w of twinkles) { cx.globalAlpha = calm ? 0.6 : 0.3 + 0.7 * Math.abs(Math.sin(t * 1.3 + w.p)); cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(w.x, w.y, w.r, 0, 7); cx.fill(); } cx.globalAlpha = 1;
-  if (s.mode === 'tanks') { if (!mazeLayer || mazeFor !== s.walls) mazeLayer = maze(); cx.drawImage(mazeLayer, 0, 0, SIZE, SIZE); } else drawStar(t);
+  if (s.mode !== 'tanks') for (const w of twinkles) { cx.globalAlpha = calm ? 0.6 : 0.3 + 0.7 * Math.abs(Math.sin(t * 1.3 + w.p)); cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(w.x, w.y, w.r, 0, 7); cx.fill(); } cx.globalAlpha = 1;
+  if (s.mode === 'tanks') { if (!mazeLayer || mazeFor !== s.walls) mazeLayer = maze(); cx.setTransform(dpr * k, 0, 0, dpr * k, sx * dpr, sy * dpr); cx.drawImage(mazeLayer, 0, 0, SIZE, SIZE); } else drawStar(t);
   for (const p of fx) if (p.kind === 'mark') { cx.globalAlpha = Math.max(0, p.life / p.max) * 0.25; cx.fillStyle = p.c; cx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); } cx.globalAlpha = 1;
   for (const o of s.shots) { const C = COL[o.from]; (o._tr ||= []).push([o.x, o.y]); if (o._tr.length > 12) o._tr.shift();
     for (let j = 1; j < o._tr.length; j++) { const [ax, ay] = o._tr[j - 1], [bx, by] = o._tr[j]; if (Math.abs(ax - bx) > 100 || Math.abs(ay - by) > 100) continue; cx.strokeStyle = C.glow; cx.globalAlpha = j / o._tr.length * 0.7; cx.lineWidth = 1 + j * 0.25; cx.beginPath(); cx.moveTo(ax, ay); cx.lineTo(bx, by); cx.stroke(); }
     cx.globalAlpha = 1; const gl = cx.createRadialGradient(o.x, o.y, 0, o.x, o.y, 9); gl.addColorStop(0, '#ffffff'); gl.addColorStop(0.35, C.main); gl.addColorStop(1, 'rgba(0,0,0,0)'); cx.fillStyle = gl; cx.beginPath(); cx.arc(o.x, o.y, 9, 0, 7); cx.fill(); }
-  s.ships.forEach((sh, i) => { if (!sh.alive) return; if (s.mode === 'tanks') { drawTank(sh, i, t); if (sh.moving && Math.random() < 0.5) fx.push({ x: sh.x - Math.cos(sh.a) * 16, y: sh.y - Math.sin(sh.a) * 16, vx: 0, vy: 0, life: 4, max: 4, c: COL[i].main, r: 1, kind: 'mark' }); }
+  s.ships.forEach((sh, i) => { if (!sh.alive) return; if (s.mode === 'tanks') { drawTank(sh, i, t); if (sh.moving && Math.random() < 0.5) fx.push({ x: sh.x - Math.cos(sh.a) * 16, y: sh.y - Math.sin(sh.a) * 16, vx: 0, vy: 0, life: 5, max: 5, c: '#5a3d1e', r: 1, kind: 'mark' }); }
     else { drawShip(sh, i, t); if (sh.thrusting && !calm) fx.push({ x: sh.x - Math.cos(sh.a) * 18, y: sh.y - Math.sin(sh.a) * 18, vx: -Math.cos(sh.a) * 90 + (Math.random() - 0.5) * 40, vy: -Math.sin(sh.a) * 90 + (Math.random() - 0.5) * 40, life: 0.45, max: 0.45, c: i ? '#ffb0e6' : '#9ff6ff', r: 2, kind: 'dot' }); } });
   cx.globalCompositeOperation = 'lighter';
   for (const p of fx) { if (p.kind === 'mark') continue; const a = Math.max(0, p.life / p.max); cx.globalAlpha = a; cx.fillStyle = p.c;
