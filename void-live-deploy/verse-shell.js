@@ -163,6 +163,11 @@ const PHONE_NAV_CSS = `
   mask-image: linear-gradient(to right, transparent 0, transparent var(--vs-cut-left), #000 calc(var(--vs-cut-left) + var(--vs-soft-left)), #000 calc(100% - var(--vs-cut-right) - var(--vs-soft-right)), transparent calc(100% - var(--vs-cut-right)), transparent 100%);
 }
 #verse-nav .vs-menu { display: none; }
+/* a laptop (721-1439 px): the links lose their wide minimum so all of them fit, and ⌘K keeps clear space beside the last one */
+@media (min-width: 721px) and (max-width: 1439px) {
+  #verse-nav .vs-links a { min-width: 0; padding: 0 9px; }
+  #verse-nav .vs-k { margin-left: 10px; }
+}
 @media (max-width: 720px) {
   #verse-nav.vs-app { position: relative; gap: 8px; flex-wrap: wrap; min-height: 48px; }
   #verse-nav .vs-menu { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.24); background: transparent; color: inherit; font: inherit; cursor: pointer; }
