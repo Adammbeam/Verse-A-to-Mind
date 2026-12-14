@@ -718,6 +718,15 @@ SPECS['/games/baseball/'] = async (t) => {
   await t.p.evaluate(() => window.baseball.swing(0)); await t.waitText('#msg', /\S/, 5000);
   t.ok((await t.p.evaluate(() => window.baseball.state.stats.swings)) === 1, 'a swing counted');
 };
+// /games/bowling/: a top-down lane you bowl ten frames on against a Verse bowler: pick a spot, aim, spin, throw on the meter, and the scoresheet fills
+SPECS['/games/bowling/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.bowling, null, { timeout: 10000 });
+  t.ok((await t.p.evaluate(() => window.bowling.state)).frame === 1, 'a game opened at frame 1');
+  await t.p.click('#throw');
+  await t.p.waitForFunction(() => window.bowling.state.players[0].rolls.length === 1, null, { timeout: 20000 });
+  t.ok((await t.p.textContent('#sheet')).length > 10, 'the scoresheet shows the ball');
+};
 // /games/starfall-stacks/: a falling-block well on a canvas: a mode starts it, keys move and drop shards, pause, and the save offers the game back after a reload
 SPECS['/games/starfall-stacks/'] = async (t) => {
   await t.p.reload();

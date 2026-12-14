@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" class="vs-tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Bowling · Verse</title>
+<link rel="canonical" href="https://a-to-mind.com/games/bowling/">
+<meta property="og:title" content="Bowling">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Ten-pin bowling against Verse: pick your spot, set your spin, time the throw. Real strike and spare scoring, a ball that hooks late, and bowlers that say what they are aiming at.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#07060f;color:#f2eeff;font:16px/1.4 system-ui,sans-serif}
+  body{max-width:520px;margin:0 auto;padding:8px 10px 20px}
+  a,button,select{font:inherit;font-size:14px;color:#f2eeff;background:#1a1633;border:1px solid #7aa7ff;border-radius:10px;padding:0 10px;min-height:44px;min-width:44px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  button[aria-pressed="true"]{background:#7aa7ff;color:#07060f}
+  button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,#c:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+  h1{font-size:20px;margin:4px 0}
+  #sheet{display:grid;gap:4px;margin:4px 0;font-variant-numeric:tabular-nums}
+  .row{display:grid;grid-template-columns:62px repeat(9,1fr) 1.5fr 36px;gap:2px;font-size:11px}.row.me .nm{color:#4fe3e3}.row.now{outline:1px solid #7aa7ff}
+  .row div{background:#12102a;border-radius:4px;min-height:34px;padding:1px 2px;text-align:center}.row .nm{text-align:left;font-weight:700;overflow:hidden;white-space:nowrap}.row small{display:block;color:#b9b4d8}
+  #c{display:block;width:100%;aspect-ratio:2/3;max-height:44vh;margin:0 auto;background:#0b1020;border:2px solid #7aa7ff;border-radius:12px;touch-action:none}
+  .ctl{display:grid;grid-template-columns:76px 1fr;gap:4px 8px;align-items:center;margin:6px 0;font-size:13px}.ctl input{width:100%;min-height:36px;accent-color:#7aa7ff}
+  #meter{height:14px;background:#12102a;border:1px solid #2f2a55;border-radius:7px;position:relative;margin:6px 0}#meter i{position:absolute;top:-3px;width:6px;height:20px;background:#ffd86b;border-radius:3px}#meter b{position:absolute;top:0;bottom:0;left:60%;width:20%;background:#4fe3e344}
+  #throw{width:100%;min-height:60px;font-size:20px;border-color:#4fe3e3;margin:4px 0}
+  #msg{min-height:24px;font-weight:700;margin:4px 0}#why{min-height:20px;font-size:13px;color:#b9b4d8}#log{font-size:12px;color:#8f89b8;max-height:90px;overflow:auto}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="bar"><a href="/arcade/">← Arcade</a><button id="sound" aria-pressed="false">Sound off</button><select id="vs" aria-label="Bowl against"><option value="rookie">vs Rookie</option><option value="club" selected>vs Club</option><option value="league">vs League</option><option value="pro">vs Pro</option><option value="pass">Pass and play</option><option value="solo">Solo</option></select><button id="bumpers" aria-pressed="false">Bumpers off</button><button id="new">New game</button></div>
+<h1>Bowling <small id="rec" style="font-size:12px;font-weight:400;color:#b9b4d8"></small></h1>
+<div id="sheet" aria-label="Scoresheet"></div>
+<div id="msg" aria-live="polite">Pick your spot, aim at the arrows, set a little spin, then tap Throw when the meter is in the green.</div>
+<div id="why"></div>
+<canvas id="c" width="320" height="480" tabindex="0" aria-label="Bowling lane"></canvas>
+<div id="meter" aria-hidden="true"><b></b><i></i></div>
+<button id="throw">Throw!</button>
+<div class="ctl"><label for="sx">Start spot</label><input id="sx" type="range" min="-19" max="19" step="0.5" value="-8"><label for="tg">Aim</label><input id="tg" type="range" min="-20" max="20" step="0.5" value="-4"><label for="sp">Spin</label><input id="sp" type="range" min="-1" max="1" step="0.05" value="0.5"></div>
+<div id="log"></div>
+<script type="module" src="/games/bowling/app.js"></script>
+</body>
+</html>

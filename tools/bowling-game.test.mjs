@@ -60,3 +60,13 @@ test('a gutter ball, bumpers, and a thrown ball after the game is over', () => {
   const b = create({ seed: 3, bumpers: true, players: [{ name: 'You' }] }); assert.ok(bowl(b, { x: -19, angle: -0.05, speed: 330, spin: 0 }).result.knocked.length > 0);
   const s = play(create({ seed: 6, players: [{ name: 'V', level: 'pro' }] })); assert.equal(bowl(s, POCKET), null);
 });
+test('the arcade lists Bowling once, an ask finds it, and the page and its files are all there', async () => {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const { GAMES } = await import('../void-live-deploy/lib/arcade-list.js'), { verseGameOf } = await import('../void-live-deploy/skills/verse-game.js');
+  const ids = GAMES.map((g) => g.id); assert.equal(ids.filter((i) => /bowling/.test(i)).length, 1); assert.equal(verseGameOf('play bowling')?.id, 'bowling');
+  const at = (p) => new URL('../' + p, import.meta.url);
+  assert.match(readFileSync(at('void-live-deploy/arcade/index.html'), 'utf8'), /\/games\/bowling\//);
+  assert.match(readFileSync(at('void-live-deploy/games/bowling/index.html'), 'utf8'), /<script type="module" src="\/games\/bowling\/app\.js"><\/script>/);
+  for (const f of ['games/bowling/app.js', 'lib/bowling/game.js', 'lib/bowling/physics.js', 'lib/bowling/rules.js']) assert.ok(existsSync(at('void-live-deploy/' + f)), f);
+  assert.ok(JSON.parse(readFileSync(at('data/game-manifest.json'), 'utf8')).games.bowling);
+});
