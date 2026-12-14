@@ -30,16 +30,15 @@
   #pad{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px auto 4px;width:min(100%,420px)}
   #pad button{font-size:18px;border-radius:12px;min-height:54px}#pad .fire{border-color:#ffd35a}
   #lside,#rside{display:contents}#keys{display:none}
-  /* desktop: the picture takes the full height with a coloured backdrop, and the scoreboard and big buttons sit in panels either side */
+  /* desktop: the picture fills the whole window; the scoreboard and big buttons float over it in two glass panels at the sides */
   @media (min-width:900px) and (min-height:520px) and (min-aspect-ratio:5/4){
-    body{display:grid;grid-template-columns:minmax(250px,1fr) auto minmax(250px,1fr);column-gap:20px;max-width:none;margin:0;padding:10px 24px;align-items:start;background:radial-gradient(ellipse at 50% 35%,#2c8aa8 0,#0d1f2a 70%)}
-    html{background:#0d1f2a}
-    #lside,#rside{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;background:#05030fb8;border:1px solid #5fe0ff;backdrop-filter:blur(5px);align-self:start;margin-top:8px}
-    #lside{justify-self:end;width:min(100%,330px)}#rside{justify-self:start;width:min(100%,330px)}
-    #stage{height:calc(100dvh - 20px);width:auto;aspect-ratio:3/4;max-width:100%}
-    h1{font-size:26px;margin:4px 0}#how{white-space:normal;font-size:14px}.hud{flex-direction:column;gap:2px;font-size:20px}
-    #lside .bar a,#lside .bar button{min-height:48px;font-size:16px}
-    #pad{grid-template-columns:repeat(2,1fr);width:100%;margin:0}#pad button{min-height:68px;font-size:22px}
+    body{display:block;position:relative;max-width:none;margin:0;padding:0}
+    #stage{position:absolute;inset:0}#c{border-radius:0;box-shadow:none}
+    #lside,#rside{display:flex;flex-direction:column;gap:10px;position:absolute;z-index:3;top:18px;width:240px;padding:14px;border-radius:16px;background:#05030fb8;border:1px solid #5fe0ff;backdrop-filter:blur(5px)}
+    #lside{left:20px}#rside{right:20px}
+    h1{font-size:24px;margin:4px 0}#how{white-space:normal;font-size:13px}.hud{flex-direction:column;gap:2px;font-size:19px}
+    #lside .bar a,#lside .bar button{min-height:46px;font-size:15px}
+    #pad{grid-template-columns:repeat(2,1fr);width:100%;margin:0}#pad button{min-height:62px;font-size:21px}
     #keys{display:block;margin:0;font-size:13px;color:#e0d4ff}
   }
 </style>
