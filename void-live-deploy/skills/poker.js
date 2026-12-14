@@ -114,7 +114,8 @@ function mount(th, stageApi) {
   stageApi.bindDrag(el, th);
   stageApi.stage.appendChild(el);
   voidPlays();
-  lift3d(th, stageApi, el, { kind: 'poker', board: table, watchSide: true, title: titleOf(th.game), W: 480, H: 340,
+  lift3d(th, stageApi, el, { kind: 'poker', board: table, watchSide: true, skipHow: true, // the card has its own rules: on a phone the how-to box pushed Fold/Call/Raise under the Ask bar
+    title: titleOf(th.game), W: 480, H: 340,
     snapshot: () => { if (th.game === 'blackjack' && bj) return bj.snapshot(); const v = P.view(th.state, 'you'); return { game: 'holdem', mine: v.mine, theirs: v.theirs, board: v.board, pot: v.pot, stacks: v.stacks, hand: th.state.hand }; } });
 }
 
@@ -134,7 +135,7 @@ export default {
   pokerOf,
   examples: ['play blackjack', 'play poker', "let's play poker", 'play texas holdem', 'a game of poker', "play hold'em against void", 'deal me in'],
   nearMisses: ['poker', 'what is poker', 'poker face', 'how to play poker', 'play chess'],
-  match(lower, text) { return !!pokerOf(text); },
+  match(lower, text) { const hit = !!pokerOf(text); if (hit && typeof document !== 'undefined') { ready().catch(() => {}); import('./scene3d.js').then((m) => m.loadThree()).catch(() => {}); } return hit; }, // start the table's code and the 3D engine the moment the ask is known to be ours, not after routing finishes
   run,
   ready,
   stageKinds: { poker: { mount: ready.mount(mount) } },
