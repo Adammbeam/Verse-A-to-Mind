@@ -6,7 +6,7 @@ import { sheet, position } from '/lib/bowling/rules.js';
 import { makeArt } from './art.js';
 const $ = (id) => document.getElementById(id), c = $('c'), g = c.getContext('2d'), W = 320, H = 480;
 const FAST = new URLSearchParams(location.search).get('fast') ? 0 : 1, KEY = 'a2m.bowling.v1', SND = 'a2m.void.arcade.sound.v1';
-let s, vs = 'club', bumpers = false, phase = 'aim', anim = null, view = null, timer = null, muted = true, audio = null, said = '', why = '', meter = 0;
+let s, vs = 'club', bumpers = false, phase = 'aim', anim = null, view = null, timer = null, muted = true, audio = null, said = '', why = '', meter = 0, timing = '';
 const EMPTY = Array(10).fill(false), aimv = { x: -8, target: -4, spin: 0.5 };
 try { muted = localStorage.getItem(SND) !== '1'; } catch (_) {}
 let rec = { games: 0, wins: 0, best: 0 }; try { rec = { ...rec, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (_) {}
@@ -20,7 +20,11 @@ function draw() {
   art.lane(); // the glossy lane, painted once (./art.js)
   if (phase === 'aim' && !B.current(s).level) { // the path of a perfect release, so you can see the hook before you throw
     const ang = Math.atan2(aimv.target - aimv.x, 180) * 0.97, r = roll(EMPTY, { x: aimv.x, angle: ang, speed: 333, spin: aimv.spin });
-    g.strokeStyle = '#ffd86b88'; g.setLineDash([4, 5]); g.lineWidth = 2; g.beginPath(); r.path.forEach(([x, y], i) => { if (y > LANE.head - 4) return; i ? g.lineTo(px(x, y), py(y)) : g.moveTo(px(x, y), py(y)); }); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(30,20,60,0.45)'; g.lineWidth = 6; g.beginPath(); r.path.forEach(([x, y], i) => { if (y > LANE.head - 4) return; i ? g.lineTo(px(x, y), py(y)) : g.moveTo(px(x, y), py(y)); }); g.stroke();
+    g.strokeStyle = '#ffd86b'; g.setLineDash([7, 5]); g.lineWidth = 2.5; g.beginPath(); r.path.forEach(([x, y], i) => { if (y > LANE.head - 4) return; i ? g.lineTo(px(x, y), py(y)) : g.moveTo(px(x, y), py(y)); }); g.stroke(); g.setLineDash([]);
+    const end = r.path.filter(([, y]) => y <= LANE.head - 4).pop(); if (end) { g.strokeStyle = '#ffd86b'; g.lineWidth = 2; g.beginPath(); g.arc(px(end[0], end[1]), py(end[1]), 6, 0, 7); g.stroke(); }
+    const spot = (v) => (v === 0 ? 'centre' : Math.abs(v) + (v < 0 ? ' left' : ' right')), turn = aimv.spin > 0.05 ? 'hooks right' : aimv.spin < -0.05 ? 'hooks left' : 'rolls straight';
+    g.font = '12px system-ui,sans-serif'; g.textAlign = 'left'; const txt = 'Spot ' + spot(aimv.x) + ' · aim ' + spot(aimv.target) + ' · ' + turn; const tw = g.measureText(txt).width + 12; g.fillStyle = 'rgba(8,10,24,0.78)'; g.fillRect(6, 6, tw, 18); g.fillStyle = '#f2eeff'; g.fillText(txt, 12, 19);
   }
   const frame = view, up = frame ? frame.pins : SPOTS.map((p, i) => [p.x, p.y, s.standing[i] ? 1 : 0]);
   art.pins(up, SPOTS);
@@ -42,7 +46,7 @@ function paintSheet() {
 function hud() {
   paintSheet(); $('rec').textContent = rec.games ? 'Best ' + rec.best + ' · ' + rec.wins + ' of ' + rec.games + ' won' : '';
   $('msg').textContent = said; $('why').textContent = why;
-  const pos = position(B.current(s).rolls); $('throw').hidden = false; $('throw').disabled = phase !== 'aim' || !!B.current(s).level || s.over;
+  const pos = position(B.current(s).rolls); $('throw').hidden = false; $('throw').disabled = !s.over && (phase !== 'aim' || !!B.current(s).level); // at the end it is the New game button, so it stays live
   $('throw').textContent = s.over ? 'Game over: New game' : phase === 'aim' && !B.current(s).level ? 'Throw!  ·  ' + B.current(s).name + ', frame ' + pos.frame + ', ball ' + pos.ball : 'Rolling…';
   $('log').replaceChildren(...s.log.slice(-5).reverse().map((t) => { const d = document.createElement('div'); d.textContent = t; return d; }));
   draw();
@@ -57,7 +61,7 @@ function doBowl(thr) {
 }
 function next() {
   if (s.over) { endGame(); hud(); return; }
-  if (B.current(s).level) { phase = 'verse'; hud(); after(1100, () => { const t = B.verseAim(s); why = t.why; doBowl(t); }); } else { phase = 'aim'; why = ''; hud(); }
+  if (B.current(s).level) { phase = 'verse'; hud(); after(1100, () => { const t = B.verseAim(s); why = t.why; doBowl(t); }); } else { phase = 'aim'; why = timing; timing = ''; hud(); }
 }
 function endGame() {
   phase = 'over'; const totals = s.players.map((p) => sheet(p.rolls).total), mine = totals[0], won = totals.length > 1 && mine >= Math.max(...totals.slice(1)) && mine > Math.max(...totals.slice(1));
@@ -72,7 +76,8 @@ function newGame(o = {}) {
 }
 function throwNow(spec = {}) {
   if (phase !== 'aim' || B.current(s).level || s.over) return null;
-  const thr = B.release(s, { x: spec.x ?? aimv.x, target: spec.target ?? aimv.target, spin: spec.spin ?? aimv.spin, power: spec.power ?? meter });
+  const power = spec.power ?? meter, off = power - B.SWEET, thr = B.release(s, { x: spec.x ?? aimv.x, target: spec.target ?? aimv.target, spin: spec.spin ?? aimv.spin, power });
+  timing = Math.abs(off) <= 0.06 ? 'Timing: clean release, the ball went where you aimed.' : 'Timing: ' + (off < 0 ? 'early' : 'late') + ' by ' + Math.round(Math.abs(off) * 100) + '%, so the ball drifted off your line. Release in the green band.';
   return doBowl(thr);
 }
 // ---- controls ----
@@ -85,7 +90,8 @@ const pick = (e) => { if (phase !== 'aim') return; const r = c.getBoundingClient
 c.addEventListener('pointerdown', (e) => { c.setPointerCapture?.(e.pointerId); pick(e); }); c.addEventListener('pointermove', (e) => { if (e.buttons) pick(e); });
 c.addEventListener('keydown', (e) => { const d = { ArrowLeft: -0.5, ArrowRight: 0.5 }[e.key]; if (d) { e.preventDefault(); setAim(e.shiftKey ? { target: aimv.target + d } : { x: aimv.x + d }); } else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); throwNow(); } });
 // the timing meter swings by itself; the throw takes wherever it is
-const tick = (now) => { meter = 0.5 - 0.5 * Math.cos((now / 1000) * 4.5); $('meter').lastElementChild.style.left = meter * 100 + '%'; requestAnimationFrame(tick); }; if (FAST) requestAnimationFrame(tick); else meter = 0.7;
+$('meter').firstElementChild.style.cssText = 'left:' + (B.SWEET - 0.06) * 100 + '%;width:12%;background:#4fe3e366'; // the green band is exactly the clean-release window
+const tick = (now) => { meter = 0.5 - 0.5 * Math.cos((now / 1000) * 2.6); $('meter').lastElementChild.style.left = meter * 100 + '%'; requestAnimationFrame(tick); }; if (FAST) requestAnimationFrame(tick); else meter = 0.7;
 // ---- the readout ----
 function state() {
   const p = B.current(s), pos = position(p.rolls);
