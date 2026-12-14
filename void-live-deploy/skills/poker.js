@@ -7,19 +7,22 @@
 import { loadLater } from '../lib/load-later.js';
 
 // the rules and the 3D lift load with the first game, not with the routing order (lib/load-later.js, owner 2026-10-30)
-let P, lift3d;
+let P, lift3d, BJ;
 export const ready = loadLater(() => Promise.all([
   import('./poker-rules.js'),
   import('./lift3d.js'),
-]).then(([p, l]) => { P = p; ({ lift3d } = l); }));
+  import('./blackjack-table.js'),
+]).then(([p, l, b]) => { P = p; ({ lift3d } = l); BJ = b; }));
 
 export function pokerOf(text) {
   const t = String(text || '').trim().toLowerCase().replace(/[?!.]+$/, '').replace(/\s+/g, ' ');
-  if (/^(?:(?:let'?s|lets|can we|i want to|wanna)\s+)?(?:play|start|open|deal|new)\s+(?:a\s+(?:game|hand|round)\s+of\s+|some\s+)?(?:poker|texas hold ?'?em|hold ?'?em)(?:\s+(?:game|hand))?(?:\s+(?:with|against)\s+(?:me|(?:verse|void)|you))?$/.test(t)) return { kind: 'game' };
+  // Blackjack is the card table's second game (skills/blackjack-table.js): same card, same chips, one game picker
+  if (/^(?:(?:let'?s|lets|can we|i want to|wanna)\s+)?(?:play|start|open|deal|new)\s+(?:a\s+(?:game|hand|round)\s+of\s+|some\s+)?(?:blackjack|black jack|twenty[- ]one|21)(?:\s+(?:game|hand))?(?:\s+(?:with|against)\s+(?:me|(?:verse|void)|you))?$|^(?:a\s+)?(?:game|hand)\s+of\s+(?:blackjack|black jack|twenty[- ]one)$/.test(t)) return { kind: 'game', game: 'blackjack' };
+  if (/^(?:(?:let'?s|lets|can we|i want to|wanna)\s+)?(?:play|start|open|deal|new)\s+(?:a\s+(?:game|hand|round)\s+of\s+|some\s+)?(?:poker|card table|texas hold ?'?em|hold ?'?em)(?:\s+(?:game|hand))?(?:\s+(?:with|against)\s+(?:me|(?:verse|void)|you))?$/.test(t)) return { kind: 'game' };
   if (/^(?:a\s+)?(?:game|hand)\s+of\s+(?:poker|texas hold ?'?em|hold ?'?em)$|^deal\s+(?:me\s+)?(?:in|a\s+hand)$/.test(t)) return { kind: 'game' };
   return null;
 }
-const timers = new WeakMap();
+const timers = new WeakMap(), switchers = new WeakMap();
 const red = (c) => ((c / 13) | 0) === 1 || ((c / 13) | 0) === 2;
 
 function cardEl(c) {
@@ -36,7 +39,7 @@ function mount(th, stageApi) {
   el.className = 'thing kept-card game-card poker-card';
   el.dataset.id = th.id;
   el.style.cssText = 'left:' + th.x + 'px;top:' + th.y + 'px;width:min(420px, calc(100vw - 20px))';
-  el.innerHTML = '<div class="g-head"><span class="g-title">Poker</span><span class="g-sub">Texas Hold’em · play money</span></div>';
+  el.innerHTML = '<div class="g-head"><span class="g-title">Card table</span><span class="g-sub">play money</span></div>';
   const wrap = document.createElement('div'); wrap.className = 'g-board';
   const table = document.createElement('div'); table.className = 'pk-table';
   table.style.cssText = 'background:radial-gradient(ellipse at 50% 40%,#2f8a57,#17563a);border:8px solid #5a3a22;border-radius:120px;padding:14px 10px;text-align:center;color:#eaf6ee';
@@ -58,7 +61,7 @@ function mount(th, stageApi) {
   const save = () => stageApi.save && stageApi.save();
   function voidPlays() {
     clearTimeout(timers.get(th));
-    if (th.state.toAct !== 'void' || th.state.result || th.state.over) return;
+    if (th.game === 'blackjack' || th.state.toAct !== 'void' || th.state.result || th.state.over) return;
     timers.set(th, setTimeout(() => { th.state = P.voidAct(th.state); save(); paint(); voidPlays(); }, 900));
   }
   function paint() {
@@ -80,29 +83,53 @@ function mount(th, stageApi) {
     log.textContent = '';
     for (const l of s.log.slice(-12).reverse()) { const line = document.createElement('div'); line.textContent = (l.who ? l.who + ' ' : '') + l.text; if (l.why) { const w = document.createElement('span'); w.style.color = 'var(--ink,#ddd)'; w.textContent = ' · because ' + l.why; line.appendChild(w); } log.appendChild(line); }
   }
-  el.append(wrap, status, stacks, bar, foot, log);
-  paint();
+  const hold = document.createElement('div'); hold.append(wrap, status, stacks, bar, foot, log);
+  // the game picker: Texas Hold’em and Blackjack share this card, this felt and these chips (a hand in play is put back, bets returned)
+  const picker = document.createElement('div'); picker.style.cssText = 'display:flex;gap:6px;margin:4px 0'; picker.setAttribute('role', 'group'); picker.setAttribute('aria-label', 'Game');
+  const pickB = {}; let bj = null;
+  for (const [g, name] of [['holdem', 'Texas Hold’em'], ['blackjack', 'Blackjack']]) { pickB[g] = btn(name, 'pk-pick', () => setGame(g)); pickB[g].dataset.game = g; picker.appendChild(pickB[g]); }
+  const chipsNow = () => th.game === 'blackjack' && bj ? bj.chips() : { you: th.state.stacks.you + th.state.bet.you, verse: th.state.stacks.void + th.state.bet.void };
+  function setGame(g) {
+    if (g === (th.game || 'holdem')) return;
+    let c = chipsNow(); if (c.you < 10 || c.verse < 10) c = { you: 500, verse: 500 };
+    clearTimeout(timers.get(th));
+    if (g === 'blackjack') { th.bj = null; bj = null; if (bjBox) bjBox.remove(); bjBox = null; mountBj(c); }
+    else { const s = P.create({ stack: 1000 }); s.stacks = { you: c.you, void: c.verse }; th.state = P.deal(s); }
+    th.game = g; if (g !== 'blackjack') delete window.blackjack; save(); show(); voidPlays();
+  }
+  let bjBox = null;
+  function mountBj(c) { bj = BJ.mountBlackjack({ th, cardEl, save, btn, chips: c || { you: 1000, verse: 1000 } }); bjBox = bj.el; el.appendChild(bjBox); window.blackjack = bj.agent; }
+  function show() {
+    const g = th.game || 'holdem', b = g === 'blackjack';
+    if (b && !bj) mountBj(); hold.hidden = b; if (bjBox) bjBox.hidden = !b; if (b) bj.paint(); else paint();
+    for (const k of Object.keys(pickB)) pickB[k].setAttribute('aria-pressed', String(k === g));
+    el.querySelector('.g-title').textContent = b ? 'Blackjack' : 'Poker'; el.querySelector('.g-sub').textContent = b ? 'Verse deals · play money' : 'Texas Hold’em · play money';
+  }
+  switchers.set(th, setGame);
+  el.append(picker, hold);
+  show();
   stageApi.bindDrag(el, th);
   stageApi.stage.appendChild(el);
   voidPlays();
   lift3d(th, stageApi, el, { kind: 'poker', board: table, title: 'Poker', W: 480, H: 340,
-    snapshot: () => { const v = P.view(th.state, 'you'); return { mine: v.mine, theirs: v.theirs, board: v.board, pot: v.pot, stacks: v.stacks, hand: th.state.hand }; } });
+    snapshot: () => { if (th.game === 'blackjack' && bj) return bj.snapshot(); const v = P.view(th.state, 'you'); return { mine: v.mine, theirs: v.theirs, board: v.board, pot: v.pot, stacks: v.stacks, hand: th.state.hand }; } });
 }
 
 async function run(text, api) {
-  if (!pokerOf(text)) return 'none';
+  const want = pokerOf(text); if (!want) return 'none';
   await ready();
   const existing = Object.values(api.stage.things()).find((t) => t.kind === 'poker');
+  if (existing && switchers.get(existing)) switchers.get(existing)(want.game || 'holdem');
   if (existing) { if (api.stage.center) api.stage.center(existing.id); else api.stage.render(); return 'poker'; }
-  api.summon('poker', { state: P.create(), x: Math.max(10, Math.round(innerWidth / 2 - 400)), y: 50 });
-  api.say('Poker · Texas Hold’em for play money · Verse can’t see your cards');
+  api.summon('poker', { state: P.create(), game: want.game || 'holdem', x: Math.max(10, Math.round(innerWidth / 2 - 400)), y: 50 });
+  api.say(want.game === 'blackjack' ? 'Blackjack · the card table, play money · pick Texas Hold’em at the top any time' : 'Poker · Texas Hold’em for play money · Verse can’t see your cards · pick Blackjack at the top any time');
   return 'poker';
 }
 
 export default {
   name: 'poker',
   pokerOf,
-  examples: ['play poker', "let's play poker", 'play texas holdem', 'a game of poker', "play hold'em against void", 'deal me in'],
+  examples: ['play blackjack', 'play poker', "let's play poker", 'play texas holdem', 'a game of poker', "play hold'em against void", 'deal me in'],
   nearMisses: ['poker', 'what is poker', 'poker face', 'how to play poker', 'play chess'],
   match(lower, text) { return !!pokerOf(text); },
   run,

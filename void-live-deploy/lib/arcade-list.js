@@ -36,7 +36,7 @@ export const GAMES = [
   row('battleship', 'Sea Battle', 'vs', q('play battleship'), 'You fire. Verse fires back.'),
   row('monopoly', 'The Landlord’s Game', 'vs', q('play monopoly'), 'You roll and buy. Verse plays the other seat.'),
   row('voidquest', 'VoidQuest', 'vs', q('play voidquest'), 'A property game on Verse’s own board.'),
-  row('poker', 'Poker', 'vs', q('play poker'), 'A hand against Verse.'),
+  row('poker', 'Card table', 'vs', q('play poker'), 'One table, one set of chips, two games against Verse: Texas Hold’em or Blackjack with a coach and a drill. Pick the game at the top.'),
   row('fireworks', 'Fireworks', 'vs', q('play fireworks'), 'A card game you play with Verse.'),
   row('aggravation', 'Star Marbles', 'vs', q('play aggravation'), 'You race one set of marbles. Verse races the other.'),
   row('ringer', 'Ringer', 'solo', q('play marbles'), 'Flick a marble on the ring.'),
