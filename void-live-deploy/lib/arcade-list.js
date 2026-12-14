@@ -8,7 +8,7 @@ const row = (id, name, mode, where, line) => ({ id, name, mode, where, line });
 export const GAMES = [
   row('debris-field', 'Debris Field', 'vs', 'here', 'One ship. Arrows or WASD move it, and it fires by itself. Crystals change the guns. Beat Verse’s marks.'),
   row('gap-glide', 'Gap Glide', 'vs', 'here', 'Tap or press space to lift through the gates. Verse is the ghost score to beat.'),
-  row('void-breaker', 'Verse Breaker', 'solo', '/games/void-breaker/', 'Move the paddle and clear the wall (Space or a tap launches the ball), with a daily wall. Duel mode is the old Verse Pong: you against Verse, first to 7.'),
+  row('void-breaker', 'Verse Breaker', 'solo', '/games/void-breaker/', 'Move the paddle and clear the wall (Space or a tap launches the ball), with a daily wall. Duel mode is the old Verse Pong: you against Verse, first to 7. Courts adds Doubles, Hockey, Squash and side-view Tennis.'),
   row('adventure', 'Verse Adventure', 'solo', '/games/adventure/', 'A branching story. Read a page, then pick what happens next.'),
   row('kaypro', 'Beacon Keeper', 'solo', '/games/kaypro/', 'A text adventure in green phosphor. Type commands, solve the station, light the Beacon.'),
   row('dim-void', 'Dim the Verse', 'solo', '/games/dim-void/', 'Tap a lamp to flip it and its neighbours until the board is dark.'),

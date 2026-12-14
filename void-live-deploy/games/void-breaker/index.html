@@ -21,6 +21,7 @@
   #level.bump{transform:scale(1.12);border-color:#7af5ff;box-shadow:0 0 16px #7af5ff55}
   #bar{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:8px;z-index:4}
   button{font:inherit;font-size:14px;color:#f3eeff;background:#1c1238dd;border:1px solid #ffffff34;border-radius:11px;padding:8px 14px;min-height:40px;cursor:pointer}
+  #courts{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:4;font-size:14px;color:#f3eeff;background:#1c1238dd;border:1px solid #ffffff34;border-radius:11px;padding:8px 14px;min-height:40px;display:inline-flex;align-items:center;text-decoration:none}
   button[aria-pressed="true"]{border-color:#7af5ff;background:#123a4add}
   button:focus-visible{outline:2px solid #7af5ff;outline-offset:2px}
   #new-note{position:fixed;left:50%;top:max(64px,calc(env(safe-area-inset-top) + 56px));transform:translateX(-50%);width:min(92vw,560px);text-align:center;font-weight:500;font-size:13px;color:#cfc4ff;background:#140c2ccc;border:1px solid #ffffff22;border-radius:12px;padding:6px 10px;pointer-events:none;transition:opacity .6s;z-index:4}#new-note:empty{display:none}
@@ -31,7 +32,7 @@
 <h1 style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Verse Breaker</h1>
 <canvas id="c" aria-label="Verse Breaker game. Move the paddle with your finger, the mouse, or the arrow keys. Space or tap launches the ball."></canvas>
 <div id="hud"><span id="score">Score 0</span><span id="best">Best 0</span><span id="lives">♥♥♥</span><span id="level">Level 1</span></div>
-<div id="bar"><button id="duel" aria-pressed="false" title="Play Verse head to head: first to 7">Duel</button><button id="daily" aria-pressed="false">Daily wall</button><button id="mute" aria-pressed="false">Sound on</button><button id="pause">Pause</button></div>
+<a id="courts" title="Doubles, Hockey, Squash and Tennis" href="/games/void-breaker/courts/">Courts</a><div id="bar"><button id="duel" aria-pressed="false" title="Play Verse head to head: first to 7">Duel</button><button id="daily" aria-pressed="false">Daily wall</button><button id="mute" aria-pressed="false">Sound on</button><button id="pause">Pause</button></div>
 <div id="new-note"></div>
 <script type="module" src="/games/back.js"></script>
 <script type="module" src="/games/void-breaker/app.js"></script>

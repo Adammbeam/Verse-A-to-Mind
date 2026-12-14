@@ -802,6 +802,16 @@ SPECS['/games/snake/'] = async (t) => {
   await t.p.keyboard.press('ArrowUp'); await t.p.keyboard.press('ArrowRight'); await t.p.click('#pause'); await t.p.click('#pause');
   t.ok(true, 'turning, pause and resume do not throw');
 };
+// /games/void-breaker/courts/: Breaker's paddle courts beside Duel: a mode starts against Verse, the keys move the paddle, Hockey and Tennis draw their courts, pause works
+SPECS['/games/void-breaker/courts/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.versePong, null, { timeout: 10000 });
+  await t.p.click('#go'); await t.p.keyboard.down('KeyS'); await t.p.waitForTimeout(500); await t.p.keyboard.up('KeyS');
+  const s = await t.p.evaluate(() => window.versePong.state);
+  t.ok(s.phase === 'play' && s.t > 0.2, 'a match started against Verse');
+  for (const m of ['hockey', 'tennis']) { await t.p.evaluate((x) => window.versePong.start(x), m); await t.p.waitForTimeout(300); t.ok((await t.p.evaluate(() => window.versePong.state.mode)) === m, m + ' runs'); }
+  await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.versePong.paused), 'pause works');
+};
 // /games/pong/ now forwards to Verse Breaker's Duel mode: the old address lands on a table with Verse's paddle, the score line and the old best rally
 SPECS['/games/pong/'] = async (t) => {
   await t.p.reload();
