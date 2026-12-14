@@ -6,7 +6,7 @@ import { ownerAccount } from './guard.js';
 export const SHOP_EVERY = 6 * 60 * 60 * 1000;
 export const SLOW_MS = 2500;
 const SITE = 'https://a-to-mind.com';
-export const GAMES = Object.freeze(['/games/adventure/', '/games/baseball/', '/games/color-match/', '/games/comet-chase/', '/games/dim-void/', '/games/jrpg/', '/games/kaypro/', '/games/maze-dash/', '/games/memory-pairs/', '/games/merge-void/', '/games/null-sweep/', '/games/number-climb/', '/games/orbit-catch/', '/games/pong/', '/games/roguelike/', '/games/snake/', '/games/stack-tower/', '/games/starfall-stacks/', '/games/star-tap/', '/games/void-breaker/']);
+export const GAMES = Object.freeze(['/games/adventure/', '/games/baseball/', '/games/bowling/', '/games/color-match/', '/games/comet-chase/', '/games/dim-void/', '/games/jrpg/', '/games/kaypro/', '/games/maze-dash/', '/games/memory-pairs/', '/games/merge-void/', '/games/null-sweep/', '/games/number-climb/', '/games/orbit-catch/', '/games/pong/', '/games/roguelike/', '/games/snake/', '/games/stack-tower/', '/games/starfall-stacks/', '/games/star-tap/', '/games/void-breaker/']);
 const WIDTHS = Object.freeze([
   { id: 'desktop', ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 VerseShopper/1' },
   { id: 'phone', ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1 VerseShopper/1' },

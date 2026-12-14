@@ -17,6 +17,7 @@ export const GAMES = [
   row('null-sweep', 'Null Sweep', 'solo', '/games/null-sweep/', 'Open the safe cells. The first tap is always safe. Flag the mines.'),
   row('pong', 'Verse Pong', 'vs', '/games/pong/', 'You are the left paddle. First to 7. Verse plays the right one.'),
   row('baseball', 'Baseball', 'vs', '/games/baseball/', 'Bat with one-button timing and pitch to a target. Verse reads the pitches you repeat and says why it swung or laid off.'),
+  row('bowling', 'Bowling', 'vs', '/games/bowling/', 'Ten frames against a Verse bowler: pick your spot, aim, spin and time the throw. Real strike and spare scoring, and bowlers that say what they are aiming at.'),
   row('roguelike', 'Voidspire Descent', 'solo', '/games/roguelike/', 'A turn-based descent. You are the gold square. Arrows or WASD move.'),
   row('snake', 'Verse Snake', 'solo', '/games/snake/', 'Steer the snake. Edges wrap. Golden fruit is worth three.'),
   row('star-tap', 'Star Tap', 'solo', '/games/star-tap/', 'Tap the stars before they fade. Thirty seconds.'),
