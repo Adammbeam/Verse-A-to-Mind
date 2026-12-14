@@ -86,12 +86,23 @@ test('save and load give back the same game, and the next shards stay the same',
   const h = createGame({ seed: 1 }).load(text); assert.deepEqual(h.state, g.state); g.hardDrop(); h.hardDrop(); assert.deepEqual(h.state.queue, g.state.queue);
 });
 
-test('the arcade lists Starfall Stacks next to Stack Tower, an ask finds it, and Stack Tower links to it', async () => {
+test('the arcade lists Starfall Stacks once, and Stack Tower asks and links land on its Tower mode', async () => {
   const { GAMES } = await import('../void-live-deploy/lib/arcade-list.js'), { verseGameOf } = await import('../void-live-deploy/skills/verse-game.js');
-  const ids = GAMES.map((x) => x.id); assert.equal(ids.indexOf('starfall-stacks'), ids.indexOf('stack-tower') + 1);
-  assert.equal(verseGameOf('play starfall stacks')?.id, 'starfall-stacks');
+  const ids = GAMES.map((x) => x.id); assert.ok(ids.includes('starfall-stacks')); assert.equal(ids.includes('stack-tower'), false, 'Stack Tower is a mode of Starfall Stacks now');
+  assert.equal(verseGameOf('play starfall stacks')?.id, 'starfall-stacks'); assert.equal(verseGameOf('play stack tower')?.where, '/games/starfall-stacks/?mode=tower');
   for (const page of ['arcade/index.html', 'games/stack-tower/index.html']) assert.match(readFileSync(new URL('../void-live-deploy/' + page, import.meta.url), 'utf8'), /\/games\/starfall-stacks\//, page);
   assert.ok(JSON.parse(readFileSync(new URL('../data/game-manifest.json', import.meta.url), 'utf8')).games['starfall-stacks']);
   const page = readFileSync(new URL('../void-live-deploy/games/starfall-stacks/index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(page, /tetris/i, 'no borrowed name on the page');
+});
+
+test('Tower mode (Stack Tower folded in): overhang is cut, a perfect drop snaps and scores double, three in a row grow it back, a miss ends it', async () => {
+  const { createTower, TOWER } = await import('../void-live-deploy/lib/starfall/tower.js');
+  const t = createTower(), s = t.state; for (let i = 0; i < 9; i++) t.tick();
+  assert.equal(t.drop(), 'cut'); assert.ok(s.cur.w < TOWER.start && s.score === 1);
+  const p = createTower(), q = p.state;
+  for (let i = 0; i < 20000 && q.height < 6; i++) { if (Math.abs(q.cur.x - q.tower.at(-1).x) < 0.05) p.drop(); else p.tick(1 / 240); }
+  assert.equal(q.perfects, 6); assert.equal(q.score, 12); assert.equal(q.cur.w, TOWER.start);
+  const m = createTower(); m.state.cur.x = 8; m.state.cur.w = 1; assert.equal(m.drop(), 'miss'); assert.equal(m.state.phase, 'over');
+  const r = createTower(); r.tick(); r.drop(); const again = createTower().load(r.save()); assert.deepEqual(again.state, r.state);
 });
