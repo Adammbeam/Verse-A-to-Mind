@@ -36,11 +36,11 @@ test('every game state has the same top keys; the game\'s own extras sit under d
 });
 test('every Arcade game page loads the kit in its head, before the game runs', () => {
   const dir = new URL('../void-live-deploy/games/', import.meta.url);
-  const games = ['baseball', 'bowling', 'color-match', 'comet-chase', 'dim-void', 'jrpg', 'kaypro', 'memory-pairs', 'orbit-arena', 'merge-void', 'null-sweep', 'number-climb', 'roguelike', 'rom-workbench', 'snake', 'star-tap', 'starcode', 'starfall-stacks', 'voidquest', 'void-breaker'];
+  const games = ['baseball', 'bowling', 'color-match', 'comet-chase', 'dim-void', 'jrpg', 'kaypro', 'memory-pairs', 'orbit-arena', 'merge-void', 'null-sweep', 'number-climb', 'roguelike', 'rom-workbench', 'snake', 'star-tap', 'starcode', 'starfall-stacks', 'voidquest', 'void-breaker', 'sky-guard', 'verse', 'skyway', 'void-breaker/courts', 'adventure'];
   for (const g of games) { const html = fs.readFileSync(new URL(g + '/index.html', dir), 'utf8'); const i = html.search(/<script src="\/games\/verse-play\.js"( data-exact)?><\/script>/); assert.ok(i > 0 && i < html.indexOf('</head>'), g); }
 });
 test('real-time games that replay exactly opt in with data-exact, and the kit keeps the browser clock for itself', () => {
   const dir = new URL('../void-live-deploy/games/', import.meta.url);
-  for (const g of ['snake', 'void-breaker', 'voidquest', 'starfall-stacks']) assert.match(fs.readFileSync(new URL(g + '/index.html', dir), 'utf8'), /verse-play\.js" data-exact>/, g);
+  for (const g of ['snake', 'void-breaker', 'voidquest', 'starfall-stacks', 'sky-guard', 'verse', 'skyway', 'void-breaker/courts']) assert.match(fs.readFileSync(new URL(g + '/index.html', dir), 'utf8'), /verse-play\.js" data-exact>/, g);
   assert.doesNotMatch(src.replace(/var n(ST|SI|CT|RAF|CAF|Perf) = [^;]*;/, ''), /[^.\w]setTimeout\(|[^.\w]requestAnimationFrame\(/);
 });
