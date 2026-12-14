@@ -10,7 +10,6 @@ Built by `node tools/parity.mjs --write`. One file per site in this folder; each
 | 17 | /calendar/ | Events added from your email | missing | calendar.online, teamup.com, cozi.com, proton.me, outlook.live.com, Google Calendar, any.do |
 | 16 | /translate/ | A browser extension | partial | imtranslator.net, systransoft.com, itranslate.com, translate.yandex.com, deepl.com, Google Translate |
 | 16 | /translate/ | An account that keeps your things on every device | partial | translate.com, systransoft.com, mymemory.translated.net, deepl.com, Google Translate, randomtranslator.com |
-| 16 | /markets/ | Historical prices to download | missing | stooq.com, tradingview.com, marketwatch.com, google.com, macrotrends.net, Yahoo Finance |
 | 16 | /news/ | Newsletters and alerts | missing | rnz.co.nz, channelnewsasia.com, france24.com, dw.com, euronews.com, aljazeera.com, theguardian.com, BBC News and 3 more |
 | 16 | /news/ | The same story from several sides | missing | rnz.co.nz, channelnewsasia.com, france24.com, dw.com, euronews.com, aljazeera.com, theguardian.com, BBC News and 3 more |
 | 15 | /notes/ | An account that keeps your things on every device | partial | anotepad.com, simplenote.com, evernote.com, notion.so, Google Docs |
@@ -25,9 +24,7 @@ Built by `node tools/parity.mjs --write`. One file per site in this folder; each
 | 12 | /calendar/ | Out of office that declines invites | missing | outlook.live.com, Google Calendar |
 | 12 | /news/ | Reader comments | missing | rnz.co.nz, channelnewsasia.com, france24.com, euronews.com, theguardian.com, BBC News, npr.org |
 | 11 | /scores/ | Goal and score alerts | missing | 365scores.com, fotmob.com, livescore.com, onefootball.com, flashscore.com, ESPN |
-| 10 | /markets/ | An account that keeps your things on every device | partial | marketwatch.com, google.com, stockanalysis.com, companiesmarketcap.com, finviz.com |
 | 10 | /podcasts/ | Hosts, guests and credits | missing | podchaser.com, podbean.com, Apple Podcasts, podcastindex.org, listennotes.com |
-| 10 | /markets/ | Price alerts | missing | investing.com, tradingview.com, stockanalysis.com, finviz.com, Yahoo Finance |
 | 9 | /kanban/ | A public API | missing | abacktools.com, wekan.fi, kanbanflow.com, Trello |
 | 9 | /notes/ | A public API | missing | anotepad.com, simplenote.com, evernote.com, notion.so |
 | 9 | /markets/ | Discussion and ideas from other investors | missing | investing.com, tradingview.com, stockanalysis.com, Yahoo Finance |
