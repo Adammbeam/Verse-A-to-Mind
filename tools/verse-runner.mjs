@@ -30,6 +30,7 @@ import { wipeRefusal, deletedNames, allowWipe } from './wipe-guard.mjs';
 import { runnerSecrets } from './runner-token-guard.mjs';
 import { createAwake } from './keep-awake.mjs';
 import { fold } from './growth-fold.mjs';
+import { writeVersion } from './verse-version.mjs';
 import { phaseTimer, fmtPhases, runnerConcurrency } from './gate-timing.mjs';
 import * as RM from './runner-multi.mjs';
 
@@ -117,6 +118,12 @@ export function foldServedLedger(dir) {
   return fold({ ledger: join(dir, 'void-live-deploy', 'void.growth.json'), dir: join(dir, 'growth', 'entries'), keep: true });
 }
 
+/** Write this tree's version number (Verse 1.<landed change requests>) to void-live-deploy/version.json, so every landing
+ *  ships a higher number for /api/version, /whats-new/ and the build notes. A failure here never stops a deploy. */
+export function stampVersion(dir) {
+  try { return writeVersion(dir); } catch (_) { return null; }
+}
+
 /** the wrangler command for this machine: Windows needs cmd.exe to run the npx.cmd shim. Pure. */
 export function deployCommand(sha, platform = process.platform) {
   const args = ['--yes', 'wrangler', 'pages', 'deploy', '.', '--project-name', PROJECT(), '--branch', 'main', '--commit-hash', sha, '--commit-message', 'verse-runner ' + sha.slice(0, 9)];
@@ -126,6 +133,7 @@ export function deployCommand(sha, platform = process.platform) {
 export async function deploy(dir, sha, { run = sh, f = fetch } = {}) {
   try { foldServedLedger(dir); }
   catch (e) { return { ok: false, why: 'changelog fold failed: ' + String(e && e.message || e).slice(0, 300) }; }
+  stampVersion(dir);
   const { cmd, args } = deployCommand(sha);
   // wrangler reads functions/ and wrangler.toml from where it runs, and both live in void-live-deploy: run there, or the upload has the files and no API (404 on /api/health)
   const d = await run(cmd, args, { cwd: join(dir, 'void-live-deploy'), env: process.env });

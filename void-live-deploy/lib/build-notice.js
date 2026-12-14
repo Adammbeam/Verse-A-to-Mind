@@ -5,6 +5,7 @@
 // to every saved subscription. The push signing key is created on first use and kept in that same database.
 import { assetBuildId } from './build-id.js';
 import { plain } from './layer/whats-new.js';
+import { readVersion } from './verse-version.js';
 
 export const SITE = 'https://a-to-mind.com';
 const HOUR6 = 6 * 3600e3;
@@ -68,6 +69,14 @@ export function entriesForBuild(all, watermark, now) {
 }
 
 /** the note a person reads: what shipped, then when it went live. */
+/** the same note, led by the version it shipped in: "Verse 1.199 · ...". Pure. */
+export function withVersion(text, version) {
+  const v = String(version || '').trim();
+  if (!/^\d+\.\d+$/.test(v) || String(text).startsWith('Verse ' + v)) return text;
+  const out = 'Verse ' + v + ' · ' + text;
+  return out.length > 500 ? out.slice(0, 500).trimEnd() : out;
+}
+
 export function noticeText(entries, whenIso) {
   const bits = [];
   for (const e of entries || []) { const line = plain(e.what); if (line) bits.push(line); }
@@ -183,13 +192,14 @@ export async function noticeNewBuild(env, opt = {}) {
   const all = opt.entries || await ledger(env, origin);
   const picked = entriesForBuild(all, mark && mark.v, now);
   const at = new Date(now).toISOString();
-  const text = noticeText(picked, at);
+  const record = await readVersion(env, origin);
+  const text = withVersion(noticeText(picked, at), record && record.version);
   const won = await env.DB.prepare('INSERT OR IGNORE INTO void_build_notice (id, sha, at, text) VALUES (?, ?, ?, ?)').bind(sha, sha, at, text).run();
   const newest = (Array.isArray(all) ? all : []).reduce((m, e) => (e && e.at > m ? e.at : m), (mark && mark.v) || '');
   await env.DB.prepare("INSERT INTO void_build_state (k, v) VALUES ('sha', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(sha).run();
   if (newest) await env.DB.prepare("INSERT INTO void_build_state (k, v) VALUES ('entryAt', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(newest).run();
   if (!changed(won)) return { fresh: false, sha };
-  const payload = { title: 'Verse shipped', body: text.slice(0, 240), url: '/updates/', tag: 'verse-' + sha.slice(0, 12) };
+  const payload = { title: record && record.label ? record.label + ' shipped' : 'Verse shipped', body: text.slice(0, 240), url: '/updates/', tag: 'verse-' + sha.slice(0, 12) };
   const sent = await sendAll(env, payload, opt.fetchFn || fetch, now).catch(() => 0);
   return { fresh: true, sha, text, sent };
 }
