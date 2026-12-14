@@ -1,5 +1,6 @@
 // Baseball page: a canvas strike zone, your pitch buttons and one Swing button, around the rules in lib/baseball/engine.js. ?fast=1 plays the pitches 20x faster (tests).
 import * as E from '/lib/baseball/engine.js';
+import { makeArt } from './art.js';
 const $ = (id) => document.getElementById(id), c = $('c'), g = c.getContext('2d'), W = 320, H = 400;
 const FAST = new URLSearchParams(location.search).get('fast') ? 0.25 : 1, KEY = 'a2m.baseball.v1', SND = 'a2m.void.arcade.sound.v1';
 let s, flight = null, pause = null, sel = 'fast', muted = true, audio = null, ghost = null;
@@ -9,21 +10,16 @@ const beep = (f, d = 0.06) => { if (muted) return; try { audio ||= new (window.A
 $('sound').onclick = () => { muted = !muted; try { localStorage.setItem(SND, muted ? '0' : '1'); } catch (_) {} paintSound(); beep(660); };
 const paintSound = () => { $('sound').textContent = muted ? 'Sound off' : 'Sound on'; $('sound').setAttribute('aria-pressed', String(!muted)); };
 // the strike zone: a 5 by 5 target, the middle 3 by 3 is the zone; the plate view is x 40..280, y 80..320
+const DPR = Math.min(2, devicePixelRatio || 1); c.width = W * DPR; c.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0); // sharp on phones
+const art = makeArt(g, W, H, DPR);
 const GX = 40, GY = 80, CELL = 48, cellOf = (x, y) => ({ x: Math.floor((x - GX) / CELL), y: Math.floor((y - GY) / CELL) });
+// the picture: a ballpark at night drawn by ./art.js; this works out where the pitch is and hands it over
 function draw() {
-  g.fillStyle = '#0b1020'; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#1a1633'; g.fillRect(GX + CELL, GY + CELL, CELL * 3, CELL * 3);
-  g.strokeStyle = '#2f2a55'; g.lineWidth = 1; for (let i = 0; i <= 5; i++) { g.beginPath(); g.moveTo(GX + i * CELL, GY); g.lineTo(GX + i * CELL, GY + 5 * CELL); g.moveTo(GX, GY + i * CELL); g.lineTo(GX + 5 * CELL, GY + i * CELL); g.stroke(); }
-  g.strokeStyle = '#7aa7ff'; g.lineWidth = 2; g.strokeRect(GX + CELL, GY + CELL, CELL * 3, CELL * 3);
-  g.fillStyle = '#e8e6f5'; g.beginPath(); g.moveTo(130, 372); g.lineTo(190, 372); g.lineTo(190, 382); g.lineTo(160, 392); g.lineTo(130, 382); g.closePath(); g.fill();
-  const bats = s.batting === 'you';
-  g.fillStyle = '#b9b4d8'; g.font = '13px system-ui'; g.textAlign = 'center'; g.fillText(bats ? 'You bat: swing as the ball reaches the plate' : 'You pitch: pick a pitch, then tap where it goes', W / 2, 24);
-  if (flight) { const t = Math.min(1, (performance.now() - flight.t0) / (flight.p.ms * FAST)), p = flight.p, gx = GX + (p.x + 0.5) * CELL, gy = GY + (p.y + 0.5) * CELL;
+  const now = performance.now(); let ball = null;
+  if (flight) { const t = Math.min(1, (now - flight.t0) / (flight.p.ms * FAST)), p = flight.p, gx = GX + (p.x + 0.5) * CELL, gy = GY + (p.y + 0.5) * CELL;
     const curve = p.type === 'curve' ? (1 - t) * -30 : p.type === 'slider' ? (1 - t) * 20 : 0, drop = p.type === 'change' ? Math.sin(t * Math.PI) * -10 : 0;
-    const x = W / 2 + (gx - W / 2) * t + curve * (1 - t), y = 60 + (gy - 60) * t * t * (p.type === 'fast' ? 0.9 : 1) + drop; g.fillStyle = '#ffd86b'; g.beginPath(); g.arc(x, y, 3 + 11 * t, 0, 7); g.fill();
-    g.strokeStyle = '#4fe3e3'; g.lineWidth = 2; g.beginPath(); g.arc(W / 2, 336, 16, 0, 7); g.stroke(); }
-  if (ghost && !flight) { g.fillStyle = ghost.zone ? '#4fe3e3' : '#ff8aa1'; g.globalAlpha = 0.6; g.beginPath(); g.arc(GX + (ghost.x + 0.5) * CELL, GY + (ghost.y + 0.5) * CELL, 12, 0, 7); g.fill(); g.globalAlpha = 1; }
-  [[286, 360, 0], [262, 336, 1], [238, 360, 2]].forEach(([x, y, i]) => { g.fillStyle = s.bases[i] ? '#ffd86b' : '#2f2a55'; g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-7, -7, 14, 14); g.restore(); });
+    ball = { t, x: W / 2 + (gx - W / 2) * t + curve * (1 - t) + 4 * (1 - t), y: 76 + (gy - 76) * t * t * (p.type === 'fast' ? 0.9 : 1) + drop, r: 2 + 10 * t }; }
+  art.draw({ s, ball, ghost: flight ? null : ghost, cells: { GX, GY, CELL }, hint: s.over ? '' : s.batting === 'you' ? 'You bat: swing as the ball reaches the plate' : 'You pitch: pick a pitch, then tap where it goes' }, now);
 }
 function hud() {
   $('inn').textContent = (s.half === 'top' ? 'Top ' : 'Bottom ') + E.ordinal(s.inning); $('outs').textContent = s.outs + ' out'; $('count').textContent = s.balls + '-' + s.strikes;
@@ -35,7 +31,7 @@ function hud() {
 function say(msg, why) { $('msg').textContent = msg; $('why').textContent = why || ''; }
 function after(ms, fn) { clearTimeout(pause); pause = setTimeout(() => { pause = null; fn(); }, ms * FAST); }
 function finish(p, swing, why) {
-  flight = null; const before = { ...s.score }; E.resolve(s, p, swing); ghost = { x: p.x, y: p.y, zone: E.inZone(p.x, p.y) };
+  flight = null; const before = { ...s.score }; E.resolve(s, p, swing); if (swing) art.swing(); if (swing && /homer|single|double|triple|foul|out|fly|ground/.test(s.last.kind)) art.hit(s.last.kind, s.score.you + s.score.verse > before.you + before.verse); ghost = { x: p.x, y: p.y, zone: E.inZone(p.x, p.y) };
   say(s.last.text, why); beep(s.last.kind === 'homer' ? 880 : s.last.kind === 'whiff' || s.last.kind === 'strikeout' ? 180 : 440);
   if (s.over) return over(); hud(); after(1300, nextPitch);
 }
