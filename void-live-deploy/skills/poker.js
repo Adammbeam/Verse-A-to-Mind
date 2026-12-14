@@ -41,6 +41,8 @@ function mount(th, stageApi) {
   el.dataset.id = th.id;
   el.style.cssText = 'left:' + th.x + 'px;top:' + th.y + 'px;width:min(420px, calc(100vw - 20px))';
   el.innerHTML = '<div class="g-head"><span class="g-title">Card table</span><span class="g-sub">play money</span></div>';
+  if (!document.getElementById('pk-side-css')) { const st = document.createElement('style'); st.id = 'pk-side-css'; st.textContent = '.poker-side .bj-table{display:none}'; document.head.appendChild(st); } // the 3D table shows the hand: the side card keeps just the moves
+  const head = el.querySelector('.g-head'); // kept by reference: once the table is 3D the heading lives on the side card
   const wrap = document.createElement('div'); wrap.className = 'g-board';
   const table = document.createElement('div'); table.className = 'pk-table';
   table.style.cssText = 'background:radial-gradient(ellipse at 50% 40%,#2f8a57,#17563a);border:8px solid #5a3a22;border-radius:120px;padding:14px 10px;text-align:center;color:#eaf6ee';
@@ -84,7 +86,7 @@ function mount(th, stageApi) {
     log.textContent = '';
     for (const l of s.log.slice(-12).reverse()) { const line = document.createElement('div'); line.textContent = (l.who ? l.who + ' ' : '') + l.text; if (l.why) { const w = document.createElement('span'); w.style.color = 'var(--ink,#ddd)'; w.textContent = ' · because ' + l.why; line.appendChild(w); } log.appendChild(line); }
   }
-  const hold = document.createElement('div'); hold.append(wrap, status, stacks, bar, foot, log);
+  const hold = document.createElement('div'); hold.append(status, bar, stacks, foot, log); // the board stays outside: lift3d hides whatever holds it, and Fold/Call/Raise must never go with it
   // the game picker: Texas Hold’em and Blackjack share this card, this felt and these chips (a hand in play is put back, bets returned)
   const picker = document.createElement('div'); picker.style.cssText = 'display:flex;gap:6px;margin:4px 0'; picker.setAttribute('role', 'group'); picker.setAttribute('aria-label', 'Game');
   const pickB = {}; let bj = null;
@@ -94,20 +96,20 @@ function mount(th, stageApi) {
     if (g === (th.game || 'holdem')) return;
     let c = chipsNow(); if (c.you < 10 || c.verse < 10) c = { you: 500, verse: 500 };
     clearTimeout(timers.get(th));
-    if (g === 'blackjack') { th.bj = null; bj = null; if (bjBox) bjBox.remove(); bjBox = null; mountBj(c); }
-    else { const s = P.create({ stack: 1000 }); s.stacks = { you: c.you, void: c.verse }; th.state = P.deal(s); }
+    if (g === 'blackjack') { const keep = th.bj; th.bj = null; bj = null; if (bjBox) bjBox.remove(); bjBox = null; mountBj(c); if (keep && keep.stats) { th.bj.stats = keep.stats; th.bj.mistakes = keep.mistakes; } } // each game keeps its own record
+    else { const prev = th.state, s = P.create({ stack: 1000 }); s.stacks = { you: c.you, void: c.verse }; if (prev) { s.hand = prev.hand || 0; s.log = prev.log || []; } th.state = P.deal(s); }
     th.game = g; const gr = el.querySelector('.board-grip'); if (gr) gr.textContent = '⠿ ' + titleOf(g); if (g !== 'blackjack') delete window.blackjack; save(); show(); voidPlays();
   }
   let bjBox = null;
-  function mountBj(c) { bj = BJ.mountBlackjack({ th, cardEl, save, btn, chips: c || { you: 1000, verse: 1000 } }); bjBox = bj.el; el.appendChild(bjBox); window.blackjack = bj.agent; }
+  function mountBj(c) { bj = BJ.mountBlackjack({ th, cardEl, save, btn, chips: c || { you: 1000, verse: 1000 } }); bjBox = bj.el; (hold.parentNode || el).insertBefore(bjBox, hold.nextSibling); /* beside the Hold'em controls: on the side card once the table is 3D */ window.blackjack = bj.agent; }
   function show() {
     const g = th.game || 'holdem', b = g === 'blackjack';
-    if (b && !bj) mountBj(); hold.hidden = b; if (bjBox) bjBox.hidden = !b; if (b) bj.paint(); else paint();
+    if (b && !bj) mountBj(); hold.hidden = b; wrap.hidden = b; if (bjBox) bjBox.hidden = !b; if (b) bj.paint(); else paint();
     for (const k of Object.keys(pickB)) pickB[k].setAttribute('aria-pressed', String(k === g));
-    el.querySelector('.g-title').textContent = b ? 'Blackjack' : 'Poker'; el.querySelector('.g-sub').textContent = b ? 'Verse deals · play money' : 'Texas Hold’em · play money';
+    head.querySelector('.g-title').textContent = b ? 'Blackjack' : 'Poker'; head.querySelector('.g-sub').textContent = b ? 'Verse deals · play money' : 'Texas Hold’em · play money';
   }
   switchers.set(th, setGame);
-  el.append(picker, hold);
+  el.append(picker, wrap, hold);
   show();
   stageApi.bindDrag(el, th);
   stageApi.stage.appendChild(el);
