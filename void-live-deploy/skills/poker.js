@@ -8,6 +8,7 @@ import { loadLater } from '../lib/load-later.js';
 
 // the rules and the 3D lift load with the first game, not with the routing order (lib/load-later.js, owner 2026-10-30)
 let P, lift3d, BJ;
+const titleOf = (g) => (g === 'blackjack' ? 'Blackjack' : 'Texas Hold’em'); // the handle under the 3D table names the game on it
 export const ready = loadLater(() => Promise.all([
   import('./poker-rules.js'),
   import('./lift3d.js'),
@@ -95,7 +96,7 @@ function mount(th, stageApi) {
     clearTimeout(timers.get(th));
     if (g === 'blackjack') { th.bj = null; bj = null; if (bjBox) bjBox.remove(); bjBox = null; mountBj(c); }
     else { const s = P.create({ stack: 1000 }); s.stacks = { you: c.you, void: c.verse }; th.state = P.deal(s); }
-    th.game = g; if (g !== 'blackjack') delete window.blackjack; save(); show(); voidPlays();
+    th.game = g; const gr = el.querySelector('.board-grip'); if (gr) gr.textContent = '⠿ ' + titleOf(g); if (g !== 'blackjack') delete window.blackjack; save(); show(); voidPlays();
   }
   let bjBox = null;
   function mountBj(c) { bj = BJ.mountBlackjack({ th, cardEl, save, btn, chips: c || { you: 1000, verse: 1000 } }); bjBox = bj.el; el.appendChild(bjBox); window.blackjack = bj.agent; }
@@ -111,8 +112,8 @@ function mount(th, stageApi) {
   stageApi.bindDrag(el, th);
   stageApi.stage.appendChild(el);
   voidPlays();
-  lift3d(th, stageApi, el, { kind: 'poker', board: table, title: 'Poker', W: 480, H: 340,
-    snapshot: () => { if (th.game === 'blackjack' && bj) return bj.snapshot(); const v = P.view(th.state, 'you'); return { mine: v.mine, theirs: v.theirs, board: v.board, pot: v.pot, stacks: v.stacks, hand: th.state.hand }; } });
+  lift3d(th, stageApi, el, { kind: 'poker', board: table, watchSide: true, title: titleOf(th.game), W: 480, H: 340,
+    snapshot: () => { if (th.game === 'blackjack' && bj) return bj.snapshot(); const v = P.view(th.state, 'you'); return { game: 'holdem', mine: v.mine, theirs: v.theirs, board: v.board, pot: v.pot, stacks: v.stacks, hand: th.state.hand }; } });
 }
 
 async function run(text, api) {
