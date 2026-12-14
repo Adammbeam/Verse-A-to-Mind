@@ -74,3 +74,9 @@ const fresh = { DB: d1(''), SALT: 'test-salt', READ_TOKEN: KEY }; // secret-scan
 res = await call(fresh, 'POST', { title: 'fresh table' }); out = await res.json();
 assert.equal(res.status, 201, 'fresh integer-id table: ' + JSON.stringify(out)); assert.equal(typeof out.id, 'number');
 console.log('work journal: POST and update on the live void_journal schema ok');
+{ // the picture upload must fit the guard's body cap for /api/journal (it once fell to the 16 KB default and refused every real picture)
+  const { LIMITS } = await import('../void-live-deploy/lib/guard.js');
+  const { MAX_FILE } = await import('../void-live-deploy/lib/work-journal.js');
+  assert.ok(LIMITS.journal && LIMITS.journal.body > MAX_FILE, 'journal body cap leaves room for an 8 MB picture');
+  console.log('work journal: guard body cap fits an upload');
+}
