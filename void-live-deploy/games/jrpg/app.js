@@ -23,7 +23,8 @@ const key = 'a2m.jrpg.save.v1';
 
 function save() { try { localStorage.setItem(key, JSON.stringify({ map: S.map, x: S.x, y: S.y, party: S.party, flags: S.flags, ci: S.ci })); beep(880); say('Saved on this device.'); } catch (_) { say('This browser did not allow saving.'); } }
 // A Chapter 1 save (which has no ci) carries the story into Chapter 2 once its boss is marked done.
-function load(d) { try { const j = d || JSON.parse(localStorage.getItem(key) || 'null'); if (!j || !j.party) { say('No save found.'); return; } Object.assign(S, { map: j.map, x: j.x, y: j.y, party: j.party, flags: j.flags || {} }); const i = j.ci != null ? j.ci : (j.flags && j.flags.ch1done ? 1 : 0); if (i !== j.ci) { S.chapter = S.chapters[i] || S.chapters[0]; S.ci = i; const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; place.textContent = S.map; } say('Save loaded — Chapter ' + S.chapter.id + ', ' + S.map + '.'); beep(720); } catch (_) { say('That save could not be read.'); } }
+function load(d) { try { const j = d || JSON.parse(localStorage.getItem(key) || 'null'); if (!j || !j.party) { say('No save found.'); return; } Object.assign(S, { map: j.map, x: j.x, y: j.y, party: j.party, flags: j.flags || {} }); const i = j.ci != null ? j.ci : (j.flags && j.flags.ch1done ? 1 : 0); if (i !== j.ci) { S.chapter = S.chapters[i] || S.chapters[0]; S.ci = i; const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; place.textContent = S.map; } const rr0 = S.chapter.maps[S.map]; if (!rr0 || !rr0[S.y] || '#~T^P'.includes(rr0[S.y][S.x] || '#')) { const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; }
+  say('Save loaded — Chapter ' + S.chapter.id + ', ' + S.map + '.'); beep(720); } catch (_) { say('That save could not be read.'); } }
 document.getElementById('save').onclick = save;
 document.getElementById('load').onclick = () => load();
 document.getElementById('export').onclick = async () => { const s = btoa(JSON.stringify({ map: S.map, x: S.x, y: S.y, party: S.party, flags: S.flags })); try { await navigator.clipboard.writeText(s); say('Save string copied (' + s.length + ' chars).'); } catch (_) { say('Save string: ' + s.slice(0, 70) + '…'); } };
@@ -53,7 +54,8 @@ function command() {
 }
 function talk() {
   const rows = S.chapter.maps[S.map], at = (x, y) => (rows[y] || '')[x];
-  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { const ch = at(S.x + dx, S.y + dy); if (ch === 'N') { S.lines = S.chapter.dialogue.N; S.line = 0; say(S.lines[0]); beep(520); return true; }
+  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { const ch = at(S.x + dx, S.y + dy); if (ch === 'P') { say(['A fine day for a walk, rain or not.', 'The road east leads to the old tower.', 'Mind the pond. It is deeper than it looks.'][(S.x + S.y) % 3]); beep(520); return true; }
+    if (ch === 'N') { S.lines = S.chapter.dialogue.N; S.line = 0; say(S.lines[0]); beep(520); return true; }
     if (ch === 'C') { rows[S.y + dy] = rows[S.y + dy].split('').map((v, i) => i === S.x + dx ? '.' : v).join(''); const p = active(); p.atk++; say('A small battery. ' + p.name + ' gained 1 ATK.'); beep(780); return true; }
     const R = S.chapter.recruit; if (R && ch === R.tile) { if (!S.party.some((p) => p.name === R.name)) { const { tile, ...mate } = R; S.party.push(mate); say(R.name + ' joined the party.'); beep(760); } else say(R.name + ' is already with you.'); return true; }
     if (ch === 'B') { if (S.flags['ch' + S.chapter.id + 'done']) { say('This boss is already at rest.'); return true; } battle({ ...S.chapter.boss, boss: true }); return true; } }
@@ -62,7 +64,7 @@ function talk() {
 function step(dx, dy) {
   if (dx) S.face = dx;
   const rows = S.chapter.maps[S.map], nx = S.x + dx, ny = S.y + dy, ch = (rows[ny] || '')[nx];
-  if (!ch || ch === '#' || ch === '~') return;
+  if (!ch || '#~T^P'.includes(ch)) return;
   S.x = nx; S.y = ny; place.textContent = S.map;
   if (ch === '>') { const to = S.chapter.link[S.map]; if (to) { S.map = to; const e = S.chapter.entry[to] || { x: 1, y: 1 }; S.x = e.x; S.y = e.y; place.textContent = S.map; say('Entered ' + S.map + '.'); } return; }
   if (S.map !== S.chapter.spawn.map && Math.random() < 0.06) { const e = S.chapter.enemies[Math.floor(Math.random() * S.chapter.enemies.length)]; battle(e); }
