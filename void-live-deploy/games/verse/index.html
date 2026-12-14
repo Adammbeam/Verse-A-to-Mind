@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" class="vs-tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Verse · the game</title>
+<link rel="canonical" href="https://a-to-mind.com/games/verse/">
+<meta property="og:title" content="Verse">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Verse, the game: one run across many worlds where every stop is a Verse game. Stack star shards in crystal caves, outrun wisps in space, break crystal walls over a neon city, bowl, bat in a sunset stadium and steer the serpent through the jungle, with score, lives, combo and power stars carried from world to world.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#05040c;color:#f2eeff;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
+  body{display:flex;flex-direction:column;height:100dvh;max-width:920px;margin:0 auto;padding:6px 8px env(safe-area-inset-bottom)}
+  a,button{font:inherit;font-size:14px;color:#f2eeff;background:#1a1633;border:1px solid #7aa7ff;border-radius:10px;padding:0 10px;min-height:44px;min-width:44px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .bar{display:flex;gap:6px;flex:none;align-items:center}.bar h1{font-size:18px;margin:0 auto 0 4px}.bar h1 small{font-size:13px;font-weight:400;color:#b9b3d9;margin-left:6px}
+  #stage{flex:1;min-height:0;position:relative;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+  #c{display:block;border-radius:12px;background:#05040c;box-shadow:0 0 30px #7a5cff33}
+  #overlay{position:absolute;inset:auto 10px;max-width:360px;margin:auto;background:#12102af0;border:2px solid #a58bff;border-radius:16px;padding:14px 16px;text-align:center}
+  #logo{display:block;margin:0 auto 6px;border-radius:16px}#overlay h2{margin:0 0 8px;font-size:22px}#overlay p{margin:0 0 10px;font-size:14px;color:#d9d3f7}
+  .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+  #full a{border-color:#5ee7ff;font-size:13px}
+  #how{flex:none;margin:2px 0 0;font-size:12px;color:#b9b3d9;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #pad{flex:none;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:6px auto 4px;width:min(100%,460px)}
+  #pad button{font-size:18px;border-radius:12px;min-height:50px;padding:0}#pad .act{border-color:#5dff9b}#pad .star{border-color:#ffd86b}
+  @media (min-width:900px) and (pointer:fine){#pad{display:none}}
+</style>
+</head>
+<body>
+<div class="bar"><a href="/arcade/" aria-label="Back to the Arcade">←</a><h1>Verse <small id="sub">Full run</small></h1><button id="sound">Sound off</button><button id="pause" aria-label="Pause">Pause</button></div>
+<div id="stage"><canvas id="c" width="360" height="600" aria-label="Verse"></canvas>
+<div id="overlay"><img src="/verse-logo.webp" alt="Verse" width="72" height="72" id="logo"><h2>Verse</h2>
+<div class="row" id="modes"><button data-mode="full">Full run</button><button data-mode="endless">Endless</button><button data-mode="daily">Daily seed</button><button data-mode="practice">Practice</button></div>
+<div class="row" id="zones" hidden></div><div id="full"></div></div></div>
+<p id="how">Arrows or swipes move · Space or tap acts · Z / X turn · C holds · E uses a power star · P pauses</p>
+<div id="pad"><button data-k="left" aria-label="Left">←</button><button data-k="up" aria-label="Up or turn">↑</button><button data-k="down" aria-label="Down">↓</button><button data-k="right" aria-label="Right">→</button><button class="act" data-k="act" aria-label="Act">●</button><button data-k="alt" aria-label="Hold or switch">⇄</button><button class="star" data-k="star" aria-label="Use power star">★</button></div>
+<script type="module" src="/games/verse/app.js"></script>
+<script type="module" src="/keep-screen.js"></script>
+</body>
+</html>

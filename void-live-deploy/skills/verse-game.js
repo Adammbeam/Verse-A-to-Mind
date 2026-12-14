@@ -23,6 +23,7 @@ const STANDALONE_IDS = new Set([
   'comet-chase',
   'baseball',
   'bowling',
+  'verse',
 ]);
 const ASK_ONLY_IDS = new Set(['quiz', 'math', 'reaction', 'typing']);
 const PREFIX_RE = /^(?:please\s+)?(?:(?:let'?s|lets|can i|could i|i want to|wanna)\s+)?(?:(play|open|start|launch|try)\s+)?(?:a\s+|an\s+|the\s+)?(?:game\s+of\s+)?/i;
@@ -57,6 +58,7 @@ export function verseGameOf(text, games = GAMES) {
     if (!isStandalone && !isAskFallback) continue;
     // Generic single/two-word topics (quiz, reaction time, typing, math quiz) keep bare lookups unless play/open/game is asked.
     if (isAskFallback && !hasPlayVerb && !hasGameWord) continue;
+    if (g.id === 'verse' && !hasPlayVerb && !hasGameWord) continue; // the bare word is the site itself, not a game ask
     const title = norm(g.name);
     const shortTitle = title.replace(/^verse\s+/, '');
     const idPhrase = String(g.id || '').replace(/-/g, ' ');
