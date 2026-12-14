@@ -110,7 +110,7 @@ function fit() {
   dpr = Math.min(2, devicePixelRatio || 1);
   if (zoomOn && r.width <= 600 && r.width > 100) { // phones: about ten lanes across, the camera follows the comet, so everything is big
     tile = Math.max(24, Math.floor((r.width - 4) / 10.5)); view = { w: Math.floor(r.width - 4), h: Math.max(120, Math.floor(r.height - 4)) };
-  } else { tile = Math.max(8, Math.floor(Math.min((r.width - 4) / W, (r.height - 4) / H))); view = { w: W * tile, h: H * tile }; }
+  } else { tile = Math.max(8, Math.floor(Math.min((r.width - 4) / W, (r.height - 4) / H))); view = { w: Math.min(Math.floor(r.width - 4), Math.round(W * tile * 1.9)), h: H * tile }; } // wide screens: the maze in the middle, its world all around
   cv.width = view.w * dpr; cv.height = view.h * dpr; cv.style.width = view.w + 'px'; cv.style.height = view.h + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
