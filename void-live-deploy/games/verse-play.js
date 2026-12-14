@@ -107,6 +107,7 @@
     ['verseAdventure', function (o) { var s = o.state || {}; return { level: s.step, phase: s.node || null, positions: { book: s.book, node: s.node, path: s.path, pack: s.pack }, raw: s }; }],
     ['verseClimb', function (o) { var s = o.state || {}, m = s.me || {}, R = function (v) { return Math.round(v * 10) / 10; }; return { score: s.score, lives: s.lives, level: s.stage, phase: s.phase, over: s.phase === 'over' || !!s.over, paused: !!o.paused, positions: { me: [R(m.x), R(m.y), R(m.vx || 0), R(m.vy || 0)], foes: (s.foes || []).map(function (f) { return [R(f.x), R(f.y)]; }), items: (s.items || []).length, room: s.room, stage: s.stage } }; }],
     ['verseRally', flight],
+    ['verseSpeedway', function (o) { var s = o.state || {}, R = function (v) { return Math.round(v * 10) / 10; }; return { score: s.score, phase: s.phase, over: s.phase === 'over' || s.phase === 'done' || !!s.over, paused: !!o.paused, positions: { cars: (s.cars || []).map(function (c) { return [R(c.x), R(c.y), R(c.v || 0), c.lap]; }), mode: s.mode } }; }],
     ['quickHands', function (o) { var s = o.state || {}; return { score: s.score, over: !o.running, mode: o.mode, raw: s }; }],
     ['skyGuard', flight], ['skyway', flight], ['versePong', flight],
     ['verseGame', function (o) { if (o.kit) return null; var s = o.state || {}; return { score: s.score, lives: s.lives, level: s.index != null ? s.index + 1 : null, phase: s.phase, over: s.phase === 'over' || s.phase === 'ended', paused: undefined, mode: s.mode, positions: { zone: s.zone, lap: s.lap }, raw: s }; }],
