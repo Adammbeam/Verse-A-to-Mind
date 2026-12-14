@@ -114,7 +114,8 @@ function mount(th, stageApi) {
   stageApi.bindDrag(el, th);
   stageApi.stage.appendChild(el);
   voidPlays();
-  lift3d(th, stageApi, el, { kind: 'poker', board: table, watchSide: true, title: titleOf(th.game), W: 480, H: 340,
+  lift3d(th, stageApi, el, { kind: 'poker', board: table, watchSide: true, skipHow: true, // the card has its own rules: on a phone the how-to box pushed Fold/Call/Raise under the Ask bar
+    title: titleOf(th.game), W: 480, H: 340,
     snapshot: () => { if (th.game === 'blackjack' && bj) return bj.snapshot(); const v = P.view(th.state, 'you'); return { game: 'holdem', mine: v.mine, theirs: v.theirs, board: v.board, pot: v.pot, stacks: v.stacks, hand: th.state.hand }; } });
 }
 
