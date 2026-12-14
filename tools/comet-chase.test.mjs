@@ -187,3 +187,12 @@ test('duel: a second person steers Nova, and the catches Nova makes are counted'
   assert.equal(s.wisps[0].dir, 'right'); g.inputNova('left'); for (let i = 0; i < 40; i++) g.tick(); assert.equal(s.wisps[0].dir, 'left');
   const n = s.wisps[0]; n.x = s.comet.x; n.y = s.comet.y; n.mode = 'out'; g.tick(); assert.equal(s.novaCatches, 1);
 });
+
+test('rush is tuned to last: six lives, lives back at 7,500 then each x1.6 (at most 9), and scatter keeps coming back', () => {
+  const g = createGame({ seed: 30, mode: 'rush' }); play(g); const s = g.state; parkWisps(s);
+  assert.equal(s.lives, RUSH.lives); assert.equal(RUSH.lives, 6);
+  s.score = 7490; teleport(s, '.'); g.tick(); assert.equal(s.lives, 7); assert.equal(s.nextLife, 12000);
+  s.lives = 9; s.score = 11995; teleport(s, '.'); g.tick(); assert.equal(s.lives, 9, 'never more than nine');
+  s.wave = 6; s.waveT = 0.01; g.tick(); g.tick(); assert.ok(Number.isFinite(s.waveT), 'the waves loop in rush'); 
+  const c = createGame({ seed: 30 }); play(c); c.state.wave = 6; c.state.waveT = 0.01; c.state.lives = 99; c.tick(); c.tick(); assert.equal(c.state.waveT, Infinity, 'classic ends in chase as before');
+});
