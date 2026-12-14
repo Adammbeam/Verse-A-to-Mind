@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Blackjack · Verse</title>
+<link rel="canonical" href="https://a-to-mind.com/games/blackjack/">
+<meta property="og:title" content="Blackjack">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Verse Blackjack: real casino rules, basic-strategy hints, practice drills, stats.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#07060f;color:#f2eeff;font:15px/1.4 system-ui,sans-serif}
+  main{max-width:520px;margin:0 auto;padding:14px}
+  h1{font-size:28px;margin:8px 0}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+  a,button{font:inherit;color:#f2eeff;background:#1a1633;border:1px solid #7aa7ff;border-radius:10px;padding:10px 14px;min-height:44px;text-decoration:none;cursor:pointer}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  #table{background:#0b1020;border:2px solid #7aa7ff;border-radius:14px;padding:14px;margin:12px 0;min-height:260px}
+  .hand{margin:8px 0}.hand h3{margin:4px 0;font-size:14px;color:#b9b4d8}
+  .cards{display:flex;gap:6px;flex-wrap:wrap}
+  .card{width:44px;height:62px;border-radius:8px;background:#f2f0ff;color:#0b0b1c;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;border:2px solid #7aa7ff}
+  .card.red{color:#dc2626}
+  .hud{display:flex;gap:14px;margin:8px 0;font-weight:700;font-size:14px}
+  #msg{min-height:2em;margin:8px 0;color:#b9b4d8}
+  .opts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  .opts label{font-size:13px;color:#b9b4d8}
+  select{font:inherit;background:#1a1633;color:#f2eeff;border:1px solid #7aa7ff;border-radius:8px;padding:6px}
+  .stats{font-size:13px;color:#b9b4d8;margin:8px 0}
+</style>
+</head>
+<body><main>
+<div class="bar"><a href="/arcade/">← Arcade</a><button id="sound">Sound off</button></div>
+<h1>Blackjack</h1>
+<div class="opts">
+  <label>Decks <select id="decks"><option>1</option><option>2</option><option selected>6</option><option>8</option></select></label>
+  <label>Dealer <select id="soft17"><option value="stand">Stands on soft 17</option><option value="hit">Hits soft 17</option></select></label>
+  <label><input type="checkbox" id="hints"> Basic strategy hints</label>
+  <label><input type="checkbox" id="drill"> Practice drill</label>
+</div>
+<div id="table">
+  <div class="hand"><h3>Dealer</h3><div class="cards" id="dealerCards"></div><div id="dealerTotal"></div></div>
+  <div class="hand"><h3>You</h3><div class="cards" id="playerCards"></div><div id="playerTotal"></div></div>
+</div>
+<div class="hud"><span id="chips">Chips 1000</span><span id="bet">Bet 10</span></div>
+<div id="msg"></div>
+<div class="bar">
+  <button id="deal">Deal</button>
+  <button id="hit" disabled>Hit</button>
+  <button id="stand" disabled>Stand</button>
+  <button id="double" disabled>Double</button>
+  <button id="split" disabled>Split</button>
+  <button id="surrender" disabled>Surrender</button>
+</div>
+<div class="stats" id="stats"></div>
+</main>
+<script type="module" src="/games/blackjack/app.js"></script>
+</body></html>
