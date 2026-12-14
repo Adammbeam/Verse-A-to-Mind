@@ -173,7 +173,10 @@
 
   @media (max-width: 900px) {
     .app, .app.threaded { grid-template-columns: minmax(0, 1fr); }
-    #side { display: none; position: static; max-height: none; } .app.side #side { display: block; }
+    #side { display: none; position: static; max-height: none; }
+    /* the open ☰ list is a drawer under the header, not a block at the foot of the page (it opened 4,000 px down on a phone) */
+    .app.side #side { display: block; position: fixed; z-index: 20; top: calc(var(--vs-bar, 48px) + env(safe-area-inset-top, 0px) + 64px); left: 8px; right: 8px;
+      max-height: calc(100svh - var(--vs-bar, 48px) - 128px); overflow: auto; background: #0a0b12 !important; backdrop-filter: none; box-shadow: 0 18px 48px rgba(0,0,0,.6); }
     .app.threaded #main { display: none; }
     #menu { display: inline-flex; align-items: center; }
     .brand span { display: none; }
@@ -192,6 +195,8 @@
   .build details { margin-top: 12px; } .build summary { cursor: pointer; font-weight: 600; }
   .build .steps li { display: block; }
   .build #quick { display: flex; gap: 8px; margin-top: 10px; } .build #quick input { flex: 1; }
+  /* a phone header: the search gets its own full-width row instead of a 100 px sliver beside the menu and the name */
+  @media (max-width: 600px) { .top .in { flex-wrap: wrap; padding-bottom: 8px; } #find { order: 3; flex: 1 1 100%; max-width: none; } #who { margin-left: auto; } }
   @media (max-width: 900px) { .build .cols { grid-template-columns: 1fr; } .build form.row { grid-template-columns: 1fr; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   .botlist { columns: 2 18rem; padding-left: 1.1rem; } .botlist li { break-inside: avoid; margin: .2rem 0; } .botlist a { padding-block: 4px; } /* each agent link is 24 px tall to tap; inline padding does not move the line */
@@ -254,7 +259,7 @@
   #builderLedgers .bl-count { font-size: 12px; font-weight: normal; }
   #builderLedgers .bl ul { margin-top: 4px; }
 </style>
-<script type="module" src="/team/builders.js"><\/script>
+<script type="module" src="/team/builders.js"></script>
 
 <section class="wants glass" id="betsBox" data-crew-bets aria-labelledby="hBets">
   <h2 id="hBets">📌 Verse's priorities: this week's bets</h2>
