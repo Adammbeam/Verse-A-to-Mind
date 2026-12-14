@@ -749,6 +749,17 @@ SPECS['/games/orbit-arena/'] = async (t) => {
   t.ok(k.mode === 'tanks' && k.walls.length > 4 && k.clock < 136, 'Tank Maze runs in a maze on its clock');
   await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.orbitArena.paused), 'pause works');
 };
+// /games/sky-guard/: a fixed shooter on a canvas: Waves starts it, Space fires, the arrows move the cannon, pause works
+SPECS['/games/sky-guard/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.skyGuard, null, { timeout: 10000 });
+  await t.p.click('[data-mode="waves"]'); await t.p.keyboard.down('Space'); await t.p.waitForTimeout(1500); await t.p.keyboard.up('Space');
+  const s = await t.p.evaluate(() => window.skyGuard.state);
+  t.ok(s.mode === 'waves' && s.phase === 'play' && s.stats.shots >= 1 && s.foes.length >= 30, 'Waves started with a formation and the cannon fired');
+  const x0 = s.player.x; await t.p.keyboard.down('ArrowLeft'); await t.p.waitForTimeout(400); await t.p.keyboard.up('ArrowLeft');
+  t.ok((await t.p.evaluate(() => window.skyGuard.state.player.x)) < x0 || !s.player.alive, 'the arrow moves the cannon');
+  await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.skyGuard.paused), 'pause works');
+};
 // /games/starfall-stacks/: a falling-block well on a canvas: a mode starts it, keys move and drop shards, pause, and the save offers the game back after a reload
 SPECS['/games/starfall-stacks/'] = async (t) => {
   await t.p.reload();
