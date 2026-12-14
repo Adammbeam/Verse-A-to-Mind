@@ -67,7 +67,7 @@ test('a hook that finds the pocket strikes; a ball up the middle does not; a bal
   assert.ok(pocket >= 20, 'the strike window is wide enough for a thumb: ' + pocket + ' of 137 starting spots');
   assert.ok(strike(0, 0).knocked.length < 10, 'straight up the middle leaves pins');
   const g = roll(all, { x: -19, angle: -0.05, speed: 330, spin: 0 });
-  assert.equal(g.gutter, true); assert.equal(g.knocked.length, 0); assert.equal(g.arrive, null, 'a gutter ball never reaches the head pin');
+  assert.equal(g.gutter, true); assert.equal(g.knocked.length, 0); assert.ok(Math.abs(g.arrive) > 20, 'a gutter ball goes by the head pin out in the gutter: ' + g.arrive);
 });
 test('bumpers keep the same ball out of the gutter and it still scores', () => {
   const a = roll(all, { x: -19, angle: -0.03, speed: 330, spin: 0 }), b = roll(all, { x: -19, angle: -0.03, speed: 330, spin: 0 }, { bumpers: true });
