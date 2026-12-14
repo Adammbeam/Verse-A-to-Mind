@@ -29,14 +29,14 @@ function starTap(api) {
   let cells = Array(C * RW).fill(null), cur = 5, tapped = 0, spawnT = 0.3, gold = 0, kind = null, streak = 0, freeze = 0, flash = [];
   const maxStars = () => (api.lap > 1 ? 2 : 1), life = () => 1.0 / (0.7 + api.speed * 0.3);
   function tap(i) { const s = cells[i]; if (!s) { streak = 0; flash.push({ i, t: 0, bad: true }); api.beep(200, 0.03); return; }
-    cells[i] = null; tapped++; streak++; const [x, y] = [X0 + (i % C) * (S + G) + S / 2, Y0 + Math.floor(i / C) * (S + G) + S / 2]; api.score((s.gold ? 200 : 100) * (1 + Math.min(streak, 6) * 0.1) | 0, x, y); api.good(0.1 + (s.gold ? 0.1 : 0)); api.burst(x, y, '#ffd86b', 16, 150); api.beep(800 + streak * 30, 0.06); if (streak === 8) api.star(x, y); if (tapped >= goal) api.clear(); }
+    cells[i] = null; tapped++; streak++; const [x, y] = [X0 + (i % C) * (S + G) + S / 2, Y0 + Math.floor(i / C) * (S + G) + S / 2]; const mult = Math.min(3, 1 + Math.floor(streak / 5)); api.score((s.gold ? 300 : 100) * mult, x, y, s.gold ? 'Gold ×3' + (mult > 1 ? ' · ×' + mult : '!') : mult > 1 ? '×' + mult : undefined); api.good(0.1 + (s.gold ? 0.1 : 0)); api.burst(x, y, '#ffd86b', 16, 150); api.beep(800 + streak * 30, 0.06); if (streak === 8) api.star(x, y); if (tapped >= goal) api.clear(); }
   return {
-    goal: () => 'Stars ' + Math.min(tapped, goal) + '/' + goal + (streak > 2 ? ' · streak ' + streak : ''),
+    goal: () => 'Stars ' + Math.min(tapped, goal) + '/' + goal + (streak > 2 ? ' · ×' + Math.min(3, 1 + Math.floor(streak / 5)) : ''),
     start(c) { gold = Math.min(4, c.debris || 0); kind = c.kind; },
-    crossText: (c) => NAMES_PLURAL(c.debris, c.kind) + ' light up as golden stars: worth double',
+    crossText: (c) => NAMES_PLURAL(c.debris, c.kind) + ' light up as golden stars: worth triple',
     update(dt) { freeze = Math.max(0, freeze - dt); flash = flash.filter((f) => (f.t += dt) < 0.3); spawnT -= dt;
       for (let i = 0; i < cells.length; i++) if (cells[i] && (cells[i].t += freeze > 0 ? 0 : dt) > cells[i].life) { cells[i] = null; streak = 0; }
-      if (spawnT <= 0 && cells.filter(Boolean).length < maxStars()) { spawnT = 0.65 / (0.7 + api.speed * 0.3); const free = cells.map((c, i) => (c ? -1 : i)).filter((i) => i >= 0); const i = free[Math.floor(api.rand() * free.length)]; cells[i] = { t: 0, life: life(), gold: gold > 0, k: gold }; if (gold > 0) gold--; } },
+      if (spawnT <= 0 && cells.filter(Boolean).length < maxStars()) { spawnT = 0.65 / (0.7 + api.speed * 0.3); const free = cells.map((c, i) => (c ? -1 : i)).filter((i) => i >= 0); const i = free[Math.floor(api.rand() * free.length)]; const gd = gold > 0 || api.rand() < 0.12; cells[i] = { t: 0, life: life() * (gd && gold <= 0 ? 0.65 : 1), gold: gd, k: gold }; if (gold > 0) gold--; } },
     draw(g) { const t = api.t;
       for (let i = 0; i < cells.length; i++) { const x = X0 + (i % C) * (S + G), y = Y0 + Math.floor(i / C) * (S + G), s = cells[i], k = s ? 1 - s.t / s.life : 0; rr(g, x, y, S, S, 16);
         const f = g.createLinearGradient(x, y, x, y + S); f.addColorStop(0, s ? 'rgba(255,210,120,' + (0.25 + 0.3 * k) + ')' : 'rgba(255,255,255,.07)'); f.addColorStop(1, 'rgba(255,255,255,.03)'); g.fillStyle = f; g.fill(); g.strokeStyle = i === cur ? '#ffd86b' : 'rgba(255,255,255,.15)'; g.lineWidth = i === cur ? 3 : 1; g.stroke();
@@ -54,14 +54,14 @@ function starTap(api) {
 }
 
 // ---- Color Match ----
-const INK = [['red', '#ff5a5a', 'up'], ['blue', '#5aa7ff', 'left'], ['green', '#5aff8a', 'right'], ['gold', '#ffd75a', 'down']];
-const BTN = { up: [110, 250, 140, 62], left: [20, 322, 140, 62], right: [200, 322, 140, 62], down: [110, 394, 140, 62] };
+const INK = [['red', '#ff5a6e'], ['blue', '#5aa7ff'], ['green', '#4be39a'], ['gold', '#ffd75a'], ['violet', '#b48bff'], ['orange', '#ff9a4d']];
+const BTN = INK.map((_, i) => [16 + (i % 3) * 111, 236 + Math.floor(i / 3) * 104, 105, 94]);
 function match(api) {
-  const goal = 8 + 3 * api.lap; let word = INK[0], ink = INK[1], net = 0, rounds = 0, gold = 0, kind = null, streak = 0, t0 = 0, hint = 0, shake = 0, lit = null, bonus = false;
+  const goal = 8 + 3 * api.lap; let cur = 0, word = INK[0], ink = INK[1], net = 0, rounds = 0, gold = 0, kind = null, streak = 0, t0 = 0, hint = 0, shake = 0, lit = null, bonus = false;
   const roundTime = () => 4 / (0.7 + api.speed * 0.3);
-  function round() { word = INK[Math.floor(api.rand() * 4)]; ink = INK[Math.floor(api.rand() * 4)]; if (api.rand() < 0.7 && word === ink) word = INK[(INK.indexOf(ink) + 1 + Math.floor(api.rand() * 3)) % 4]; bonus = gold > 0; if (bonus) gold--; t0 = 0; rounds++; }
-  function pick(name) { if (hint > 0) hint--; if (name === ink[0]) { net++; streak++; api.score((bonus ? 200 : 100) * (1 + Math.min(streak, 6) * 0.1) | 0, 180, 150); api.good(0.1 + (bonus ? 0.08 : 0)); api.beep(850, 0.05); lit = { k: ink[2], ok: 1, t: 0 }; api.burst(180, 150, ink[1], 14, 140); if (streak === 8) api.star(180, 150); if (net >= goal) return api.clear(); }
-    else { net = Math.max(0, net - 1); streak = 0; shake = 0.3; api.beep(200, 0.1, 'sawtooth'); lit = { k: INK.find((q) => q[0] === name)[2], ok: 0, t: 0 }; } round(); }
+  function round() { word = INK[Math.floor(api.rand() * 6)]; ink = api.rand() < 0.8 ? INK[(INK.indexOf(word) + 1 + Math.floor(api.rand() * 5)) % 6] : word; bonus = gold > 0; if (bonus) gold--; t0 = 0; rounds++; }
+  function pick(name) { if (hint > 0) hint--; if (name === ink[0]) { net++; streak++; api.score((bonus ? 200 : 100) * (streak % 5 === 0 ? 2 : 1), 180, 150, streak % 5 === 0 ? 'Five in a row! ×2' : undefined); api.good(0.1 + (bonus ? 0.08 : 0)); api.beep(850, 0.05); lit = { k: INK.indexOf(ink), ok: 1, t: 0 }; api.burst(180, 150, ink[1], 14, 140); if (streak === 8) api.star(180, 150); if (net >= goal) return api.clear(); }
+    else { net = Math.max(0, net - 1); streak = 0; shake = 0.3; api.beep(200, 0.1, 'sawtooth'); lit = { k: INK.findIndex((q) => q[0] === name), ok: 0, t: 0 }; } round(); }
   return {
     goal: () => 'Ink ' + net + '/' + goal + (streak > 2 ? ' · streak ' + streak : ''),
     start(c) { gold = Math.min(4, c.debris || 0); kind = c.kind; round(); },
@@ -72,14 +72,14 @@ function match(api) {
       g.save(); g.shadowColor = ink[1]; g.shadowBlur = 26; g.font = '800 64px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = ink[1]; g.fillText(word[0].toUpperCase(), 180, 125); g.restore();
       if (bonus && kind) debris(g, kind, 300, 70, 34, t, rounds);
       g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(40, 190, 280, 6); g.fillStyle = t0 / roundTime() > 0.7 ? '#ff5d73' : '#ffd86b'; g.fillRect(40, 190, 280 * (1 - t0 / roundTime()), 6);
-      for (const [name, col, k] of INK) { const [x, y, w, h] = BTN[k], isL = lit && lit.k === k; rr(g, x, y, w, h, 16); g.fillStyle = isL ? (lit.ok ? 'rgba(93,255,155,.6)' : 'rgba(255,93,115,.6)') : 'rgba(255,255,255,.1)'; g.fill();
-        g.strokeStyle = hint > 0 && name === ink[0] ? '#fff' : col; g.lineWidth = hint > 0 && name === ink[0] ? 4 : 2; g.stroke(); g.fillStyle = col; g.beginPath(); g.arc(x + 24, y + h / 2, 10, 0, 7); g.fill(); glowText(g, name.toUpperCase(), x + w / 2 + 12, y + h / 2 + 1, 17, '#fff', 'center', 'transparent'); glowText(g, { up: '↑', left: '←', right: '→', down: '↓' }[k], x + w - 16, y + 14, 11, '#a9b3d9', 'center', 'transparent'); }
-      glowText(g, 'Tap the colour of the INK, not the word', 180, 478, 12, '#d9d3f7', 'center', 'transparent'); g.restore(); },
-    press(k) { const b = INK.find((q) => q[2] === k); if (b) pick(b[0]); },
-    pointer(type, x, y) { if (type !== 'up') return true; for (const [name, , k] of INK) { const [bx, by, bw, bh] = BTN[k]; if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) pick(name); } return true; },
+      INK.forEach(([name, col], k) => { const [x, y, w, h] = BTN[k], isL = lit && lit.k === k; rr(g, x, y, w, h, 16); g.fillStyle = isL ? (lit.ok ? 'rgba(93,255,155,.6)' : 'rgba(255,93,115,.6)') : 'rgba(255,255,255,.1)'; g.fill();
+        g.strokeStyle = hint > 0 && name === ink[0] ? '#fff' : col; g.lineWidth = hint > 0 && name === ink[0] ? 4 : 2; g.stroke();  g.fillStyle = col; g.beginPath(); g.arc(x + w / 2, y + 32, 18, 0, 7); g.fill(); glowText(g, name.toUpperCase(), x + w / 2, y + 70, 16, '#fff', 'center', 'transparent'); if (k === cur) { g.strokeStyle = '#ffd86b'; g.lineWidth = 3; rr(g, x - 3, y - 3, w + 6, h + 6, 18); g.stroke(); } });
+      glowText(g, 'Tap the colour of the INK, not the word · arrows + Space', 180, 478, 12, '#d9d3f7', 'center', 'transparent'); g.restore(); },
+    press(k) { const m = { left: -1, right: 1, up: -3, down: 3 }[k]; if (m) cur = (cur + m + 6) % 6; else if (k === 'act') pick(INK[cur][0]); },
+    pointer(type, x, y) { if (type !== 'up') return true; INK.forEach(([name], k) => { const [bx, by, bw, bh] = BTN[k]; if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) { cur = k; pick(name); } }); return true; },
     usePower() { hint = 3; return true; },
     result: () => ({ debris: Math.ceil(net / 2), kind: 'orb' }),
-    state: () => ({ net, goal, streak, word: word[0], ink: ink[0], rounds, hint }),
+    state: () => ({ net, goal, streak, cur, word: word[0], ink: ink[0], rounds, hint }),
     pick,
   };
 }
@@ -89,7 +89,7 @@ function climb(api) {
   const C = 4, S = 76, G = 6, X0 = (360 - (C * (S + G) - G)) / 2 + 12, Y0 = 36; let nums = [], done = Array(16).fill(false), next = 1, cur = 0, golds = new Set(), kind = null, streak = 0, hint = 0, msg = 'Start at 1', bad = null, kt = 0;
   function tap(i) { const n = nums[i]; if (done[i]) return; if (n === next) { done[i] = true; next++; streak++; const x = X0 + (i % C) * (S + G) + S / 2, y = Y0 + Math.floor(i / C) * (S + G) + S / 2; api.score((golds.has(i) ? 160 : 80) * (1 + Math.min(streak, 6) * 0.1) | 0, x, y); api.good(0.07 + (golds.has(i) ? 0.06 : 0)); api.beep(500 + n * 40, 0.05); api.burst(x, y, '#9ff6ff', 10, 110); msg = next > 16 ? 'Summit!' : 'Next: ' + next; hint = 0;
       if (next === 9) api.star(x, y); if (next > 16) { api.score(3000, 180, 200, 'Summit!'); api.clear(); } }
-    else { streak = 0; bad = { i, t: 0 }; msg = 'That was ' + n + ' — find ' + next; api.beep(200, 0.08, 'sawtooth'); } }
+    else { streak = 0; bad = { i, t: 0 }; msg = 'That was ' + n + ' — find ' + next + ' (−1s)'; if (api.penalize) api.penalize(1); api.beep(200, 0.08, 'sawtooth'); } }
   return {
     goal: () => 'Climb ' + Math.min(16, next - 1) + '/16',
     start(c) { nums = [...Array(16)].map((_, i) => i + 1); for (let i = 15; i > 0; i--) { const j = Math.floor(api.rand() * (i + 1)); [nums[i], nums[j]] = [nums[j], nums[i]]; } kind = c.kind; const n = Math.min(4, c.debris || 0); while (golds.size < n) golds.add(Math.floor(api.rand() * 16)); },
@@ -113,6 +113,6 @@ function pennantish(g, x, y, t) { g.fillStyle = '#ff5d73'; g.beginPath(); g.move
 
 export const ZONES = [
   { id: 'tap', name: 'Star Tap', game: '/games/star-tap/', color: '#ffe08a', hue: 300, time: 1.2, make: starTap, icon: (g, x, y, t) => { star5(g, x, y, 14 + Math.sin(t * 5) * 1.5, '#ffe08a', t * 0.5); star5(g, x, y, 6, '#fff'); } },
-  { id: 'color', name: 'Color Match', game: '/games/color-match/', color: '#5aa7ff', hue: 200, time: 1.2, make: match, icon: (g, x, y) => { for (let i = 0; i < 4; i++) { g.fillStyle = INK[i][1]; g.beginPath(); g.arc(x - 12 + (i % 2) * 24, y - 8 + Math.floor(i / 2) * 18, 8, 0, 7); g.fill(); } } },
+  { id: 'color', name: 'Color Match', game: '/games/color-match/', color: '#5aa7ff', hue: 200, time: 1.2, make: match, icon: (g, x, y) => { for (let i = 0; i < 6; i++) { g.fillStyle = INK[i][1]; g.beginPath(); g.arc(x - 14 + (i % 3) * 14, y - 7 + Math.floor(i / 3) * 14, 6, 0, 7); g.fill(); } } },
   { id: 'climb', name: 'Number Climb', game: '/games/number-climb/', color: '#9ff6ff', hue: 20, time: 1.4, make: climb, icon: (g, x, y, t) => { g.fillStyle = '#8d8fa8'; rr(g, x - 14, y - 12, 28, 24, 8); g.fill(); glowText(g, '16', x, y + 1, 14, '#fff', 'center', 'transparent'); pennantish(g, x + 10, y - 10, t); } },
 ];
