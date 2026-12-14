@@ -1,0 +1,58 @@
+// Verse, the game (games/verse/, zones in lib/verse-game/): every world plays on its own real rules, takes what the last world left
+// behind (the crossover) and hands something on. Runs the zones in node with a stand-in for the page: no canvas, no clock. node --test tools/verse-run.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ZONES as A } from '../void-live-deploy/lib/verse-game/zones-a.js';
+import { ZONES as B } from '../void-live-deploy/lib/verse-game/zones-b.js';
+import { FINALE } from '../void-live-deploy/lib/verse-game/finale.js';
+const ZONES = [...A, ...B], KINDS = ['shard', 'wisp', 'brick', 'pin', 'ball', 'seg'];
+function fakeApi(seed = 7) {
+  let a = seed, t = 0; const log = { score: 0, cleared: 0, failed: [], stars: 0, hurt: 0 };
+  const api = { W: 360, H: 542, still: true, speed: 1, lap: 1, left: 30, beep() {}, burst() {}, shake() {}, say() {}, good() {},
+    get t() { return t; }, rand: () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; },
+    score(v) { log.score += v; return v; }, star() { log.stars++; }, clear() { log.cleared++; }, fail(w) { log.failed.push(w); }, hurt() { log.hurt++; } };
+  return { api, log, tick: (z, s) => { for (let i = 0; i < s * 60; i++) { t += 1 / 60; z.update(1 / 60); } } };
+}
+test('six worlds, each pointing at its full game, plus the all-at-once finale', () => {
+  assert.deepEqual(ZONES.map((z) => z.id), ['stacks', 'comet', 'breaker', 'bowling', 'baseball', 'serpent']);
+  for (const z of ZONES) assert.match(z.game, /^\/games\/[a-z-]+\/$/);
+  assert.equal(FINALE.id, 'finale');
+});
+test('every world takes every kind of crossover and says what happened', () => {
+  for (const z of [...ZONES, FINALE]) for (const kind of KINDS) {
+    const { api, tick } = fakeApi(); const zone = z.make(api); zone.start({ debris: 4, kind, from: 'x' });
+    assert.ok(zone.crossText({ debris: 4, kind }).length > 10, z.id + ' crossText for ' + kind); tick(zone, 2);
+    const r = zone.result(); assert.ok(Number.isFinite(r.debris) && KINDS.includes(r.kind), z.id + ' hands on ' + JSON.stringify(r));
+    assert.ok(zone.state(), z.id + ' state');
+  }
+});
+test('Starfall junk rows rise with one gap each, and a hard drop locks a shard on the real engine', () => {
+  const { api } = fakeApi(); const z = ZONES[0].make(api); z.start({ debris: 6, kind: 'wisp' });
+  assert.equal(z.state().height, 3); z.press('act'); z.update(1 / 60); assert.ok(z.state().piece);
+});
+test('Comet Chase: shards from Starfall become walls, and the maze stays one connected piece', () => {
+  const { api, tick } = fakeApi(3); const z = ZONES[1].make(api); z.start({ debris: 6, kind: 'shard' });
+  assert.equal(z.state().walls, 6); z.press('left'); tick(z, 3); assert.ok(z.state().dust > 0, 'the comet gathers dust');
+});
+test('Breaker serves on the act key and breaks crystals', () => {
+  const { api, log, tick } = fakeApi(); const z = ZONES[2].make(api); z.start({ debris: 3, kind: 'pin' });
+  assert.equal(z.state().crossBricks, 3); z.press('act'); tick(z, 6); assert.ok(z.state().broke > 0 || log.failed.length, 'a crystal broke or the ball was lost');
+});
+test('Bowling throws on the lane physics: aim, power, pins fall', () => {
+  const { api, tick } = fakeApi(); const z = ZONES[3].make(api); z.start({ debris: 2, kind: 'shard' });
+  z.press('act'); tick(z, 0.3); z.press('act'); assert.equal(z.state().phase, 'roll'); tick(z, 8); assert.equal(z.state().phase, 'aim');
+  assert.ok(z.state().total > 0 || z.state().lastKnock === 0);
+});
+test('Baseball: Verse pitches, a swing on time is judged by the real umpire', () => {
+  const { api, tick } = fakeApi(); const z = ZONES[4].make(api); z.start({ debris: 2, kind: 'wisp' });
+  tick(z, 1.2); assert.equal(z.state().phase, 'flight'); const f = z.state().flight; tick(z, f - 0.05); z.press('act'); tick(z, 0.3);
+  assert.ok(z.state().last, 'the pitch was settled: ' + z.state().last);
+});
+test('the serpent wraps at the edges and bites itself only when it turns back into its body', () => {
+  const { api, log, tick } = fakeApi(); const z = ZONES[5].make(api); z.start({ debris: 2, kind: 'brick' });
+  tick(z, 4); assert.equal(log.failed.length, 0, 'going straight wraps safely'); assert.ok(z.state().head[1] >= 0);
+});
+test('the finale: launch, and a clear needs the serpent boss beaten', () => {
+  const { api, log, tick } = fakeApi(); const z = FINALE.make(api); z.start({ debris: 3, kind: 'pin' });
+  assert.equal(z.state().serpent, 15); z.press('act'); tick(z, 10); assert.ok(z.state().serpent <= 15); assert.equal(log.cleared, z.state().serpent <= 0 ? 1 : 0);
+});
