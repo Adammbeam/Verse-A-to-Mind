@@ -18,6 +18,8 @@
   #bar{position:absolute;right:8px;top:8px;display:flex;gap:6px}
   button{font:inherit;background:#151a33;color:#e8e6f5;border:1px solid #7aa7ff;border-radius:6px;padding:6px 9px;min-height:36px;cursor:pointer}
   #msg{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(92vw,520px);background:#0b1020ee;border:2px solid #a58bff;padding:6px 10px}
+  #modes{position:absolute;left:50%;bottom:64px;transform:translateX(-50%)}
+  @media (max-width:600px){#modes{bottom:146px}}
 </style>
 <script src="/games/verse-play.js" data-exact></script>
 </head>
@@ -26,6 +28,7 @@
 <canvas id="c" width="320" height="180"></canvas>
 <div id="hud"><span id="score">Score 0</span><span id="best">Best 0</span><span id="len">Length 3</span></div>
 <div id="bar"><button id="mute">Sound on</button><button id="pause">Pause</button><button id="again">New run</button></div>
+<div id="modes"><button id="mode" type="button">Mode: Meadow</button></div>
 <div id="msg">Arrows or WASD to turn, or swipe on the picture. Edges wrap. Golden fruit is worth three. Make a new best.</div>
 <script type="module" src="/games/back.js"></script>
 <script type="module" src="/games/snake/app.js"></script>
