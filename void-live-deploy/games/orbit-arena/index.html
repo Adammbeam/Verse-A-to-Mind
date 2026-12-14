@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" class="vs-tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Orbit Arena · Verse</title>
+<link rel="canonical" href="https://a-to-mind.com/games/orbit-arena/">
+<meta property="og:title" content="Orbit Arena">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Orbit Arena: head-to-head battles. Star Duel around a star that pulls ships and torpedoes in, and Tank Maze with ricochet shells. Play Verse or a friend on one keyboard. Bests saved on this device.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#05040c;color:#f2eeff;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
+  body{display:flex;flex-direction:column;height:100dvh;max-width:980px;margin:0 auto;padding:6px 8px env(safe-area-inset-bottom)}
+  a,button{font:inherit;font-size:14px;color:#f2eeff;background:#1a1633;border:1px solid #7aa7ff;border-radius:10px;padding:0 10px;min-height:44px;min-width:44px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  button[aria-pressed="true"]{background:#7aa7ff;color:#07060f}
+  .bar{display:flex;gap:6px;flex:none;flex-wrap:wrap}
+  h1{font-size:18px;margin:6px 0 0;display:flex;gap:8px;align-items:baseline;flex:none}
+  h1 small{font-size:13px;font-weight:400;color:#b9b3d9}
+  #how{margin:2px 0;font-size:13px;color:#cfc8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+  .hud{display:flex;gap:14px;font-weight:700;font-size:14px;flex:none;flex-wrap:wrap}
+  .p1{color:#6ff3ff}.p2{color:#ff8ad8}
+  #stage{flex:1;min-height:0;position:relative;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+  #c{display:block;border-radius:12px;background:#05040c;box-shadow:0 0 30px #3b2c8a55}
+  #overlay,#panel{position:absolute;inset:auto 8px;max-width:380px;margin:auto;background:#12102aee;border:2px solid #a58bff;border-radius:14px;padding:14px 16px;text-align:center}
+  #overlay h2,#panel h2{margin:0 0 8px;font-size:20px}
+  #overlay p{margin:0 0 8px;font-size:14px;color:#d9d3f7}
+  .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+  #panel{text-align:left;max-height:90%;overflow:auto}#panel table{width:100%;font-size:14px;border-collapse:collapse}#panel td{padding:2px 4px}#panel td+td{text-align:right;font-weight:700}
+  #pad{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px auto 4px;width:min(100%,460px)}
+  #pad button{font-size:17px;border-radius:12px;min-height:54px}
+  #pad .fire{border-color:#ffd86b}
+</style>
+</head>
+<body>
+<div class="bar"><a href="/arcade/" aria-label="Back to the Arcade">←</a><button id="pause" aria-label="Pause">Pause</button><button id="new">New</button><button id="stats">Bests</button><button id="sound">Sound off</button></div>
+<h1>Orbit Arena <small id="sub">Star Duel</small></h1>
+<p id="how">Turn ⟲ ⟳ · Thrust · Fire · Hyper. Keys: A D W, F fire, G hyper (player 2: arrows, Enter, Shift).</p>
+<div class="hud"><span class="p1" id="s1">You 0</span><span class="p2" id="s2">Verse 0</span><span id="clock"></span><span id="best">Wins 0</span></div>
+<div id="stage"><canvas id="c" width="560" height="560" aria-label="Orbit Arena"></canvas>
+<div id="overlay"><h2>Orbit Arena</h2>
+<div class="row"><button data-mode="duel" aria-pressed="true">Star Duel</button><button data-mode="tanks" aria-pressed="false">Tank Maze</button></div>
+<div class="row"><button data-foe="easy" aria-pressed="false">Verse easy</button><button data-foe="normal" aria-pressed="true">Verse</button><button data-foe="hard" aria-pressed="false">Verse hard</button><button data-foe="human" aria-pressed="false">2 players</button></div>
+<div class="row"><button id="go">Play</button></div></div>
+<div id="panel" hidden></div></div>
+<div id="pad"><button data-k="left" aria-label="Turn left">⟲</button><button data-k="right" aria-label="Turn right">⟳</button><button data-k="thrust" aria-label="Thrust">▲</button><button data-k="alt" id="b-alt" aria-label="Hyperspace">Hyper</button><button class="fire" data-k="fire" aria-label="Fire">Fire</button></div>
+<script type="module" src="/games/orbit-arena/app.js"></script>
+<script type="module" src="/keep-screen.js"></script>
+</body>
+</html>
