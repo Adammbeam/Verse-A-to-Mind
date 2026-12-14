@@ -114,10 +114,15 @@ export function speeds(level, relaxed) {
 // a life back at 7,500 points and then at each ×1.6 of that (most 9), wisps a touch slower at the start, and scatter and chase keep taking turns instead of ending in all-out chase.
 // dash (Maze Dash, folded in): no wisps; a beacon star waits at the far end of the lanes from the start. Reach it quickly: each beacon is
 // worth 1,000 less 20 a second (at least 100); the next one lights at the tile farthest from where you stand, a new maze comes every five, stardust on the way still counts, and ten beacons end the run. Best time to all five is kept.
-export const DASH = { beacons: 10, perMaze: 5, base: 1000, perSecond: 20, floor: 100 };
+// Longer now: twenty beacons over four mazes (hunters join from the eleventh: Nova from beacon 11, Nova and Lure from 16), and a par-time medal ladder:
+// each beacon has a par (its route length at the comet's pace); the run's total time against the total par earns Gold (within 15%), Silver (45%), Bronze (90%) or Finisher.
+export const DASH = { beacons: 20, perMaze: 5, base: 1000, perSecond: 20, floor: 100, medals: [['Gold', 1.15], ['Silver', 1.45], ['Bronze', 1.9]] };
+export const medalOf = (total, par) => (par > 0 ? (DASH.medals.find(([, k]) => total <= par * k) || ['Finisher'])[0] : 'Finisher');
 // drift (endless): Rush's living maze (emptied halves refill, dozing wisps, heat that speeds things up and multiplies points) with no clock,
 // three lives, a life back at 10,000 and each ×1.6 after, a gentler heat climb, and a drift wave every 60 grains in a row that sends the hunters home.
-export const DRIFT = { lives: 3, lifeEvery: 10000, heatStep: 9000, waveEvery: 60 };
+// The clock raises Drift's heat every 20 seconds whatever you score (and a hit can no longer cool it below that), the hunters speed up faster than the comet does,
+// and a drift wave needs 90 grains in a row now, so a careful loop of one lane no longer carries a run.
+export const DRIFT = { lives: 3, lifeEvery: 15000, heatStep: 9000, waveEvery: 90, rampEvery: 20, wispPerHeat: 0.08, cometPerHeat: 0.025 };
 export const RUSH = { seconds: 300, heatStep: 6000, heatMax: 8, surgeEvery: 150, bursts: 2, sleepers: 3, lives: 6, lifeEvery: 7500, wispStart: 0.85 };
 export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'classic', duel = false } = {}) {
   let s;
@@ -137,7 +142,7 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
     if (mode === 'rush') st.lives = RUSH.lives; if (mode === 'drift') st.lives = DRIFT.lives;
     loadMaze(st); return st;
   }
-  function extras() { return { dashT: 0, dashTotal: 0, beacons: 0, goal: null, nextLife: mode === 'rush' ? RUSH.lifeEvery : mode === 'drift' ? DRIFT.lifeEvery : null, play: mode, duel, timeLeft: mode === 'rush' ? RUSH.seconds : null, heatPts: 0, heat: 0, bursts: RUSH.bursts, slowT: 0, slowCd: 0, sleepers: [], hist: [], streak: 0, caught: 0, bestChain: 0, novaWant: null, novaCatches: 0 }; }
+  function extras() { return { dashT: 0, dashTotal: 0, dashPar: 0, beacons: 0, goal: null, medal: null, nextLife: mode === 'rush' ? RUSH.lifeEvery : mode === 'drift' ? DRIFT.lifeEvery : null, play: mode, duel, timeLeft: mode === 'rush' ? RUSH.seconds : null, heatPts: 0, heat: 0, bursts: RUSH.bursts, slowT: 0, slowCd: 0, sleepers: [], hist: [], streak: 0, caught: 0, bestChain: 0, novaWant: null, novaCatches: 0 }; }
   function loadMaze(st) {
     const m = MAZES[st.order[(st.level - 1) % MAZES.length]];
     st.maze = m.rows.slice(); st.mazeName = m.name; st.mazeIndex = st.order[(st.level - 1) % MAZES.length]; st.sleepers = []; st.dustLeft = st.maze.join('').replace(/[^.o]/g, '').length; st.dustEaten = 0; st.bonusShown = 0; st.bonus = null;
@@ -149,7 +154,7 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
     st.door = [dx, dy]; st.start = [px, py];
     st.comet = { x: px, y: py, dir: 'left', want: 'left', moving: true };
     st.wisps = WISPS.map((w, i) => ({ name: w.name, x: i === 0 ? dx : dx - 1 + ((i - 1) % 3), y: i === 0 ? dy - 1 : dy + 1, dir: 'left', mode: i === 0 ? 'out' : 'pen', wait: w.release * (st.relaxed ? 1.4 : 1) }));
-    if (st.play === 'dash') { st.wisps = []; st.goal = farthest(st, px, py); st.dashT = 0; }
+    if (st.play === 'dash') { st.wisps = st.wisps.slice(0, st.beacons >= 15 ? 2 : st.beacons >= 10 ? 1 : 0); st.goal = farthest(st, px, py); st.dashT = 0; st.dashPar0 = st.goal.steps / speeds(st.level, st.relaxed).comet; }
     st.wave = 0; st.waveT = WAVES[0]; st.mode = 'scatter'; st.paleT = 0; st.chain = 0; st.hist = []; st.slowT = 0;
     for (const z of st.sleepers || []) if (z.state !== 'gone') z.state = 'doze';
   }
@@ -229,7 +234,8 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
       s.phase = 'ready'; s.phaseT = 1.6; return s;
     }
     if (s.phase !== 'play') return s;
-    const sp = speeds(s.level, s.relaxed), slow = s.slowT > 0 ? 0.4 : 1, hot = 1 + s.heat * 0.05, wispHot = s.play === 'rush' || s.play === 'drift' ? RUSH.wispStart + s.heat * 0.04 : 1;
+    if (s.play === 'drift') { const th = Math.min(RUSH.heatMax, Math.floor(s.t / DRIFT.rampEvery)); if (th > s.heat) { s.heat = th; s.heatPts = Math.max(s.heatPts, th * DRIFT.heatStep); } }
+    const sp = speeds(s.level, s.relaxed), slow = s.slowT > 0 ? 0.4 : 1, drift = s.play === 'drift', hot = 1 + s.heat * (drift ? DRIFT.cometPerHeat : 0.05), wispHot = drift ? RUSH.wispStart + s.heat * DRIFT.wispPerHeat : s.play === 'rush' ? RUSH.wispStart + s.heat * 0.04 : 1;
     if (s.timeLeft !== null) { s.timeLeft -= dt; if (s.timeLeft <= 0) { s.timeLeft = 0; s.phase = 'over'; emit('time-up', { score: s.score }); emit('over', { score: s.score }); return s; } }
     if (s.slowT > 0) s.slowT -= dt; if (s.slowCd > 0) s.slowCd -= dt;
     if (s.paleT > 0) { s.paleT -= dt; if (s.paleT <= 0) { s.paleT = 0; for (const w of s.wisps) if (w.mode === 'pale') w.mode = 'out'; for (const z of s.sleepers) if (z.state === 'pale') z.state = 'doze'; } }
@@ -241,11 +247,11 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
     if (c.x !== cx0 || c.y !== cy0) { s.hist.push([c.x, c.y]); if (s.hist.length > 900) s.hist.shift(); }
     eat(); train(sp.comet * TICK * hot);
     if (s.play === 'dash' && s.goal) { s.dashT += dt; if (Math.round(c.x) === s.goal.x && Math.round(c.y) === s.goal.y && Math.abs(c.x - s.goal.x) + Math.abs(c.y - s.goal.y) < 0.4) {
-      const v = Math.max(DASH.floor, Math.round(DASH.base - s.dashT * DASH.perSecond)); add(v); s.beacons++; s.dashTotal += s.dashT; s.goal = null;
-      emit('beacon', { value: v, time: +s.dashT.toFixed(2), beacons: s.beacons });
-      if (s.beacons >= DASH.beacons) { s.phase = 'over'; emit('over', { score: s.score, time: +s.dashTotal.toFixed(2) }); return s; }
+      const v = Math.max(DASH.floor, Math.round(DASH.base - s.dashT * DASH.perSecond)); add(v); s.beacons++; s.dashTotal += s.dashT; s.dashPar += s.dashPar0; s.goal = null;
+      emit('beacon', { value: v, time: +s.dashT.toFixed(2), par: +s.dashPar0.toFixed(2), beacons: s.beacons });
+      if (s.beacons >= DASH.beacons) { s.medal = medalOf(s.dashTotal, s.dashPar); s.phase = 'over'; emit('over', { score: s.score, time: +s.dashTotal.toFixed(2), medal: s.medal }); return s; }
       if (s.beacons % DASH.perMaze === 0) { s.phase = 'cleared'; s.phaseT = 1.2; emit('cleared', { level: s.level }); return s; }
-      s.goal = farthest(s, Math.round(c.x), Math.round(c.y)); s.dashT = 0; } }
+      s.goal = farthest(s, Math.round(c.x), Math.round(c.y)); s.dashT = 0; s.dashPar0 = s.goal.steps / speeds(s.level, s.relaxed).comet; } }
     s.wisps.forEach((w, i) => {
       if (w.mode === 'pen' || w.mode === 'leave' || w.mode === 'home') return penMove(w, dt, sp);
       const inTunnel = cell(Math.round(w.x), Math.round(w.y)) === 't';
@@ -337,7 +343,7 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
     if (by === 'Nova' && s.duel) s.novaCatches++;
     emit('hit', { wisp: by, lives: s.lives });
   }
-  function add(v) { if (s.play === 'rush' || s.play === 'drift') { v = Math.round(v * (1 + s.heat * 0.25)); s.heatPts += v; s.heat = Math.min(RUSH.heatMax, Math.floor(s.heatPts / (s.play === 'drift' ? DRIFT.heatStep : RUSH.heatStep))); } s.score += v; if (s.nextLife) { if (s.score >= s.nextLife) { s.nextLife = Math.round(s.nextLife * 1.6); s.lives = Math.min(9, s.lives + 1); emit('extra-life'); } } else if (!s.extraGiven && s.score >= POINTS.extraLife) { s.extraGiven = true; s.lives++; emit('extra-life'); } }
+  function add(v) { if (s.play === 'rush' || s.play === 'drift') { v = Math.round(v * (1 + s.heat * (s.play === 'drift' ? 0.12 : 0.25))); s.heatPts += v; s.heat = Math.min(RUSH.heatMax, Math.floor(s.heatPts / (s.play === 'drift' ? DRIFT.heatStep : RUSH.heatStep))); } s.score += v; if (s.nextLife) { if (s.score >= s.nextLife) { s.nextLife = Math.round(s.nextLife * 1.6); s.lives = Math.min(9, s.lives + 1); emit('extra-life'); } } else if (!s.extraGiven && s.score >= POINTS.extraLife) { s.extraGiven = true; s.lives++; emit('extra-life'); } }
   s = fresh();
   return g;
 }
