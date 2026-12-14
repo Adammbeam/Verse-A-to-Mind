@@ -33,12 +33,14 @@ const btn = (label, fn) => { const b = document.createElement('button'); b.type 
 function add(word) { buf = (buf && !buf.endsWith(' ') ? buf + ' ' : buf) + word + ' '; inp.value = buf; typed.textContent = buf; }
 function submit(line = buf) {
   line = line.trim(); buf = ''; inp.value = ''; typed.textContent = '';
-  if (!line) return;
+  if (!line) return '';
   hist.push(line); hpos = hist.length;
   print('> ' + line, 'ln me');
-  print(g.run(line), /^\s*(map|m)\s*$/i.test(line) ? 'map' : 'ln');
+  const out = g.run(line);
+  print(out, /^\s*(map|m)\s*$/i.test(line) ? 'map' : 'ln');
   store.set(AUTO, JSON.stringify({ seed: g.state.seed, snap: g.snap() }));
   paint();
+  return out;
 }
 inp.addEventListener('input', () => { buf = inp.value; typed.textContent = buf; });
 inp.addEventListener('keydown', (e) => {
@@ -67,3 +69,11 @@ if (saved && saved.snap && (!wantSeed || saved.seed === fromUrl)) start(saved.se
 else if (wantSeed) start(fromUrl, null);
 else start(Math.floor(Date.now() / 1000) % 100000, null);
 if (!matchMedia('(pointer: coarse)').matches) inp.focus();
+
+// Agents: window.beaconKeeper.state is the game as plain data; send(line) types one command exactly as a player would and returns the answer;
+// newGame(seed) starts over. Its shape follows window.cometChase (title, state, input, newGame). Idea and first test: Beam.
+window.beaconKeeper = {
+  get state() { const s = g.state; return { title: 'Beacon Keeper', seed: s.seed, room: s.room, roomName: WORLD.rooms[s.room].name, score: s.score, max: WORLD.max, moves: s.moves, won: s.won, held: g.nouns().filter((n) => n.held).map((n) => n.name), nouns: g.nouns().map((n) => n.name) }; },
+  send: (line) => submit(String(line)),
+  newGame(seed = Math.floor(Date.now() / 1000) % 100000) { store.set(AUTO, ''); start(seed, null); return this.state; },
+};
