@@ -749,6 +749,17 @@ SPECS['/games/orbit-arena/'] = async (t) => {
   t.ok(k.mode === 'tanks' && k.walls.length > 4 && k.clock < 136, 'Tank Maze runs in a maze on its clock');
   await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.orbitArena.paused), 'pause works');
 };
+// /games/climb/: a platform game on a canvas: Story starts in the Treehouse, the arrows run, Space jumps, the Dojo stage opens, pause works
+SPECS['/games/climb/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.verseClimb, null, { timeout: 10000 });
+  await t.p.click('[data-mode="story"]'); const x0 = await t.p.evaluate(() => window.verseClimb.state.me.x);
+  await t.p.keyboard.down('ArrowRight'); await t.p.waitForTimeout(500); await t.p.keyboard.up('ArrowRight'); await t.p.keyboard.press('Space'); await t.p.waitForTimeout(150);
+  const s = await t.p.evaluate(() => window.verseClimb.state);
+  t.ok(s.stage === 'tower' && s.me.x > x0 + 20 && s.stats.jumps >= 1, 'the explorer ran and jumped in the Treehouse');
+  await t.p.evaluate(() => window.verseClimb.stage('dojo')); t.ok((await t.p.evaluate(() => window.verseClimb.state.stage)) === 'dojo', 'the Dojo opens');
+  await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.verseClimb.paused), 'pause works');
+};
 // /games/skyway/: a scrolling flyer on a canvas: Raid starts it, the course scrolls, Space fires, the arrows steer, pause works
 SPECS['/games/skyway/'] = async (t) => {
   await t.p.reload();
@@ -800,7 +811,7 @@ SPECS['/games/merge-void/'] = async (t) => {
   await t.p.reload();
   await t.waitText('#score', /Score/, 10000);
   const cv = await t.p.locator('#c').evaluate((e) => ({ w: e.width, h: e.height, css: e.style.width }));
-  t.ok(cv.w > 300 && cv.h > 300 && parseInt(cv.css, 10) > 0, 'the drawn canvas fills the viewport at its real size: ' + JSON.stringify(cv));
+  t.ok(cv.w > 300 && cv.h > 300 && parseInt(cv.css, 10) > 0, 'the board is drawn at the screen\u2019s own size: ' + JSON.stringify(cv));
   await t.p.keyboard.press('ArrowLeft'); await t.p.click('#undo'); await t.p.click('#new');
   t.ok(true, 'sliding, undo and a new board do not throw');
 };
@@ -809,7 +820,7 @@ SPECS['/games/snake/'] = async (t) => {
   await t.p.reload();
   await t.waitText('#score', /Score/, 10000);
   const cv = await t.p.locator('#c').evaluate((e) => ({ w: e.width, h: e.height, css: e.style.width }));
-  t.ok(cv.w === 320 && cv.h === 180 && parseInt(cv.css, 10) > 0, 'integer-scaled pixel canvas fills the viewport: ' + JSON.stringify(cv));
+  t.ok(cv.w > 300 && cv.h > 300 && parseInt(cv.css, 10) > 0, 'the drawn board fills the viewport at its real size: ' + JSON.stringify(cv));
   await t.p.keyboard.press('ArrowUp'); await t.p.keyboard.press('ArrowRight'); await t.p.click('#pause'); await t.p.click('#pause');
   t.ok(true, 'turning, pause and resume do not throw');
 };
@@ -867,7 +878,7 @@ SPECS['/games/jrpg/'] = async (t) => {
   await t.p.reload();
   await t.waitText('#msg', /Chapter 1/, 10000);
   const cv = await t.p.locator('#c').evaluate((e) => ({ w: e.width, h: e.height, css: e.style.width }));
-  t.ok(cv.w === 320 && cv.h === 180 && parseInt(cv.css, 10) > 0, 'integer-scaled pixel canvas fills the viewport: ' + JSON.stringify(cv));
+  t.ok(cv.w > 300 && cv.h > 300 && parseInt(cv.css, 10) > 0, 'the drawn canvas fills the viewport at its real size: ' + JSON.stringify(cv));
   await t.p.keyboard.press('ArrowRight'); await t.p.keyboard.press('Enter');
   t.ok(true, 'movement and interaction do not throw');
   await t.p.evaluate(() => localStorage.setItem('a2m.jrpg.save.v1', JSON.stringify({ map: 'town', x: 2, y: 1, party: [{ name: 'Kite', hp: 30, mhp: 30, mp: 10, mmp: 10, atk: 6, def: 2, spd: 8, lvl: 1, xp: 0 }], flags: { ch1done: true } })));

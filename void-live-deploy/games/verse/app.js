@@ -61,7 +61,7 @@ function nextZone() {
   if (!run.seq.length || run.index >= run.seq.length - 1) {
     if (run.mode === 'practice') run.seq.push(run.practice);
     else if (run.mode === 'endless') { if (run.seq.length && run.seq.length % (ZONES.length * 2) === 0 && FINALE && run.seq[run.seq.length - 1] !== 'finale') run.seq.push('finale'); else run.seq.push(...lapOrder()); }
-    else if (run.seq.length === 0) run.seq.push(...lapOrder(), ...lapOrder(), ...(FINALE ? ['finale'] : []));
+    else if (run.seq.length === 0) { run.seq.push(...lapOrder()); run.seq.push(...lapOrder()); if (FINALE) run.seq.push('finale'); }
     else return finish(true);
   }
   run.index++;
@@ -184,7 +184,7 @@ function fit() {
 addEventListener('resize', fit); fit();
 
 // ---- zones: each file adds its planets; one that is missing just is not on the route ----
-for (const f of ['/lib/verse-game/zones-a.js', '/lib/verse-game/zones-b.js', '/lib/verse-game/zones-c.js', '/lib/verse-game/zones-d.js', '/lib/verse-game/zones-e.js', '/lib/verse-game/finale.js']) { try { const m = await import(f); if (m.ZONES) ZONES.push(...m.ZONES); if (m.FINALE) FINALE = m.FINALE; } catch (err) { console.warn('verse game: ' + f + ' not loaded', err); } }
+for (const f of ['/lib/verse-game/zones-a.js', '/lib/verse-game/zones-b.js', '/lib/verse-game/zones-c.js', '/lib/verse-game/zones-d.js', '/lib/verse-game/zones-e.js', '/lib/verse-game/zones-f.js', '/lib/verse-game/finale.js']) { try { const m = await import(f); if (m.ZONES) ZONES.push(...m.ZONES); if (m.FINALE) FINALE = m.FINALE; } catch (err) { console.warn('verse game: ' + f + ' not loaded', err); } }
 requestAnimationFrame(frame);
 
 // for agents and tests: the whole run, and the same presses a player makes
