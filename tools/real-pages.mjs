@@ -697,6 +697,18 @@ SPECS['/games/kaypro/'] = async (t) => {
   await t.waitText('#log', /Welcome back/, 10000);
   t.ok(/GALLEY/.test(await t.text('#room')), 'the autosave put you back in the galley');
 };
+// /games/comet-chase/: a maze chase on a canvas: Start, keys steer the comet, pause, and the autosave offers the run back after a reload
+SPECS['/games/comet-chase/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.cometChase, null, { timeout: 10000 });
+  await t.p.click('#obtns button:has-text("Start")');
+  await t.p.keyboard.press('ArrowRight'); await t.p.waitForTimeout(2500);
+  const s = await t.p.evaluate(() => window.cometChase.state);
+  t.ok(s.started && s.maze.length === 21 && s.wisps.length === 4, 'the game started with a maze and four wisps');
+  await t.p.keyboard.press('KeyP'); await t.waitText('#otitle', /Paused/, 5000);
+  await t.p.reload(); await t.waitText('#otitle', /Welcome back/, 10000);
+  t.ok(true, 'pause and the autosave work');
+};
 // /games/merge-void/: a full-screen merge puzzle with combos, star tiles and undo
 SPECS['/games/merge-void/'] = async (t) => {
   await t.p.reload();

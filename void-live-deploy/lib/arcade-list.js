@@ -24,6 +24,7 @@ export const GAMES = [
   row('color-match', 'Color Match', 'solo', '/games/color-match/', 'Tap the ink colour, not the word. Thirty seconds.'),
   row('stack-tower', 'Stack Tower', 'solo', '/games/stack-tower/', 'Drop the sliding blocks. The overhang is cut off.'),
   row('maze-dash', 'Maze Dash', 'solo', '/games/maze-dash/', 'Move the dot through the maze to the star.'),
+  row('comet-chase', 'Comet Chase', 'solo', '/games/comet-chase/', 'Steer a comet through star lanes, gather stardust and slip past four wisps that each hunt their own way.'),
   row('chess', 'Chess', 'vs', q('play chess'), 'You play white. Verse plays black.'),
   row('checkers', 'Checkers', 'vs', q('play checkers'), 'You take the light pieces. Verse takes the dark ones.'),
   row('go', 'Go', 'vs', q('play go'), 'You and Verse place stones in turn.'),
