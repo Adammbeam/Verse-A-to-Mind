@@ -214,7 +214,7 @@ export function createArt(ctx, still) {
     for (const [x, y, p] of twinkles) stamp('#dfe8ff', x + ox * 0.5, y + oy * 0.5, T * 0.3, still ? 0.5 : 0.25 + 0.45 * Math.sin(now / 600 + p));
     ambient(now, ox, oy, w, h);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.drawImage(walls, 0, 0, w, h);
-    const pale = s.paleT > 0, clear = s.phase === 'cleared', wa = clear ? (still ? 0.5 : Math.floor(now / 130) % 2 ? 0.9 : 0) : still ? 0 : pale ? 0.2 + 0.12 * Math.sin(now / 120) : 0.08 + 0.07 * Math.sin(now / 700);
+    const pale = s.paleT > 0, clear = s.phase === 'cleared', wa = clear ? (still ? 0.5 : Math.floor(now / 130) % 2 ? 0.9 : 0) : still ? 0 : pale ? 0.2 + 0.12 * Math.sin(now / 120) : (0.08 + 0.03 * (s.heat || 0)) + (0.07 + 0.02 * (s.heat || 0)) * Math.sin(now / (700 - 55 * (s.heat || 0))); // the maze pulses faster as the heat climbs
     if (wa > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = wa; ctx.drawImage(walls, 0, 0, w, h); ctx.globalCompositeOperation = 'source-over'; }
     for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) {
       const ch = m[y][x], cx = (x + 0.5) * T, cy = (y + 0.5) * T;
@@ -284,5 +284,5 @@ export function createArt(ctx, still) {
     if (e.value && e.type !== 'bonus-appears') pop(hx, hy, '+' + e.value, '#ffffff', 0.55);
   }
   function reset() { camInit = false; parts = []; pops = []; rings = []; banners = []; shake = 0; flash = 0; trail = []; prev = null; lastDust = -1; aura = 0; }
-  return { draw, event, reset, banner: (text) => banners.push({ text, t: 1 }) };
+  return { world: () => theme.wall, draw, event, reset, banner: (text) => banners.push({ text, t: 1 }) };
 }
