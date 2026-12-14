@@ -77,7 +77,10 @@ $('wrong').onclick = () => {
 async function runBuffer(arrayBuffer) {
   const buf = await getAC().decodeAudioData(arrayBuffer);
   const data = buf.getChannelData(0); drawWave(data);
-  await show(analyzeSamples(data, buf.sampleRate)); status('');
+  let features;
+  try { features = analyzeSamples(data, buf.sampleRate); }
+  catch (e) { if (/too quiet/.test(String(e && e.message))) { status("Didn't hear a cat. Try again closer."); return; } throw e; }
+  await show(features); status('');
 }
 let recorder = null, rchunks = [];
 $('record').onclick = async () => {
@@ -144,7 +147,7 @@ async function startTalk() {
     while (queue.length) {
       const s = queue.shift();
       if (performance.now() < mutedUntil) continue;
-      const f = analyzeSamples(s.data, ac.sampleRate);
+      let f; try { f = analyzeSamples(s.data, ac.sampleRate); } catch (e) { continue; } // a too-quiet stretch is skipped, and the pump keeps listening
       if (f.slopeStPerSec) lastSlope = f.slopeStPerSec;
       const r = classify(f, ctxSet, await loadCat());
       if (r.top) { last = f; last.result = r; drawWave(s.data); await show(f); bubble('Cat', r.meaning + ' · ' + r.conf + '%'); }
