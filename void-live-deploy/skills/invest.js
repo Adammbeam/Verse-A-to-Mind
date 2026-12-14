@@ -73,7 +73,7 @@ async function run(text, api) {
     if (!j || !j.ok || !(j.price > 0)) throw new Error('no quote');
     const y = yearOf(j), up24 = j.pct >= 0, col = (x) => (x >= 0 ? '#7fd6a0' : '#ff8a8a');
     el.innerHTML = '<h2>' + esc(j.name || r.name || r.sym) + '</h2>'
-      + '<div data-vq="price" class="vq-price" style="font-size:48px;font-weight:300;line-height:1.15;margin:6px 0 4px">' + esc(money(j.price)) + '</div>'
+      + '<div data-vq="price" class="vq-price" style="font-size:48px;font-weight:300;line-height:1.15;margin:6px 16px 4px">' + esc(money(j.price)) + '</div>'
       + '<p data-vq="chg" style="color:' + col(j.pct) + '">' + (Number.isFinite(j.pct) ? (up24 ? '+' : '') + j.pct.toFixed(2) + '% in 24 hours' : '') + '</p>'
       + (y ? '<p style="color:' + col(y.year) + '">' + esc(pct(y.year)) + ' over 1 year</p>' : '')
       + take(r.kind, y, money).map((l) => '<p>' + esc(l) + '</p>').join('')
