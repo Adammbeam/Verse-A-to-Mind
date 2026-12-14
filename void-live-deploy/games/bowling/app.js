@@ -33,8 +33,8 @@ function paintSheet() {
   const box = $('sheet'); box.replaceChildren();
   s.players.forEach((p, i) => {
     const sh = sheet(p.rolls), row = document.createElement('div'); row.className = 'row' + (!p.level ? ' me' : '') + (i === s.turn && !s.over ? ' now' : '');
-    const cell = (html, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; row.append(d); };
-    cell(p.name, 'nm'); sh.frames.forEach((f) => cell((f.marks.join(' ') || '&nbsp;') + '<small>' + (f.total === null ? '&nbsp;' : f.total) + '</small>')); cell('<b>' + sh.total + '</b>');
+    const cell = (top, low, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = top; if (low !== undefined) { const m = document.createElement('small'); m.textContent = low; d.append(m); } row.append(d); };
+    cell(p.name, undefined, 'nm'); sh.frames.forEach((f) => cell(f.marks.join(' ') || '\u00a0', f.total === null ? '\u00a0' : f.total)); cell(String(sh.total));
     box.append(row);
   });
 }
