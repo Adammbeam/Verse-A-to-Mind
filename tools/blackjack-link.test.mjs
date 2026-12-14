@@ -14,3 +14,9 @@ test('the ask it forwards to opens Blackjack, and the arcade has one Card table 
   assert.equal(GAMES.filter((g) => /blackjack/i.test(g.id)).length, 0);
   assert.equal(GAMES.filter((g) => g.id === 'poker').length, 1);
 });
+const rules = fs.readFileSync(new URL('../void-live-deploy/_redirects', import.meta.url), 'utf8');
+test('/games/poker/ (a guessable link people try) opens the Card table, the same ask the Arcade entry uses', () => {
+  assert.match(rules, /^\/games\/poker \/\?q=play%20poker 302$/m);
+  assert.match(rules, /^\/games\/poker\/ \/\?q=play%20poker 302$/m);
+  assert.equal(GAMES.find((g) => g.id === 'poker').where, '/?q=play%20poker');
+});

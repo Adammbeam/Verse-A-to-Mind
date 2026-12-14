@@ -181,6 +181,8 @@
 /dashboard/ /starboard/ 301
 /games /arcade/ 301
 /games/ /arcade/ 301
+/games/poker /?q=play%20poker 302
+/games/poker/ /?q=play%20poker 302
 
 # three pages built as copies of other sites are gone (card #16711): each old address opens the Verse page that does the nearest job
 /our-motherfucking-version /word-count/ 301
