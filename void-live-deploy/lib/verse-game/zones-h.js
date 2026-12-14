@@ -17,7 +17,7 @@ function courts(api) {
   const goal = 3 + (api.lap > 1 ? 1 : 0);
   let won = 0, lost = 0, hits = 0, targets = [], kind = null, banner = null, trail = [], fx = [], wide = 0;
   // on a wide desktop the court lies landscape across the middle column, as the full Courts game does; on a phone it stands upright
-  const land = () => (api.viewW || 360) >= 520, ZS = ZX0 => ZX0;
+  const land = () => (api.viewW || 360) >= 520;
   const LS = () => Math.min(((api.viewW || 360) - 16) / PW, (ZH - 40) / PH), LX = () => ((api.viewW || 360) - PW * LS()) / 2, LY = () => (ZH - PH * LS()) / 2 + 6;
   // engine (ex, ey) -> zone: turn a quarter so the engine's left side (you) is at the bottom
   const toZone = (ex, ey) => land() ? [LX() + ex * LS(), LY() + ey * LS()] : [ox + ey * SX, oy + (PW - ex) * SY];
