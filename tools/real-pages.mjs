@@ -709,6 +709,18 @@ SPECS['/games/comet-chase/'] = async (t) => {
   await t.p.reload(); await t.waitText('#otitle', /Welcome back/, 10000);
   t.ok(true, 'pause and the autosave work');
 };
+// /games/starfall-stacks/: a falling-block well on a canvas: a mode starts it, keys move and drop shards, pause, and the save offers the game back after a reload
+SPECS['/games/starfall-stacks/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.starfallStacks, null, { timeout: 10000 });
+  await t.p.click('[data-mode="marathon"]');
+  await t.p.keyboard.press('ArrowLeft'); await t.p.keyboard.press('ArrowUp'); await t.p.keyboard.press('Space'); await t.p.waitForTimeout(500);
+  const s = await t.p.evaluate(() => window.starfallStacks.state);
+  t.ok(s.phase === 'play' && s.stats.pieces >= 1 && s.next.length === 5 && s.board.length === 20, 'the game started, a shard landed and five more are shown');
+  await t.p.keyboard.press('KeyP'); await t.waitText('#overlay h2', /Paused/, 5000);
+  await t.p.reload(); await t.waitText('#overlay h2', /Welcome back/, 10000);
+  t.ok(true, 'pause and the save work');
+};
 // /games/merge-void/: a full-screen merge puzzle with combos, star tiles and undo
 SPECS['/games/merge-void/'] = async (t) => {
   await t.p.reload();

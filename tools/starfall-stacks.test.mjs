@@ -85,3 +85,13 @@ test('save and load give back the same game, and the next shards stay the same',
   const g = createGame({ seed: 11 }); for (let i = 0; i < 5; i++) g.hardDrop(); const text = g.save();
   const h = createGame({ seed: 1 }).load(text); assert.deepEqual(h.state, g.state); g.hardDrop(); h.hardDrop(); assert.deepEqual(h.state.queue, g.state.queue);
 });
+
+test('the arcade lists Starfall Stacks next to Stack Tower, an ask finds it, and Stack Tower links to it', async () => {
+  const { GAMES } = await import('../void-live-deploy/lib/arcade-list.js'), { verseGameOf } = await import('../void-live-deploy/skills/verse-game.js');
+  const ids = GAMES.map((x) => x.id); assert.equal(ids.indexOf('starfall-stacks'), ids.indexOf('stack-tower') + 1);
+  assert.equal(verseGameOf('play starfall stacks')?.id, 'starfall-stacks');
+  for (const page of ['arcade/index.html', 'games/stack-tower/index.html']) assert.match(readFileSync(new URL('../void-live-deploy/' + page, import.meta.url), 'utf8'), /\/games\/starfall-stacks\//, page);
+  assert.ok(JSON.parse(readFileSync(new URL('../data/game-manifest.json', import.meta.url), 'utf8')).games['starfall-stacks']);
+  const page = readFileSync(new URL('../void-live-deploy/games/starfall-stacks/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /tetris/i, 'no borrowed name on the page');
+});
