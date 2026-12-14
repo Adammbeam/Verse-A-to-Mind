@@ -1,11 +1,11 @@
 // Verse JRPG: a small, full-screen 16-bit style role-playing game. No third-party IP, no network assets.
 import { howToStart, playing } from '/lib/how-to-start.js';
+import { makeArt } from './art.js';
 // Chapter data is served from /data/jrpg-chapters.json so #work can append acts without changing this engine.
 const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180, T = 16;
-g.imageSmoothingEnabled = false;
 const msg = document.getElementById('msg'), place = document.getElementById('place');
-const fit = () => { const s = Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H))); c.style.width = W * s + 'px'; c.style.height = H * s + 'px'; c.style.left = (innerWidth - W * s) / 2 + 'px'; c.style.top = (innerHeight - H * s) / 2 + 'px'; };
-addEventListener('resize', fit); fit();
+const fit = () => art.resize();
+addEventListener('resize', fit);
 if (matchMedia('(pointer:coarse)').matches || innerWidth < 720) document.getElementById('pad').style.display = 'grid';
 
 let audio = null, muted = true;
@@ -28,35 +28,11 @@ document.getElementById('save').onclick = save;
 document.getElementById('load').onclick = () => load();
 document.getElementById('export').onclick = async () => { const s = btoa(JSON.stringify({ map: S.map, x: S.x, y: S.y, party: S.party, flags: S.flags })); try { await navigator.clipboard.writeText(s); say('Save string copied (' + s.length + ' chars).'); } catch (_) { say('Save string: ' + s.slice(0, 70) + '…'); } };
 
-function tile(ch) { return ch === '#' ? '#2b3a6b' : ch === '~' ? '#2f6fa8' : '#4b5b8c'; }
-function sprite(x, y, kind, frame) {
-  const body = kind === 'hero' ? '#f4d58d' : kind === 'npc' ? '#b9a7ff' : kind === 'boss' ? '#ff6b7e' : '#a8d8ff';
-  g.fillStyle = '#101426'; g.fillRect(x + 3, y + 2, 10, 3);
-  g.fillStyle = body; g.fillRect(x + 4, y + 5, 8, 7);
-  g.fillStyle = '#202840'; g.fillRect(x + 5 + (frame % 2), y + 12, 2, 3); g.fillRect(x + 9 - (frame % 2), y + 12, 2, 3);
-  g.fillStyle = '#fff'; g.fillRect(x + 5, y + 7, 2, 2); g.fillRect(x + 9, y + 7, 2, 2);
-}
-function drawWorld() {
-  const rows = S.chapter.maps[S.map], t = Math.floor(S.step / 12) % 2;
-  g.fillStyle = '#0b1020'; g.fillRect(0, 0, W, H);
-  for (let y = 0; y < rows.length; y++) for (let x = 0; x < rows[y].length; x++) { const ch = rows[y][x]; g.fillStyle = tile(ch); g.fillRect(x * T, y * T, T, T); if (ch === 'C') { g.fillStyle = '#c98b3a'; g.fillRect(x * T + 4, y * T + 6, 8, 7); } if (ch === '>') { g.fillStyle = '#7aa7ff'; g.fillRect(x * T + 3, y * T + 4, 10, 10); } if (ch === 'B') sprite(x * T, y * T, 'boss', t); }
-  for (let y = 0; y < rows.length; y++) for (let x = 0; x < rows[y].length; x++) if (rows[y][x] === 'N') sprite(x * T, y * T, 'npc', 0);
-  sprite(S.x * T, S.y * T, 'hero', t);
-  g.fillStyle = '#e8e6f5'; g.font = '12px monospace'; g.fillText('CH ' + S.chapter.id + ' · ' + S.chapter.title, 4, 12);
-}
-function drawBattle() {
-  g.fillStyle = '#141026'; g.fillRect(0, 0, W, H);
-  g.fillStyle = S.enemy.boss ? '#7b2336' : '#233a6b'; g.fillRect(0, 60, W, 70);
-  sprite(228, 62, S.enemy.boss ? 'boss' : 'enemy', Math.floor(S.step / 10) % 2);
-  g.fillStyle = '#fff'; g.font = '13px monospace'; g.fillText(S.enemy.name, 150, 56);
-  const p = active(); if (!p) return;
-  g.fillStyle = '#e8e6f5'; g.fillText(p.name + '  LV' + p.lvl, 8, 100);
-  g.fillStyle = '#333'; g.fillRect(8, 106, 110, 7); g.fillStyle = '#5fd39a'; g.fillRect(8, 106, 110 * Math.max(0, p.hp / p.mhp), 7);
-  g.fillStyle = '#333'; g.fillRect(8, 117, 110, 7); g.fillStyle = '#7aa7ff'; g.fillRect(8, 117, 110 * Math.max(0, p.mp / p.mmp), 7);
-  const cmds = ['Attack', 'Skill (3 MP)', 'Potion', 'Defend'];
-  cmds.forEach((s, i) => { g.fillStyle = i === S.menu ? '#a58bff' : '#2b3a6b'; g.fillRect(8 + i * 74, 142, 70, 24); g.fillStyle = '#fff'; g.font = '11px monospace'; g.fillText(s, 12 + i * 74, 158); });
-  for (const q of S.pops) { g.fillStyle = '#ffd27a'; g.font = 'bold 15px monospace'; g.fillText(q.t, q.x, q.y); }
-}
+const art = makeArt(c, g, matchMedia('(prefers-reduced-motion: reduce)').matches);
+const cmds = ['Attack', 'Skill (3 MP)', 'Potion', 'Defend'];
+function drawWorld() { art.world(S, S.chapter.maps[S.map], S.step / 60); }
+function drawBattle() { const p = active(); if (p) art.battle(S, p, cmds, S.step / 60); }
+fit();
 function frame() { S.step++; S.pops = S.pops.filter((q) => (q.y -= 0.5) > 0); if (S.mode === 'battle') drawBattle(); else drawWorld(); requestAnimationFrame(frame); }
 function pop(t, x = 200, y = 90) { S.pops.push({ t, x, y }); }
 
@@ -84,6 +60,7 @@ function talk() {
   return false;
 }
 function step(dx, dy) {
+  if (dx) S.face = dx;
   const rows = S.chapter.maps[S.map], nx = S.x + dx, ny = S.y + dy, ch = (rows[ny] || '')[nx];
   if (!ch || ch === '#' || ch === '~') return;
   S.x = nx; S.y = ny; place.textContent = S.map;

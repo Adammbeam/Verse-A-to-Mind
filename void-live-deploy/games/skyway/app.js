@@ -52,7 +52,7 @@ stage.addEventListener('pointermove', (e) => { if (held.has(e.pointerId)) g.aim(
 for (const t of ['pointerup', 'pointercancel']) stage.addEventListener(t, (e) => { if (held.delete(e.pointerId) && !held.size) g.release('fire'); });
 document.querySelectorAll('#pad [data-k]').forEach((b) => { const n = b.dataset.k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (n === 'left' || n === 'right') g.aim(null); g.press(n); b.setAttribute('aria-pressed', 'true'); });
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { g.release(n); b.setAttribute('aria-pressed', 'false'); }); b.addEventListener('contextmenu', (e) => e.preventDefault()); });
-addEventListener('resize', fit); addEventListener('blur', () => { if (!overlay.hidden) return; paused = true; $('pause').textContent = 'Resume'; });
+addEventListener('resize', fit); if (window.ResizeObserver) new ResizeObserver(fit).observe(stage); addEventListener('blur', () => { if (!overlay.hidden) return; paused = true; $('pause').textContent = 'Resume'; });
 const want = new URLSearchParams(location.search).get('mode'); if (MODES[want]) mode = want;
 window.skyway = { get state() { return g.state; }, get paused() { return paused; }, get effects() { return fx.length; }, start, press: (n) => g.press(n), release: (n) => g.release(n), aim: (x) => g.aim(x), rowAt: (wy) => g.rowAt(wy), sy: (wy) => g.sy(wy), step: (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) step(1 / 60); } };
 fit(); hud(); requestAnimationFrame(loop);

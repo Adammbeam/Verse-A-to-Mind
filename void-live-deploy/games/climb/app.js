@@ -31,7 +31,7 @@ function step(dt) { if (!paused) { acc += dt; while (acc >= 1 / 120) { g.tick(1 
   for (const p of fx) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; } fx = fx.filter((p) => p.age < p.life); shake = Math.max(0, shake - dt * 2.5); events(); hud(); }
 function loop(now) { const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; step(dt); const sx = shake ? (Math.random() - 0.5) * shake * 8 : 0;
   cx.setTransform(dpr * k, 0, 0, dpr * k, sx * dpr, 0); paint(cx, g.state, now / 1000, fx, calm); requestAnimationFrame(loop); }
-function hud() { const s = g.state; $('score').textContent = 'Score ' + s.score; $('wave').textContent = ({ tower: 'Treehouse', jungle: 'Jungle', dojo: 'Dojo' })[s.stage] + (s.loop ? ' · loop ' + (s.loop + 1) : ''); $('best').textContent = 'Best ' + Math.max(best(), s.score); }
+function hud() { const s = g.state; document.body.dataset.stage = s.stage; $('score').textContent = 'Score ' + s.score; $('wave').textContent = ({ tower: 'Treehouse', jungle: 'Jungle', dojo: 'Dojo' })[s.stage] + (s.loop ? ' · loop ' + (s.loop + 1) : ''); $('best').textContent = 'Best ' + Math.max(best(), s.score); }
 function finish() { const s = g.state, b = (stats.best[mode] ||= { score: 0, clears: 0 }); stats.games++; const better = s.score > b.score; b.score = Math.max(b.score, s.score); b.clears = Math.max(b.clears, s.stats.clears); writeJ(STATS_KEY, stats);
   paused = true; overlay.querySelector('h2').textContent = (better ? 'New best ' : 'Score ') + s.score + ' · ' + s.stats.clears + ' stages'; overlay.hidden = false; }
 function start(m = mode) { mode = m; g = createRun({ mode, seed: mode === 'daily' ? dailySeed() : (Date.now() % 1e6) + 1 }); fx = []; seen = new WeakSet(); overlay.hidden = true; panel.hidden = true; paused = false; $('pause').textContent = 'Pause'; $('sub').textContent = MODES[mode].label; hud(); }
@@ -49,7 +49,7 @@ addEventListener('keyup', (e) => { const n = KEYS[e.code]; if (n) g.release(n); 
 stage.addEventListener('pointerdown', (e) => { if (e.target !== cv) return; e.preventDefault(); g.press('jump'); });
 document.querySelectorAll('#pad [data-k]').forEach((b) => { const n = b.dataset.k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); g.aim(null); g.press(n); b.setAttribute('aria-pressed', 'true'); });
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => { g.release(n); b.setAttribute('aria-pressed', 'false'); }); b.addEventListener('contextmenu', (e) => e.preventDefault()); });
-addEventListener('resize', fit); addEventListener('blur', () => { if (!overlay.hidden) return; paused = true; $('pause').textContent = 'Resume'; });
+addEventListener('resize', fit); if (window.ResizeObserver) new ResizeObserver(fit).observe(stage); addEventListener('blur', () => { if (!overlay.hidden) return; paused = true; $('pause').textContent = 'Resume'; });
 const want = new URLSearchParams(location.search).get('mode'); if (MODES[want]) mode = want;
 window.verseClimb = { get state() { return g.state; }, get paused() { return paused; }, get effects() { return fx.length; }, start, press: (n) => g.press(n), release: (n) => g.release(n), aim: (x) => g.aim(x), stage: (n) => g.stage(n), step: (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) step(1 / 60); } };
 fit(); hud(); requestAnimationFrame(loop);
