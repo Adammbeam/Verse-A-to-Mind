@@ -13,6 +13,7 @@ const STANDALONE_IDS = new Set([
   'jrpg',
   'roguelike',
   'quick-hands',
+  'patience',
   'stack-tower',
   'starfall-stacks',
   'starcode',
