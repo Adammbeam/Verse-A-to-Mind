@@ -769,13 +769,12 @@ SPECS['/games/snake/'] = async (t) => {
   await t.p.keyboard.press('ArrowUp'); await t.p.keyboard.press('ArrowRight'); await t.p.click('#pause'); await t.p.click('#pause');
   t.ok(true, 'turning, pause and resume do not throw');
 };
-// /games/pong/: a full-screen canvas, a rally against Verse, a device best and working controls
+// /games/pong/ now forwards to Verse Breaker's Duel mode: the old address lands on a table with Verse's paddle, the score line and the old best rally
 SPECS['/games/pong/'] = async (t) => {
   await t.p.reload();
-  await t.waitText('#score', /Verse/, 10000);
-  const cv = await t.p.locator('#c').evaluate((e) => ({ w: e.width, h: e.height, css: e.style.width }));
-  t.ok(cv.w === 320 && cv.h === 180 && parseInt(cv.css, 10) > 0, 'integer-scaled pixel canvas fills the viewport: ' + JSON.stringify(cv));
-  await t.p.keyboard.press('ArrowUp'); await t.p.keyboard.press('ArrowDown'); await t.p.click('#pause'); await t.p.click('#pause');
+  await t.waitText('#score', /You 0 · Verse 0/, 15000);
+  t.ok(/mode=duel/.test(t.p.url()), 'the old Pong address forwards to Duel: ' + t.p.url());
+  await t.p.keyboard.press('ArrowLeft'); await t.p.keyboard.press('ArrowRight'); await t.p.click('#pause'); await t.p.click('#pause');
   t.ok(true, 'paddle, pause and resume do not throw');
 };
 // /games/adventure/: a full-screen illustrated book, a story loaded from its own data file, and working controls

@@ -35,7 +35,7 @@ function norm(text) {
 
 /** the Verse game from lib/arcade-list.js that an ask names, or null. Pure. */
 // like games were combined into one: these old names open the game that absorbed them, on that mode
-const MERGED = { 'maze dash': ['comet-chase', 'dash'], 'stack tower': ['starfall-stacks', 'tower'] };
+const MERGED = { 'maze dash': ['comet-chase', 'dash'], 'stack tower': ['starfall-stacks', 'tower'], 'pong': ['void-breaker', 'duel'], 'verse pong': ['void-breaker', 'duel'] };
 
 export function verseGameOf(text, games = GAMES) {
   const raw = norm(text);

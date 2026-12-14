@@ -13,7 +13,7 @@ test('every game is listed once, as vs Verse or solo, and the old duplicate shel
   assert.deepEqual(listProblems(), []);
   const names = GAMES.map((g) => g.name.toLowerCase());
   assert.equal(new Set(names).size, names.length);
-  assert.equal(labelOf(GAMES.find((g) => g.id === 'pong')), 'Verse Pong · vs Verse');
+  assert.equal(GAMES.find((g) => g.id === 'pong'), undefined); assert.equal(GAMES.filter((g) => g.id === 'quick-hands').length, 1);
   assert.equal(labelOf(GAMES.find((g) => g.id === 'snake')), 'Verse Snake · solo');
   assert.equal(GAMES.filter((g) => g.name === 'Verse Breaker').length, 1);
   assert.equal(GAMES.filter((g) => g.name === 'Dim the Verse').length, 1);
