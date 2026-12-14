@@ -1,5 +1,6 @@
 // Patience: solitaire on a warm card table. Rules live in /lib/patience/rules.js; this file draws and plays.
 import * as R from '/lib/patience/rules.js';
+import { createModes } from './modes-ui.js';
 const $ = (id) => document.getElementById(id), cv = $('c'), g = cv.getContext('2d'), ov = $('overlay');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const q = new URLSearchParams(location.search);
@@ -11,7 +12,7 @@ let s = null, W = 300, H = 400, cw = 40, ch = 56, gap = 6, x0 = 0, yTop = 8, yTa
 const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 const beep = (f, d = 0.07) => { if (!soundOn) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), v = audio.createGain(); o.type = 'triangle'; o.frequency.value = f; v.gain.value = 0.05; o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime + d); } catch (e) { console.debug('patience sound', e && e.message); } };
 
-function panel(title, text, buttons) { ov.hidden = false; ov.replaceChildren(); const h = document.createElement('h2'), p = document.createElement('p'), row = document.createElement('div'); h.textContent = title; p.textContent = text; row.className = 'row'; for (const [label, fn] of buttons) { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; row.append(b); } ov.append(h, p, row); }
+function panel(title, text, buttons) { if (arguments.length === 0) { ov.hidden = true; return; } ov.hidden = false; ov.replaceChildren(); const h = document.createElement('h2'), p = document.createElement('p'), row = document.createElement('div'); h.textContent = title; p.textContent = text; row.className = 'row'; for (const [label, fn] of buttons) { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; row.append(b); } ov.append(h, p, row); }
 function newDeal(seed) { s = R.deal(seed ?? (daily ? R.seedOf('patience|' + dayKey() + '|' + draw) : (Math.random() * 4294967296) >>> 0), draw); sel = null; hintM = null; anim = []; parts = []; seenEv = 0; started = true; autoRun = false; ov.hidden = true; $('msg').textContent = ''; layout(); saveGame(); hud(); }
 function saveGame() { if (s) store.set(SAVE, JSON.stringify({ g: R.save(s), daily, draw })); }
 function intro() { started = false; panel('Patience', 'Build the four foundations up from ace to king by suit. On the table, stack cards down in alternating colours. Tap a card to pick it up, then tap where it goes; or drag it. Double-tap a card to send it home. Tap the deck to turn cards.', [['Deal', () => newDeal()], ['Draw ' + (draw === 1 ? 3 : 1) + ' instead', () => { setDraw(draw === 1 ? 3 : 1); newDeal(); }]]); }
@@ -21,11 +22,13 @@ function layout() {
   const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); W = Math.max(240, r.width); H = Math.max(240, r.height); cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
   gap = Math.max(4, Math.round(W * 0.012)); cw = Math.floor((W - gap * 8) / 7); ch = Math.round(cw * 1.4);
   if (ch * 3.2 > H) { ch = Math.floor(H / 3.2); cw = Math.round(ch / 1.4); }
+  if (MODES && MODES.isMode()) { MODES.layout(W, H); return; }
   x0 = Math.round((W - (cw * 7 + gap * 6)) / 2); yTop = gap + 4; yTab = yTop + ch + gap + 6;
 }
 const colX = (i) => x0 + i * (cw + gap);
 // positions of every pile and card, for drawing and hit tests
 function places() {
+  if (MODES && MODES.isMode() && s) return MODES.places(s);
   const out = []; // {pile, i, x, y, card, up}
   out.push({ pile: 'stock', i: 0, x: colX(0), y: yTop });
   const wn = s.waste.length, show = draw === 3 ? Math.min(3, wn) : Math.min(1, wn);
@@ -171,7 +174,7 @@ function glow(x, y, col) { g.save(); g.shadowColor = col; g.shadowBlur = 14; g.s
 function burst(x, y, col, n = 16) { for (let i = 0; i < (reduce ? 4 : n); i++) { const a = Math.random() * 6.283, v = 50 + Math.random() * 160; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: 0.9, col, r: 2 + Math.random() * 3 }); } }
 
 function paint(t) {
-  table(t); if (!s) return; const P = places();
+  table(t); if (!s) return; if (MODES && MODES.isMode()) { MODES.paint(g, s, t, hintM, hintUntil / 1000); return; } const P = places();
   for (const p of P) {
     if (drag && inDrag(p)) continue;
     if (p.pile === 'stock') { if (s.stock.length) { for (let k = Math.min(2, s.stock.length - 1); k >= 0; k--) cardBack(p.x + k * 1.5, p.y - k * 1.5); if (s.stock.length > 1) { g.fillStyle = '#fff'; g.font = '700 11px system-ui'; g.textAlign = 'right'; g.fillText(String(s.stock.length), p.x + cw - 5, p.y + ch - 14); } } else slot(p.x, p.y, s.waste.length ? '↻' : ''); continue; }
@@ -187,7 +190,7 @@ function paint(t) {
 }
 const inDrag = (p) => drag && p.pile === drag.from && p.i >= drag.i && p.pile[0] === 't' ? true : drag && p.pile === drag.from && p.i === drag.i;
 
-function hud() { if (!s) return; $('score').textContent = 'Score ' + s.score; const b = +store.get(BEST(s.draw)) || 0; $('best').textContent = 'Best ' + (b || '-'); $('moves').textContent = 'Moves ' + s.moves; const m = Math.floor(s.time / 60), sec = Math.floor(s.time % 60); $('time').textContent = m + ':' + String(sec).padStart(2, '0'); $('undo').disabled = !s.history.length; $('sub').textContent = (daily ? 'Daily deal' : 'Free deal') + ' · draw ' + s.draw; }
+function hud() { if (MODES && MODES.isMode()) { MODES.hud(); if (s) { const m = Math.floor(s.time / 60), sec = Math.floor(s.time % 60); $('time').textContent = m + ':' + String(sec).padStart(2, '0'); $('moves').textContent = 'Moves ' + s.moves; $('undo').disabled = !s.history.length; } return; } if (!s) return; $('score').textContent = 'Score ' + s.score; const b = +store.get(BEST(s.draw)) || 0; $('best').textContent = 'Best ' + (b || '-'); $('moves').textContent = 'Moves ' + s.moves; const m = Math.floor(s.time / 60), sec = Math.floor(s.time % 60); $('time').textContent = m + ':' + String(sec).padStart(2, '0'); $('undo').disabled = !s.history.length; $('sub').textContent = (daily ? 'Daily deal' : 'Free deal') + ' · draw ' + s.draw; }
 function events() { for (const e of s.events) { if (e.n <= seenEv) continue; seenEv = e.n;
   if (e.type === 'move') { beep(e.to[0] === 'f' ? 880 : 600); if (e.to[0] === 'f') { const p = places().find((q) => q.pile === e.to); if (p) burst(p.x + cw / 2, p.y + ch / 2, '#ffe08a', 12); } }
   else if (e.type === 'flip') beep(720, 0.05); else if (e.type === 'draw') beep(420, 0.05); else if (e.type === 'recycle') { beep(300, 0.1); $('msg').textContent = 'Deck turned over (pass ' + e.passes + ')'; }
@@ -198,10 +201,11 @@ function win() { autoRun = false; const b = +store.get(BEST(s.draw)) || 0, bonus
 function afterMove() { events(); if (s.phase === 'play' && R.canAuto(s)) { autoRun = true; $('msg').textContent = 'All cards are face up: finishing for you.'; } }
 
 // ---------- input
-function hitAt(x, y) { const P = places(); let best = null; for (const p of P) if (x >= p.x && x <= p.x + cw && y >= p.y && y <= p.y + ch) best = p; return best; }
+function hitAt(x, y) { if (MODES && MODES.isMode() && s) return MODES.hitAt(s, x, y); const P = places(); let best = null; for (const p of P) if (x >= p.x && x <= p.x + cw && y >= p.y && y <= p.y + ch) best = p; return best; }
 function tryMove(from, i, to) { if (R.move(s, from, i, to)) { sel = null; afterMove(); return true; } return false; }
 function tapPile(p) {
   if (!started) return;
+  if (MODES.isMode()) { MODES.tap(p); return; }
   if (p.pile === 'stock') { sel = undefined; R.drawCard(s); events(); return; }
   if (sel) { const same = sel.from === p.pile && sel.i === p.i; if (same) { sel = undefined; return; } if (tryMove(sel.from, sel.i, p.pile)) return; }
   if (p.i < 0 || (p.pile[0] === 't' && !p.up)) { sel = null; return; }
@@ -212,31 +216,41 @@ function tapPile(p) {
 }
 let downAt = null;
 cv.addEventListener('pointerdown', (e) => { if (!started || s.phase !== 'play') return; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, p = hitAt(x, y); downAt = { x, y, p, moved: false }; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener('pointermove', (e) => { if (!downAt || !downAt.p) return; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (!downAt.moved && Math.hypot(x - downAt.x, y - downAt.y) > 7) { const p = downAt.p; const run = p.i >= 0 && p.pile !== 'stock' && !(p.pile[0] === 't' && !p.up) ? R.runAt(s, p.pile, p.i) : null; if (run) { drag = { from: p.pile, i: p.i, cards: run, dx: downAt.x - p.x, dy: downAt.y - p.y, x: 0, y: 0 }; sel = null; } downAt.moved = true; } if (drag) { drag.x = x - drag.dx; drag.y = y - drag.dy; } });
+cv.addEventListener('pointermove', (e) => { if (!downAt || !downAt.p) return; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (!downAt.moved && Math.hypot(x - downAt.x, y - downAt.y) > 7) { const p = downAt.p; const run = p.i >= 0 && p.pile !== 'stock' && !(p.pile[0] === 't' && !p.up) ? R.runAt(s, p.pile, p.i) : null; if (MODES.isMode()) { const d = MODES.startDrag(p); if (d) { drag = { ...d, dx: downAt.x - p.x, dy: downAt.y - p.y, x: 0, y: 0, mode: true }; } downAt.moved = true; return; } if (run) { drag = { from: p.pile, i: p.i, cards: run, dx: downAt.x - p.x, dy: downAt.y - p.y, x: 0, y: 0 }; sel = null; } downAt.moved = true; } if (drag) { drag.x = x - drag.dx; drag.y = y - drag.dy; } });
 cv.addEventListener('pointerup', (e) => { if (!downAt) return; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
-  if (drag) { const cx = drag.x + cw / 2, cy = drag.y + ch / 2; let target = null, bd = 1e9; for (const to of ['f0', 'f1', 'f2', 'f3', 't0', 't1', 't2', 't3', 't4', 't5', 't6']) { if (!R.legal(s, drag.from, drag.i, to)) continue; const pile = R.pileOf(s, to); let tx, ty; if (to[0] === 'f') { tx = colX(3 + +to[1]); ty = yTop; } else { tx = colX(+to[1]); ty = yTab; let yy = yTab; for (let i = 0; i < pile.length; i++) yy += step(pile, i); ty = pile.length ? yy - step(pile, pile.length - 1) : yTab; } const d = Math.hypot(cx - tx - cw / 2, cy - ty - ch / 2); if (d < bd) { bd = d; target = to; } }
+  if (drag && drag.mode) { MODES.endDrag(drag, drag.x + cw / 2, drag.y + ch / 2); drag = null; }
+  else if (drag) { const cx = drag.x + cw / 2, cy = drag.y + ch / 2; let target = null, bd = 1e9; for (const to of ['f0', 'f1', 'f2', 'f3', 't0', 't1', 't2', 't3', 't4', 't5', 't6']) { if (!R.legal(s, drag.from, drag.i, to)) continue; const pile = R.pileOf(s, to); let tx, ty; if (to[0] === 'f') { tx = colX(3 + +to[1]); ty = yTop; } else { tx = colX(+to[1]); ty = yTab; let yy = yTab; for (let i = 0; i < pile.length; i++) yy += step(pile, i); ty = pile.length ? yy - step(pile, pile.length - 1) : yTab; } const d = Math.hypot(cx - tx - cw / 2, cy - ty - ch / 2); if (d < bd) { bd = d; target = to; } }
     if (target && bd < cw * 1.6) tryMove(drag.from, drag.i, target); drag = null; }
   else if (!downAt.moved && downAt.p) tapPile(downAt.p);
   downAt = null; });
 cv.addEventListener('pointercancel', () => { drag = null; downAt = null; });
 
-$('new').onclick = () => { daily = false; store.set('a2m.patience.daily', '0'); $('daily').setAttribute('aria-pressed', false); newDeal(); };
+$('new').onclick = () => { if (MODES.isMode()) { daily = false; MODES.newDeal(); return; } daily = false; store.set('a2m.patience.daily', '0'); $('daily').setAttribute('aria-pressed', false); newDeal(); };
 $('daily').onclick = () => { daily = !daily; store.set('a2m.patience.daily', daily ? '1' : '0'); $('daily').setAttribute('aria-pressed', daily); newDeal(); };
-$('draw').onclick = () => { setDraw(draw === 1 ? 3 : 1); newDeal(); };
-$('undo').onclick = () => { if (s && R.undo(s)) { sel = null; autoRun = false; events(); } };
-$('hint').onclick = () => { if (!s || !started) return; hintM = R.hint(s); hintUntil = performance.now() / 1000 + 2.2; $('msg').textContent = hintM ? (hintM.from === 'stock' ? 'Turn a card from the deck.' : 'Try the glowing card.') : 'No moves left. Undo, or deal again.'; };
+$('draw').onclick = () => { if (MODES.isMode()) { MODES.cycleSpider(); return; } setDraw(draw === 1 ? 3 : 1); newDeal(); };
+$('undo').onclick = () => { if (MODES.isMode()) { MODES.undo(); return; } if (s && R.undo(s)) { sel = null; autoRun = false; events(); } };
+$('hint').onclick = () => { if (MODES.isMode()) { if (s && started) MODES.hint(); return; } if (!s || !started) return; hintM = R.hint(s); hintUntil = performance.now() / 1000 + 2.2; $('msg').textContent = hintM ? (hintM.from === 'stock' ? 'Turn a card from the deck.' : 'Try the glowing card.') : 'No moves left. Undo, or deal again.'; };
 $('sound').onclick = (e) => { soundOn = !soundOn; e.target.textContent = soundOn ? 'Sound on' : 'Sound off'; beep(700); };
 addEventListener('resize', layout);
-addEventListener('keydown', (e) => { if (e.key === 'z' && (e.ctrlKey || e.metaKey)) { $('undo').click(); e.preventDefault(); } if (e.key === 'h') $('hint').click(); if (e.key === ' ' || e.key === 'd') { if (s && started) { R.drawCard(s); events(); } e.preventDefault(); } });
+addEventListener('keydown', (e) => { if (e.key === 'z' && (e.ctrlKey || e.metaKey)) { $('undo').click(); e.preventDefault(); } if (e.key === 'h') $('hint').click(); if (e.key === ' ' || e.key === 'd') { if (s && started) { if (MODES.isMode()) MODES.tap({ pile: 'stock', i: 0 }); else { R.drawCard(s); events(); } } e.preventDefault(); } });
 
 let last = performance.now(), autoAt = 0;
 function frame(now) { const dt = Math.min(0.05, (now - last) / 1000), t = now / 1000; last = now; if (s && started && s.phase === 'play') s.time += dt; if (autoRun && s && now > autoAt) { autoAt = now + (reduce ? 40 : 110); if (!R.autoStep(s)) autoRun = false; events(); } if (s) hud(); paint(t); requestAnimationFrame(frame); }
 
+let MODES = null;
+MODES = createModes({ cv, $, panel, store, panel0: () => { ov.hidden = true; },
+  draw: { cardBack: (x, y) => cardBack(x, y), cardFace: (x, y, c) => cardFace(x, y, c), slot: (x, y, l) => slot(x, y, l), glow: (x, y, c) => glow(x, y, c) },
+  baseEvents: () => { for (const e of s.events) { if (e.n <= seenEv) continue; seenEv = e.n; if (e.type === 'move' || e.type === 'remove') beep(640); else if (e.type === 'flip') beep(720, 0.05); else if (e.type === 'draw') beep(420, 0.05); else if (e.type === 'won') MODES.won(); } },
+  get: () => ({ s, daily, draw, size: (w, h) => { cw = w; ch = h; }, setState: (st) => { s = st; }, reset: (keep) => { sel = null; hintM = null; anim = []; parts = []; seenEv = 0; if (!keep) started = true; autoRun = false; $('msg').textContent = ''; }, started: (v) => { started = v; }, layout: () => layout(), saveKlondike: () => saveGame(), klondikeIntro: () => { s = R.deal((Math.random() * 4294967296) >>> 0, draw); started = false; intro(); }, setHint: (h) => { hintM = h; hintUntil = performance.now() + 2200; } }) });
+$('games').onclick = () => MODES.picker();
 // resume a saved game
 setDraw(draw); $('daily').setAttribute('aria-pressed', daily); layout();
 try { const raw = store.get(SAVE); if (raw && !q.get('new')) { const o = JSON.parse(raw); s = R.deal(1, o.draw); R.load(s, o.g); draw = o.draw; daily = !!o.daily; setDraw(draw); started = s.phase === 'play'; if (!started) intro(); } } catch (e) { console.debug('patience resume', e && e.message); }
 if (!s) { s = R.deal(R.seedOf('patience|first'), draw); intro(); }
-window.patience = { get state() { return s; }, get started() { return started; }, newDeal, hint: () => R.hint(s), move: (f, i, t) => { const ok = R.move(s, f, i, t); afterMove(); return ok; }, draw: () => { const ok = R.drawCard(s); events(); return ok; }, undo: () => R.undo(s), places: () => { const b = cv.getBoundingClientRect(); return places().map((p) => ({ ...p, x: b.left + p.x, y: b.top + p.y, w: cw, h: ch })); }, moves: () => R.allMoves(s) };
+if (q.get('mode') && q.get('mode') !== 'klondike') MODES.setMode(q.get('mode'), !q.get('seed'));
+else if (!q.get('mode') && MODES.savedMode() && MODES.savedMode() !== 'klondike' && !q.get('new')) MODES.setMode(MODES.savedMode(), false);
+if (q.get('seed') && MODES.isMode()) { MODES.newDeal(+q.get('seed')); started = true; }
+window.patience = { get mode() { return MODES.mode; }, setMode: (m) => MODES.setMode(m, true), modeMove: (f, i, t) => MODES, get state() { return s; }, get started() { return started; }, newDeal, hint: () => R.hint(s), move: (f, i, t) => { const ok = R.move(s, f, i, t); afterMove(); return ok; }, draw: () => { const ok = R.drawCard(s); events(); return ok; }, undo: () => R.undo(s), places: () => { const b = cv.getBoundingClientRect(); return places().map((p) => ({ ...p, x: b.left + p.x, y: b.top + p.y, w: cw, h: ch })); }, moves: () => (MODES.isMode() ? MODES.M.allMoves(s) : R.allMoves(s)) };
 requestAnimationFrame(frame);
 // one state shape for agents and the readout panel (games/verse-play.js)
-window.verseGame && window.verseGame.register({ title: 'Patience', state: () => ({ phase: s.phase, over: s.phase === 'won', score: s.score, moves: s.moves, draw: s.draw, foundations: s.found.map((f) => f.length), daily, positions: { tab: s.tab, stock: s.stock, waste: s.waste, found: s.found } }) });
+window.verseGame && window.verseGame.register({ title: 'Patience', state: () => ({ phase: s.phase, over: s.phase === 'won', score: s.score, moves: s.moves, draw: s.draw, foundations: s.found.map((f) => f.length), daily, mode: MODES.mode, positions: { tab: s.tab, stock: s.stock, waste: s.waste, found: s.found } }) });

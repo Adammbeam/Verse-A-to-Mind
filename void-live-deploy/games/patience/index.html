@@ -19,7 +19,7 @@
   button[aria-pressed="true"]{background:#d9b46a;color:#1b2a1e}
   button:disabled{opacity:.45;cursor:default}
   .bar{display:flex;gap:6px;flex:none;position:relative;z-index:2;overflow-x:auto;scrollbar-width:none}.bar a,.bar button{white-space:nowrap;flex:none}
-  @media (max-width:600px){.bar{gap:4px}.bar a,.bar button{padding:0 8px;font-size:13px}}
+  @media (max-width:600px){.bar{gap:4px;flex-wrap:wrap;overflow-x:visible}.bar a,.bar button{padding:0 8px;font-size:13px}}
   h1{font-size:18px;margin:6px 0 0;display:flex;gap:8px;align-items:baseline;flex:none;position:relative;z-index:2;text-shadow:0 0 14px #d9b46a88}h1 small{font-size:13px;font-weight:400;color:#cfe6d2}
   .hud{display:flex;gap:12px;font-weight:700;font-size:15px;flex:none;flex-wrap:wrap;position:relative;z-index:2}.hud #msg{font-weight:500;color:#f3d38a;flex-basis:100%;min-height:20px;font-size:13px}
   #stage{flex:1;min-height:0;position:relative}
@@ -29,7 +29,7 @@
 </style>
 </head>
 <body>
-<div class="bar"><a href="/arcade/" aria-label="Back to the Arcade">Arcade</a><button id="new">New deal</button><button id="daily" aria-pressed="false">Daily</button><button id="draw" aria-pressed="false">Draw 1</button><button id="undo">Undo</button><button id="hint">Hint</button><button id="sound">Sound off</button></div>
+<div class="bar"><a href="/arcade/" aria-label="Back to the Arcade">Arcade</a><button id="games">Games</button><button id="new">New deal</button><button id="daily" aria-pressed="false">Daily</button><button id="draw" aria-pressed="false">Draw 1</button><button id="undo">Undo</button><button id="hint">Hint</button><button id="sound">Sound off</button></div>
 <h1>Patience <small id="sub">Free deal</small></h1>
 <div class="hud"><span id="score">Score 0</span><span id="best">Best -</span><span id="moves">Moves 0</span><span id="time">0:00</span><span id="msg" aria-live="polite"></span></div>
 <div id="stage"><canvas id="c" aria-label="Patience card table"></canvas><div id="overlay" hidden></div></div>
