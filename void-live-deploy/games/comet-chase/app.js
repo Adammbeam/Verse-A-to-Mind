@@ -6,11 +6,11 @@ import { createArt } from '/games/comet-chase/art.js';
 
 const $ = (id) => document.getElementById(id);
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* private window: still playable */ } }, del: (k) => { try { localStorage.removeItem(k); } catch (_) { /* fine */ } } };
-const K = { mode: 'a2m.comet-chase.mode.v1', stats: 'a2m.comet-chase.stats.v1', save: 'a2m.comet-chase.save.v1', best: 'a2m.comet-chase.best.v1', relaxed: 'a2m.comet-chase.relaxed.v1', sound: 'a2m.comet-chase.sound.v1', day: 'a2m.comet-chase.daily.' };
+const K = { mode: 'a2m.comet-chase.mode.v1', stats: 'a2m.comet-chase.stats.v1', save: 'a2m.comet-chase.save.v1', best: 'a2m.comet-chase.best.v1', relaxed: 'a2m.comet-chase.relaxed.v1', zoom: 'a2m.comet-chase.zoom.v1', sound: 'a2m.comet-chase.sound.v1', day: 'a2m.comet-chase.daily.' };
 const qs = new URLSearchParams(location.search);
 const cv = $('c'), ctx = cv.getContext('2d'), stage = $('stage');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let g = null, paused = true, started = false, tile = 20, dpr = 1, best = +store.get(K.best) || 0;
+let view = { w: 0, h: 0 }, zoomOn = true, g = null, paused = true, started = false, tile = 20, dpr = 1, best = +store.get(K.best) || 0;
 const art = createArt(ctx, still); // all the drawing lives in art.js
 let soundOn = store.get(K.sound) === '1', relaxed = store.get(K.relaxed) === '1', daily = qs.has('daily'), seen = 0, fps = 0;
 let legendHtml = '';
@@ -44,7 +44,10 @@ function pauseNow() { if (!g || g.state.phase === 'over') return; setPaused(true
 function resumeNow() { if (!g) return newGame(); hideOverlay(); setPaused(false); }
 
 // ---- input: a direction is remembered until the lane opens, so a turn pressed early still happens
-function steer(d) { if (!g || (!started)) return newGame(); if (paused && g.state.phase !== 'over') resumeNow(); g.input(d); }
+// a dialog or menu open (ours or the page's) means the game is stopped: steering, swiping and Space leave it alone
+const ownDialog = () => !$('overlay').hidden && $('otitle').textContent !== 'Paused';
+const anyDialog = () => ownDialog() || !!document.querySelector('dialog[open],[role="dialog"]:not([hidden]),[aria-modal="true"]');
+function steer(d) { if (!g || (!started)) return newGame(); if (g.state.phase !== 'over' && anyDialog()) return; if (paused && g.state.phase !== 'over') resumeNow(); g.input(d); }
 const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('a,button') && (e.code === 'Enter' || e.code === 'Space')) return;
@@ -52,7 +55,7 @@ addEventListener('keydown', (e) => {
   if (d && g?.state.duel && e.code.startsWith('Arrow')) { e.preventDefault(); if (!paused) g.inputNova(d); return; }
   if (d) { e.preventDefault(); steer(d); return; }
   if (e.code === 'KeyB') { e.preventDefault(); g?.burst(); return; }
-  if (e.code === 'KeyP' || e.code === 'Escape' || e.code === 'Space') { e.preventDefault(); if (paused) resumeNow(); else pauseNow(); }
+  if (e.code === 'KeyP' || e.code === 'Escape' || e.code === 'Space') { e.preventDefault(); if (e.code === 'Space' && ownDialog()) return; if (paused) resumeNow(); else pauseNow(); }
 });
 for (const b of document.querySelectorAll('#pad [data-d]')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); steer(b.dataset.d); });
 // swipes anywhere on the maze: each 16 px of travel is a turn, so one long drag can make two turns
@@ -82,10 +85,14 @@ $('mode').onclick = pickMode;
 $('dashmode').onclick = () => choose('Dash', { mode: 'dash', daily: false });
 $('burst').onclick = () => g?.burst();
 $('stats').onclick = () => { setPaused(true); const t = stats(); overlay('Your stats', 'Games ' + t.games + ' · best Classic ' + (t.best.classic || 0) + ' · best Rush ' + (t.best.rush || 0) + ' · best Duel ' + (t.best.duel || 0) + ' · best Drift ' + (t.best.drift || 0) + ' · best Dash ' + (t.best.dash || 0) + (t.medal ? ' (' + t.medal + ' medal)' : '') + (t.mazeDashBest ? ' · Maze Dash best (before the merge) ' + t.mazeDashBest : '') + ' · highest level ' + t.bestLevel + ' · wisps caught ' + t.caught + ' · longest chain ' + t.bestChain + ' · days played ' + t.days.length + ' · daily streak ' + streak(t), [['Resume', resumeNow]]); };
+$('zoom').onclick = () => { zoomOn = !zoomOn; store.set(K.zoom, zoomOn ? '1' : '0'); $('zoom').setAttribute('aria-pressed', String(zoomOn)); fit(); art.reset(); };
 $('relaxed').onclick = () => { relaxed = !relaxed; store.set(K.relaxed, relaxed ? '1' : '0'); g?.setRelaxed(relaxed); paint(); };
 $('daily').onclick = () => (g?.state.daily ? choose('Classic', { mode: 'classic', daily: false }) : choose('Daily', { mode: 'classic', daily: true }));
 $('sound').onclick = () => { soundOn = !soundOn; store.set(K.sound, soundOn ? '1' : '0'); paint(); blip(700); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && !paused) pauseNow(); });
+addEventListener('blur', () => { if (!paused && started) pauseNow(); }); // the Ask bar, a keyboard or another window took focus
+const vv = window.visualViewport, fitView = () => document.documentElement.style.setProperty('--vh', (vv ? vv.height : innerHeight) + 'px');
+vv?.addEventListener('resize', fitView); addEventListener('resize', fitView); fitView(); // controls stay inside what is actually visible
 addEventListener('pagehide', autosave);
 
 // ---- stats kept on this device
@@ -100,11 +107,14 @@ const dailySeedOf = (d) => dailySeed(d);
 // ---- drawing
 function fit() {
   const r = stage.getBoundingClientRect(), W = 19, H = 21;
-  tile = Math.max(8, Math.floor(Math.min((r.width - 4) / W, (r.height - 4) / H)));
   dpr = Math.min(2, devicePixelRatio || 1);
-  cv.width = W * tile * dpr; cv.height = H * tile * dpr; cv.style.width = W * tile + 'px'; cv.style.height = H * tile + 'px';
+  if (zoomOn && r.width <= 600 && r.width > 100) { // phones: about ten lanes across, the camera follows the comet, so everything is big
+    tile = Math.max(24, Math.floor((r.width - 4) / 10.5)); view = { w: Math.floor(r.width - 4), h: Math.max(120, Math.floor(r.height - 4)) };
+  } else { tile = Math.max(8, Math.floor(Math.min((r.width - 4) / W, (r.height - 4) / H))); view = { w: W * tile, h: H * tile }; }
+  cv.width = view.w * dpr; cv.height = view.h * dpr; cv.style.width = view.w + 'px'; cv.style.height = view.h + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
+zoomOn = store.get(K.zoom) !== '0'; $('zoom').setAttribute('aria-pressed', String(zoomOn)); fit();
 new ResizeObserver(fit).observe(stage);
 function paint() {
   if (!g) return; const s = g.state;
@@ -137,8 +147,9 @@ let last = 0, acc = 0, frames = 0, fpsT = 0, saveT = 0;
 function loop(now) {
   const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
   frames++; fpsT += dt; if (fpsT >= 1) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
+  if (g && !paused && anyDialog()) pauseNow();
   if (g && !paused) { acc += dt; let n = 0; while (acc >= TICK && n++ < 6) { g.tick(TICK); acc -= TICK; } if (n >= 6) acc = 0; events(); saveT += dt; if (saveT > 1) { saveT = 0; autosave(); } }
-  if (g) { art.draw(now, g.state, tile, dpr); paint(); }
+  if (g) { art.draw(now, g.state, tile, dpr, view.w, view.h); paint(); }
   requestAnimationFrame(loop);
 }
 
@@ -156,5 +167,5 @@ requestAnimationFrame(loop);
 const snap = () => { const s = g.state; return { title: 'Comet Chase', phase: s.phase, paused, started, score: s.score, best, lives: s.lives, level: s.level, maze: s.maze.slice(), mazeName: s.mazeName, dustLeft: s.dustLeft,
   comet: { x: +s.comet.x.toFixed(3), y: +s.comet.y.toFixed(3), dir: s.comet.dir, want: s.comet.want }, wisps: s.wisps.map((w, i) => ({ name: w.name, habit: WISPS[i].habit, x: +w.x.toFixed(3), y: +w.y.toFixed(3), dir: w.dir, mode: w.mode === 'pale' ? 'frightened' : w.mode })),
   play: s.play, duel: !!s.duel, goal: s.goal, beacons: s.beacons, dashTime: s.play === 'dash' ? +s.dashT.toFixed(2) : null, timeLeft: s.timeLeft, heat: s.heat, bursts: s.bursts, streak: s.streak, slowMotion: s.slowT > 0, novaCatches: s.novaCatches, sleepers: (s.sleepers || []).map((z) => ({ x: +z.x.toFixed(3), y: +z.y.toFixed(3), state: z.state })), stats: stats(),
-  mode: s.mode, frightenedLeft: +s.paleT.toFixed(2), bonus: s.bonus, seed: s.seed, daily: !!s.daily, relaxed, fps, tile, events: s.events.slice(-10), savedRun: !!store.get(K.save) }; };
+  mode: s.mode, frightenedLeft: +s.paleT.toFixed(2), bonus: s.bonus, seed: s.seed, daily: !!s.daily, relaxed, fps, tile, zoomed: zoomOn && view.w < 19 * tile, events: s.events.slice(-10), savedRun: !!store.get(K.save) }; };
 window.cometChase = { get state() { return snap(); }, input: steer, inputNova: (d) => g.inputNova(d), burst: () => g.burst(), pause: pauseNow, resume: resumeNow, newGame, step(n = 1) { for (let i = 0; i < n; i++) g.tick(TICK); events(); paint(); return snap(); }, legend: WISPS.map((w) => ({ name: w.name, habit: w.habit, color: w.color, shape: w.shape })) };

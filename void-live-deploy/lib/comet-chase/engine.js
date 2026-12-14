@@ -123,7 +123,7 @@ export const medalOf = (total, par) => (par > 0 ? (DASH.medals.find(([, k]) => t
 // The clock raises Drift's heat every 20 seconds whatever you score (and a hit can no longer cool it below that), the hunters speed up faster than the comet does,
 // and a drift wave needs 90 grains in a row now, so a careful loop of one lane no longer carries a run.
 export const DRIFT = { lives: 3, lifeEvery: 15000, heatStep: 9000, waveEvery: 90, rampEvery: 20, wispPerHeat: 0.08, cometPerHeat: 0.025 };
-export const RUSH = { seconds: 300, heatStep: 6000, heatMax: 8, surgeEvery: 150, bursts: 2, sleepers: 3, lives: 6, lifeEvery: 7500, wispStart: 0.85 };
+export const RUSH = { seconds: 300, heatStep: 6000, heatMax: 8, surgeEvery: 150, bursts: 2, sleepers: 6, lives: 6, lifeEvery: 7500, wispStart: 0.85 };
 export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'classic', duel = false } = {}) {
   let s;
   const g = {
