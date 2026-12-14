@@ -6318,7 +6318,8 @@ say('nothing selected to remove');
         x.addEventListener('click', (e) => { e.preventDefault(); stageInputs = stageInputs.filter((s) => s.id !== it.id); renderStageInputChips(); });
         chip.append(label, x); stageChipsEl.appendChild(chip);
       }
-      if (pasteRaw) {
+      const pasteWaiting = !!pasteRaw && !!input.value; // once the ask is sent (the box is empty) the chip goes
+      if (pasteWaiting) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'stage-chip-btn'; b.textContent = '+ Stage paste';
         b.title = 'Add the pasted text/URL as a workspace input (up to 3)';
         b.addEventListener('click', (e) => {
@@ -6330,8 +6331,8 @@ say('nothing selected to remove');
         });
         stageChipsEl.appendChild(b);
       }
-      stageChipsEl.classList.toggle('on', stageInputs.length > 0 || !!pasteRaw);
-      stageChipsEl.hidden = !(stageInputs.length > 0 || pasteRaw);
+      stageChipsEl.classList.toggle('on', stageInputs.length > 0 || pasteWaiting);
+      stageChipsEl.hidden = !(stageInputs.length > 0 || pasteWaiting);
     }
     function addStageInput(item) {
       if (!item) return false;
@@ -6385,7 +6386,7 @@ say('nothing selected to remove');
       pasteRaw = t; pasteFlat = flat; drawHints(); renderStageInputChips();
     });
     function restorePaste(text) {
-      const raw = pasteRaw, flat = pasteFlat; pasteRaw = pasteFlat = null;
+      const raw = pasteRaw, flat = pasteFlat; pasteRaw = pasteFlat = null; renderStageInputChips(); // the + Stage paste chip goes once the paste is sent
       return raw && flat && text.includes(flat) ? text.replace(flat, raw) : text;
     }
     // the light markdown a model writes (comics, stories, lists) renders as what it means, not raw asterisks (lib/md.js)
@@ -7491,7 +7492,7 @@ say('nothing selected to remove');
       }
       if (e.key === 'Enter') {
         if (hintSel >= 0 && hintList[hintSel]) { e.preventDefault(); takeHint(hintList[hintSel]); return; }
-        handle(input.value); input.value = ''; drawHints();
+        handle(input.value); input.value = ''; drawHints(); renderStageInputChips();
       }
     });
     // A link (?q=) runs its ask, except a send, booking or spend: that one is only typed into the box for the person to ask.
@@ -8227,8 +8228,4 @@ say('nothing selected to remove');
 <script src="/visit.js" defer></script><!-- who visits: a count per page load, no cookie (functions/api/visit.js) --><h1 style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Verse</h1>
 </body>
 </html>
-
-
-html>
-
 
