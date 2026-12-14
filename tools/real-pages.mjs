@@ -678,7 +678,7 @@ SPECS['/games/roguelike/'] = async (t) => {
   await t.p.reload();
   await t.waitText('#seed', /Seed/, 10000);
   const cv = await t.p.locator('#c').evaluate((e) => ({ w: e.width, h: e.height, css: e.style.width }));
-  t.ok(cv.w === 320 && cv.h === 180 && parseInt(cv.css, 10) > 0, 'integer-scaled pixel canvas fills the viewport: ' + JSON.stringify(cv));
+  t.ok(cv.w > 300 && cv.h > 300 && parseInt(cv.css, 10) > 0, 'the canvas is drawn at the screen\u2019s own size: ' + JSON.stringify(cv));
   await t.p.keyboard.press('ArrowRight'); await t.p.keyboard.press('1'); await t.p.keyboard.press('2');
   await t.p.click('#runcard');
   await t.waitText('#msg', /Run card/, 10000);
