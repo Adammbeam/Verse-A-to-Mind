@@ -1,7 +1,7 @@
 // Comet Chase in the browser: draws lib/comet-chase's state on a canvas and feeds it keys, swipes and buttons.
 // The rules live in the engine; this page only paints, listens, keeps the best score and autosaves the run on this device.
 // Agents: window.cometChase.state is the whole game as plain data; input(dir), pause(), resume(), newGame(opts), step(ticks) drive it.
-import { createGame, WISPS, TICK, dailySeed, DASH, DRIFT } from '/lib/comet-chase/engine.js';
+import { createGame, WISPS, POINTS, speeds, TICK, dailySeed, DASH, DRIFT } from '/lib/comet-chase/engine.js';
 import { createArt } from '/games/comet-chase/art.js';
 
 const $ = (id) => document.getElementById(id);
@@ -114,7 +114,8 @@ function fit() {
   dpr = Math.min(2, devicePixelRatio || 1);
   if (zoomOn && r.width <= 600 && r.width > 100) { // phones: about ten lanes across, the camera follows the comet, so everything is big
     tile = Math.max(24, Math.floor((r.width - 4) / 10.5)); view = { w: Math.floor(r.width - 4), h: Math.max(120, Math.floor(r.height - 4)) };
-  } else { tile = Math.max(8, Math.floor(Math.min((r.width - 4) / W, (r.height - 4) / H))); view = { w: Math.min(Math.floor(r.width - 4), Math.round(W * tile * 2.6)), h: H * tile }; } // wide screens: the maze in the middle, its world all around
+  } else if (LAYOUT === 'wide') { tile = Math.max(8, Math.floor(Math.min((r.width - 4) / W, (r.height - 4) / H))); view = { w: Math.floor(r.width - 4), h: Math.floor(r.height - 4) }; } // wide mazes: full stage width, the sides hold the world's scenery
+  else { tile = Math.max(8, Math.floor(Math.min((r.width - 4) / W, (r.height - 4) / H))); view = { w: Math.min(Math.floor(r.width - 4), Math.round(W * tile * 2.6)), h: H * tile }; } // wide screens: the maze in the middle, its world all around
   cv.width = view.w * dpr; cv.height = view.h * dpr; cv.style.width = view.w + 'px'; cv.style.height = view.h + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
@@ -122,6 +123,21 @@ zoomOn = store.get(K.zoom) !== '0'; $('zoom').setAttribute('aria-pressed', Strin
 new ResizeObserver(fit).observe(stage);
 // the scoreboard: neon digits that count up, a big clock or level in the middle, comets for lives, and the frame glows in the world's colour
 let shownScore = 0, glowNow = '';
+let shelf = [], shelfKey = '';
+const SHELF = ['🟠', '🌙', '🛸', '🚀', '💎'];
+function strip(s) { // wide mazes: big clock, speed, train and the bonus shelf in the top strip
+  if (LAYOUT !== 'wide' || !$('sp-clock')) return;
+  const clock = s.play === 'rush' ? Math.floor(s.timeLeft / 60) + ':' + String(Math.floor(s.timeLeft % 60)).padStart(2, '0') : s.play === 'dash' ? Math.min(DASH.beacons, s.beacons + 1) + '/' + DASH.beacons : s.play === 'drift' ? '' + s.heat : 'LV ' + s.level;
+  const name = s.play === 'rush' ? 'Time' : s.play === 'dash' ? 'Beacon' : s.play === 'drift' ? 'Heat' : 'Level';
+  const sp = speeds(s.level, s.relaxed), pct = Math.round(100 * sp.comet / 7.6 * (1 + 0.04 * (s.heat || 0)) * (s.paleT > 0 ? 1.08 : 1));
+  const zs = s.sleepers || [], tr = zs.filter((z) => z.state === 'trail' || z.state === 'pale').length;
+  const set = (id, v) => { const el = $(id); if (el.textContent !== v) el.textContent = v; };
+  set('sp-clock', clock); $('sp-clock').previousElementSibling.textContent = name; set('sp-speed', String(pct)); set('sp-train', String(tr));
+  $('sp-clock').style.color = s.play === 'rush' && s.timeLeft < 30 ? '#ff8a9c' : '';
+  const k = shelf.join(','); if (k !== shelfKey) { shelfKey = k; $('sp-bonus').textContent = shelf.map((v) => SHELF[Math.max(0, POINTS.bonus.indexOf(v)) % 5]).join('') || '·'; }
+  $('sp-heat').firstElementChild.style.width = Math.round(Math.min(1, (s.heat || 0) / 8) * 100) + '%';
+  $('sp-train').parentElement.hidden = !zs.length;
+}
 function hud(s) {
   shownScore = s.score < shownScore || still ? s.score : Math.abs(s.score - shownScore) < 2 ? s.score : shownScore + (s.score - shownScore) * 0.35;
   const sc = $('scorefx'), txt = String(Math.round(shownScore)); if (sc.textContent !== txt) { if (Math.round(shownScore) > +sc.textContent && !still) { sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); } sc.textContent = txt; }
@@ -133,6 +149,7 @@ function hud(s) {
 }
 function paint() {
   if (!g) return; const s = g.state; hud(s);
+  strip(s);
   if (!s.daily && s.score > best) { best = s.score; keepBest(s); }
   if (s.daily) { const k = K.day + s.seed; if (s.score > (+store.get(k) || 0)) store.set(k, String(s.score)); }
   $('score').textContent = 'Score ' + s.score; $('best').textContent = s.daily ? 'Today’s best ' + (store.get(K.day + s.seed) || 0) : 'Best ' + { classic: 'Classic', rush: 'Rush', drift: 'Drift', duel: 'Duel', dash: 'Dash' }[kindOf(s)] + ' ' + (best || '—');
@@ -150,6 +167,8 @@ function paint() {
 function events() {
   for (const e of g.state.events) if (e.n > seen) {
     SOUNDS[e.type]?.(); seen = e.n; art.event(e, g.state);
+    if (LAYOUT === 'wide' && e.type === 'bonus') { shelf.push(e.value); if (shelf.length > 10) shelf.shift(); }
+    if (LAYOUT === 'wide' && (e.type === 'start' || e.type === 'new')) shelf = [];
     if (e.type === 'surge' || e.type === 'burst' || e.type === 'near') art.banner({ surge: g.state.play === 'drift' ? 'Drift wave! ' + DRIFT.waveEvery + ' in a row' : 'Surge! 150 in a row', burst: 'Nova Burst', near: 'Close call' }[e.type]);
     if (e.type === 'caught') stat((t) => { t.caught++; t.bestChain = Math.max(t.bestChain, e.chain || 0); });
     if (e.type === 'over') stat((t) => { t.bestLevel = Math.max(t.bestLevel, g.state.level); if (g.state.play === 'dash' && g.state.medal) { const rank = ['Finisher', 'Bronze', 'Silver', 'Gold']; t.medal = rank[Math.max(rank.indexOf(t.medal || 'Finisher'), rank.indexOf(g.state.medal))]; }
