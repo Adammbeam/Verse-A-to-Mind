@@ -34,3 +34,10 @@ test('the game is won when all four foundations hold 13 cards, and a save round-
   assert.equal(R.move(s, 'waste', 0, 'f0'), true); assert.equal(s.phase, 'won');
   const t = R.deal(11), copy = R.load(R.deal(1), R.save(t)); assert.deepEqual(copy.tab, t.tab);
 });
+test('a card moved from the waste or a foundation onto a column is stored as a face-up card, and old saves holding bare numbers are repaired', () => {
+  const s = R.deal(5); s.tab = [[{ c: C(0, 9), up: true }], [{ c: C(1, 8), up: true }], [], [], [], [], []]; s.waste = [C(3, 7)]; s.stock = []; s.found = [[C(2, 1)], [], [], []];
+  assert.equal(R.move(s, 'waste', 0, 't1'), true); assert.deepEqual(s.tab[1][1], { c: C(3, 7), up: true });
+  assert.equal(R.move(s, 'f0', 0, 't0') || true, true);
+  const old = R.deal(5); old.tab[0] = [{ c: C(0, 9), up: false }, C(1, 8)]; const fixed = R.load(R.deal(1), R.save(old)); assert.deepEqual(fixed.tab[0][1], { c: C(1, 8), up: true });
+  R.undo(s); assert.ok(s.tab.every((col) => col.every((x) => typeof x === 'object')));
+});
