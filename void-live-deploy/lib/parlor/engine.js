@@ -36,7 +36,7 @@ export function createParlor({ mode = 'mix', seed = 1 } = {}) {
   function codeTap(c) { const k = s.code; if (s.phase !== 'play' || s.reveal > 0) return; if (c === 'del') { k.guess.pop(); return; } if (k.guess.length < k.n) { k.guess.push(c); ev('peg'); } }
   function codeCheck() { const k = s.code; if (s.phase !== 'play' || s.reveal > 0 || k.guess.length < k.n) return; let exact = 0; const a = {}, b = {};
     k.guess.forEach((g, i) => { if (g === k.secret[i]) exact++; else { a[g] = (a[g] || 0) + 1; b[k.secret[i]] = (b[k.secret[i]] || 0) + 1; } });
-    let near = 0; for (const c in a) near += Math.min(a[c], b[c] || 0); k.rows.push({ guess: [...k.guess], exact, near }); k.guess = [];
+    let near = 0; for (const c of Object.keys(a)) near += Math.min(a[c], b[c] || 0); k.rows.push({ guess: [...k.guess], exact, near }); k.guess = [];
     if (exact === k.n) { const pts = 200 + (k.max - k.rows.length) * 40; add(pts); s.reveal = 1.8; s.stats.right++; ev('cracked', { pts }); }
     else if (k.rows.length >= k.max) { s.reveal = 2; s.lives--; s.stats.wrong++; ev('uncracked'); } else ev('checked', { exact, near }); }
   // ---- catch (Klax style)
@@ -64,7 +64,7 @@ export function createParlor({ mode = 'mix', seed = 1 } = {}) {
     if (s.reveal > 0) { s.reveal -= dt; if (s.reveal <= 0) { s.reveal = 0;
         if (s.lives <= 0) { s.phase = 'over'; ev('over'); return; }
         if (s.game === 'quiz' || s.game === 'math') { if (s.qn >= 6) endRound(); else nextQ(); }
-        else if (s.game === 'words') { if (s.wordsDone = (s.wordsDone || 0) + 1, s.wordsDone % 3 === 0) endRound(); else nextWord(); }
+        else if (s.game === 'words') { s.wordsDone = (s.wordsDone || 0) + 1; if (s.wordsDone % 3 === 0) endRound(); else nextWord(); }
         else if (s.game === 'code' || s.game === 'catch' || s.game === 'memory') endRound(); } return; }
     if (s.game === 'quiz' || s.game === 'math') { s.time -= dt; if (s.time <= 0) { s.picked = -2; s.reveal = 1.1; s.streak = 0; s.lives--; s.stats.wrong++; ev('timeout', { answer: s.q.answer }); } }
     else if (s.game === 'catch') tickCatch(dt);
