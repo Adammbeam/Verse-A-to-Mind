@@ -25,6 +25,19 @@ jobs:
             echo "CLOUDFLARE_API_TOKEN is not set. Scheduled build skipped. No new token was added."
             exit 0
           fi
+          # The site is deployed from the code store's main by the runner (commit message "verse-runner <sha>"). A build of GitHub's main is an older tree that has none of
+          # the runner's landings, so it takes pages such as /cat/, /echo-rooms/ and /games/kaypro/ off the live site (2026-12-14: the 00:58 UTC build did exactly that, and
+          # those pages answered 404 until the next runner deploy). When the newest production deploy is the runner's, this does nothing.
+          last=$(curl -sS -m 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/a-to-mind/deployments?env=production&per_page=1" || true)
+          if ! printf '%s' "$last" | grep -q '"success":true'; then
+            echo "Could not read the newest production deploy. Scheduled build skipped so it cannot roll the site back."
+            exit 0
+          fi
+          if printf '%s' "$last" | grep -q 'verse-runner'; then
+            echo "The newest production deploy is the runner's (code store main). Scheduled build skipped so it cannot roll the site back."
+            exit 0
+          fi
           code=$(curl -sS -m 60 -o /tmp/cf-pages.json -w '%{http_code}' -X POST \
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             -F branch=main \
