@@ -25,6 +25,7 @@ export const GAMES = [
   row('number-climb', 'Number Climb', 'solo', '/games/number-climb/', 'Tap 1 to 16 in order against the clock.'),
   row('color-match', 'Color Match', 'solo', '/games/color-match/', 'Tap the ink colour, not the word. Thirty seconds.'),
   row('starfall-stacks', 'Starfall Stacks', 'solo', '/games/starfall-stacks/', 'Pack falling star shards into full lines: hold, five next, twists, combos, Sprint, Ultra, Zen, Tower (Stack Tower lives here now) and a daily seed.'),
+  row('starcode', 'Starcode', 'solo', '/games/starcode/', 'Crack the hidden word or code. Word (one, two or four boards, hard mode), Trickster, Code, Digits and Lantern, each with a daily seed, a coach that explains the best guess, and stats.'),
   row('comet-chase', 'Comet Chase', 'solo', '/games/comet-chase/', 'Steer a comet through star lanes and slip past four wisps that each hunt their own way. Modes: Classic, Rush, Dash (Maze Dash lives here now), Duel, Daily.'),
   row('chess', 'Chess', 'vs', q('play chess'), 'You play white. Verse plays black.'),
   row('checkers', 'Checkers', 'vs', q('play checkers'), 'You take the light pieces. Verse takes the dark ones.'),

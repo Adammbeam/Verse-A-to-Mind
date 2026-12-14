@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" class="vs-tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Starcode · Verse</title>
+<link rel="canonical" href="https://a-to-mind.com/games/starcode/">
+<meta property="og:title" content="Starcode">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Starcode: crack the hidden word or code. Word (one, two or four boards, hard mode), Trickster, Code (colours), Digits, Lantern, a daily seed for each, a coach that explains the best guess, stats, and saves on this device.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box}
+  #sky,#fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none}#sky{z-index:-1}#fx{z-index:9}
+  html,body{margin:0;height:100%;background:#07060f;color:#f2eeff;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
+  body{display:flex;flex-direction:column;height:100dvh;max-width:760px;margin:0 auto;padding:6px 8px env(safe-area-inset-bottom)}
+  a,button{font:inherit;font-size:14px;color:#f2eeff;background:#1a1633;border:1px solid #7aa7ff;border-radius:10px;padding:0 10px;min-height:44px;min-width:44px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  button[aria-pressed="true"]{background:#7aa7ff;color:#07060f}
+  .bar{display:flex;gap:6px;flex:none}.bar a,.bar button{white-space:nowrap;flex:none}
+  @media (max-width:600px){.bar{justify-content:space-between;gap:4px}.bar a,.bar button{padding:0 8px;font-size:13px}}
+  h1{text-shadow:0 0 16px #a58bffaa;font-size:18px;margin:6px 0 0;display:flex;gap:8px;align-items:baseline;flex:none}
+  h1 small{font-size:13px;font-weight:400;color:#b9b3d9}
+  #msg{margin:2px 0;min-height:20px;font-size:14px;color:#ffd86b;flex:none}
+  #stage{flex:1;min-height:0;position:relative;display:flex;justify-content:center;align-items:center;gap:10px;overflow:auto}
+  .board{display:grid;gap:4px;align-content:center}
+  .rw{display:flex;gap:4px;justify-content:center}
+  .t{width:var(--t,52px);height:var(--t,52px);border:2px solid #3b3566;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:calc(var(--t,52px)*.5);text-transform:uppercase;position:relative;overflow:hidden;background:linear-gradient(160deg,#1a1735,#0b0a1a);box-shadow:inset 0 1px 0 #ffffff14,0 2px 8px #0009;text-shadow:0 1px 2px #0008;transition:border-color .15s}
+  .t.f{border-color:#9d94dd;animation:tap .12s}@keyframes tap{50%{transform:scale(1.08)}}
+  .t.g,.t.y,.t.x{border-color:transparent;color:#fff}
+  .t.g{background:radial-gradient(circle at 28% 22%,#7ff3bd 0,#2fae78 42%,#14664a 100%);box-shadow:0 0 14px #34e39a77,inset 0 1px 0 #fff7,inset 0 -8px 12px #0005;animation:glowg 2.6s ease-in-out infinite}
+  .t.y{background:radial-gradient(circle at 28% 22%,#ffe58a 0,#d6a22f 45%,#7a5a14 100%);box-shadow:0 0 12px #ffc84a66,inset 0 1px 0 #fff7,inset 0 -8px 12px #0005}
+  .t.x{background:linear-gradient(160deg,#35315a,#1f1c3a);color:#a8a2c9;box-shadow:inset 0 1px 0 #ffffff18,inset 0 -6px 10px #0006}
+  .hc .t.g{background:radial-gradient(circle at 28% 22%,#ffc27a 0,#f08a24 45%,#8a4208 100%);box-shadow:0 0 14px #ff9a3d77,inset 0 1px 0 #fff7,inset 0 -8px 12px #0005}
+  .hc .t.y{background:radial-gradient(circle at 28% 22%,#a8d1ff 0,#4a9bff 45%,#1b4a8f 100%);box-shadow:0 0 12px #4a9bff66,inset 0 1px 0 #fff7,inset 0 -8px 12px #0005}
+  @keyframes glowg{50%{box-shadow:0 0 22px #34e39aaa,inset 0 1px 0 #fff7,inset 0 -8px 12px #0005}}
+  .t.g::before,.t.y::before{content:"";position:absolute;inset:-40%;background:linear-gradient(105deg,transparent 40%,#ffffff55 50%,transparent 60%);transform:translateX(-100%);animation:sheen 2.8s ease-in-out infinite}@keyframes sheen{60%,100%{transform:translateX(100%)}}
+  .t.g::after,.t.y::after{content:"";position:absolute;right:3px;top:3px;width:calc(var(--t,52px)*.24);height:calc(var(--t,52px)*.24);background:#fff;opacity:.9;clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}.t.y::after{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+  .t.pop{animation:flip .5s both}@keyframes flip{0%{transform:rotateX(90deg) scale(.9);filter:brightness(2)}60%{transform:rotateX(-12deg)}100%{transform:none}}
+  .t.pop::before{animation:none}
+  @media (prefers-reduced-motion:reduce){.t.pop,.t.g,.t.f,.t.g::before,.t.y::before{animation:none}}
+  .done{opacity:.35}
+  #keys{flex:none;display:flex;flex-direction:column;gap:5px;margin:6px 0 4px;align-items:center}
+  #keys .kr{display:flex;gap:4px}
+  #keys button{min-width:0;padding:0;width:var(--k,34px);height:46px;font-weight:700;text-transform:uppercase;font-size:15px;border-radius:8px}
+  #keys button.w{width:calc(var(--k,34px)*1.5)}
+  #keys button{background:linear-gradient(180deg,#27214d,#171233);box-shadow:inset 0 1px 0 #ffffff22,0 2px 4px #0008}#keys button.g{background:linear-gradient(180deg,#4fd69a,#1f8a5c);border-color:#2f9e6b;box-shadow:0 0 10px #34e39a66}#keys button.y{background:linear-gradient(180deg,#f2c85a,#b98a22);border-color:#c99a2e;color:#07060f}#keys button.x{background:#1d1a35;color:#6f6990;border-color:#2a2744}
+  .hc #keys button.g{background:linear-gradient(180deg,#ffb25e,#d9731a);color:#07060f}.hc #keys button.y{background:linear-gradient(180deg,#7fb8ff,#2f77d6);color:#07060f}
+  .peg{width:var(--t,44px);height:var(--t,44px);border-radius:50%;border:2px solid #3b3566;display:grid;place-items:center;font-size:calc(var(--t,44px)*.5);font-weight:800;color:#07060f99;background:radial-gradient(circle at 50% 40%,#17142f,#0a0918);padding:0;min-height:0;box-shadow:inset 0 3px 6px #000a}
+  .peg.orb{border-color:transparent;background:radial-gradient(circle at 32% 26%,#fffc 0,#fff0 26%),radial-gradient(circle at 50% 62%,var(--c),color-mix(in srgb,var(--c) 45%,#000));box-shadow:0 0 14px color-mix(in srgb,var(--c) 70%,transparent),inset 0 -6px 9px #0006,inset 0 2px 3px #fff8;animation:drop .3s cubic-bezier(.3,1.6,.5,1)}@keyframes drop{from{transform:translateY(-14px) scale(.7);opacity:.2}}
+  @media (prefers-reduced-motion:reduce){.peg.orb{animation:none}}
+  .fb{display:flex;flex-wrap:wrap;width:calc(var(--t,44px)*.9);gap:4px;align-content:center;font-size:12px;filter:drop-shadow(0 0 4px #ffd86b99)}.fb i{width:11px;height:11px;border:2px solid #ffd86b;border-radius:50%;display:inline-block}.fb i.b{border:0;border-radius:0;background:#ffd86b;clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);width:13px;height:13px;animation:twk 1.8s ease-in-out infinite}@keyframes twk{50%{filter:brightness(1.5)}}
+  #pal{flex:none;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}#pal .peg{min-width:44px;min-height:44px;width:44px;height:44px;cursor:pointer}
+  .lant{display:flex;gap:6px;justify-content:center;margin-bottom:6px}.lt{overflow:visible;transform-origin:50% 0}.lt.on{filter:drop-shadow(0 0 10px #ff9a3dcc);animation:sway 3.2s ease-in-out infinite}.lt:not(.on){opacity:.75}
+  @keyframes sway{50%{transform:rotate(3deg)}}.flame{animation:flick .5s ease-in-out infinite alternate;transform-origin:50% 90%}@keyframes flick{to{transform:scale(1.25,.85);opacity:.7}}
+  .lt.rise{animation:rise 1.4s ease-in forwards}@keyframes rise{to{transform:translateY(-120px);opacity:0}}
+  @media (prefers-reduced-motion:reduce){.lt.on,.flame,.lt.rise{animation:none}}
+  .pat{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0;font:800 34px/1.2 ui-monospace,monospace;text-align:center;text-transform:uppercase;color:#ffe9a8;text-shadow:0 0 14px #ff9a3d}.pat span{display:inline-block;width:1.15em;height:1.3em;border-bottom:3px solid #ffb454;box-shadow:0 6px 10px -8px #ff9a3d}.miss{font-size:14px;color:#ff9db0;text-align:center;min-height:20px}
+  #live{flex:none;font-size:13px;color:#d9d3f7;min-height:18px;text-align:center}
+  #overlay,#panel{position:absolute;inset:auto 8px 4px;max-width:380px;margin:auto;background:#12102af7;box-shadow:0 0 0 2000px #0000;border:2px solid #a58bff;border-radius:14px;padding:14px 16px;text-align:center;z-index:5}
+  #overlay h2,#panel h2{margin:0 0 6px;font-size:20px}#overlay p,#panel p{margin:0 0 10px;font-size:14px;color:#d9d3f7}
+  .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  #panel{text-align:left;max-height:92%;overflow:auto}#panel table{width:100%;font-size:14px;border-collapse:collapse}#panel td{padding:2px 4px}#panel td+td{text-align:right;font-weight:700}
+  #panel label{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin:6px 0}
+  .dist{display:grid;grid-template-columns:18px 1fr;gap:3px 6px;font-size:13px}.dist b{background:#7aa7ff;color:#07060f;border-radius:4px;padding:0 6px;min-width:18px}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas><canvas id="fx" aria-hidden="true"></canvas>
+<div class="bar"><a href="/arcade/" aria-label="Back to the Arcade">←</a><button id="mode" aria-label="Change mode">Word</button><button id="daily" aria-pressed="false">Daily</button><button id="coach">Coach</button><button id="stats">Stats</button><button id="new">New</button></div>
+<h1>Starcode <small id="sub">Word</small></h1>
+<p id="msg" aria-live="polite"></p>
+<div id="stage"><div id="boards"></div>
+<div id="overlay" hidden></div><div id="panel" hidden></div></div>
+<div id="live" aria-live="polite"></div>
+<div id="pal" hidden></div>
+<div id="keys"></div>
+<script type="module" src="/games/starcode/app.js"></script>
+<script type="module" src="/keep-screen.js"></script>
+</body>
+</html>
