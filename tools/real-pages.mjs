@@ -749,6 +749,17 @@ SPECS['/games/orbit-arena/'] = async (t) => {
   t.ok(k.mode === 'tanks' && k.walls.length > 4 && k.clock < 136, 'Tank Maze runs in a maze on its clock');
   await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.orbitArena.paused), 'pause works');
 };
+// /games/sky-guard/: a fixed shooter on a canvas: Waves starts it, Space fires, the arrows move the cannon, pause works
+SPECS['/games/sky-guard/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.skyGuard, null, { timeout: 10000 });
+  await t.p.click('[data-mode="waves"]'); await t.p.keyboard.down('Space'); await t.p.waitForTimeout(1500); await t.p.keyboard.up('Space');
+  const s = await t.p.evaluate(() => window.skyGuard.state);
+  t.ok(s.mode === 'waves' && s.phase === 'play' && s.stats.shots >= 1 && s.foes.length >= 30, 'Waves started with a formation and the cannon fired');
+  const x0 = s.player.x; await t.p.keyboard.down('ArrowLeft'); await t.p.waitForTimeout(400); await t.p.keyboard.up('ArrowLeft');
+  t.ok((await t.p.evaluate(() => window.skyGuard.state.player.x)) < x0 || !s.player.alive, 'the arrow moves the cannon');
+  await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.skyGuard.paused), 'pause works');
+};
 // /games/starfall-stacks/: a falling-block well on a canvas: a mode starts it, keys move and drop shards, pause, and the save offers the game back after a reload
 SPECS['/games/starfall-stacks/'] = async (t) => {
   await t.p.reload();
@@ -790,6 +801,16 @@ SPECS['/games/snake/'] = async (t) => {
   t.ok(cv.w === 320 && cv.h === 180 && parseInt(cv.css, 10) > 0, 'integer-scaled pixel canvas fills the viewport: ' + JSON.stringify(cv));
   await t.p.keyboard.press('ArrowUp'); await t.p.keyboard.press('ArrowRight'); await t.p.click('#pause'); await t.p.click('#pause');
   t.ok(true, 'turning, pause and resume do not throw');
+};
+// /games/void-breaker/courts/: Breaker's paddle courts beside Duel: a mode starts against Verse, the keys move the paddle, Hockey and Tennis draw their courts, pause works
+SPECS['/games/void-breaker/courts/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.versePong, null, { timeout: 10000 });
+  await t.p.click('#go'); await t.p.keyboard.down('KeyS'); await t.p.waitForTimeout(500); await t.p.keyboard.up('KeyS');
+  const s = await t.p.evaluate(() => window.versePong.state);
+  t.ok(s.phase === 'play' && s.t > 0.2, 'a match started against Verse');
+  for (const m of ['hockey', 'tennis']) { await t.p.evaluate((x) => window.versePong.start(x), m); await t.p.waitForTimeout(300); t.ok((await t.p.evaluate(() => window.versePong.state.mode)) === m, m + ' runs'); }
+  await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.versePong.paused), 'pause works');
 };
 // /games/pong/ now forwards to Verse Breaker's Duel mode: the old address lands on a table with Verse's paddle, the score line and the old best rally
 SPECS['/games/pong/'] = async (t) => {

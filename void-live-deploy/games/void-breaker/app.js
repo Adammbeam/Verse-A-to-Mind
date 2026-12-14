@@ -34,6 +34,7 @@ function crunch(vol = 0.06) {
 const wake = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume().catch(() => {}); };
 // ---- state ----
 let S, best = +store.get(BEST, 0) || 0, daily = false, paused = false, shake = 0, hitstop = 0, flash = 0, frames = 0;
+{ const m = new URLSearchParams(location.search).get('mode'); if (['side', 'classic', 'doubles', 'hockey', 'squash', 'tennis'].includes(m)) location.replace('/games/void-breaker/courts/?mode=' + (m === 'side' ? 'classic' : m)); }
 let begun = false, duelMode = new URLSearchParams(location.search).get('mode') === 'duel';
 const PONG_BEST = 'a2m.pong.best.v1', DUEL_Y = 24, DUEL_TO = 7; // Verse Pong folded in: the old Pong's best rally is the Duel best
 let duelBest = +store.get(PONG_BEST, 0) || 0;
