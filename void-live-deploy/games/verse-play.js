@@ -34,6 +34,7 @@
   var core = { dayKey: dayKey, seedOf: seedOf, rng: rng, hudOf: hudOf, shapeOf: shapeOf };
   if (!window.document || !window.location || !/\/games\//.test(location.pathname)) { window.verseGameCore = core; return; }
 
+  var nST = window.setTimeout.bind(window), nSI = window.setInterval.bind(window), nCT = window.clearTimeout.bind(window), nRAF = window.requestAnimationFrame.bind(window), nCAF = window.cancelAnimationFrame.bind(window), nPerf = performance.now.bind(performance);
   var q = new URLSearchParams(location.search);
   var id = (location.pathname.match(/\/games\/([^/]+)/) || [])[1] || 'game';
   var today = dayKey();
@@ -46,8 +47,52 @@
   if (watch && watch.daily) daily = watch.daily;
   Math.random = rng(seed);
   var mode = watch ? 'replay' : daily ? 'daily' : 'play';
-  var adapter = null, t0 = performance.now(), loaded = false;
-  var now = function () { return Math.round(performance.now() - t0); };
+
+  // exact games (<script src="/games/verse-play.js" data-exact>): the game runs on a virtual clock that moves one recorded step per frame, so a replay
+  // that feeds the same inputs on the same frames ends in the same state. Timers and requestAnimationFrame run off that clock; performance.now and
+  // Date.now read it. The step lengths are recorded with the inputs. Once a replay has finished the browser's own clock is handed back.
+  var exact = !!(document.currentScript && document.currentScript.hasAttribute('data-exact'));
+  var vt = 0, vf = 0, dts = [], tq = [], tseq = 0, tid = 0, rq = [], rid = 0, running = false, pumped = false, exactLost = false, evi = 0, fastWatch = q.get('vfast') === '1', result = null, label = null;
+  var baseDate = watch && watch.base ? watch.base : Date.now();
+  var digest = function () { var s = state(), d = {}; Object.keys(s.detail || {}).forEach(function (k) { if (k !== 'raw' && k !== 'fps') d[k] = s.detail[k]; }); return JSON.stringify([s.score, s.lives, s.level, s.turn, s.over, s.phase, s.positions, d]); };
+  var fail = function (e) { nST(function () { throw e; }, 0); };
+  var runFrame = function (dt) {
+    var evs = watch && watch.exact ? watch.events : null;
+    while (evs && evi < evs.length && evs[evi].f <= vf) { try { fire(evs[evi]); } catch (_) { /* target gone */ } evi++; }
+    vt += dt; if (!watch) dts.push(dt);
+    for (var guardN = 0; guardN < 400; guardN++) {
+      var due = null; tq.forEach(function (t) { if (t.at <= vt && (!due || t.at < due.at || (t.at === due.at && t.seq < due.seq))) due = t; });
+      if (!due) break;
+      if (due.rep) { due.at += due.rep; due.seq = tseq++; } else tq.splice(tq.indexOf(due), 1);
+      try { due.fn.apply(window, due.a); } catch (e) { fail(e); }
+    }
+    var cbs = rq; rq = []; cbs.forEach(function (c) { try { c[1](vt); } catch (e) { fail(e); } });
+    vf++;
+  };
+  var finishReplay = function () { running = false; var left = rq; rq = []; left.forEach(function (c) { nRAF(c[1]); }); result = { frames: vf, match: digest() === watch.final, expected: watch.frames }; if (label) label.textContent = 'Replay finished · ' + (result.match ? 'ends where your game did' : 'ended differently'); };
+  var startExact = function () {
+    if (running) return; running = true; pumped = true;
+    if (watch && watch.exact) {
+      var stopAt = watch.frames;
+      var batch = function () { if (!running) return; if (vf >= stopAt) return finishReplay(); var n = fastWatch ? 150 : 1; while (n-- > 0 && vf < stopAt) runFrame(watch.dts[vf] || 16); if (vf >= stopAt) return finishReplay(); if (fastWatch) nST(batch, 0); else nRAF(batch); };
+      nRAF(batch);
+    } else {
+      var last = 0, frame = function (ts) { if (!running) return; nRAF(frame); if (!last) { last = ts; return; } var d = Math.max(1, Math.min(50, Math.round(ts - last))); last = ts; if (dts.length >= 120000) exactLost = true; runFrame(d); };
+      nRAF(frame);
+    }
+  };
+  if (exact) {
+    window.requestAnimationFrame = function (cb) { if (pumped && !running) return nRAF(cb); var id = ++rid; rq.push([id, cb]); return id; };
+    window.cancelAnimationFrame = function (id) { nCAF(id); rq = rq.filter(function (c) { return c[0] !== id; }); };
+    window.setTimeout = function (fn, ms) { if (pumped && !running) return nST.apply(window, arguments); var id = ++tid; tq.push({ id: id, at: vt + Math.max(1, +ms || 0), fn: fn, a: [].slice.call(arguments, 2), rep: 0, seq: tseq++ }); return id; };
+    window.setInterval = function (fn, ms) { if (pumped && !running) return nSI.apply(window, arguments); var id = ++tid, m = Math.max(1, +ms || 0); tq.push({ id: id, at: vt + m, fn: fn, a: [].slice.call(arguments, 2), rep: m, seq: tseq++ }); return id; };
+    window.clearTimeout = window.clearInterval = function (id) { nCT(id); tq = tq.filter(function (t) { return t.id !== id; }); };
+    performance.now = function () { return vt; };
+    Date.now = function () { return baseDate + vt; };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startExact); else startExact();
+  }
+  var adapter = null, t0 = nPerf(), loaded = false;
+  var now = function () { return Math.round(nPerf() - t0); };
 
   var autoAdapters = [ // games that already expose their own object get read without a line of their own
     ['cometChase', function (o) { var s = o.state; return { score: s.score, lives: s.lives, level: s.level, phase: s.phase, over: s.phase === 'over', positions: { comet: s.comet, wisps: s.wisps }, raw: s }; }],
@@ -68,7 +113,8 @@
   };
 
   // replay: every input, as when it happened after the page loaded, with targets named by a stable path
-  var rec = { game: id, seed: seed, daily: daily, at: new Date().toISOString(), url: location.pathname, events: [] };
+  var keepQ = function () { var u = new URLSearchParams(location.search); ['vdaily', 'vseed', 'vreplay', 'vfast'].forEach(function (k) { u.delete(k); }); return u.toString(); };
+  var rec = { game: id, seed: seed, daily: daily, search: keepQ(), at: new Date().toISOString(), url: location.pathname, events: [] };
   var pathOf = function (el) {
     if (!el || el === document || el === window) return 'window';
     if (el === document.body) return 'body';
@@ -78,7 +124,8 @@
   };
   var mine = function (el) { return el && el.closest && el.closest('#vg-ui,#vg-sheet,#vg-play'); };
   var saveSoon = null, down = false, lastMove = 0;
-  var push = function (e) { if (rec.events.length >= 20000) return; rec.events.push(e); clearTimeout(saveSoon); saveSoon = setTimeout(function () { if (rec.events.length) store.set(RK, rec); }, 400); };
+  var save = function () { if (exact && !exactLost) { rec.exact = true; rec.frames = vf; rec.dts = dts; rec.base = baseDate; try { rec.final = digest(); } catch (_) { rec.exact = false; } } store.set(RK, rec); };
+  var push = function (e) { if (rec.events.length >= 20000) return; if (exact) e.f = vf; rec.events.push(e); nCT(saveSoon); saveSoon = nST(function () { if (rec.events.length) save(); }, 400); };
   var hear = function (ev) {
     if (!ev.isTrusted || mode === 'replay' || !loaded || mine(ev.target)) return;
     var t = now(), ty = ev.type;
@@ -86,13 +133,13 @@
     if (ty === 'input') return push({ t: t, k: 'input', to: pathOf(ev.target), v: ev.target.value });
     if (/^pointer|^click$/.test(ty)) {
       if (ty === 'pointerdown') down = true; if (ty === 'pointerup' || ty === 'pointercancel') down = false;
-      if (ty === 'pointermove') { if (!down || t - lastMove < 30) return; lastMove = t; }
+      if (ty === 'pointermove') { if (exact) { var lastE = rec.events[rec.events.length - 1]; if (lastE && lastE.k === 'pointermove' && lastE.f === vf) rec.events.pop(); } else { if (!down || t - lastMove < 30) return; lastMove = t; } }
       var r = ev.target.getBoundingClientRect ? ev.target.getBoundingClientRect() : { left: 0, top: 0, width: 1, height: 1 };
       push({ t: t, k: ty, to: pathOf(ev.target), fx: +((ev.clientX - r.left) / (r.width || 1)).toFixed(4), fy: +((ev.clientY - r.top) / (r.height || 1)).toFixed(4), pt: ev.pointerType || undefined, b: ev.button });
     }
   };
   ['keydown', 'keyup', 'input', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click'].forEach(function (t) { window.addEventListener(t, hear, true); });
-  addEventListener('pagehide', function () { if (rec.events.length && mode !== 'replay') store.set(RK, rec); });
+  addEventListener('pagehide', function () { if (rec.events.length && mode !== 'replay') save(); });
 
   var timers = [];
   var fire = function (e) {
@@ -104,23 +151,26 @@
     el.dispatchEvent(e.k === 'click' ? new MouseEvent('click', o) : new PointerEvent(e.k, o));
   };
   var banner = null;
-  var playBack = function () {
-    var evs = watch.events || [], end = evs.length ? evs[evs.length - 1].t : 0;
+  var mkBanner = function () {
     banner = document.createElement('div'); banner.id = 'vg-play'; banner.setAttribute('role', 'status');
-    banner.style.cssText = 'position:fixed;z-index:45;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:#141028f2;color:#f4f1ea;border:1px solid #b79bff;border-radius:999px;padding:4px 6px 4px 14px;font:600 13px system-ui,sans-serif';
-    var label = document.createElement('span'), stop = document.createElement('button');
+    banner.style.cssText = 'position:fixed;z-index:45;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));max-width:min(70vw,calc(100vw - 190px));display:flex;gap:8px;align-items:center;background:#141028f2;color:#f4f1ea;border:1px solid #b79bff;border-radius:22px;padding:4px 6px 4px 12px;font:600 12px/1.25 system-ui,sans-serif';
+    var lab = document.createElement('span'), stop = document.createElement('button');
     stop.textContent = 'Stop'; stop.style.cssText = 'min-height:36px;border-radius:999px;border:1px solid #7aa7ff;background:#151a33;color:#f4f1ea;padding:0 12px;font:inherit';
-    stop.onclick = function () { timers.forEach(clearTimeout); location.href = location.pathname; };
-    banner.append(label, stop); document.body.append(banner);
-    var tick = setInterval(function () { var t = Math.min(now(), end); label.textContent = 'Replay · ' + Math.round(t / 1000) + 's of ' + Math.round(end / 1000) + 's · seed ' + seed; if (now() > end + 1500) { clearInterval(tick); label.textContent = 'Replay finished · seed ' + seed; } }, 250);
-    evs.forEach(function (e) { timers.push(setTimeout(function () { try { fire(e); } catch (_) { /* target gone */ } }, Math.max(0, e.t - now()))); });
+    stop.onclick = function () { timers.forEach(function (x) { nCT(x); }); running = false; location.href = location.pathname + (watch && watch.search ? '?' + watch.search : ''); };
+    banner.append(lab, stop); document.body.append(banner); return lab;
   };
-  var go = function (params) { var u = new URL(location.pathname, location.origin); Object.keys(params).forEach(function (k) { u.searchParams.set(k, params[k]); }); location.href = u.href; };
+  var playBack = function () {
+    var evs = watch.events || [], end = evs.length ? evs[evs.length - 1].t : 0, label = mkBanner();
+    var tick = nSI(function () { var t = Math.min(now(), end); label.textContent = 'Replay · ' + Math.round(t / 1000) + 's of ' + Math.round(end / 1000) + 's · seed ' + seed; if (now() > end + 1500) { clearInterval(tick); label.textContent = 'Replay finished · seed ' + seed; } }, 250);
+    evs.forEach(function (e) { timers.push(nST(function () { try { fire(e); } catch (_) { /* target gone */ } }, Math.max(0, e.t - now()))); });
+  };
+  var go = function (params, keep) { var u = new URL(location.pathname, location.origin); new URLSearchParams(keep == null ? keepQ() : keep).forEach(function (v, k) { u.searchParams.set(k, v); }); Object.keys(params).forEach(function (k) { u.searchParams.set(k, params[k]); }); location.href = u.href; };
   var replay = {
     last: function () { return store.get(RK); },
-    watch: function () { var r = store.get(RK); if (!r || !r.events || !r.events.length) return false; store.set(WK, r); go({ vreplay: '1' }); return true; },
-    rerun: function () { var r = store.get(RK); go(r ? (r.daily ? { vdaily: r.daily } : { vseed: r.seed }) : { vseed: seed }); },
+    watch: function (o) { var r = store.get(RK); if (!r || !r.events || !r.events.length) return false; store.set(WK, r); go(o && o.fast ? { vreplay: '1', vfast: '1' } : { vreplay: '1' }, r.search || ''); return true; },
+    rerun: function () { var r = store.get(RK); go(r ? (r.daily ? { vdaily: r.daily } : { vseed: r.seed }) : { vseed: seed }, r ? r.search || '' : undefined); },
     current: function () { return rec; },
+    get result() { return result; }, get frame() { return vf; },
   };
 
   // the readout: hidden JSON for agents, a quiet live line for screen readers, a visible panel on request
@@ -162,7 +212,7 @@
       keep(el); el.style.top = 'auto'; el.style.bottom = Math.ceil(H - top + 8) + 'px';
     });
   };
-  var guardSoon = (function () { var q = 0; return function () { cancelAnimationFrame(q); q = requestAnimationFrame(guard); }; })();
+  var guardSoon = (function () { var q = 0; return function () { nCAF(q); q = nRAF(guard); }; })();
 
   // one small button beside the Arcade button opens the tools: the live state, today's daily, watch or replay the last run
   var ui = function () {
@@ -223,10 +273,11 @@
     core: core,
   };
   var ready = function () {
-    loaded = true; t0 = performance.now(); ui(); paint(); setInterval(paint, 500);
-    guard(); setTimeout(guard, 400); setTimeout(guard, 1500);
+    loaded = true; t0 = nPerf(); ui(); paint(); nSI(paint, 500);
+    guard(); nST(guard, 400); nST(guard, 1500);
     if (window.ResizeObserver) { var ro = new ResizeObserver(guardSoon); ['bar', 'hud', 'msg', 'pad'].forEach(function (k) { var el = document.getElementById(k); if (el) ro.observe(el); }); }
-    if (watch) playBack();
+    if (watch && watch.exact && exact) { label = mkBanner(); label.textContent = 'Replay · exact'; if (result) finishReplay(); }
+    else if (watch) playBack();
   };
   if (document.readyState === 'complete') ready(); else addEventListener('load', ready);
 })();
