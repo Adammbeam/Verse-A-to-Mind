@@ -110,7 +110,9 @@ export function speeds(level, relaxed) {
 // after a hit, an emptied half of the maze refills when you catch the bonus comet, and dozing wisps wake and trail you (a train you can
 // turn and catch after a power star). Both have Nova Bursts (send the hunters home, cools the heat), a near-miss slow-down, and a surge
 // that clears the hunters after 150 grains in a row without a hit. duel: a second person steers Nova (inputNova).
-export const RUSH = { seconds: 300, heatStep: 2500, heatMax: 8, surgeEvery: 150, bursts: 2, sleepers: 3 };
+// Rush is tuned so a steady player sees the whole five minutes (tested with a careful autopilot over eight seeds): six lives,
+// a life back at 7,500 points and then at each ×1.6 of that (most 9), wisps a touch slower at the start, and scatter and chase keep taking turns instead of ending in all-out chase.
+export const RUSH = { seconds: 300, heatStep: 6000, heatMax: 8, surgeEvery: 150, bursts: 2, sleepers: 3, lives: 6, lifeEvery: 7500, wispStart: 0.85 };
 export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'classic', duel = false } = {}) {
   let s;
   const g = {
@@ -126,9 +128,10 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
     const st = { v: 1, seed, daily, relaxed, order: mazeOrder(seed), level: 1, score: 0, lives: 3, extraGiven: false, rngState: seed >>> 0, t: 0,
       phase: 'ready', phaseT: 1.6, maze: null, mazeName: '', dustLeft: 0, dustEaten: 0, comet: null, wisps: [], wave: 0, waveT: WAVES[0],
       mode: 'scatter', paleT: 0, chain: 0, bonus: null, bonusShown: 0, events: [], ...extras() };
+    if (mode === 'rush') st.lives = RUSH.lives;
     loadMaze(st); return st;
   }
-  function extras() { return { play: mode, duel, timeLeft: mode === 'rush' ? RUSH.seconds : null, heatPts: 0, heat: 0, bursts: RUSH.bursts, slowT: 0, slowCd: 0, sleepers: [], hist: [], streak: 0, caught: 0, bestChain: 0, novaWant: null, novaCatches: 0 }; }
+  function extras() { return { nextLife: mode === 'rush' ? RUSH.lifeEvery : null, play: mode, duel, timeLeft: mode === 'rush' ? RUSH.seconds : null, heatPts: 0, heat: 0, bursts: RUSH.bursts, slowT: 0, slowCd: 0, sleepers: [], hist: [], streak: 0, caught: 0, bestChain: 0, novaWant: null, novaCatches: 0 }; }
   function loadMaze(st) {
     const m = MAZES[st.order[(st.level - 1) % MAZES.length]];
     st.maze = m.rows.slice(); st.mazeName = m.name; st.mazeIndex = st.order[(st.level - 1) % MAZES.length]; st.sleepers = []; st.dustLeft = st.maze.join('').replace(/[^.o]/g, '').length; st.dustEaten = 0; st.bonusShown = 0; st.bonus = null;
@@ -212,11 +215,11 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
       s.phase = 'ready'; s.phaseT = 1.6; return s;
     }
     if (s.phase !== 'play') return s;
-    const sp = speeds(s.level, s.relaxed), slow = s.slowT > 0 ? 0.4 : 1, hot = 1 + s.heat * 0.05;
+    const sp = speeds(s.level, s.relaxed), slow = s.slowT > 0 ? 0.4 : 1, hot = 1 + s.heat * 0.05, wispHot = s.play === 'rush' ? RUSH.wispStart + s.heat * 0.04 : 1;
     if (s.timeLeft !== null) { s.timeLeft -= dt; if (s.timeLeft <= 0) { s.timeLeft = 0; s.phase = 'over'; emit('time-up', { score: s.score }); emit('over', { score: s.score }); return s; } }
     if (s.slowT > 0) s.slowT -= dt; if (s.slowCd > 0) s.slowCd -= dt;
     if (s.paleT > 0) { s.paleT -= dt; if (s.paleT <= 0) { s.paleT = 0; for (const w of s.wisps) if (w.mode === 'pale') w.mode = 'out'; for (const z of s.sleepers) if (z.state === 'pale') z.state = 'doze'; } }
-    else { s.waveT -= dt; if (s.waveT <= 0 && s.wave < WAVES.length) { s.wave++; s.mode = s.wave % 2 ? 'chase' : 'scatter'; s.waveT = WAVES[s.wave] ?? Infinity; for (const w of s.wisps) if (w.mode === 'out') w.dir = BACK[w.dir]; } }
+    else { s.waveT -= dt; if (s.waveT <= 0 && s.wave < WAVES.length) { s.wave++; s.mode = s.wave % 2 ? 'chase' : 'scatter'; s.waveT = WAVES[s.wave] ?? (s.play === 'rush' ? (s.wave = 3, WAVES[3]) : Infinity); for (const w of s.wisps) if (w.mode === 'out') w.dir = BACK[w.dir]; } }
     const c = s.comet;
     if (BACK[c.dir] === c.want) c.dir = c.want; // reversing works at once, anywhere in a lane
     const cx0 = c.x, cy0 = c.y;
@@ -227,7 +230,7 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
       if (w.mode === 'pen' || w.mode === 'leave' || w.mode === 'home') return penMove(w, dt, sp);
       const inTunnel = cell(Math.round(w.x), Math.round(w.y)) === 't';
       const v = w.mode === 'eyes' ? sp.eyes : w.mode === 'pale' ? sp.pale : inTunnel ? sp.tunnel : sp.wisp;
-      advance(w, v * dt * (w.mode === 'eyes' ? 1 : slow * hot), (e) => steerWisp(e, i), w.mode === 'eyes');
+      advance(w, v * dt * (w.mode === 'eyes' ? 1 : slow * wispHot), (e) => steerWisp(e, i), w.mode === 'eyes');
     });
     hits(); nearMiss();
     if (s.bonus) { s.bonus.t -= dt; if (s.bonus.t <= 0) s.bonus = null; }
@@ -314,7 +317,7 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
     if (by === 'Nova' && s.duel) s.novaCatches++;
     emit('hit', { wisp: by, lives: s.lives });
   }
-  function add(v) { if (s.play === 'rush') { v = Math.round(v * (1 + s.heat * 0.25)); s.heatPts += v; s.heat = Math.min(RUSH.heatMax, Math.floor(s.heatPts / RUSH.heatStep)); } s.score += v; if (!s.extraGiven && s.score >= POINTS.extraLife) { s.extraGiven = true; s.lives++; emit('extra-life'); } }
+  function add(v) { if (s.play === 'rush') { v = Math.round(v * (1 + s.heat * 0.25)); s.heatPts += v; s.heat = Math.min(RUSH.heatMax, Math.floor(s.heatPts / RUSH.heatStep)); } s.score += v; if (s.nextLife) { if (s.score >= s.nextLife) { s.nextLife = Math.round(s.nextLife * 1.6); s.lives = Math.min(9, s.lives + 1); emit('extra-life'); } } else if (!s.extraGiven && s.score >= POINTS.extraLife) { s.extraGiven = true; s.lives++; emit('extra-life'); } }
   s = fresh();
   return g;
 }
