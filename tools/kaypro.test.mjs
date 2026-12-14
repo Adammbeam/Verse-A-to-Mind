@@ -85,6 +85,14 @@ test('no dead ends: after 500 random commands the game can still be won (three s
   }
 });
 
+test('the arcade lists the game, the ask "play beacon keeper" finds it, and the pages link to it', async () => {
+  const { GAMES } = await import('../void-live-deploy/lib/arcade-list.js'), { verseGameOf } = await import('../void-live-deploy/skills/verse-game.js');
+  const row = GAMES.find((x) => x.id === 'kaypro'); assert.equal(row.where, '/games/kaypro/'); assert.equal(verseGameOf('play beacon keeper')?.id, 'kaypro'); assert.equal(verseGameOf('Beacon Keeper')?.id, 'kaypro');
+  const { readFileSync } = await import('node:fs');
+  for (const page of ['arcade/index.html', 'games/rom-workbench/index.html', 'nes/index.html']) assert.match(readFileSync(new URL('../void-live-deploy/' + page, import.meta.url), 'utf8'), /\/games\/kaypro\//, page);
+  assert.ok(JSON.parse(readFileSync(new URL('../data/game-manifest.json', import.meta.url), 'utf8')).games.kaypro);
+});
+
 // A solver that works from any state: it walks to things, fetches them, and does each puzzle that is not done yet.
 function solve(g) {
   const S = () => g.state, run = (l) => g.run(l);
