@@ -7,7 +7,7 @@ import { levelPick } from '../void-live-deploy/skills/game-level.js';
 
 const asks = { 'play chess': 'chess', 'play checkers': 'checkers', 'play go': 'go', 'play othello': 'othello', 'play connect 4': 'connect4',
   'play tic tac toe': 'tictactoe', 'play mancala': 'mancala', 'play monopoly': 'monopoly', 'play voidquest': 'monopoly', 'play solar quest': 'monopoly',
-  'play battleship': 'battleship', 'play poker': 'poker', 'play sorry': 'sorry', 'play aggravation': 'aggravation', 'games': 'rack', 'play a game': 'rack', 'games card': 'rack', 'pick a game': 'rack' };
+  'play battleship': 'battleship', 'play poker': 'poker', 'play blackjack': 'poker', 'play sorry': 'sorry', 'play aggravation': 'aggravation', 'games': 'rack', 'play a game': 'rack', 'games card': 'rack', 'pick a game': 'rack' };
 test('each old name opens its own game inside the family', () => {
   for (const [a, want] of Object.entries(asks)) assert.equal(games.part(a.toLowerCase(), a), want, a);
 });
