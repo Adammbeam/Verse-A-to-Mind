@@ -28,10 +28,14 @@ export function createPyramid({ seed = 1, stage = 1, lives = 3, score = 0 } = {}
     return false; }
   const foe = (kind) => ({ kind, r: 0, c: 0, from: null, to: null, p: 1, wait: 0.3 + R() * 0.3, fall: 0, face: 'dl', t: 0 });
   function think(f, dt) { if (f.fall) { f.fall += dt * 2; if (f.fall > 3) f.dead = true; return; }
-    if (f.to) { f.p += dt / (f.kind === 'coil' ? Math.max(0.3, 0.5 - s.stage * 0.02) : 0.5); if (f.p >= 1) { f.r = f.to.r; f.c = f.to.c; f.to = null; f.from = null; f.p = 1; land(f); f.wait = 0.08; } return; }
+    if (f.to) { f.p += dt / (f.kind === 'coil' ? Math.max(0.3, 0.5 - s.stage * 0.02) : 0.5); if (f.p >= 1) { f.r = f.to.r; f.c = f.to.c; f.to = null; f.from = null; f.p = 1; land(f); f.wait = f.kind === 'puff' ? 0.04 : 0.08; if (f.kind === 'puff' && f.r === N - 1) { f.kind = 'ball'; ev({ type: 'pop', r: f.r, c: f.c }); } } return; }
     f.wait -= dt; if (f.wait > 0) return;
     if (f.kind === 'coil' && f.r === N - 1 && !f.snake) { f.snake = true; ev({ type: 'hatch' }); }
     if (f.kind === 'coil' && f.snake) { const h = s.hero, tp = pos(h.to ? h.to.r : h.r, h.to ? h.to.c : h.c); let best = null, bd = 1e9; for (const d of Object.keys(DIRS)) { const r = f.r + DIRS[d][0], c = f.c + DIRS[d][1]; if (!ok(r, c)) continue; const p = pos(r, c), q = (p.x - tp.x) ** 2 + (p.y - tp.y) ** 2; if (q < bd) { bd = q; best = d; } } if (best) hop(f, best); }
+    else if (f.kind === 'spring') { // a bouncy green jelly: hops down, then turns and climbs back up before leaving
+      if (f.r === N - 1 && !f.up) { f.up = true; f.left2 = 3 + Math.floor(R() * 3); }
+      if (f.up) { if (f.left2-- <= 0) { f.dead = true; return; } const opts = ['ul', 'ur'].filter((d) => ok(f.r + DIRS[d][0], f.c + DIRS[d][1])); if (!opts.length) { f.dead = true; return; } hop(f, opts[Math.floor(R() * opts.length)]); return; }
+      const opts = ['dl', 'dr'].filter((d) => ok(f.r + DIRS[d][0], f.c + DIRS[d][1])); hop(f, opts[Math.floor(R() * opts.length)]); }
     else { const opts = ['dl', 'dr'].filter((d) => ok(f.r + DIRS[d][0], f.c + DIRS[d][1])); if (!opts.length) { f.dead = true; return; } hop(f, opts[Math.floor(R() * opts.length)]); } }
   function tick(dt) { dt = Math.min(dt, 0.04); s.t += dt; s.flash = Math.max(0, s.flash - dt); s.invuln = Math.max(0, s.invuln - dt);
     if (s.phase === 'dead') { s.deadT -= dt; if (s.deadT <= 0) { s.lives--; if (s.lives <= 0) { s.phase = 'over'; ev({ type: 'over' }); } else { s.hero = hero(); s.foes = []; s.phase = 'play'; s.invuln = 1.5; s.spawn = 2; } } return; }
@@ -40,7 +44,7 @@ export function createPyramid({ seed = 1, stage = 1, lives = 3, score = 0 } = {}
     if (h.ride > 0) { h.ride -= dt; if (h.ride <= 0) { h.r = 0; h.c = 0; h.disc = null; land(h); } }
     else if (h.to) { h.p += dt / HOP; if (h.p >= 1) { h.r = h.to.r; h.c = h.to.c; h.to = null; h.from = null; h.p = 1; land(h); } }
     else if (!h.fall) { const q = s.queued; if (q) { s.queued = null; hop(h, q); } else for (const d of Object.keys(DIRS)) if (s.keys[d]) { hop(h, d); break; } }
-    s.spawn -= dt; if (s.spawn <= 0 && s.foes.length < 3 + Math.floor(s.stage / 2)) { s.spawn = Math.max(1.6, 3.2 - s.stage * 0.2) + R() * 1.5; const coilNow = !s.foes.some((f) => f.kind === 'coil') && R() < 0.4, slush = !coilNow && s.stage >= 2 && R() < 0.35; s.foes.push(foe(coilNow ? 'coil' : slush ? 'slush' : 'ball')); }
+    s.spawn -= dt; if (s.spawn <= 0 && s.foes.length < 3 + Math.floor(s.stage / 2)) { s.spawn = Math.max(1.6, 3.2 - s.stage * 0.2) + R() * 1.5; const coilNow = !s.foes.some((f) => f.kind === 'coil') && R() < 0.4, slush = !coilNow && s.stage >= 2 && R() < 0.35, roll = R(); const kind = coilNow ? 'coil' : slush ? 'slush' : s.stage >= 2 && roll < 0.25 ? 'spring' : s.stage >= 3 && roll < 0.5 ? 'puff' : 'ball'; s.foes.push(foe(kind)); }
     for (const f of s.foes) think(f, dt);
     for (const f of s.foes) if (!f.fall && !f.to && !h.to && h.ride <= 0 && !h.fall && f.r === h.r && f.c === h.c) { if (f.kind === 'slush') { f.dead = true; s.score += 300; s.stats.caught++; ev({ type: 'catch', r: f.r, c: f.c }); } else if (!s.invuln) lose('caught'); }
     s.foes = s.foes.filter((f) => !f.dead); }

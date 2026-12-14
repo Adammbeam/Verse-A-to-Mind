@@ -2,7 +2,7 @@
 // Built on Verse Speedway's page (the shared arcade sound setting, the daily seed, bests built from text). window.verseCubes gives agents the game.
 import { createCubes, MODES, W, H, dailySeed } from '/lib/cubes/engine.js';
 import { pos } from '/lib/cubes/pyramid.js';
-import { paint } from '/lib/cubes/art.js';
+import { paint, pyrScale, pyrTop } from '/lib/cubes/art.js';
 
 const $ = (id) => document.getElementById(id);
 const cv = $('c'), cx = cv.getContext('2d'), stage = $('stage'), overlay = $('overlay'), panel = $('panel');
@@ -12,12 +12,14 @@ const readJ = (k, d) => { try { return JSON.parse(store.getItem(k)) || d; } catc
 const writeJ = (k, v) => { try { store.setItem(k, JSON.stringify(v)); } catch (_) {} };
 const stats = readJ(STATS_KEY, { games: 0, best: {} });
 const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let VW = W, OX = 0; // wide screens: the picture is wider than the 480 playfield
 let mode = 'mix', g = createCubes({ mode }), paused = true, last = 0, acc = 0, fx = [], seen = new WeakSet(), k = 1, dpr = 1, shake = 0, audio = null, muted = true;
 try { muted = store.getItem(SOUND_KEY) !== '1'; } catch (_) {}
 const beep = (f, d = 0.06, type = 'square') => { if (muted) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), v = audio.createGain(); o.type = type; o.frequency.value = f; v.gain.value = 0.035; v.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + d); o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime + d); } catch (_) {} };
 const sb = $('sound'); sb.textContent = muted ? 'Sound off' : 'Sound on'; sb.onclick = () => { muted = !muted; sb.textContent = muted ? 'Sound off' : 'Sound on'; try { store.setItem(SOUND_KEY, muted ? '0' : '1'); } catch (_) {} beep(700); };
-function fit() { const r = stage.getBoundingClientRect(); const h = Math.max(240, Math.min(r.height, r.width * H / W)); k = h / H; dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = Math.round(W * k * dpr); cv.height = Math.round(h * dpr); cv.style.width = W * k + 'px'; cv.style.height = h + 'px'; }
+function fit() { const r = stage.getBoundingClientRect(); const h = Math.max(240, Math.min(r.height, r.width * H / W)); k = h / H; dpr = Math.min(2, window.devicePixelRatio || 1); const wide = matchMedia('(min-width:900px) and (min-height:520px) and (min-aspect-ratio:5/4)').matches;
+  VW = wide ? Math.max(W, Math.round(r.width / k)) : W; OX = (VW - W) / 2;
+  cv.width = Math.round(VW * k * dpr); cv.height = Math.round(h * dpr); cv.style.width = VW * k + 'px'; cv.style.height = h + 'px'; }
 const burst = (x, y, n, cols) => { n = Math.round(n * (calm ? 0.35 : 1)); for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 60 + Math.random() * 170; fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, life: 0.4 + Math.random() * 0.5, c: cols[i % cols.length], r: 2 + Math.random() * 4 }); } };
 const pop = (text, x, y, life = 1.2) => fx.push({ text, x, y, vx: 0, vy: -30, age: 0, life });
 const best = () => (stats.best[mode] || {}).score || 0;
@@ -34,7 +36,7 @@ function setPad() { document.body.dataset.game = g.state.game; $('how').textCont
 function step(dt) { if (!paused) { acc += dt; while (acc >= 1 / 120) { g.tick(1 / 120); acc -= 1 / 120; } } else acc = 0;
   for (const p of fx) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; } fx = fx.filter((p) => p.age < p.life); shake = Math.max(0, shake - dt * 2.5); events(); hud(); }
 function loop(now) { const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; step(dt); const sx = shake ? (Math.random() - 0.5) * shake * 8 : 0;
-  cx.setTransform(dpr * k, 0, 0, dpr * k, sx * dpr, 0); paint(cx, g.state, now / 1000, fx, calm); requestAnimationFrame(loop); }
+  cx.setTransform(dpr * k, 0, 0, dpr * k, (sx + OX) * dpr * k, 0); paint(cx, g.state, now / 1000, fx, calm, VW); requestAnimationFrame(loop); }
 function hud() { const s = g.state; $('score').textContent = 'Score ' + s.score; $('wave').textContent = s.game === 'pyramid' ? 'Pyramid ' + s.stage : 'Claim ' + s.pct + '%'; $('best').textContent = 'Best ' + Math.max(best(), s.score); }
 function finish() { const s = g.state, b = (stats.best[mode] ||= { score: 0, stage: 0 }); stats.games++; const better = s.score > b.score; b.score = Math.max(b.score, s.score); b.stage = Math.max(b.stage, g.stageNo); writeJ(STATS_KEY, stats);
   paused = true; overlay.querySelector('h2').textContent = (better ? 'New best ' : 'Score ') + s.score + ' · stage ' + g.stageNo; overlay.hidden = false; }
