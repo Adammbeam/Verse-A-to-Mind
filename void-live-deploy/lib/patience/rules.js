@@ -43,7 +43,7 @@ export function move(s, from, i, to) {
   if (s.phase !== 'play' || !legal(s, from, i, to)) return false; remember(s);
   const src = pileOf(s, from), dst = pileOf(s, to), run = runAt(s, from, i);
   const cards = src.splice(i, src.length - i);
-  if (to[0] === 't') dst.push(...cards); else for (const c of cards) dst.push(cardOf(c));
+  if (to[0] === 't') for (const c of cards) dst.push({ c: cardOf(c), up: true }); else for (const c of cards) dst.push(cardOf(c));
   if (from[0] === 't') flipTop(s, src);
   s.moves++;
   if (to[0] === 'f') s.score += 10; else if (from[0] === 'f') s.score -= 15; else if (from === 'waste') s.score += 5;
@@ -84,4 +84,6 @@ export function sendHome(s, from, i) { for (let f = 0; f < 4; f++) if (legal(s, 
 export const canAuto = (s) => s.phase === 'play' && !s.stock.length && !s.waste.length && s.tab.every((col) => col.every((x) => x.up));
 export function autoStep(s) { if (!canAuto(s)) return false; for (const m of allMoves(s)) if (m.to[0] === 'f') return move(s, m.from, m.i, m.to); return false; }
 export const save = (s) => snap(s);
-export function load(s, t) { restore(s, t); s.history = []; return s; }
+// saves made before the fix can hold bare numbers in a column; they are face-up cards
+export function tidy(s) { for (const col of s.tab) for (let i = 0; i < col.length; i++) if (typeof col[i] === 'number') col[i] = { c: col[i], up: true }; return s; }
+export function load(s, t) { restore(s, t); tidy(s); s.history = []; return s; }
