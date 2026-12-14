@@ -709,6 +709,15 @@ SPECS['/games/comet-chase/'] = async (t) => {
   await t.p.reload(); await t.waitText('#otitle', /Welcome back/, 10000);
   t.ok(true, 'pause and the autosave work');
 };
+// /games/baseball/: a strike-zone canvas you bat and pitch on: a pitch comes in, a swing counts, and the page reads out for agents
+SPECS['/games/baseball/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.baseball, null, { timeout: 10000 });
+  t.ok((await t.p.evaluate(() => window.baseball.state)).batting === 'you', 'a game opened with you at bat');
+  await t.p.waitForFunction(() => window.baseball.state.incoming, null, { timeout: 10000 });
+  await t.p.evaluate(() => window.baseball.swing(0)); await t.waitText('#msg', /\S/, 5000);
+  t.ok((await t.p.evaluate(() => window.baseball.state.stats.swings)) === 1, 'a swing counted');
+};
 // /games/starfall-stacks/: a falling-block well on a canvas: a mode starts it, keys move and drop shards, pause, and the save offers the game back after a reload
 SPECS['/games/starfall-stacks/'] = async (t) => {
   await t.p.reload();

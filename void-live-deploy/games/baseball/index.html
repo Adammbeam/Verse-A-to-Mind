@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" class="vs-tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Baseball · Verse</title>
+<link rel="canonical" href="https://a-to-mind.com/games/baseball/">
+<meta property="og:title" content="Baseball">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Baseball against Verse: you bat with one-button timing and pitch to a target. Verse reads your pitches and says why it swung or laid off.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#07060f;color:#f2eeff;font:16px/1.4 system-ui,sans-serif}
+  body{max-width:520px;margin:0 auto;padding:8px 10px 20px}
+  a,button,select{font:inherit;font-size:14px;color:#f2eeff;background:#1a1633;border:1px solid #7aa7ff;border-radius:10px;padding:0 10px;min-height:44px;min-width:44px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  button[aria-pressed="true"]{background:#7aa7ff;color:#07060f}
+  button:focus-visible,a:focus-visible,select:focus-visible,#c:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+  h1{font-size:20px;margin:4px 0}
+  .hud{display:flex;gap:12px;flex-wrap:wrap;font-weight:700;font-size:14px;margin:4px 0;font-variant-numeric:tabular-nums}
+  #c{display:block;width:100%;aspect-ratio:4/5;max-height:62vh;margin:0 auto;background:#0b1020;border:2px solid #7aa7ff;border-radius:12px;touch-action:none}
+  #pitchbar{display:flex;gap:6px;margin:8px 0}#pitchbar button{flex:1}
+  #swing{width:100%;min-height:64px;font-size:20px;margin:8px 0;border-color:#4fe3e3}
+  #msg{min-height:44px;margin:6px 0;color:#f2eeff;font-weight:700}
+  #why{min-height:36px;font-size:13px;color:#b9b4d8}
+  #log{font-size:12px;color:#8f89b8;max-height:120px;overflow:auto}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="bar"><a href="/arcade/">← Arcade</a><button id="sound" aria-pressed="false">Sound off</button><select id="level" aria-label="Verse level"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select><select id="innings" aria-label="Innings"><option value="3" selected>3 innings</option><option value="9">9 innings</option></select><button id="new">New game</button></div>
+<h1>Baseball <small id="rec" style="font-size:12px;font-weight:400;color:#b9b4d8"></small></h1>
+<div class="hud"><span id="inn"></span><span id="outs"></span><span id="count"></span><span id="score"></span><span id="bases"></span></div>
+<canvas id="c" width="320" height="400" tabindex="0" aria-label="Strike zone"></canvas>
+<div id="pitchbar" hidden></div>
+<button id="swing" hidden>Swing!</button>
+<div id="msg" aria-live="polite">Tap Swing when the ball reaches the plate. A pitch you let go by is a ball or a strike.</div>
+<div id="why"></div>
+<div id="log"></div>
+<script type="module" src="/games/baseball/app.js"></script>
+</body>
+</html>
