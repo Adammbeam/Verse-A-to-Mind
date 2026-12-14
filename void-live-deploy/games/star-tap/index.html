@@ -6,7 +6,8 @@
 <meta property="og:image" content="https://a-to-mind.com/og.png">
 <meta name="description" content="Tap each star before it fades. Thirty seconds, as many as you can.">
 <link rel="canonical" href="https://a-to-mind.com/games/star-tap/">
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><style>*{box-sizing:border-box}body{margin:0;background:#07060f;color:#f2eeff;font:17px/1.45 system-ui,sans-serif}main{max-width:430px;margin:0 auto;padding:14px}h1{font-size:30px;margin:8px 0}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}a,button{font:inherit;color:#f2eeff;background:#1a1633;border:1px solid #7aa7ff;border-radius:10px;padding:10px 14px;min-height:44px;text-decoration:none;cursor:pointer}.hud{display:flex;gap:14px;margin:12px 0;font-weight:700}#board{display:grid;gap:8px;margin:12px 0}.cell{min-height:56px;font-size:22px;border-radius:12px}#msg{min-height:3em}#overlay{background:#12102a;border:2px solid #a58bff;border-radius:14px;padding:16px;margin:12px 0}#loading{padding:20px;text-align:center}</style></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><style>*{box-sizing:border-box}body{margin:0;background:#07060f;color:#f2eeff;font:17px/1.45 system-ui,sans-serif}main{max-width:430px;margin:0 auto;padding:14px}h1{font-size:30px;margin:8px 0}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}a,button{font:inherit;color:#f2eeff;background:#1a1633;border:1px solid #7aa7ff;border-radius:10px;padding:10px 14px;min-height:44px;text-decoration:none;cursor:pointer}.hud{display:flex;gap:14px;margin:12px 0;font-weight:700}#board{display:grid;gap:8px;margin:12px 0}.cell{min-height:56px;font-size:22px;border-radius:12px}#msg{min-height:3em}#overlay{background:#12102a;border:2px solid #a58bff;border-radius:14px;padding:16px;margin:12px 0}#loading{padding:20px;text-align:center}@media (max-height:740px){h1{font-size:24px;margin:2px 0}main{padding:10px 14px}#overlay{padding:10px 12px;margin:8px 0}#overlay h2{margin:0 0 4px}.cell{min-height:46px}.hud{margin:8px 0}#board{gap:6px;margin:8px 0}}</style><script src="/games/verse-play.js"></script>
+</head>
 <body><main>
 <div class="bar"><a href="/arcade/">← Arcade</a><button id="sound">Sound off</button></div>
 <h1>Star Tap</h1>
@@ -27,6 +28,7 @@ for(let i=0;i<16;i++){const b=document.createElement('button');b.className='cell
 function start(){score=0;time=30;scoreEl.textContent='Score 0';msgEl.textContent='Tap the stars!';clearInterval(timer);clearInterval(spawn);
 spawn=setInterval(()=>{const cells=[...boardEl.children];cells.forEach(c=>c.textContent='·');cells[Math.floor(Math.random()*16)].textContent='★'},650);
 timer=setInterval(()=>{time--;extraEl.textContent=time+'s';if(time<=0){clearInterval(timer);clearInterval(spawn);[...boardEl.children].forEach(c=>c.textContent='·');saveBest(score);msgEl.textContent='Time! You tapped '+score+' stars. Press Start to play again.';document.getElementById('overlay').hidden=false}},1000);extraEl.textContent='30s'}
+window.verseGame&&window.verseGame.register({title:'Star Tap',state:()=>({score,timeLeft:time,over:time<=0,board:[...boardEl.children].map(b=>(b.textContent==='★'?1:0))})});
 document.getElementById('loading').remove();
 document.getElementById('overlay').hidden=false;
 document.getElementById('start').onclick=()=>{document.getElementById('overlay').hidden=true;start()};

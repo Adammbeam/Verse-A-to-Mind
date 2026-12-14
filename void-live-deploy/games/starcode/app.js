@@ -175,3 +175,5 @@ const view = () => { if (!cur) return null; const s = cur.g.state; return { game
 Object.defineProperty(window, 'starcode', { value: { get state() { return view(); }, press, coach: () => { cur.coached++; return cur.g.coach(); }, open, modes: MODES.map((m) => m.id), secret: () => cur.g.secret() }, configurable: true });
 
 (async () => { W = await import('/lib/starcode/words.js'); const q = new URLSearchParams(location.search); const id = q.get('mode') || prefs.mode, d = q.has('daily') ? q.get('daily') !== '0' : prefs.daily; open(modeOf(id).id, d); })();
+// one state shape for agents and the readout panel (games/verse-play.js)
+window.verseGame && window.verseGame.register({ title: 'Starcode', state: () => { const s = cur && cur.g && cur.g.state; return s ? { phase: s.phase, over: s.phase !== 'play', mode: cur.m.id, ownDaily: !!cur.daily, rows: s.rows, marks: s.pats, tries: s.tries || null } : { phase: 'loading' }; } });

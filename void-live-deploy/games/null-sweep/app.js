@@ -48,3 +48,5 @@ document.getElementById('flag').onclick = (e) => { S.flagMode = !S.flagMode; e.t
 document.getElementById('new').onclick = () => { reset(); msg.textContent = 'A fresh board. The first tap is always safe.'; };
 howToStart('null-sweep');
 reset();
+// one state shape for agents and the readout panel (games/verse-play.js)
+window.verseGame && window.verseGame.register({ title: 'Null Sweep', state: () => ({ over: S.over, cleared: S.cleared, streak: S.streak, minesLeft: MINES - S.flags, flagMode: S.flagMode, grid: S.grid.map((r) => r.map((c) => (!c ? '#' : c.open ? String(c.n) : c.flag ? 'F' : '#'))) }) });

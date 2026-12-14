@@ -104,3 +104,5 @@ howToStart('jrpg');
 fetch('/data/jrpg-chapters.json').then((r) => r.json()).then((d) => {
   S.chapters = d.chapters; fresh(); loadChapter(0); frame(); say('Chapter 1 — ' + S.chapter.title + '. Arrows to move, Enter to talk. Load brings back a saved party and chapter.');
 }).catch(() => { say('The chapter file could not be read. Reload to try again.'); });
+// one state shape for agents and the readout panel (games/verse-play.js)
+window.verseGame && window.verseGame.register({ title: 'Verse JRPG', state: () => ({ phase: S.mode, turn: S.mode === 'battle' ? 'you' : null, positions: { map: S.map, x: S.x, y: S.y }, chapter: S.ci, party: S.party.map((p) => ({ name: p.name, hp: p.hp, mhp: p.mhp, mp: p.mp, lvl: p.lvl })), enemy: S.enemy && { name: S.enemy.name, hp: S.enemy.hp }, menu: S.menu }) });

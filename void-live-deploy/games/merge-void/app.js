@@ -63,3 +63,5 @@ document.getElementById('new').onclick = () => { reset(); msg.textContent = 'A f
 document.getElementById('undo').onclick = () => { if (!S.prev) { msg.textContent = 'Nothing to undo yet.'; return; } S.grid = S.prev.grid; S.score = S.prev.score; S.prev = null; hud(); draw(); msg.textContent = 'That slide was taken back.'; };
 howToStart('merge-void');
 reset();
+// one state shape for agents and the readout panel (games/verse-play.js)
+window.verseGame && window.verseGame.register({ title: 'Merge Void', state: () => ({ score: S.score, best: S.best, combo: S.combo, grid: S.grid }) });

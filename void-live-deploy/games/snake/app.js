@@ -45,3 +45,5 @@ document.getElementById('pause').onclick = (e) => { S.paused = !S.paused; e.targ
 document.getElementById('again').onclick = () => { reset(); msg.textContent = 'Arrows or WASD to turn, or swipe. Edges wrap. Golden fruit is worth three.'; };
 howToStart('snake');
 reset(); requestAnimationFrame(loop);
+// one state shape for agents and the readout panel (games/verse-play.js)
+window.verseGame && window.verseGame.register({ title: 'Verse Snake', state: () => ({ score: S.score, best: S.best, paused: S.paused, over: /Run over/.test(msg.textContent), positions: { head: S.body[0], body: S.body, food: S.food }, golden: S.golden, dir: S.dir, length: S.body.length, grid: { w: GW, h: GH } }) });
