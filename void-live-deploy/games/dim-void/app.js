@@ -34,3 +34,5 @@ document.getElementById('new').onclick = () => { puzzle(); msg.textContent = 'A 
 document.getElementById('solve').onclick = () => { if (!playing()) return; S.hint = [Math.floor(Math.random() * N), Math.floor(Math.random() * N)]; beep(400); draw(); msg.textContent = 'Try the outlined lamp — or any lamp you prefer. Every puzzle has a solution.'; };
 howToStart('dim-void');
 puzzle();
+// one state shape for agents and the readout panel (games/verse-play.js)
+window.verseGame && window.verseGame.register({ title: 'Dim the Verse', state: () => ({ level: S.level, best: S.best, moves: S.moves, lit: lit(), solved: lit() === 0, grid: S.grid.map((r) => r.map((b) => (b ? 1 : 0))) }) });

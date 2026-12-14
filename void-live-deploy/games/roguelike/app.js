@@ -110,3 +110,5 @@ document.getElementById('runcard').onclick = async () => {
   beep(760);
 };
 newRun();
+// one state shape for agents and the readout panel (games/verse-play.js)
+window.verseGame && window.verseGame.register({ title: 'Voidspire', state: () => ({ lives: S.p.hp, level: S.depth, phase: S.phase, turn: S.phase === 'play' ? 'you' : null, over: S.p.hp <= 0, positions: { you: { x: S.p.x, y: S.p.y }, enemies: S.enemies.map((e) => ({ x: e.x, y: e.y, hp: e.hp })) }, maxHp: S.p.mhp, shield: S.p.shield, room: TYPES[S.room], turns: S.turns, runSeed: S.seed, map: S.grid.map((r) => (Array.isArray(r) ? r.join('') : r)) }) });

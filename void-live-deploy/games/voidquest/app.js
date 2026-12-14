@@ -91,3 +91,5 @@ $('fire').addEventListener('click', () => {
 $('refuel').addEventListener('click', () => { player.fuel = refuel(player.fuel, 30); });
 $('draw').addEventListener('click', () => { card = drawCard(); });
 canvas.addEventListener('click', (e) => { const rect = canvas.getBoundingClientRect(); /* no-op */ });
+// one state shape for agents and the readout panel (games/verse-play.js)
+window.verseGame && window.verseGame.register({ title: 'VoidQuest', state: () => ({ lives: player.hp, phase: running ? 'playing' : 'stopped', positions: { player: { ring: player.ring, angle: +player.angle.toFixed(3), x: Math.round(player.x), y: Math.round(player.y) }, enemies: enemies.map((e) => ({ ring: e.ring, angle: +e.angle.toFixed(3), hp: e.hp })), wells }, fuel: player.fuel, card }) });
