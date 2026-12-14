@@ -36,7 +36,7 @@
 
   var nST = window.setTimeout.bind(window), nSI = window.setInterval.bind(window), nCT = window.clearTimeout.bind(window), nRAF = window.requestAnimationFrame.bind(window), nCAF = window.cancelAnimationFrame.bind(window), nPerf = performance.now.bind(performance);
   var q = new URLSearchParams(location.search);
-  var id = (location.pathname.match(/\/games\/([^/]+)/) || [])[1] || 'game';
+  var id = location.pathname.replace(/^\/games\//, '').replace(/\/(index\.html)?$/, '').replace(/\//g, '-') || 'game';
   var today = dayKey();
   var daily = q.get('vdaily'); if (daily === '' || daily === '1') daily = today; if (daily && !/^\d{4}-\d\d-\d\d$/.test(daily)) daily = null;
   var RK = 'verse.replay.' + id, WK = RK + '.watch';
@@ -89,11 +89,14 @@
     window.clearTimeout = window.clearInterval = function (id) { nCT(id); tq = tq.filter(function (t) { return t.id !== id; }); };
     performance.now = function () { return vt; };
     Date.now = function () { return baseDate + vt; };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startExact); else startExact();
+    // a replay waits until the page has loaded and its own dynamic imports have settled, so a recorded click never lands before the game is ready
+    var begin = function () { if (watch && watch.exact) { var later = function () { nST(startExact, 900); }; if (document.readyState === 'complete') later(); else addEventListener('load', later); } else startExact(); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin); else begin();
   }
   var adapter = null, t0 = nPerf(), loaded = false;
   var now = function () { return Math.round(nPerf() - t0); };
 
+  var flight = function (o) { var s = o.state || {}; return { score: s.score, lives: s.lives != null ? s.lives : s.hull, level: s.wave != null ? s.wave : s.level, phase: s.phase || null, over: !!(s.over || s.phase === 'over'), paused: !!o.paused, raw: s }; };
   var autoAdapters = [ // games that already expose their own object get read without a line of their own
     ['cometChase', function (o) { var s = o.state; return { score: s.score, lives: s.lives, level: s.level, phase: s.phase, over: s.phase === 'over', positions: { comet: s.comet, wisps: s.wisps }, raw: s }; }],
     ['baseball', function (o) { var s = o.state; return { phase: s.phase, over: !!s.over, turn: s.batting || null, raw: s }; }],
@@ -101,13 +104,15 @@
     ['beaconKeeper', function (o) { var s = o.state; return { score: s.score, phase: 'explore', positions: { room: s.room, roomName: s.roomName }, raw: s }; }],
     ['starfallStacks', function (o) { var s = o.state; return { score: s.score, level: s.level, over: !!s.over, raw: s }; }],
     ['orbitArena', function (o) { var s = o.state || {}; return { phase: s.phase || null, over: !!s.over, score: s.score, raw: s }; }],
+    ['skyGuard', flight], ['skyway', flight], ['versePong', flight],
+    ['verseGame', function (o) { if (o.kit) return null; var s = o.state || {}; return { score: s.score, lives: s.lives, level: s.index != null ? s.index + 1 : null, phase: s.phase, over: s.phase === 'over' || s.phase === 'ended', paused: undefined, mode: s.mode, positions: { zone: s.zone, lap: s.lap }, raw: s }; }],
     ['romWorkbench', function (o) { var s = o.state; return { phase: s.running ? 'running' : 'paused', rom: s.name || null, compare: !!s.compare }; }],
     ['__game', function (f) { var s = f(); return { score: s.score, lives: s.lives, level: s.level, over: !!s.over, raw: s }; }],
   ];
   var hudEl = function () { return document.getElementById('hud') || document.getElementById('status') || document.querySelector('.hud,.g-hud,[data-hud]'); };
   var state = function () {
     var own = null, title = (adapter && adapter.title) || document.title.replace(/\s*·\s*Verse\s*$/, '');
-    try { if (adapter && adapter.state) own = adapter.state(); else for (var i = 0; i < autoAdapters.length; i++) { var o = window[autoAdapters[i][0]]; if (o) { own = autoAdapters[i][1](o); break; } } } catch (e) { own = { error: String(e && e.message || e) }; }
+    try { if (adapter && adapter.state) own = adapter.state(); else for (var i = 0; i < autoAdapters.length; i++) { var o = window[autoAdapters[i][0]]; if (o) { own = autoAdapters[i][1](o); if (own) break; } } } catch (e) { own = { error: String(e && e.message || e) }; }
     var h = hudEl();
     return shapeOf({ game: id, title: title, seed: seed, daily: daily, mode: mode, t: now() }, own, hudOf(h ? h.innerText || h.textContent : ''));
   };
@@ -263,7 +268,7 @@
     place(); addEventListener('resize', function () { place(); guardSoon(); });
   };
 
-  window.verseGame = {
+  window.verseGame = window.verseKit = {
     kit: 1, id: id, seed: seed, daily: daily, today: today, mode: mode, random: native,
     state: state,
     register: function (a) { adapter = a || null; return this; },

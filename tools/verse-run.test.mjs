@@ -7,8 +7,9 @@ import { ZONES as B } from '../void-live-deploy/lib/verse-game/zones-b.js';
 import { ZONES as C } from '../void-live-deploy/lib/verse-game/zones-c.js';
 import { ZONES as D } from '../void-live-deploy/lib/verse-game/zones-d.js';
 import { ZONES as E } from '../void-live-deploy/lib/verse-game/zones-e.js';
+import { ZONES as F } from '../void-live-deploy/lib/verse-game/zones-f.js';
 import { FINALE } from '../void-live-deploy/lib/verse-game/finale.js';
-const ZONES = [...A, ...B, ...C, ...D, ...E], KINDS = ['shard', 'wisp', 'brick', 'pin', 'ball', 'seg', 'torp', 'card', 'key', 'flag', 'orb'];
+const ZONES = [...A, ...B, ...C, ...D, ...E, ...F], KINDS = ['shard', 'wisp', 'brick', 'pin', 'ball', 'seg', 'torp', 'card', 'key', 'flag', 'orb'];
 const Z = (id) => ZONES.find((z) => z.id === id);
 function fakeApi(seed = 7) {
   let a = seed, t = 0; const log = { score: 0, cleared: 0, failed: [], stars: 0, hurt: 0 };
@@ -17,8 +18,8 @@ function fakeApi(seed = 7) {
     score(v) { log.score += v; return v; }, star() { log.stars++; }, clear() { log.cleared++; }, fail(w) { log.failed.push(w); }, hurt() { log.hurt++; } };
   return { api, log, tick: (z, s) => { for (let i = 0; i < s * 60; i++) { t += 1 / 60; z.update(1 / 60); } } };
 }
-test('twelve worlds, each pointing at its full game, plus the all-at-once finale', () => {
-  assert.deepEqual(ZONES.map((z) => z.id), ['stacks', 'comet', 'breaker', 'bowling', 'baseball', 'serpent', 'orbit', 'memory', 'beacon', 'code', 'sweep', 'merge']);
+test('fifteen worlds, each pointing at its full game, plus the all-at-once finale', () => {
+  assert.deepEqual(ZONES.map((z) => z.id), ['stacks', 'comet', 'breaker', 'bowling', 'baseball', 'serpent', 'orbit', 'memory', 'beacon', 'code', 'sweep', 'merge', 'tap', 'color', 'climb']);
   for (const z of ZONES) assert.match(z.game, /^\/games\/[a-z-]+\/$/);
   assert.equal(FINALE.id, 'finale');
 });
@@ -100,4 +101,20 @@ test('Merge Verse: equal orbs merge on a slide, star orbs from the last world, a
 });
 test('the finale holds the puzzle planets too: a colour lock, nulls in the wall, twin orbs', () => {
   const { api } = fakeApi(14); const z = FINALE.make(api); z.start({ debris: 2, kind: 'orb' }); const s = z.state(); assert.equal(s.lock, 0); assert.ok(s.nulls >= 1); assert.deepEqual(s.orbs, [2, 2]);
+});
+test('Star Tap: a lit star taps for points, a miss costs nothing, carried pieces light as gold stars', () => {
+  const { api, log, tick } = fakeApi(21); const z = Z('tap').make(api); z.start({ debris: 3, kind: 'pin' }); tick(z, 0.5);
+  const lit = z.state().lit; assert.ok(lit.length >= 1); z.tap((lit[0] + 1) % 20 === lit[0] ? 0 : lit.includes(0) ? 19 : 0); assert.equal(log.failed.length, 0);
+  const s0 = log.score; z.tap(lit[0]); assert.ok(log.score > s0 || z.state().tapped >= 1); assert.equal(z.state().tapped, 1);
+});
+test('Color Match: the INK counts, not the word; a wrong tap takes a point back', () => {
+  const { api, log } = fakeApi(22); const z = Z('color').make(api); z.start({ debris: 2, kind: 'orb' });
+  for (let i = 0; i < 3; i++) { const s = z.state(); z.pick(s.ink); } assert.equal(z.state().net, 3);
+  const wrong = ['red', 'blue', 'green', 'gold'].find((n) => n !== z.state().ink); z.pick(wrong); assert.equal(z.state().net, 2); assert.equal(z.state().streak, 0);
+  for (let i = 0; i < 40 && !log.cleared; i++) z.pick(z.state().ink); assert.equal(log.cleared, 1);
+});
+test('Number Climb: 1 to 16 in order clears the summit, a wrong hold only breaks the streak', () => {
+  const { api, log } = fakeApi(23); const z = Z('climb').make(api); z.start({ debris: 4, kind: 'seg' }); assert.deepEqual([...z.state().board].sort((a, b) => a - b), Array.from({ length: 16 }, (_, i) => i + 1));
+  const b = z.state().board; z.tap(b.indexOf(5)); assert.equal(z.state().next, 1); assert.equal(z.state().golds.length, 4);
+  for (let n = 1; n <= 16; n++) z.tap(z.state().board.indexOf(n)); assert.equal(log.cleared, 1);
 });

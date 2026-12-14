@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" class="vs-tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Quick Hands · Verse</title>
+<script src="/games/verse-play.js"></script>
+<link rel="canonical" href="https://a-to-mind.com/games/quick-hands/">
+<meta property="og:title" content="Quick Hands">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Quick Hands: four quick tap games on one fairground midway. Star Tap (catch fading stars), Number Climb (1 to 16 in order), Color Match (name the ink) and Memory Pairs. A daily board for each, your old bests kept.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#120a1f;color:#fff3e0;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
+  body{display:flex;flex-direction:column;height:100dvh;max-width:760px;margin:0 auto;padding:6px 8px env(safe-area-inset-bottom)}
+  a,button{font:inherit;font-size:14px;color:#fff3e0;background:#2a1740;border:1px solid #ff9ad0;border-radius:10px;padding:0 10px;min-height:44px;min-width:44px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  button[aria-pressed="true"]{background:#ff9ad0;color:#1a0b2e}
+  .bar{display:flex;gap:6px;flex:none;position:relative;z-index:2}.bar a,.bar button{white-space:nowrap;flex:none}
+  @media (max-width:600px){.bar{justify-content:space-between;gap:4px}.bar a,.bar button{padding:0 8px;font-size:13px}}
+  h1{font-size:18px;margin:6px 0 0;display:flex;gap:8px;align-items:baseline;flex:none;position:relative;z-index:2;text-shadow:0 0 14px #ff9ad0aa}h1 small{font-size:13px;font-weight:400;color:#e8c9ff}
+  .hud{display:flex;gap:12px;font-weight:700;font-size:15px;flex:none;flex-wrap:wrap;position:relative;z-index:2}.hud #msg{font-weight:500;color:#ffd86b;flex-basis:100%;min-height:20px;font-size:13px}
+  #stage{flex:1;min-height:0;position:relative}
+  #c{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;border-radius:14px;display:block}
+  #overlay{position:absolute;inset:auto 8px 12px;max-width:380px;margin:auto;background:#1a0b2ef5;border:2px solid #ff9ad0;border-radius:14px;padding:14px 16px;text-align:center;z-index:5}
+  #overlay h2{margin:0 0 6px;font-size:20px}#overlay p{margin:0 0 10px;font-size:14px;color:#f1dcff}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="bar"><a href="/arcade/" aria-label="Back to the Arcade">←</a><button id="mode" aria-label="Change game">Star Tap</button><button id="daily" aria-pressed="false">Daily</button><button id="sound">Sound off</button><button id="new">New</button></div>
+<h1>Quick Hands <small id="sub">Star Tap</small></h1>
+<div class="hud"><span id="score">Score 0</span><span id="best">Best -</span><span id="extra"></span><span id="msg" aria-live="polite"></span></div>
+<div id="stage"><canvas id="c" aria-label="Quick Hands play area"></canvas><div id="overlay" hidden></div></div>
+<script type="module" src="/games/quick-hands/app.js"></script>
+<script type="module" src="/keep-screen.js"></script>
+</body>
+</html>
