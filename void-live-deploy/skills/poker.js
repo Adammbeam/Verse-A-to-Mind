@@ -134,7 +134,7 @@ export default {
   pokerOf,
   examples: ['play blackjack', 'play poker', "let's play poker", 'play texas holdem', 'a game of poker', "play hold'em against void", 'deal me in'],
   nearMisses: ['poker', 'what is poker', 'poker face', 'how to play poker', 'play chess'],
-  match(lower, text) { return !!pokerOf(text); },
+  match(lower, text) { const hit = !!pokerOf(text); if (hit && typeof document !== 'undefined') { ready().catch(() => {}); import('./scene3d.js').then((m) => m.loadThree()).catch(() => {}); } return hit; }, // start the table's code and the 3D engine the moment the ask is known to be ours, not after routing finishes
   run,
   ready,
   stageKinds: { poker: { mount: ready.mount(mount) } },
