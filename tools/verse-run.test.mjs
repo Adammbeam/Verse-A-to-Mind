@@ -6,8 +6,9 @@ import { ZONES as A } from '../void-live-deploy/lib/verse-game/zones-a.js';
 import { ZONES as B } from '../void-live-deploy/lib/verse-game/zones-b.js';
 import { ZONES as C } from '../void-live-deploy/lib/verse-game/zones-c.js';
 import { ZONES as D } from '../void-live-deploy/lib/verse-game/zones-d.js';
+import { ZONES as E } from '../void-live-deploy/lib/verse-game/zones-e.js';
 import { FINALE } from '../void-live-deploy/lib/verse-game/finale.js';
-const ZONES = [...A, ...B, ...C, ...D], KINDS = ['shard', 'wisp', 'brick', 'pin', 'ball', 'seg', 'torp', 'card', 'key'];
+const ZONES = [...A, ...B, ...C, ...D, ...E], KINDS = ['shard', 'wisp', 'brick', 'pin', 'ball', 'seg', 'torp', 'card', 'key', 'flag', 'orb'];
 const Z = (id) => ZONES.find((z) => z.id === id);
 function fakeApi(seed = 7) {
   let a = seed, t = 0; const log = { score: 0, cleared: 0, failed: [], stars: 0, hurt: 0 };
@@ -16,8 +17,8 @@ function fakeApi(seed = 7) {
     score(v) { log.score += v; return v; }, star() { log.stars++; }, clear() { log.cleared++; }, fail(w) { log.failed.push(w); }, hurt() { log.hurt++; } };
   return { api, log, tick: (z, s) => { for (let i = 0; i < s * 60; i++) { t += 1 / 60; z.update(1 / 60); } } };
 }
-test('nine worlds, each pointing at its full game, plus the all-at-once finale', () => {
-  assert.deepEqual(ZONES.map((z) => z.id), ['stacks', 'comet', 'breaker', 'bowling', 'baseball', 'serpent', 'orbit', 'memory', 'beacon']);
+test('twelve worlds, each pointing at its full game, plus the all-at-once finale', () => {
+  assert.deepEqual(ZONES.map((z) => z.id), ['stacks', 'comet', 'breaker', 'bowling', 'baseball', 'serpent', 'orbit', 'memory', 'beacon', 'code', 'sweep', 'merge']);
   for (const z of ZONES) assert.match(z.game, /^\/games\/[a-z-]+\/$/);
   assert.equal(FINALE.id, 'finale');
 });
@@ -82,4 +83,21 @@ test('Beacon Keeper: the real station answers, taps build commands, points earne
 test('the finale has every later planet in it: a star that bends the ball, memory cards, the Beacon ticker', () => {
   const { api, tick } = fakeApi(4); const z = FINALE.make(api); z.start({ debris: 2, kind: 'card' });
   assert.equal(z.state().cards, 4); assert.ok(z.state().tell.length > 10); z.press('act'); tick(z, 6); assert.ok(z.state().cards <= 4);
+});
+test('Starcode: the real Code engine scores gold and silver, carried pieces show a gem, the coach fills a guess', () => {
+  const { api, log } = fakeApi(11); const z = Z('code').make(api); z.start({ debris: 6, kind: 'pin' }); assert.equal(z.state().shown, 2);
+  z.press('act'); assert.equal(z.state().rows, 1); assert.ok(z.usePower()); const sec = z.secret(); for (let i = 0; i < 4; i++) { while (z.state().row[i] !== sec[i]) { z.press('up'); } z.press('right'); } z.press('act');
+  assert.equal(z.state().phase, 'won'); assert.equal(log.cleared, 1);
+});
+test('Null Sweep: the first open is safe and floods, a null costs the stop, gifts sit on safe ground', () => {
+  const { api, log } = fakeApi(12); const z = Z('sweep').make(api); z.start({ debris: 4, kind: 'card' }); assert.ok(z.state().gifts >= 1);
+  z.open(4, 5); assert.ok(z.state().opened >= 1); assert.equal(log.failed.length, 0); const G = z.grid(); assert.ok(G.flat().filter((c) => c.gift).every((c) => !c.mine));
+  const m = G.flatMap((r, y) => r.map((c, x) => [c, x, y])).find(([c]) => c.mine); z.open(m[1], m[2]); assert.equal(log.failed.length, 1);
+});
+test('Merge Verse: equal orbs merge on a slide, star orbs from the last world, a full sky fails', () => {
+  const { api } = fakeApi(13); const z = Z('merge').make(api); z.start({ debris: 3, kind: 'seg' }); assert.ok(z.state().grid.flat().some((v) => v < 0));
+  for (let i = 0; i < 40 && !z.state().over; i++) z.slide(...[[0, -1], [-1, 0], [0, 1], [1, 0]][i % 4]); assert.ok(z.state().top >= 4);
+});
+test('the finale holds the puzzle planets too: a colour lock, nulls in the wall, twin orbs', () => {
+  const { api } = fakeApi(14); const z = FINALE.make(api); z.start({ debris: 2, kind: 'orb' }); const s = z.state(); assert.equal(s.lock, 0); assert.ok(s.nulls >= 1); assert.deepEqual(s.orbs, [2, 2]);
 });
