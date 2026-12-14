@@ -5,7 +5,25 @@ import { WISPS, POINTS } from '/lib/comet-chase/engine.js';
 
 const TAU = Math.PI * 2, W = 19, H = 21, M = 1.5;
 const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-const NEON = ['#7aa7ff', '#b48cff', '#39e0c8', '#ff7ad9', '#ffb347'], NEB = ['#3a1a6e', '#123a5e', '#4a1748', '#0f4a4a', '#2a2070'];
+const poly = (x, pts) => { x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); };
+// Space is the base world; the others come in as the levels go on. Each world: wall colour, sky, dust colour, scenery drawn once into the sky, and what drifts through it.
+const THEMES = [
+  { name: 'Open Space', wall: '#7aa7ff', sky: ['#0b0720', '#05040c'], neb: ['#3a1a6e', '#123a5e', '#4a1748', '#0f4a4a', '#2a2070'], dust: '#9fc4ff', stars: 160, ambient: 'comets', decor: () => {} },
+  { name: 'Crystal Caves', wall: '#7ff0ff', sky: ['#0c1030', '#050818'], neb: ['#1a5a7a', '#5a1a6e', '#0f4a6a', '#6a1a5a', '#1a3a7a'], dust: '#c9f6ff', stars: 40, ambient: 'glints',
+    decor: (x, w, h, r) => { for (let i = 0; i < 22; i++) { const bx = r() * w, base = r() < 0.5 ? 0 : h, dir = base ? -1 : 1, hh = (0.08 + r() * 0.2) * h, ww = (0.02 + r() * 0.05) * w, c = ['#7ff0ff', '#d58cff', '#8cb0ff'][i % 3]; const g = x.createLinearGradient(0, base, 0, base + dir * hh); g.addColorStop(0, c + '55'); g.addColorStop(1, c + '08'); x.fillStyle = g; poly(x, [[bx - ww, base], [bx - ww * 0.3, base + dir * hh], [bx + ww * 0.4, base + dir * hh * 0.7], [bx + ww, base]]); x.fill(); x.strokeStyle = c + '66'; x.lineWidth = 1; x.stroke(); } } },
+  { name: 'Neon City', wall: '#ff5ad1', sky: ['#1a0838', '#07041a'], neb: ['#5a1a6e', '#0f3a7a', '#7a1a4a', '#1a2a6a', '#4a1a7a'], dust: '#ffe3f7', stars: 30, ambient: 'rain',
+    decor: (x, w, h, r) => { const g = x.createLinearGradient(0, h * 0.5, 0, h); g.addColorStop(0, '#ff5ad100'); g.addColorStop(1, '#ff5ad144'); x.fillStyle = g; x.fillRect(0, h * 0.5, w, h * 0.5); for (let i = 0, cx = 0; cx < w; i++) { const bw2 = (0.05 + r() * 0.07) * w, bh2 = (0.15 + r() * 0.4) * h; x.fillStyle = i % 2 ? '#150a30' : '#1d0e3e'; x.fillRect(cx, h - bh2, bw2, bh2); for (let wy = h - bh2 + 6; wy < h - 4; wy += 9) for (let wx = cx + 4; wx < cx + bw2 - 4; wx += 8) if (r() < 0.35) { x.fillStyle = r() < 0.5 ? '#ffd86bcc' : '#7ff0ffcc'; x.fillRect(wx, wy, 3, 4); } x.strokeStyle = ['#ff5ad1', '#7ff0ff', '#ffd86b'][i % 3] + '88'; x.lineWidth = 1.5; x.strokeRect(cx + 2, h - bh2, bw2 - 4, 1); cx += bw2 + 2; } } },
+  { name: 'Ocean Reef', wall: '#ff9b6b', sky: ['#04386a', '#021a3a'], neb: ['#0a6a8a', '#0a4a9a', '#0a8a7a', '#2a5aaa', '#0a5a6a'], dust: '#fff0d6', stars: 0, ambient: 'bubbles',
+    decor: (x, w, h, r) => { for (let i = 0; i < 6; i++) { const rx = r() * w, g = x.createLinearGradient(rx, 0, rx + w * 0.2, h * 0.8); g.addColorStop(0, '#9fe8ff30'); g.addColorStop(1, '#9fe8ff00'); x.fillStyle = g; poly(x, [[rx, 0], [rx + w * 0.07, 0], [rx + w * 0.3, h * 0.9], [rx + w * 0.12, h * 0.9]]); x.fill(); }
+      for (let i = 0; i < 26; i++) { const bx = r() * w, hh = (0.08 + r() * 0.16) * h; x.strokeStyle = i % 3 ? '#1fa86a99' : '#ff7a9a88'; x.lineWidth = 3 + r() * 3; x.lineCap = 'round'; x.beginPath(); x.moveTo(bx, h); x.bezierCurveTo(bx - 14, h - hh * 0.4, bx + 14, h - hh * 0.7, bx, h - hh); x.stroke(); } } },
+  { name: 'Jungle Temple', wall: '#ffd86b', sky: ['#0a2a14', '#03120a'], neb: ['#1a6a2a', '#0a4a3a', '#4a6a1a', '#0a5a4a', '#2a4a1a'], dust: '#fff3b0', stars: 0, ambient: 'fireflies',
+    decor: (x, w, h, r) => { x.strokeStyle = '#3aa85a22'; x.lineWidth = 2; for (let i = 0; i < 4; i++) { x.beginPath(); x.arc(w / 2, h / 2, (0.18 + i * 0.08) * w, 0, TAU); x.stroke(); } for (let i = 0; i < 16; i++) { const lx = r() * w, ly = r() < 0.5 ? r() * h * 0.2 : h - r() * h * 0.2; x.fillStyle = i % 2 ? '#14602a77' : '#1f8a3a55'; x.save(); x.translate(lx, ly); x.rotate(r() * TAU); x.beginPath(); x.ellipse(0, 0, w * 0.1, w * 0.035, 0, 0, TAU); x.fill(); x.restore(); }
+      x.strokeStyle = '#2a9a4a66'; x.lineWidth = 2; for (let i = 0; i < 9; i++) { const vx = r() * w, len = (0.1 + r() * 0.25) * h; x.beginPath(); x.moveTo(vx, 0); x.bezierCurveTo(vx + 10, len * 0.4, vx - 10, len * 0.7, vx, len); x.stroke(); } } },
+  { name: 'Aurora Tundra', wall: '#bfe6ff', sky: ['#06142e', '#030814'], neb: ['#0a6a5a', '#2a3a8a', '#5a2a7a', '#0a7a6a', '#1a4a8a'], dust: '#ffffff', stars: 130, ambient: 'snow',
+    decor: (x, w, h, r) => { for (let i = 0; i < 3; i++) { const y0 = h * (0.12 + i * 0.1), c = ['#3dffb0', '#7a8cff', '#ff7ad9'][i]; const g = x.createLinearGradient(0, y0 - h * 0.1, 0, y0 + h * 0.14); g.addColorStop(0, c + '00'); g.addColorStop(0.5, c + '44'); g.addColorStop(1, c + '00'); x.fillStyle = g; x.beginPath(); x.moveTo(0, y0 + h * 0.2); for (let px = 0; px <= w; px += 8) x.lineTo(px, y0 + Math.sin(px / w * 7 + i * 2) * h * 0.05); x.lineTo(w, y0 + h * 0.25); x.fill(); }
+      x.fillStyle = '#0b1a3a'; x.beginPath(); x.moveTo(0, h); for (let px = 0; px <= w; px += w / 9) x.lineTo(px, h - (0.06 + r() * 0.12) * h); x.lineTo(w, h); x.fill(); } },
+];
+const worldOf = (s) => ((s.level - 1) + (s.play === 'dash' ? Math.floor(s.beacons / 5) : 0) + (s.play === 'rush' || s.play === 'drift' ? s.seed % THEMES.length : 0)) % THEMES.length;
 const TAIL = ['#ffffff', '#bfeaff', '#7ad7ff', '#b48cff', '#ff9be0'];
 const rng = (a) => () => ((a = (a * 16807) % 2147483647) / 2147483647);
 const ease = (t) => 1 - (1 - t) ** 3;
@@ -16,7 +34,7 @@ function starPath(x, cx, cy, r, points, inner) { x.beginPath(); for (let i = 0; 
 
 export function createArt(ctx, still) {
   let T = 0, dpr = 1, key = '', sky, near, walls, dustImg, starImg, glows = {}, parts = [], pops = [], rings = [], banners = [], twinkles = [];
-  let punch = 0, trainEaten = 0, trainBest = 0, shake = 0, flash = 0, trail = [], prev = null, lastDust = -1, chomp = 0, face = [1, 0], aura = 0, last = 0, blink = 3, burstDone = false;
+  let amb = [], theme = THEMES[0], world = -1, punch = 0, trainEaten = 0, trainBest = 0, shake = 0, flash = 0, trail = [], prev = null, lastDust = -1, chomp = 0, face = [1, 0], aura = 0, last = 0, blink = 3, burstDone = false;
   const layer = (w, h, fn) => { const c = document.createElement('canvas'); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr); const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); fn(x); return c; };
   // one soft light per colour, drawn once and stamped wherever something glows (far cheaper on phones than shadowBlur every frame)
   const glow = (col) => (glows[col] ||= layer(32, 32, (x) => { const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, col); g.addColorStop(0.3, col + '99'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); }));
@@ -29,11 +47,12 @@ export function createArt(ctx, still) {
   const pop = (x, y, text, col = '#ffffff', size = 0.6) => pops.push({ x, y, text, col, size, t: 1 });
 
   // ---- built once per maze and size: nebula sky, a drifting near-star layer, neon walls, pickup sprites
-  function build(m, level) {
-    const w = W * T, h = H * T, r = rng(level * 7 + 3), hue = NEON[(level - 1) % NEON.length], bw = w + 2 * M * T, bh = h + 2 * M * T;
-    sky = layer(bw, bh, (x) => { x.fillStyle = '#05040c'; x.fillRect(0, 0, bw, bh);
-      for (let i = 0; i < 5; i++) { const cx = r() * bw, cy = r() * bh, rr = (0.3 + r() * 0.4) * bw, g = x.createRadialGradient(cx, cy, 0, cx, cy, rr), c = NEB[(i + level) % 5]; g.addColorStop(0, c + 'b0'); g.addColorStop(1, c + '00'); x.fillStyle = g; x.fillRect(0, 0, bw, bh); }
-      for (let i = 0; i < 160; i++) { x.globalAlpha = 0.15 + r() * 0.45; x.fillStyle = r() < 0.2 ? '#ffd9f2' : '#cdd8ff'; x.fillRect(r() * bw, r() * bh, 1, 1); } });
+  function build(m, level, th) {
+    const w = W * T, h = H * T, r = rng(level * 7 + 3), hue = th.wall, bw = w + 2 * M * T, bh = h + 2 * M * T;
+    sky = layer(bw, bh, (x) => { const bg = x.createLinearGradient(0, 0, 0, bh); bg.addColorStop(0, th.sky[0]); bg.addColorStop(1, th.sky[1]); x.fillStyle = bg; x.fillRect(0, 0, bw, bh);
+      for (let i = 0; i < 5; i++) { const cx = r() * bw, cy = r() * bh, rr = (0.3 + r() * 0.4) * bw, g = x.createRadialGradient(cx, cy, 0, cx, cy, rr), c = th.neb[(i + level) % 5]; g.addColorStop(0, c + 'a0'); g.addColorStop(1, c + '00'); x.fillStyle = g; x.fillRect(0, 0, bw, bh); }
+      for (let i = 0; i < th.stars; i++) { x.globalAlpha = 0.15 + r() * 0.45; x.fillStyle = r() < 0.2 ? '#ffd9f2' : '#cdd8ff'; x.fillRect(r() * bw, r() * bh, 1, 1); } x.globalAlpha = 1; th.decor(x, bw, bh, r); });
+    amb = Array.from({ length: still ? 14 : 30 }, () => ({ x: r(), y: r(), v: 0.3 + r() * 0.7, p: r() * TAU }));
     near = layer(w + 4 * M * T, h + 4 * M * T, (x) => { x.fillStyle = '#ffffff'; for (let i = 0; i < 40; i++) { const px = r() * (w + 4 * M * T), py = r() * (h + 4 * M * T), rr = 0.5 + r() * 1.1; x.globalAlpha = 0.12; x.beginPath(); x.arc(px, py, rr * 3, 0, TAU); x.fill(); x.globalAlpha = 0.5 + r() * 0.5; x.beginPath(); x.arc(px, py, rr, 0, TAU); x.fill(); } });
     twinkles = Array.from({ length: 14 }, () => [r() * w, r() * h, r() * TAU]);
     // walls: one neon tube traced just inside every wall edge, turning neatly at inner and outer corners
@@ -48,14 +67,14 @@ export function createArt(ctx, still) {
     }
     walls = layer(w, h, (x) => {
       for (let y = 0; y < m.length; y++) for (let i = 0; i < m[0].length; i++) { const c = m[y][i];
-        if (c === '#') { x.fillStyle = '#0b0920e0'; x.fillRect(i * T, y * T, T, T); x.fillStyle = hue + '12'; x.fillRect(i * T, y * T, T, T); }
+        if (c === '#') { x.fillStyle = th.sky[1] + '99'; x.fillRect(i * T, y * T, T, T); x.fillStyle = hue + '14'; x.fillRect(i * T, y * T, T, T); }
         if (c === 't') { x.fillStyle = hue + '18'; x.fillRect(i * T, y * T + T * 0.15, T, T * 0.7); } }
       x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = hue; x.shadowColor = hue;
       x.globalAlpha = 0.35; x.shadowBlur = T * 0.9 * dpr; x.lineWidth = T * 0.32; x.stroke(path);
       x.globalAlpha = 1; x.shadowBlur = T * 0.35 * dpr; x.lineWidth = T * 0.12; x.stroke(path);
       x.shadowBlur = 0; x.strokeStyle = shade(hue, 0.75); x.lineWidth = Math.max(1, T * 0.045); x.stroke(path);
     });
-    dustImg = layer(T, T, (x) => { const c = T / 2, g = x.createRadialGradient(c, c, 0, c, c, T * 0.34); g.addColorStop(0, '#ffffffcc'); g.addColorStop(0.35, '#9fc4ff55'); g.addColorStop(1, '#9fc4ff00'); x.fillStyle = g; x.fillRect(0, 0, T, T); x.fillStyle = '#f4f8ff'; starPath(x, c, c, T * 0.17, 4, 0.3); x.fill(); });
+    dustImg = layer(T, T, (x) => { const c = T / 2, g = x.createRadialGradient(c, c, 0, c, c, T * 0.34); g.addColorStop(0, '#ffffffcc'); g.addColorStop(0.35, th.dust + '55'); g.addColorStop(1, th.dust + '00'); x.fillStyle = g; x.fillRect(0, 0, T, T); x.fillStyle = '#f4f8ff'; starPath(x, c, c, T * 0.17, 4, 0.3); x.fill(); });
     starImg = layer(T * 2, T * 2, (x) => { const c = T, g = x.createRadialGradient(c, c, 0, c, c, T); g.addColorStop(0, '#fff3c4'); g.addColorStop(0.3, '#ffd86b88'); g.addColorStop(1, '#ffd86b00'); x.fillStyle = g; x.fillRect(0, 0, 2 * T, 2 * T);
       const s = x.createLinearGradient(0, c - T * 0.42, 0, c + T * 0.42); s.addColorStop(0, '#fff7d6'); s.addColorStop(1, '#ffb52e'); x.fillStyle = s; starPath(x, c, c, T * 0.44, 5, 0.47); x.fill(); x.strokeStyle = '#fffbe8'; x.lineWidth = T * 0.04; x.stroke();
       x.fillStyle = '#5a3a00'; for (const k of [-1, 1]) { x.beginPath(); x.arc(c + k * T * 0.09, c, T * 0.04, 0, TAU); x.fill(); } x.strokeStyle = '#5a3a00'; x.lineWidth = T * 0.03; x.beginPath(); x.arc(c, c + T * 0.04, T * 0.07, 0.2 * Math.PI, 0.8 * Math.PI); x.stroke(); });
@@ -161,11 +180,22 @@ export function createArt(ctx, still) {
     ctx.restore(); chomp = Math.max(0, chomp - dt * 6);
   }
 
+  // life in the background: each world has its own things drifting past (drawn before the walls, so they sit behind the maze)
+  function ambient(now, ox, oy, w, h) {
+    const t = still ? 0 : now / 1000, kind = theme.ambient; ctx.globalAlpha = 1;
+    for (const a of amb) { let x = a.x * w, y = a.y * h, sz = T * 0.12 * a.v;
+      if (kind === 'bubbles') { y = (a.y - t * 0.05 * a.v + 10) % 1 * h; x += Math.sin(t * 1.3 + a.p) * T * 0.4; ctx.strokeStyle = '#d8f6ffaa'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, sz * 1.6, 0, TAU); ctx.stroke(); }
+      else if (kind === 'snow') { y = (a.y + t * 0.04 * a.v) % 1 * h; x += Math.sin(t + a.p) * T * 0.5; ctx.fillStyle = '#ffffffcc'; ctx.beginPath(); ctx.arc(x, y, sz, 0, TAU); ctx.fill(); }
+      else if (kind === 'rain') { y = (a.y + t * 0.5 * a.v) % 1 * h; ctx.strokeStyle = '#9fe8ff66'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - T * 0.15, y + T * 0.7); ctx.stroke(); }
+      else if (kind === 'fireflies') { x += Math.sin(t * 0.7 * a.v + a.p) * T * 1.5; y += Math.cos(t * 0.5 + a.p) * T; ctx.globalCompositeOperation = 'lighter'; stamp('#d8ff7a', x, y, T * 0.55, still ? 0.6 : 0.3 + 0.6 * Math.max(0, Math.sin(t * 2 * a.v + a.p))); ctx.globalCompositeOperation = 'source-over'; }
+      else if (kind === 'glints') { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = still ? 0.6 : Math.max(0, Math.sin(t * 1.5 * a.v + a.p)); ctx.fillStyle = '#e8fcff'; starPath(ctx, x, y, sz * 2.2, 4, 0.2); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
+      else if (a.v > 0.93 && !still) { const f = (t * 0.3 * a.v + a.p) % 3; if (f < 0.5) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = 1 - f * 2; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(a.x * w + f * T * 20, a.y * h * 0.5 + f * T * 8); ctx.lineTo(a.x * w + f * T * 20 - T * 2, a.y * h * 0.5 + f * T * 8 - T * 0.8); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; } } }
+  }
   function text(t, x, y, size, col, sc = 1) { ctx.font = '800 ' + Math.round(size * sc) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, size * 0.16); ctx.strokeStyle = '#0a0820'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); }
 
   function draw(now, s, tile, ratio) {
     if (tile !== T || ratio !== dpr) { T = tile; dpr = ratio; key = ''; glows = {}; }
-    const k = s.level + s.mazeName; if (k !== key) { key = k; build(s.maze, s.level); }
+    const wi = worldOf(s), k = s.level + s.mazeName + wi; if (k !== key) { key = k; theme = THEMES[wi]; build(s.maze, s.level, theme); if (world !== wi && s.phase !== 'over') banners.push({ text: theme.name, t: 1.8 }); world = wi; }
     let dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; if (s.slowT > 0 && !still) dt *= 0.45;
     const m = s.maze, c = s.comet, w = W * T, h = H * T, hx = (c.x + 0.5) * T, hy = (c.y + 0.5) * T;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -177,6 +207,7 @@ export function createArt(ctx, still) {
     ctx.drawImage(sky, -M * T + ox * 0.5, -M * T + oy * 0.5, w + 2 * M * T, h + 2 * M * T);
     ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(near, -2 * M * T + ox, -2 * M * T + oy, w + 4 * M * T, h + 4 * M * T);
     for (const [x, y, p] of twinkles) stamp('#dfe8ff', x + ox * 0.5, y + oy * 0.5, T * 0.3, still ? 0.5 : 0.25 + 0.45 * Math.sin(now / 600 + p));
+    ambient(now, ox, oy, w, h);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.drawImage(walls, 0, 0, w, h);
     const pale = s.paleT > 0, clear = s.phase === 'cleared', wa = clear ? (still ? 0.5 : Math.floor(now / 130) % 2 ? 0.9 : 0) : still ? 0 : pale ? 0.2 + 0.12 * Math.sin(now / 120) : 0.08 + 0.07 * Math.sin(now / 700);
     if (wa > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = wa; ctx.drawImage(walls, 0, 0, w, h); ctx.globalCompositeOperation = 'source-over'; }
@@ -236,7 +267,7 @@ export function createArt(ctx, still) {
     if (e.type === 'bonus') { spark(hx, hy, 22, ['#ff9b5c', '#ffd86b', '#ffffff'], 1.1); ring(hx, hy, T * 2, '#ff9b5c', 0.5, 3); }
     if (e.type === 'bonus-appears' && s.bonus) ring((s.bonus.x + 0.5) * T, (s.bonus.y + 0.5) * T, T * 1.5, '#ffffff', 0.5, 2);
     if (e.type === 'beacon') { spark(hx, hy, 20, ['#ffd86b', '#ffffff'], 1.2); ring(hx, hy, T * 2.2, '#ffd86b', 0.5, 4); }
-    if (e.type === 'cleared') { for (let k = 0; k < 6; k++) spark((2 + k * 3) * T, (3 + (k % 3) * 6) * T, 10, NEON, 0.9, 1, 1); if (!still) flash = 0.3; }
+    if (e.type === 'cleared') { for (let k = 0; k < 6; k++) spark((2 + k * 3) * T, (3 + (k % 3) * 6) * T, 10, THEMES.map((q) => q.wall), 0.9, 1, 1); if (!still) flash = 0.3; }
     if (e.type === 'burst' || e.type === 'surge') { ring(hx, hy, T * 12, e.type === 'burst' ? '#ffd86b' : '#7ad7ff', 0.9, 6); spark(hx, hy, 30, ['#ffd86b', '#7ad7ff', '#ffffff'], 1.5); if (!still) shake = 0.2; }
     if (e.type === 'near') ring(hx, hy, T * 1.2, '#ff5d73', 0.4, 2);
     if (e.type === 'extra-life') pop(hx, hy - T, '+1 life', '#7dffb0', 0.6);
