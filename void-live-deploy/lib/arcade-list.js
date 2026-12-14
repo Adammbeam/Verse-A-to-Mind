@@ -19,6 +19,7 @@ export const GAMES = [
   row('snake', 'Verse Snake', 'solo', '/games/snake/', 'Steer the snake. Edges wrap. Golden fruit is worth three.'),
   row('star-tap', 'Star Tap', 'solo', '/games/star-tap/', 'Tap the stars before they fade. Thirty seconds.'),
   row('memory-pairs', 'Memory Pairs', 'solo', '/games/memory-pairs/', 'Flip the cards and find all six pairs.'),
+  row('patience-of-stars', 'Patience of Stars', 'solo', '/games/patience-of-stars/', 'Stack all four star suits from Ace to King. Every deal can be won.'),
   row('number-climb', 'Number Climb', 'solo', '/games/number-climb/', 'Tap 1 to 16 in order against the clock.'),
   row('color-match', 'Color Match', 'solo', '/games/color-match/', 'Tap the ink colour, not the word. Thirty seconds.'),
   row('stack-tower', 'Stack Tower', 'solo', '/games/stack-tower/', 'Drop the sliding blocks. The overhang is cut off.'),

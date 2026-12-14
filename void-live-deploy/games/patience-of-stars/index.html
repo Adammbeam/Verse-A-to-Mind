@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Patience of Stars · Verse</title>
+<meta property="og:title" content="Patience of Stars">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Klondike solitaire in cosmic card style. Draw-1 and Draw-3 modes, verified winnable deals, daily challenge, streaks, undo, smart hints, and auto-finish.">
+<link rel="canonical" href="https://a-to-mind.com/games/patience-of-stars/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/games/patience-of-stars/style.css">
+</head>
+<body>
+<canvas id="cascade" hidden aria-hidden="true"></canvas>
+<div id="drag-layer" aria-hidden="true"></div>
+<main>
+  <div class="bar">
+    <a class="btn" href="/arcade/">← Arcade</a>
+    <button id="mode-draw1" type="button" aria-pressed="true">Draw 1</button>
+    <button id="mode-draw3" type="button" aria-pressed="false">Draw 3</button>
+    <button id="daily-btn" type="button" aria-pressed="false">Daily</button>
+    <button id="undo" type="button" disabled>Undo</button>
+    <button id="hint" type="button">Hint</button>
+    <button id="new-deal" type="button">New deal</button>
+    <button id="stats-btn" type="button">Stats</button>
+    <button id="left-hand" type="button" aria-pressed="false">Left-hand</button>
+    <button id="sound" type="button" aria-pressed="false">Sound off</button>
+  </div>
+
+  <h1>Patience of Stars</h1>
+
+  <div id="loading">Loading…</div>
+
+  <div class="hud">
+    <span>Score <strong id="score">0</strong></span>
+    <span>Moves <strong id="moves">0</strong></span>
+    <span>Time <strong id="time">0:00</strong></span>
+    <span id="deal-badge" class="badge">Deal #1</span>
+    <button id="auto-finish" class="cta" type="button" hidden>Auto-finish</button>
+  </div>
+
+  <div id="overlay" class="overlay" hidden>
+    <h2 id="overlay-title">How to play</h2>
+    <p id="overlay-copy">Build all four star foundations from Ace to King by suit. Stack tableau cards in descending rank and alternating colors. Every deal here is verified winnable.</p>
+    <div class="overlay-actions">
+      <button id="start-btn" class="cta" type="button">Play now</button>
+      <button id="replay-btn" type="button" hidden>Replay deal</button>
+    </div>
+  </div>
+
+  <div id="stats-overlay" class="overlay" hidden>
+    <h2>Streaks &amp; Stats</h2>
+    <div id="stats-body"></div>
+    <div class="overlay-actions">
+      <button id="close-stats" type="button">Close</button>
+    </div>
+  </div>
+
+  <div id="board" aria-label="Solitaire board"></div>
+  <p id="msg" aria-live="polite"></p>
+
+  <details id="agent-panel">
+    <summary>Agent state readout</summary>
+    <pre id="agent-json"></pre>
+  </details>
+</main>
+<script type="module" src="/games/patience-of-stars/app.js"></script>
+</body>
+</html>
