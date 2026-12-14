@@ -2,6 +2,7 @@
 // The rules live in the engine; this page only paints, listens, keeps the best score and autosaves the run on this device.
 // Agents: window.cometChase.state is the whole game as plain data; input(dir), pause(), resume(), newGame(opts), step(ticks) drive it.
 import { createGame, WISPS, TICK, dailySeed, DASH, DRIFT } from '/lib/comet-chase/engine.js';
+import { createArt } from '/games/comet-chase/art.js';
 
 const $ = (id) => document.getElementById(id);
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* private window: still playable */ } }, del: (k) => { try { localStorage.removeItem(k); } catch (_) { /* fine */ } } };
@@ -9,10 +10,11 @@ const K = { mode: 'a2m.comet-chase.mode.v1', stats: 'a2m.comet-chase.stats.v1', 
 const qs = new URLSearchParams(location.search);
 const cv = $('c'), ctx = cv.getContext('2d'), stage = $('stage');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let g = null, paused = true, started = false, tile = 20, dpr = 1, wallsFor = '', walls = null, sky = null, trail = [], best = +store.get(K.best) || 0;
+let g = null, paused = true, started = false, tile = 20, dpr = 1, best = +store.get(K.best) || 0;
+const art = createArt(ctx, still); // all the drawing lives in art.js
 let soundOn = store.get(K.sound) === '1', relaxed = store.get(K.relaxed) === '1', daily = qs.has('daily'), seen = 0, fps = 0;
 let legendHtml = '';
-let play = qs.get('mode') || store.get(K.mode) || 'classic', fx = [], shake = 0;
+let play = qs.get('mode') || store.get(K.mode) || 'classic';
 const MODES = ['classic', 'rush', 'drift', 'duel', 'dash'], MODE_NAME = { classic: 'Classic', rush: 'Rush 5:00', drift: 'Drift', duel: 'Duel', dash: 'Dash' };
 if (!MODES.includes(play)) play = 'classic';
 
@@ -26,8 +28,8 @@ function newGame(opts = {}) {
   daily = opts.daily ?? daily;
   const seed = opts.seed ?? (qs.has('seed') ? +qs.get('seed') : daily ? dailySeed() : Math.floor(Math.random() * 1e9));
   play = opts.mode ?? play; store.set(K.mode, play); if (play === 'duel') daily = false;
-  legendHtml = ''; shake = 0; $('meter').hidden = true; best = bestFor(); // nothing from the last mode's HUD carries over
-  g = createGame({ seed, relaxed, daily, mode: ['rush', 'dash', 'drift'].includes(play) ? play : 'classic', duel: play === 'duel' }); seen = 0; fx = []; stat((t) => { t.games++; const d = dailySeed(); if (!t.days.includes(d)) t.days = [...t.days.slice(-60), d]; }); trail = []; started = true; store.del(K.save); hideOverlay(); setPaused(false); paint();
+  legendHtml = ''; art.reset(); $('meter').hidden = true; best = bestFor(); // nothing from the last mode's HUD carries over
+  g = createGame({ seed, relaxed, daily, mode: ['rush', 'dash', 'drift'].includes(play) ? play : 'classic', duel: play === 'duel' }); seen = 0; stat((t) => { t.games++; const d = dailySeed(); if (!t.days.includes(d)) t.days = [...t.days.slice(-60), d]; }); started = true; store.del(K.save); hideOverlay(); setPaused(false); paint();
 }
 function resumeFrom(text) { g = createGame().load(text); g.setRelaxed(relaxed); seen = g.state.evN || 0; started = true; daily = g.state.daily; play = g.state.duel ? 'duel' : g.state.play === 'rush' ? 'rush' : 'classic'; best = bestFor(g.state); paint(); }
 function setPaused(p) { paused = p; $('pause').setAttribute('aria-pressed', String(p)); $('pause').textContent = p ? 'Play' : 'Pause'; if (p && g && started) autosave(); }
@@ -101,95 +103,9 @@ function fit() {
   tile = Math.max(8, Math.floor(Math.min((r.width - 4) / W, (r.height - 4) / H)));
   dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = W * tile * dpr; cv.height = H * tile * dpr; cv.style.width = W * tile + 'px'; cv.style.height = H * tile + 'px';
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); wallsFor = ''; sky = null;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 new ResizeObserver(fit).observe(stage);
-function layer(w, h, draw) { const c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr; const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); draw(x); return c; }
-function drawSky() {
-  const w = 19 * tile, h = 21 * tile;
-  sky = layer(w, h, (x) => { const gr = x.createRadialGradient(w * 0.7, h * 0.2, 0, w * 0.7, h * 0.2, w); gr.addColorStop(0, '#1a1240'); gr.addColorStop(1, '#05040c'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
-    let a = 7; const r = () => ((a = (a * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 90; i++) { x.globalAlpha = 0.25 + r() * 0.5; x.fillStyle = '#cdd8ff'; x.fillRect(r() * w, r() * h, 1, 1); } });
-}
-// walls: the solid lanes are filled deep violet, with a soft blue edge only where they meet open space
-function drawWalls(m) {
-  const at = (x, y) => (y < 0 || y >= m.length || x < 0 || x >= m[0].length ? '#' : m[y][x]);
-  walls = layer(19 * tile, 21 * tile, (x) => {
-    for (let y = 0; y < m.length; y++) for (let i = 0; i < m[0].length; i++) {
-      const c = at(i, y), px = i * tile, py = y * tile;
-      if (c === '#') { x.fillStyle = '#1d1840'; x.fillRect(px, py, tile, tile);
-        x.strokeStyle = '#7aa7ff'; x.lineWidth = Math.max(1.5, tile / 10); x.beginPath();
-        if (at(i, y - 1) !== '#') { x.moveTo(px, py + 1); x.lineTo(px + tile, py + 1); }
-        if (at(i, y + 1) !== '#') { x.moveTo(px, py + tile - 1); x.lineTo(px + tile, py + tile - 1); }
-        if (at(i - 1, y) !== '#' && i > 0) { x.moveTo(px + 1, py); x.lineTo(px + 1, py + tile); }
-        if (at(i + 1, y) !== '#' && i < m[0].length - 1) { x.moveTo(px + tile - 1, py); x.lineTo(px + tile - 1, py + tile); }
-        x.stroke(); }
-      if (c === '-') { x.fillStyle = '#a58bff'; x.fillRect(px + 2, py + tile / 2 - 2, tile - 4, 4); }
-      if (c === 't') { x.fillStyle = '#7aa7ff22'; x.fillRect(px, py + tile * 0.2, tile, tile * 0.6); }
-    }
-  });
-}
-function star(x, cx, cy, r, points, inner) { x.beginPath(); for (let i = 0; i < points * 2; i++) { const a = -Math.PI / 2 + (i * Math.PI) / points, rr = i % 2 ? r * inner : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); }
-function shape(x, kind, cx, cy, r) {
-  x.beginPath();
-  if (kind === 'triangle') { x.moveTo(cx, cy - r); x.lineTo(cx + r, cy + r * 0.8); x.lineTo(cx - r, cy + r * 0.8); }
-  else if (kind === 'diamond') { x.moveTo(cx, cy - r); x.lineTo(cx + r, cy); x.lineTo(cx, cy + r); x.lineTo(cx - r, cy); }
-  else if (kind === 'square') x.rect(cx - r * 0.82, cy - r * 0.82, r * 1.64, r * 1.64);
-  else for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
-  x.closePath();
-}
-const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-function draw(now) {
-  const s = g.state, T = tile, m = s.maze, key = s.level + s.mazeName + T;
-  if (!sky) drawSky(); if (wallsFor !== key) { drawWalls(m); wallsFor = key; }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (shake > 0) { shake -= 1 / 60; ctx.translate((Math.random() - 0.5) * T * 0.4, (Math.random() - 0.5) * T * 0.4); }
-  ctx.drawImage(sky, 0, 0, 19 * T, 21 * T); ctx.drawImage(walls, 0, 0, 19 * T, 21 * T);
-  const tw = still ? 1 : 0.75 + 0.25 * Math.sin(now / 260);
-  for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) {
-    const c = m[y][x], cx = (x + 0.5) * T, cy = (y + 0.5) * T;
-    if (c === '.') { ctx.fillStyle = '#cfe3ff'; star(ctx, cx, cy, T * 0.13, 4, 0.4); ctx.fill(); }
-    else if (c === 'o') { ctx.fillStyle = '#ffd86b'; ctx.shadowColor = '#ffd86b'; ctx.shadowBlur = 10; star(ctx, cx, cy, T * 0.38 * tw, 5, 0.45); ctx.fill(); ctx.shadowBlur = 0; }
-  }
-  if (s.goal) { const gx = (s.goal.x + 0.5) * T, gy = (s.goal.y + 0.5) * T, p = 1 + Math.sin(now / 160) * 0.15; ctx.save(); ctx.translate(gx, gy); ctx.scale(p, p); ctx.fillStyle = '#ffd86b'; ctx.shadowColor = '#ffd86b'; ctx.shadowBlur = 14; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = (i % 2 ? 0.2 : 0.46) * T; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.restore(); }
-  if (s.bonus) { const bx = (s.bonus.x + 0.5) * T, by = (s.bonus.y + 0.5) * T; ctx.fillStyle = '#ff9b5c'; ctx.beginPath(); ctx.arc(bx, by, T * 0.28, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffcf9e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx - T * 0.2, by - T * 0.2); ctx.lineTo(bx - T * 0.6, by - T * 0.55); ctx.stroke(); }
-  // the comet: a white-blue head with a fading tail along the lane it came from
-  const c = s.comet, hx = (c.x + 0.5) * T, hy = (c.y + 0.5) * T;
-  trail.push([hx, hy]); if (trail.length > 9) trail.shift();
-  for (let i = 0; i < trail.length - 1; i++) { const [tx, ty] = trail[i]; if (Math.hypot(tx - hx, ty - hy) > T * 3) continue; ctx.globalAlpha = (i + 1) / trail.length * 0.45; ctx.fillStyle = '#7aa7ff'; ctx.beginPath(); ctx.arc(tx, ty, T * 0.12 + i * T * 0.025, 0, 7); ctx.fill(); }
-  ctx.globalAlpha = s.phase === 'dying' ? Math.max(0.15, (s.phaseT / 1.6)) : 1;
-  const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, T * 0.42); hg.addColorStop(0, '#ffffff'); hg.addColorStop(0.45, '#bfeaff'); hg.addColorStop(1, '#7aa7ff00');
-  ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy, T * 0.42, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
-  // the wisps: four shapes in four colours, so colour is never the only clue; pale when catchable, only eyes on the way home
-  s.wisps.forEach((w, i) => {
-    const d = WISPS[i], wx = (w.x + 0.5) * T, wy = (w.y + 0.5) * T, [ex, ey] = DIRV[w.dir] || [0, 0];
-    if (w.mode !== 'eyes' && w.mode !== 'home') {
-      const flash = w.mode === 'pale' && s.paleT < 2 && Math.floor(now / 180) % 2;
-      ctx.fillStyle = w.mode === 'pale' ? (flash ? '#ffffff' : '#8fb3ff') : d.color; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
-      shape(ctx, d.shape, wx, wy + (still ? 0 : Math.sin(now / 200 + i) * T * 0.04), T * 0.4); ctx.fill(); ctx.shadowBlur = 0;
-    }
-    ctx.fillStyle = '#07060f'; for (const k of [-1, 1]) { ctx.beginPath(); ctx.arc(wx + k * T * 0.13 + ex * T * 0.06, wy - T * 0.02 + ey * T * 0.06, T * 0.075, 0, 7); ctx.fill(); }
-    if (w.mode === 'eyes' || w.mode === 'home') { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; for (const k of [-1, 1]) { ctx.beginPath(); ctx.arc(wx + k * T * 0.13, wy, T * 0.1, 0, 7); ctx.stroke(); } }
-  });
-  // dozing wisps: small grey shapes with closed eyes; awake in the train they glow in a rainbow of the four wisp colours
-  (s.sleepers || []).forEach((z, i) => {
-    if (z.state === 'gone') return; const zx = (z.x + 0.5) * T, zy = (z.y + 0.5) * T;
-    ctx.fillStyle = z.state === 'pale' ? '#8fb3ff' : z.state === 'trail' ? WISPS[i % 4].color : '#6d6890'; ctx.globalAlpha = z.state === 'doze' ? 0.75 : 1;
-    shape(ctx, WISPS[i % 4].shape, zx, zy, T * 0.32); ctx.fill(); ctx.globalAlpha = 1;
-    if (z.state === 'doze') { ctx.strokeStyle = '#07060f'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(zx - T * 0.16, zy); ctx.lineTo(zx - T * 0.04, zy); ctx.moveTo(zx + T * 0.04, zy); ctx.lineTo(zx + T * 0.16, zy); ctx.stroke(); }
-  });
-  if (s.slowT > 0) { ctx.fillStyle = '#7aa7ff18'; ctx.fillRect(0, 0, 19 * T, 21 * T); }
-  fx = fx.filter((f) => (f.t -= 1 / 60) > 0);
-  for (const f of fx) {
-    ctx.globalAlpha = Math.min(1, f.t * 2);
-    if (f.kind === 'spark') { f.x += f.vx / 60; f.y += f.vy / 60; ctx.fillStyle = f.color; ctx.fillRect((f.x + 0.5) * T - 2, (f.y + 0.5) * T - 2, 4, 4); }
-    if (f.kind === 'pop') { f.y -= 0.02; ctx.font = '700 ' + Math.round(T * 0.6) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(f.text, (f.x + 0.5) * T, (f.y + 0.1) * T); }
-    if (f.kind === 'banner') { ctx.font = '700 ' + Math.round(T * 0.8) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd86b'; ctx.fillText(f.text, 9.5 * T, 1.6 * T); }
-    ctx.globalAlpha = 1;
-  }
-  if (s.phase === 'ready' || s.phase === 'cleared' || s.phase === 'over') {
-    const t = s.phase === 'ready' ? 'Ready' : s.phase === 'cleared' ? 'Lanes clear!' : 'Game over';
-    ctx.font = '700 ' + Math.round(T * 0.9) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd86b'; ctx.fillText(t, 9.5 * T, (s.start[1] - 2.2) * T + T * 0.8);
-  }
-}
 function paint() {
   if (!g) return; const s = g.state;
   if (!s.daily && s.score > best) { best = s.score; keepBest(s); }
@@ -208,11 +124,8 @@ function paint() {
 }
 function events() {
   for (const e of g.state.events) if (e.n > seen) {
-    SOUNDS[e.type]?.(); seen = e.n; const c = g.state.comet;
-    if (e.value) fx.push({ kind: 'pop', x: c.x, y: c.y, text: '+' + e.value, t: 0.9 });
-    if (e.type === 'caught' || e.type === 'power' || e.type === 'surge' || e.type === 'burst') for (let i = 0; i < 14; i++) fx.push({ kind: 'spark', x: c.x, y: c.y, vx: Math.cos(i * 0.45) * (2 + (i % 3)), vy: Math.sin(i * 0.45) * (2 + (i % 3)), t: 0.6, color: e.type === 'caught' ? '#8fb3ff' : '#ffd86b' });
-    if (e.type === 'hit') shake = 0.35;
-    if (e.type === 'surge' || e.type === 'burst' || e.type === 'near') fx.push({ kind: 'banner', text: { surge: g.state.play === 'drift' ? 'Drift wave! ' + DRIFT.waveEvery + ' in a row' : 'Surge! 150 in a row', burst: 'Nova Burst', near: 'Close call' }[e.type], t: 1 });
+    SOUNDS[e.type]?.(); seen = e.n; art.event(e, g.state);
+    if (e.type === 'surge' || e.type === 'burst' || e.type === 'near') art.banner({ surge: g.state.play === 'drift' ? 'Drift wave! ' + DRIFT.waveEvery + ' in a row' : 'Surge! 150 in a row', burst: 'Nova Burst', near: 'Close call' }[e.type]);
     if (e.type === 'caught') stat((t) => { t.caught++; t.bestChain = Math.max(t.bestChain, e.chain || 0); });
     if (e.type === 'over') stat((t) => { t.bestLevel = Math.max(t.bestLevel, g.state.level); if (g.state.play === 'dash' && g.state.medal) { const rank = ['Finisher', 'Bronze', 'Silver', 'Gold']; t.medal = rank[Math.max(rank.indexOf(t.medal || 'Finisher'), rank.indexOf(g.state.medal))]; }
       if (g.state.play === 'rush' && !g.state.daily) { t.bestRush = Math.max(t.bestRush, g.state.score); t.best.rush = Math.max(t.best.rush || 0, g.state.score); } const d = dailySeed(); if (!t.days.includes(d)) t.days = [...t.days.slice(-60), d]; });
@@ -225,7 +138,7 @@ function loop(now) {
   const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
   frames++; fpsT += dt; if (fpsT >= 1) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
   if (g && !paused) { acc += dt; let n = 0; while (acc >= TICK && n++ < 6) { g.tick(TICK); acc -= TICK; } if (n >= 6) acc = 0; events(); saveT += dt; if (saveT > 1) { saveT = 0; autosave(); } }
-  if (g) { draw(now); paint(); }
+  if (g) { art.draw(now, g.state, tile, dpr); paint(); }
   requestAnimationFrame(loop);
 }
 
