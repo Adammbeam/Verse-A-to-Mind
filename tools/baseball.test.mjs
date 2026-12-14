@@ -77,3 +77,23 @@ test('the arcade lists Baseball once, next to Pong; an ask finds it; the page an
   assert.match(readFileSync(new URL('../void-live-deploy/games/baseball/index.html', import.meta.url), 'utf8'), /<script type="module" src="\/games\/baseball\/app\.js"><\/script>/);
   assert.ok(JSON.parse(readFileSync(new URL('../data/game-manifest.json', import.meta.url), 'utf8')).games.baseball);
 });
+test('Verse is a real batter: about 2, 4.5 and 7 runs in nine innings on easy, normal and hard against a so-so pitcher', async () => {
+  const E = await import('../void-live-deploy/lib/baseball/engine.js'), types = Object.keys(E.PITCHES);
+  let sd = 1; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const runs = {};
+  for (const level of ['easy', 'normal', 'hard']) {
+    let v = 0; const N = 150;
+    for (let i = 0; i < N; i++) {
+      const s = E.create({ seed: 1000 + i, innings: 9, level });
+      for (let k = 0; !s.over && k < 3000; k++) {
+        if (s.batting === 'you') { const p = E.verseThrows(s); E.resolve(s, p, E.inZone(p.x, p.y) && R() < 0.85 ? { err: Math.round((R() + R() + R() - 1.5) * 140) } : null); continue; }
+        const [x, y] = R() < 0.55 ? [1 + Math.floor(R() * 3), 1 + Math.floor(R() * 3)] : [Math.floor(R() * 5), Math.floor(R() * 5)];
+        const p = E.throwPitch(s, { type: types[Math.floor(R() * 4)], x, y }), w = E.verseSwing(s, p); E.resolve(s, p, w.swing ? { err: w.err } : null);
+      }
+      v += s.score.verse;
+    }
+    runs[level] = v / N;
+  }
+  console.log('Verse runs per nine innings: ' + Object.entries(runs).map(([l, r]) => l + ' ' + r.toFixed(2)).join(', '));
+  assert.ok(runs.easy > 1 && runs.easy < 3.2, 'easy ' + runs.easy); assert.ok(runs.normal > 3.2 && runs.normal < 5.5, 'normal ' + runs.normal); assert.ok(runs.hard > 5 && runs.hard < 8.5, 'hard ' + runs.hard);
+});

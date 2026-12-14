@@ -6,7 +6,8 @@
 //   create({ seed, innings, level }) -> s    verseThrows(s) -> pitch    throwPitch(s, { type, x, y }) -> pitch    verseSwing(s, pitch) -> { swing, err, why }
 //   resolve(s, pitch, swing) -> s (swing: null to take the pitch, or { err } with err = swing time minus arrival time, in ms)
 export const PITCHES = { fast: { name: 'Fastball', ms: 640, diff: 0 }, slider: { name: 'Slider', ms: 760, diff: 0.06 }, curve: { name: 'Curveball', ms: 900, diff: 0.1 }, change: { name: 'Change-up', ms: 980, diff: 0.08 } };
-export const LEVELS = { easy: 95, normal: 52, hard: 36 }; // how many ms Verse's swing is off by, typically
+export const LEVELS = { easy: 60, normal: 41, hard: 30 }; // how many ms Verse's swing is off by, typically
+export const POP = { easy: 0.06, normal: 0.08, hard: 0.1 }; // how much harder Verse hits a ball it times well (tuned by tools/baseball.test.mjs: about 2, 4.5 and 7 runs in nine innings)
 export const MAX_INNINGS = 12;
 
 function next(s) { let t = (s.rng = (s.rng + 0x6d2b79f5) >>> 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -71,7 +72,7 @@ export function resolve(s, pitch, swing) {
   else if (Math.abs(swing.err) > 140) { kind = 'whiff'; text = 'Swing and a miss! ' + (swing.err < 0 ? 'Early.' : 'Late.'); s.strikes++; if (you) st.whiffs++; }
   else {
     const edge = zone && (pitch.x !== 2 || pitch.y !== 2), q = clamp(1 - Math.abs(swing.err) / 140 - (zone ? (edge ? 0.12 : 0) : 0.3), 0, 1);
-    const power = q * 0.9 + (next(s) - 0.5) * 0.6 - 0.12 + (swing.err < 0 ? 0.04 : 0) - PITCHES[pitch.type].diff * 0.5, pull = swing.err < -30 ? 'pulled' : swing.err > 30 ? 'sliced the other way' : 'hit up the middle';
+    const power = q * 0.9 + (next(s) - 0.5) * 0.6 - 0.12 + (you ? 0 : POP[s.level]) + (swing.err < 0 ? 0.04 : 0) - PITCHES[pitch.type].diff * 0.5, pull = swing.err < -30 ? 'pulled' : swing.err > 30 ? 'sliced the other way' : 'hit up the middle';
     if (power > 1.0) { kind = 'homer'; text = 'HOME RUN! ' + pull + '.'; }
     else if (power > 0.85) { kind = next(s) < 0.22 ? 'triple' : 'double'; text = (kind === 'triple' ? 'Triple! ' : 'Double! ') + pull + '.'; }
     else if (power > 0.6) { kind = 'single'; text = 'Single, ' + pull + '.'; }
