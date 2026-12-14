@@ -749,6 +749,18 @@ SPECS['/games/orbit-arena/'] = async (t) => {
   t.ok(k.mode === 'tanks' && k.walls.length > 4 && k.clock < 136, 'Tank Maze runs in a maze on its clock');
   await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.orbitArena.paused), 'pause works');
 };
+// /games/cubes/: a puzzle game on a canvas: Pyramid hops with a key, Claim draws with a key, pause works
+SPECS['/games/cubes/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.verseCubes, null, { timeout: 10000 });
+  await t.p.evaluate(() => window.verseCubes.start('pyramid')); const r0 = await t.p.evaluate(() => window.verseCubes.state.hero.r);
+  await t.p.keyboard.press('ArrowDown'); await t.p.waitForTimeout(500);
+  t.ok((await t.p.evaluate(() => window.verseCubes.state.hero.r)) > r0, 'the explorer hopped down a row in Pyramid');
+  await t.p.evaluate(() => window.verseCubes.start('claim')); const y0 = await t.p.evaluate(() => window.verseCubes.state.p.y);
+  await t.p.keyboard.down('ArrowUp'); await t.p.waitForTimeout(400); await t.p.keyboard.up('ArrowUp');
+  t.ok((await t.p.evaluate(() => window.verseCubes.state.p.y)) < y0, 'the marker drew into the meadow in Claim');
+  await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.verseCubes.paused), 'pause works');
+};
 // /games/speedway/: a racing game on a canvas: Circuit counts down then gas moves the car, Highway starts, pause works
 SPECS['/games/speedway/'] = async (t) => {
   await t.p.reload();
