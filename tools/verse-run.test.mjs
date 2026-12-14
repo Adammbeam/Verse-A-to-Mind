@@ -163,7 +163,7 @@ test('Verse Climb: the real climb engine, one stage per visit, runs and climbs',
 });
 test('the finale holds Orbit Catch and Verse Climb too: falling stars to catch and a ladder climber', () => {
   const { api, tick } = fakeApi(33); const z = FINALE.make(api); z.start({ debris: 2, kind: 'flag' }); tick(z, 8);
-  assert.ok(Number.isFinite(z.state().climber)); assert.ok(z.state().caughtN >= 0);
+  assert.ok(Number.isFinite(z.state().climber)); assert.ok(z.state().caughtN >= 0); assert.ok(Number.isFinite(z.state().cubeHop), 'cube hopper');
 });
 
 test('Verse Cubes: the real cubes engine, Pyramid then Claim by lap, hops paint', () => {
