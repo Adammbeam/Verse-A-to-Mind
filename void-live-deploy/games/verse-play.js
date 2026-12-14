@@ -36,7 +36,7 @@
 
   var nST = window.setTimeout.bind(window), nSI = window.setInterval.bind(window), nCT = window.clearTimeout.bind(window), nRAF = window.requestAnimationFrame.bind(window), nCAF = window.cancelAnimationFrame.bind(window), nPerf = performance.now.bind(performance);
   var q = new URLSearchParams(location.search);
-  var id = (location.pathname.match(/\/games\/([^/]+)/) || [])[1] || 'game';
+  var id = location.pathname.replace(/^\/games\//, '').replace(/\/(index\.html)?$/, '').replace(/\//g, '-') || 'game';
   var today = dayKey();
   var daily = q.get('vdaily'); if (daily === '' || daily === '1') daily = today; if (daily && !/^\d{4}-\d\d-\d\d$/.test(daily)) daily = null;
   var RK = 'verse.replay.' + id, WK = RK + '.watch';
@@ -96,6 +96,7 @@
   var adapter = null, t0 = nPerf(), loaded = false;
   var now = function () { return Math.round(nPerf() - t0); };
 
+  var flight = function (o) { var s = o.state || {}; return { score: s.score, lives: s.lives != null ? s.lives : s.hull, level: s.wave != null ? s.wave : s.level, phase: s.phase || null, over: !!(s.over || s.phase === 'over'), paused: !!o.paused, raw: s }; };
   var autoAdapters = [ // games that already expose their own object get read without a line of their own
     ['cometChase', function (o) { var s = o.state; return { score: s.score, lives: s.lives, level: s.level, phase: s.phase, over: s.phase === 'over', positions: { comet: s.comet, wisps: s.wisps }, raw: s }; }],
     ['baseball', function (o) { var s = o.state; return { phase: s.phase, over: !!s.over, turn: s.batting || null, raw: s }; }],
@@ -103,7 +104,7 @@
     ['beaconKeeper', function (o) { var s = o.state; return { score: s.score, phase: 'explore', positions: { room: s.room, roomName: s.roomName }, raw: s }; }],
     ['starfallStacks', function (o) { var s = o.state; return { score: s.score, level: s.level, over: !!s.over, raw: s }; }],
     ['orbitArena', function (o) { var s = o.state || {}; return { phase: s.phase || null, over: !!s.over, score: s.score, raw: s }; }],
-    ['skyGuard', function (o) { var s = o.state || {}; return { score: s.score, lives: s.lives != null ? s.lives : s.hull, level: s.wave != null ? s.wave : s.level, phase: s.phase || null, over: !!(s.over || s.phase === 'over'), paused: !!o.paused, raw: s }; }],
+    ['skyGuard', flight], ['skyway', flight], ['versePong', flight],
     ['verseGame', function (o) { if (o.kit) return null; var s = o.state || {}; return { score: s.score, lives: s.lives, level: s.index != null ? s.index + 1 : null, phase: s.phase, over: s.phase === 'over' || s.phase === 'ended', paused: undefined, mode: s.mode, positions: { zone: s.zone, lap: s.lap }, raw: s }; }],
     ['romWorkbench', function (o) { var s = o.state; return { phase: s.running ? 'running' : 'paused', rom: s.name || null, compare: !!s.compare }; }],
     ['__game', function (f) { var s = f(); return { score: s.score, lives: s.lives, level: s.level, over: !!s.over, raw: s }; }],
