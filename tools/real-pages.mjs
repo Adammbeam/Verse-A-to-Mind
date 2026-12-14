@@ -968,7 +968,7 @@ SPECS['/games/null-sweep/'] = async (t) => {
   await t.p.reload();
   await t.waitText('#mines', /Mines \d+/, 10000);
   const cv = await t.p.locator('#c').evaluate((e) => ({ w: e.width, h: e.height }));
-  t.ok(cv.w === 320 && cv.h === 180, 'the pixel canvas is 320 by 180: ' + JSON.stringify(cv));
+  t.ok(cv.w > 300 && cv.h > 300, 'the board is drawn at the screen’s own size: ' + JSON.stringify(cv));
   await t.p.click('#flag'); await t.waitText('#flag', /Flag: on/, 5000);
   await t.p.click('#new'); await t.waitText('#msg', /first tap is always safe/, 5000);
   t.ok(true, 'flag mode and a fresh board answer in words');
