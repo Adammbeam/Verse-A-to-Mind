@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" class="vs-tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Verse Cubes · Verse</title>
+<link rel="canonical" href="https://a-to-mind.com/games/cubes/">
+<meta property="og:title" content="Verse Cubes">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Verse Cubes: hop a fuzzy explorer over a sunset pyramid of cubes while jelly balls, a snake and slush chase you, or fence off a meadow to reveal a hidden painting while wisps drift inside. Pyramid, Claim, Mix and a daily run. Bests saved on this device. Bests saved on this device.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#1b1240;color:#f2eeff;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
+  body{display:flex;flex-direction:column;height:100dvh;max-width:760px;margin:0 auto;padding:6px 8px env(safe-area-inset-bottom)}
+  a,button{font:inherit;font-size:14px;color:#f2eeff;background:#2a1f5a;border:1px solid #ff9fd0;border-radius:10px;padding:0 10px;min-height:44px;min-width:44px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  button[aria-pressed="true"]{background:#ff9fd0;color:#1b1240}
+  .bar{display:flex;gap:6px;flex:none;flex-wrap:wrap}
+  h1{font-size:18px;margin:6px 0 0;display:flex;gap:8px;align-items:baseline;flex:none}
+  h1 small{font-size:13px;font-weight:400;color:#e0d4ff}
+  #how{margin:2px 0;font-size:13px;color:#e0d4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+  .hud{display:flex;gap:14px;font-weight:700;font-size:14px;flex:none;flex-wrap:wrap}
+  #stage{flex:1;min-height:0;position:relative;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+  #c{display:block;border-radius:14px;box-shadow:0 0 30px #ff9fd055}
+  #overlay,#panel{position:absolute;inset:auto 8px;max-width:360px;margin:auto;background:#2a1f5aee;border:2px solid #ff9fd0;border-radius:14px;padding:14px 16px;text-align:center}
+  #overlay h2,#panel h2{margin:0 0 8px;font-size:20px}
+  .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+  #panel{text-align:left;max-height:90%;overflow:auto}#panel table{width:100%;font-size:14px;border-collapse:collapse}#panel td{padding:2px 4px}#panel td+td{text-align:right;font-weight:700}
+  #pad{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px auto 4px;width:min(100%,420px)}
+  #pad button{font-size:18px;border-radius:12px;min-height:54px}#pad .fire{border-color:#ffd35a}
+  body[data-game=pyramid] .cl,body[data-game=claim] .py{display:none}
+  #lside,#rside{display:contents}#keys{display:none}
+  /* desktop: the picture takes the full height with a coloured backdrop, and the scoreboard and big buttons sit in panels either side */
+  @media (min-width:900px) and (min-height:520px) and (min-aspect-ratio:5/4){
+    body{display:grid;grid-template-columns:minmax(250px,1fr) auto minmax(250px,1fr);column-gap:20px;max-width:none;margin:0;padding:10px 24px;align-items:start;background:radial-gradient(ellipse at 50% 35%,#6a3a9a 0,#1b1240 70%)}
+    html{background:#1b1240}
+    #lside,#rside{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;background:#05030fb8;border:1px solid #ff9fd0;backdrop-filter:blur(5px);align-self:start;margin-top:8px}
+    #lside{justify-self:end;width:min(100%,330px)}#rside{justify-self:start;width:min(100%,330px)}
+    #stage{height:calc(100dvh - 20px);width:auto;aspect-ratio:3/4;max-width:100%}
+    h1{font-size:26px;margin:4px 0}#how{white-space:normal;font-size:14px}.hud{flex-direction:column;gap:2px;font-size:20px}
+    #lside .bar a,#lside .bar button{min-height:48px;font-size:16px}
+    #pad{grid-template-columns:repeat(2,1fr);width:100%;margin:0}#pad button{min-height:68px;font-size:22px}
+    #keys{display:block;margin:0;font-size:13px;color:#e0d4ff}
+  }
+</style>
+</head>
+<body>
+<div id="lside"><div class="bar"><a href="/arcade/" aria-label="Back to the Arcade">←</a><button id="pause" aria-label="Pause">Pause</button><button id="new">New</button><button id="stats">Bests</button><button id="sound">Sound off</button></div>
+<h1>Verse Cubes <small id="sub">Mix</small></h1>
+<p id="how">Hop to paint every cube.</p>
+<div class="hud"><span id="score">Score 0</span><span id="wave">Pyramid 1</span><span id="best">Best 0</span></div></div>
+<div id="stage"><canvas id="c" width="480" height="640" aria-label="Verse Cubes"></canvas>
+<div id="overlay"><h2>Verse Cubes</h2>
+<div class="row"><button data-mode="mix">Mix</button><button data-mode="pyramid">Pyramid</button><button data-mode="claim">Claim</button><button data-mode="daily">Daily</button></div></div>
+<div id="panel" hidden></div></div>
+<div id="rside"><div id="pad"><button class="py" data-k="ul" aria-label="Hop up left">↖</button><button class="py" data-k="ur" aria-label="Hop up right">↗</button><button class="py" data-k="dl" aria-label="Hop down left">↙</button><button class="py" data-k="dr" aria-label="Hop down right">↘</button><button class="cl" data-k="left" aria-label="Left">◀</button><button class="cl" data-k="up" aria-label="Up">▲</button><button class="cl" data-k="down" aria-label="Down">▼</button><button class="cl" data-k="right" aria-label="Right">▶</button></div><p id="keys">Arrows or Q E Z C · P pauses</p></div>
+<script type="module" src="/games/cubes/app.js"></script>
+<script type="module" src="/keep-screen.js"></script>
+</body>
+</html>
