@@ -737,6 +737,18 @@ SPECS['/games/verse/'] = async (t) => {
   await t.p.waitForFunction(() => window.verseGame.state.index === 1 && window.verseGame.state.carry, null, { timeout: 10000 });
   t.ok((await t.p.evaluate(() => window.verseGame.state.carry.debris)) >= 2, 'the next world got the crossover from the first');
 };
+// /games/orbit-arena/: a head-to-head arena on a canvas: Play starts Star Duel against Verse, keys thrust and fire, Tank Maze builds a maze, pause works
+SPECS['/games/orbit-arena/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.orbitArena, null, { timeout: 10000 });
+  await t.p.click('#go'); await t.p.keyboard.down('KeyW'); await t.p.keyboard.down('KeyF'); await t.p.waitForTimeout(600); await t.p.keyboard.up('KeyW'); await t.p.keyboard.up('KeyF');
+  const s = await t.p.evaluate(() => window.orbitArena.state);
+  t.ok(s.mode === 'duel' && s.phase === 'play' && s.fired[0] >= 1 && s.t > 0.3, 'Star Duel started and the ship fired');
+  await t.p.evaluate(() => window.orbitArena.start('tanks', 'normal')); await t.p.waitForTimeout(300);
+  const k = await t.p.evaluate(() => window.orbitArena.state);
+  t.ok(k.mode === 'tanks' && k.walls.length > 4 && k.clock < 136, 'Tank Maze runs in a maze on its clock');
+  await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.orbitArena.paused), 'pause works');
+};
 // /games/starfall-stacks/: a falling-block well on a canvas: a mode starts it, keys move and drop shards, pause, and the save offers the game back after a reload
 SPECS['/games/starfall-stacks/'] = async (t) => {
   await t.p.reload();
