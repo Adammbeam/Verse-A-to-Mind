@@ -727,6 +727,16 @@ SPECS['/games/bowling/'] = async (t) => {
   await t.p.waitForFunction(() => window.bowling.state.players[0].rolls.length === 1, null, { timeout: 20000 });
   t.ok((await t.p.textContent('#sheet')).length > 10, 'the scoresheet shows the ball');
 };
+// /games/verse/: Verse, the game: a run starts, a world plays, the run hops to the next world with the crossover carried, and the state hook answers
+SPECS['/games/verse/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => window.verseGame && window.verseGame.state.zones && window.verseGame.state.zones.length >= 3, null, { timeout: 15000 });
+  await t.p.click('[data-mode="full"]');
+  await t.p.waitForFunction(() => window.verseGame.state.phase === 'zone', null, { timeout: 10000 });
+  await t.p.keyboard.press('Space'); await t.p.waitForTimeout(400); await t.p.evaluate(() => window.verseGame.skip());
+  await t.p.waitForFunction(() => window.verseGame.state.index === 1 && window.verseGame.state.carry, null, { timeout: 10000 });
+  t.ok((await t.p.evaluate(() => window.verseGame.state.carry.debris)) >= 2, 'the next world got the crossover from the first');
+};
 // /games/starfall-stacks/: a falling-block well on a canvas: a mode starts it, keys move and drop shards, pause, and the save offers the game back after a reload
 SPECS['/games/starfall-stacks/'] = async (t) => {
   await t.p.reload();
