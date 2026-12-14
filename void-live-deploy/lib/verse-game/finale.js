@@ -4,19 +4,22 @@
 // Later planets join in: Orbit Arena's star bends the ball (slingshot past it), Memory Pairs cards hang by the rack (hit two that match),
 // and Beacon Keeper narrates on a green screen: clear a line and a brass key falls; catch it to light the Beacon. The puzzle planets too:
 // Starcode's lock opens when you break gems in its colour order, Null Sweep's nulls hide in the wall and blow out what is round them,
-// and Merge Verse's orbs drift about: knock one into its twin and they merge into the next world up.
+// and Merge Verse's orbs drift about: knock one into its twin and they merge into the next world up. The tap worlds too: Star Tap's stars twinkle
+// and fade in the sky (touch one with the ball), Color Match names an ink and a crystal of that colour pays triple, Number Climb's holds 1-2-3 must be hit in order. The flyers too: a row of Sky Garden critters marches across the middle and speeds up as it thins
+// (the ball pops them), and a Skyway fuel tank drifts down now and then: catch it with the cruiser for a burst of piercing.
 import { cellsOf, KINDS } from '../starfall/engine.js';
-import { PAL, gem, wisp, cruiser, planetBall, pin, serpent, glowText, rr } from './art.js';
+import { PAL, gem, wisp, cruiser, planetBall, pin, serpent, glowText, rr, star5 } from './art.js';
 import { sun, card, FACES, brassKey } from './art-more.js';
 import { orb, voidOrb } from './art-puzzle.js';
-const LOCK = ['I', 'J', 'L', 'O', 'S', 'T', 'Z'];
-const WX = 180, WY = 405, TELL = { line: 'You clear a line. A brass key falls.', head: 'You strike the serpent on the head. It hisses.', pair: 'The two cards match. They fade, pleased.', sling: 'The star swings you round.', strike: 'Every pin falls. Somewhere, a crowd cheers.', key: 'You catch the key. The Beacon blazes!', lost: 'The ball is lost in the dark.', lock: 'The lock clicks open. Treasure!', null: 'A null! The wall around it is gone.', merge: 'Two orbs become one, bigger and brighter.' };
+const LOCK = ['I', 'J', 'L', 'O', 'S', 'T', 'Z'], INKN = { I: 'CYAN', J: 'BLUE', L: 'ORANGE', O: 'YELLOW', S: 'GREEN', T: 'PURPLE', Z: 'RED' };
+const WX = 180, WY = 405, TELL = { line: 'You clear a line. A brass key falls.', head: 'You strike the serpent on the head. It hisses.', pair: 'The two cards match. They fade, pleased.', sling: 'The star swings you round.', strike: 'Every pin falls. Somewhere, a crowd cheers.', key: 'You catch the key. The Beacon blazes!', lost: 'The ball is lost in the dark.', lock: 'The lock clicks open. Treasure!', null: 'A null! The wall around it is gone.', merge: 'Two orbs become one, bigger and brighter.', tap: 'You tap a star before it fades.', ink: 'The ink matches. Triple!', climb: 'You reach the summit, one hold at a time.', march: 'The critters march faster as they thin.', fuel: 'Fuel! The ball burns right through.' };
 
 function medley(api) {
   const CW = 28, COLS = 12, ROWS = 8, gx = 12, gy = 96, PY = 500, R = 8;
   const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
   let px = 180, held = { left: false, right: false }, ball = { x: 180, y: PY - 14, vx: 0, vy: 0, stuck: true, trail: [] }, fall = null, fallT = 0, swingT = -9, pierce = 0, dust = [], dustN = 0, pale = 0, chain = 0;
-  let pins = [], snake = [], sT = 0, snakeHP = 0, cleared = false, stun = 0, rows = 0, keys = [], tell = 'You are in the Supernova Medley. Everything is here.', freeze = 0, lit = 0, slung = false, flips = [], cards = [], lock = [], step = 0, orbs = [];
+  let pins = [], snake = [], sT = 0, snakeHP = 0, cleared = false, stun = 0, rows = 0, keys = [], tell = 'You are in the Supernova Medley. Everything is here.', freeze = 0, lit = 0, slung = false, flips = [], cards = [], lock = [], step = 0, orbs = [], twinkle = [], twT = 1, inkK = 'S', inkT = 0, holds = 0, march = [], marchDir = 1, marchT = 0, tank = null, tankT = 6;
+  const newRow = () => { march = Array.from({ length: 7 }, (_, i) => ({ x: 60 + i * 40, y: 338, alive: true })); marchDir = 1; }; newRow();
   const newLock = () => { lock = [0, 1, 2, 3].map(() => LOCK[Math.floor(api.rand() * 7)]); step = 0; }; const twins = (v) => { orbs = [{ x: 40, y: 300, vx: 0, vy: 0, v }, { x: 320, y: 300, vx: 0, vy: 0, v }]; }; newLock(); twins(2);
   const deal = () => { const f = [Math.floor(api.rand() * FACES.length), 0]; f[1] = (f[0] + 1 + Math.floor(api.rand() * 10)) % FACES.length; const d = [f[0], f[0], f[1], f[1]].sort(() => api.rand() - 0.5); cards = d.map((face, i) => ({ face, x: [22, 60, 274, 312][i], y: 34, up: 0, want: 0, gone: false })); };
   const say = (k) => { tell = TELL[k] || k; }; deal();
@@ -49,6 +52,11 @@ function medley(api) {
       if (flips.length === 2 && (flips.t -= dt) <= 0) { flips.forEach((c) => { c.want = 0; }); flips = []; } if (cards.every((c) => c.gone)) deal();
       for (const k of keys) { k.y += k.vy * dt; k.vy += 40 * dt; if (k.y > PY - 12 && k.y < PY + 12 && Math.abs(k.x - px) < 48) { k.got = true; lit = 6; pale = 6; chain = 0; freeze = 3; api.score(1000, k.x, k.y, 'Beacon lit!'); api.good(0.3); api.beep(1300, 0.25, 'triangle'); say('key'); } }
       keys = keys.filter((k) => !k.got && k.y < 560);
+            const alive = march.filter((m) => m.alive); marchT += dt; if (alive.length && marchT > 0.05 + alive.length * 0.04) { marchT = 0; const edge = alive.some((m) => m.x + marchDir * 8 > 340 || m.x + marchDir * 8 < 20); for (const m of march) { if (edge) m.y += 10; else m.x += marchDir * 8; } if (edge) { marchDir = -marchDir; if (march[0].y > 400) newRow(); } } if (!alive.length) { api.score(1200, 180, 340, 'Row cleared!'); api.good(0.2); newRow(); }
+      if (!ball.stuck) for (const m of march) if (m.alive && Math.hypot(m.x - ball.x, m.y - ball.y) < 14) { m.alive = false; api.score(120, m.x, m.y); api.good(0.04); api.burst(m.x, m.y, '#ff8fc4', 8, 110); say('march'); }
+      tankT -= dt; if (!tank && tankT <= 0) { tank = { x: 40 + api.rand() * 280, y: 0 }; tankT = 9; } if (tank) { tank.y += 90 * dt; if (tank.y > PY - 12 && tank.y < PY + 14 && Math.abs(tank.x - px) < 48) { pierce = 3.5; api.score(500, tank.x, tank.y, 'Fuel!'); api.good(0.25); api.beep(700, 0.2, 'triangle'); say('fuel'); tank = null; } else if (tank.y > 560) tank = null; }
+      inkT -= dt; if (inkT <= 0) { inkT = 5; inkK = LOCK[Math.floor(api.rand() * 7)]; } twT -= dt; if (twT <= 0 && twinkle.length < 3) { twT = 1.6; twinkle.push({ x: 30 + api.rand() * 300, y: 330 + api.rand() * 130, t: 0 }); }
+      for (const q of twinkle) { q.t += dt; if (!ball.stuck && Math.hypot(q.x - ball.x, q.y - ball.y) < 18) { q.t = 9; api.score(150, q.x, q.y, 'Star tap!'); api.good(0.1); api.burst(q.x, q.y, '#ffe08a', 12, 120); say('tap'); } } twinkle = twinkle.filter((q) => q.t < 2.2);
       for (const o of orbs) { o.x += o.vx * dt; o.y += o.vy * dt; o.vx *= 1 - dt * 0.6; o.vy *= 1 - dt * 0.6; if (o.x < 20 || o.x > 340) o.vx = -o.vx; if (o.y < 330 || o.y > 470) o.vy = -o.vy; o.x = Math.max(20, Math.min(340, o.x)); o.y = Math.max(330, Math.min(470, o.y)); }
       if (orbs.length === 2 && Math.hypot(orbs[0].x - orbs[1].x, orbs[0].y - orbs[1].y) < 26) { const v = orbs[0].v * 2; api.score(v * 40, orbs[0].x, orbs[0].y, String(v)); api.good(0.2); api.burst(orbs[0].x, orbs[0].y, '#5ec8ff', 20, 160); say('merge'); if (v >= 64) { api.star(orbs[0].x, orbs[0].y); twins(2); } else twins(v); }
       if (ball.stuck) { ball.x = px; ball.y = PY - 14; return; }
@@ -61,8 +69,9 @@ function medley(api) {
         if (ball.x < R || ball.x > 360 - R) { ball.vx = -ball.vx; ball.x = Math.max(R, Math.min(360 - R, ball.x)); } if (ball.y < R) { ball.vy = Math.abs(ball.vy); }
         const cx = Math.floor((ball.x - gx) / CW), cy = Math.floor((ball.y - gy) / CW);
         if (cx >= 0 && cx < COLS && cy >= 0 && cy < ROWS && grid[cy][cx]) { const was = grid[cy][cx]; grid[cy][cx] = null; if (was === 'N') { for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) if (grid[j] && grid[j][i]) { grid[j][i] = null; api.score(60); } api.burst(gx + cx * CW + 14, gy + cy * CW + 14, '#c77dff', 30, 220); api.shake(0.2); say('null'); }
-          if (was === lock[step]) { step++; api.beep(700 + step * 120, 0.06); if (step === 4) { api.score(3000, 300, 90, 'Unlocked!'); api.star(300, 90); say('lock'); newLock(); } } api.score(50); api.burst(gx + cx * CW + 14, gy + cy * CW + 14, PAL[was] || '#c77dff', 8, 120); if (pierce <= 0) { const pcx = Math.floor((ox - gx) / CW); if (pcx !== cx) ball.vx = -ball.vx; else ball.vy = -ball.vy; } }
+          if (was === lock[step]) { step++; api.beep(700 + step * 120, 0.06); if (step === 4) { api.score(3000, 300, 90, 'Unlocked!'); api.star(300, 90); say('lock'); newLock(); } } api.score(was === inkK ? 150 : 50); if (was === inkK) { api.good(0.15); say('ink'); } api.burst(gx + cx * CW + 14, gy + cy * CW + 14, PAL[was] || '#c77dff', 8, 120); if (pierce <= 0) { const pcx = Math.floor((ox - gx) / CW); if (pcx !== cx) ball.vx = -ball.vx; else ball.vy = -ball.vy; } }
         for (const p of pins) if (p.up && Math.hypot(p.x - ball.x, p.y - ball.y) < 12) topple(p, Math.sign(ball.vx) || 1);
+        for (const [i, x] of [70, 180, 290].entries()) if (!ball.stuck && Math.hypot(x - ball.x, 452 - ball.y) < 16 && holds <= i) { if (holds === i) { holds++; api.beep(500 + holds * 150, 0.06); if (holds === 3) { holds = 0; api.score(2500, x, 452, 'Summit!'); api.star(x, 452); say('climb'); } } else holds = 0; }
         for (const o of orbs) if (Math.hypot(o.x - ball.x, o.y - ball.y) < 16) { o.vx = ball.vx * 0.8; o.vy = ball.vy * 0.8; ball.vy = -ball.vy; ball.y += ball.vy * 0.02; api.beep(380, 0.03); }
         for (let i = 0; i < snake.length; i++) if (Math.hypot(snake[i][0] - ball.x, snake[i][1] - ball.y) < (i ? 11 : 15)) { hitSnake(i); if (pierce <= 0) ball.vy = -ball.vy; break; }
         for (let i = dust.length - 1; i >= 0; i--) if (Math.hypot(dust[i].x - ball.x, dust[i].y - ball.y) < 14) { dust.splice(i, 1); dustN++; api.score(10); api.good(0.03); if (dustN % 12 === 0) { pale = 6; chain = 0; api.say('Wisps go pale!', '#9ff6ff'); } }
@@ -73,6 +82,11 @@ function medley(api) {
     },
     draw(g) {
       const t = api.t; sun(g, WX, WY, 8, t);
+            for (const m of march) if (m.alive) { g.fillStyle = '#ff8fc4'; g.beginPath(); g.arc(m.x, m.y, 8, Math.PI, 0); g.lineTo(m.x + 8, m.y + 6); for (let k = 3; k >= -3; k -= 2) g.lineTo(m.x + k * 2.4, m.y + 6 + (Math.floor(t * 6 + k) % 2) * 3); g.lineTo(m.x - 8, m.y + 6); g.fill(); g.fillStyle = '#fff'; g.fillRect(m.x - 4, m.y - 3, 2, 3); g.fillRect(m.x + 2, m.y - 3, 2, 3); }
+      if (tank) { rr(g, tank.x - 9, tank.y - 12, 18, 24, 4); g.fillStyle = '#ff4d6d'; g.fill(); g.fillStyle = '#fff'; g.fillRect(tank.x - 9, tank.y - 4, 18, 5); glowText(g, 'F', tank.x, tank.y + 1, 9, '#ff4d6d', 'center', 'transparent'); }
+      for (const q of twinkle) { g.globalAlpha = Math.max(0, 1 - q.t / 2.2); star5(g, q.x, q.y, 9 + Math.sin(t * 10) * 1.5, '#ffe08a', t); g.globalAlpha = 1; }
+      [70, 180, 290].forEach((x, i) => { g.fillStyle = i < holds ? '#9ff6ff' : 'rgba(141,143,168,.9)'; g.beginPath(); g.arc(x, 452, 11, 0, 7); g.fill(); glowText(g, String(i + 1), x, 453, 12, i < holds ? '#12141f' : '#fff', 'center', 'transparent'); });
+      glowText(g, 'INK ' + INKN[inkK === 'I' ? 'S' : inkK === 'S' ? 'Z' : 'I'], 180, 352, 13, PAL[inkK], 'center', PAL[inkK]);
       for (const p of pins) pin(g, p.x, p.y, 16, p.tilt, !p.up);
       for (const c of cards) { g.globalAlpha = c.gone ? Math.max(0, 1 - c.up * 0.7) : 1; card(g, c.x, c.y, 26, 34, c.up, (q, a, b, w, tt) => FACES[c.face](q, a, b, w * 1.3, tt), t, c.gone ? 1 : 0); g.globalAlpha = 1; }
       for (const k of keys) brassKey(g, k.x, k.y, 12, t);
@@ -96,7 +110,7 @@ function medley(api) {
     pointer(type, x, y, info) { if (type === 'down' || type === 'move') { px = x; return true; } if (type === 'up') { if (!info.moved) this.press('act'); return true; } },
     usePower() { pale = 7; chain = 0; pierce = 4; for (let y = ROWS - 1; y >= ROWS - 2; y--) grid[y].fill(null); return true; },
     result: () => ({ debris: Math.ceil(grid.flat().filter(Boolean).length / 6), kind: 'shard' }),
-    state: () => ({ lock: step, orbs: orbs.map((o) => o.v), nulls: grid.flat().filter((c) => c === 'N').length, cards: cards.filter((c) => !c.gone).length, keys: keys.length, lit: lit > 0, tell, serpent: snake.length - 1, pinsUp: pins.filter((p) => p.up).length, rows, stuck: ball.stuck, pale: pale > 0, pierce: pierce > 0, cells: grid.flat().filter(Boolean).length }),
+    state: () => ({ row: march.filter((m) => m.alive).length, tank: !!tank, ink: inkK, holds, twinkle: twinkle.length, lock: step, orbs: orbs.map((o) => o.v), nulls: grid.flat().filter((c) => c === 'N').length, cards: cards.filter((c) => !c.gone).length, keys: keys.length, lit: lit > 0, tell, serpent: snake.length - 1, pinsUp: pins.filter((p) => p.up).length, rows, stuck: ball.stuck, pale: pale > 0, pierce: pierce > 0, cells: grid.flat().filter(Boolean).length }),
   };
   function topple(p, dir) { p.up = false; p.vx = dir * (0.5 + api.rand()); api.score(100, p.x, p.y); api.beep(420, 0.04); for (const q of pins) if (q.up && Math.hypot(q.x - p.x, q.y - p.y) < 26 && api.rand() < 0.6) setTimeout(() => q.up && topple(q, dir), 90); }
 }

@@ -24,16 +24,17 @@ function blip(f, len = 0.07, type = 'sine', vol = 0.035) { if (!soundOn) return;
 const SOUNDS = { beacon: () => [880, 1320].forEach((f, i) => setTimeout(() => blip(f, 0.1, 'triangle'), i * 70)), burst: () => [400, 300, 200].forEach((f, i) => setTimeout(() => blip(f, 0.12, 'square', 0.025), i * 60)), surge: () => blip(1500, 0.2, 'triangle'), woke: () => blip(240, 0.06, 'triangle'), refill: () => blip(1000, 0.1), near: () => blip(160, 0.12, 'sine', 0.05), 'time-up': () => blip(220, 0.4), power: () => { blip(520, 0.09); setTimeout(() => blip(780, 0.12), 80); }, caught: () => blip(980, 0.1, 'triangle'), hit: () => { blip(300, 0.2, 'sawtooth', 0.03); setTimeout(() => blip(180, 0.3, 'sawtooth', 0.03), 160); }, bonus: () => blip(1200, 0.12, 'triangle'), cleared: () => [660, 880, 1100].forEach((f, i) => setTimeout(() => blip(f, 0.1), i * 90)), 'extra-life': () => blip(1320, 0.15), 'bonus-appears': () => blip(900, 0.05) };
 
 // ---- a game: free play gets a fresh seed; Daily uses today's date, so everyone gets the same maze order
+const KIT = window.verseGame; let nth = 0; // the play kit's seed makes every free-play game repeatable: the same seed and the same inputs give the same run (exact replay)
 function newGame(opts = {}) {
   daily = opts.daily ?? daily;
-  const seed = opts.seed ?? (qs.has('seed') ? +qs.get('seed') : daily ? dailySeed() : Math.floor(Math.random() * 1e9));
+  const seed = opts.seed ?? (qs.has('seed') ? +qs.get('seed') : daily ? dailySeed() : KIT ? (KIT.seed + ++nth * 7919) % 1e9 : Math.floor(Math.random() * 1e9));
   play = opts.mode ?? play; store.set(K.mode, play); if (play === 'duel') daily = false;
   legendHtml = ''; art.reset(); $('meter').hidden = true; best = bestFor(); // nothing from the last mode's HUD carries over
   g = createGame({ seed, relaxed, daily, mode: ['rush', 'dash', 'drift'].includes(play) ? play : 'classic', duel: play === 'duel' }); seen = 0; stat((t) => { t.games++; const d = dailySeed(); if (!t.days.includes(d)) t.days = [...t.days.slice(-60), d]; }); started = true; store.del(K.save); hideOverlay(); setPaused(false); paint();
 }
 function resumeFrom(text) { g = createGame().load(text); g.setRelaxed(relaxed); seen = g.state.evN || 0; started = true; daily = g.state.daily; play = g.state.duel ? 'duel' : g.state.play === 'rush' ? 'rush' : 'classic'; best = bestFor(g.state); paint(); }
 function setPaused(p) { paused = p; $('pause').setAttribute('aria-pressed', String(p)); $('pause').textContent = p ? 'Play' : 'Pause'; if (p && g && started) autosave(); }
-function autosave() { if (!g) return; const s = g.state; if (s.phase === 'over') store.del(K.save); else store.set(K.save, g.save()); }
+function autosave() { if (!g || (KIT && KIT.mode === 'replay')) return; const s = g.state; if (s.phase === 'over') store.del(K.save); else store.set(K.save, g.save()); }
 function overlay(title, text, buttons) {
   $('otitle').textContent = title; $('otext').textContent = text; const row = $('obtns'); row.textContent = '';
   for (const [label, fn] of buttons) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; row.append(b); }
@@ -168,7 +169,7 @@ function loop(now) {
 // ---- start: offer the saved run back, or a fresh one
 fit();
 const saved = store.get(K.save);
-if (saved && !qs.has('seed')) {
+if (saved && !qs.has('seed') && !(KIT && (KIT.mode === 'replay' || new URLSearchParams(location.search).has('vseed')))) { // a replay or a rerun starts clean, so it begins where the recording began
   try { resumeFrom(saved); const s = g.state; setPaused(true); overlay('Welcome back', 'Your run is where you left it: level ' + s.level + ', score ' + s.score + ', ' + s.lives + ' lives.', [['Resume', resumeNow], ['New game', () => newGame()]]); } catch (_) { store.del(K.save); }
 }
 if (!g) { g = createGame({ seed: qs.has('seed') ? +qs.get('seed') : daily ? dailySeed() : 1, relaxed, daily, mode: ['rush', 'dash', 'drift'].includes(play) ? play : 'classic', duel: play === 'duel' }); started = false; best = bestFor(g.state); setPaused(true); paint();

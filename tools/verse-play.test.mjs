@@ -41,6 +41,6 @@ test('every Arcade game page loads the kit in its head, before the game runs', (
 });
 test('real-time games that replay exactly opt in with data-exact, and the kit keeps the browser clock for itself', () => {
   const dir = new URL('../void-live-deploy/games/', import.meta.url);
-  for (const g of ['snake', 'void-breaker', 'voidquest', 'starfall-stacks', 'sky-guard', 'verse', 'skyway', 'void-breaker/courts']) assert.match(fs.readFileSync(new URL(g + '/index.html', dir), 'utf8'), /verse-play\.js" data-exact>/, g);
+  for (const g of ['snake', 'comet-chase', 'void-breaker', 'voidquest', 'starfall-stacks', 'sky-guard', 'verse', 'skyway', 'void-breaker/courts']) assert.match(fs.readFileSync(new URL(g + '/index.html', dir), 'utf8'), /verse-play\.js" data-exact>/, g);
   assert.doesNotMatch(src.replace(/var n(ST|SI|CT|RAF|CAF|Perf) = [^;]*;/, ''), /[^.\w]setTimeout\(|[^.\w]requestAnimationFrame\(/);
 });

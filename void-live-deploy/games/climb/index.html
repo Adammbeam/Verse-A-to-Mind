@@ -29,18 +29,34 @@
   #panel{text-align:left;max-height:90%;overflow:auto}#panel table{width:100%;font-size:14px;border-collapse:collapse}#panel td{padding:2px 4px}#panel td+td{text-align:right;font-weight:700}
   #pad{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px auto 4px;width:min(100%,420px)}
   #pad button{font-size:18px;border-radius:12px;min-height:54px}#pad .fire{border-color:#ffd35a}
+  #lside,#rside{display:contents}#keys{display:none}
+  body[data-stage=tower]{--sky:#7fcfff;--sky2:#e8f8ff;--gl:#ffd35a}body[data-stage=jungle]{--sky:#1f6b3f;--sky2:#8fd49a;--gl:#7fe0ff}body[data-stage=dojo]{--sky:#d98a45;--sky2:#ffe6b8;--gl:#ff9a5a}
+  /* desktop: the picture takes the full height, a scenery backdrop that follows the stage fills the sides, and the scoreboard and buttons sit in glass panels either side */
+  @media (min-width:900px) and (min-height:520px) and (min-aspect-ratio:5/4){
+    body{display:grid;grid-template-columns:minmax(250px,1fr) auto minmax(250px,1fr);column-gap:20px;max-width:none;margin:0;padding:10px 24px;align-items:start;background:radial-gradient(ellipse at 50% 30%,var(--sky2,#e8f8ff) 0,var(--sky,#7fcfff) 45%,#2a1a0d 130%);transition:background .6s}
+    html{background:#2a1a0d}
+    #lside,#rside{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;background:#1a0f08b8;border:1px solid color-mix(in srgb,var(--gl,#ffd35a) 60%,transparent);backdrop-filter:blur(5px);align-self:start;margin-top:8px}
+    #lside{justify-self:end;width:min(100%,330px)}#rside{justify-self:start;width:min(100%,330px)}
+    #stage{height:calc(100dvh - 20px);width:auto;aspect-ratio:3/4;max-width:100%}
+    h1{font-size:26px;margin:4px 0}#how{white-space:normal;font-size:14px}.hud{flex-direction:column;gap:2px;font-size:20px}
+    #lside .bar a,#lside .bar button{min-height:48px;font-size:16px}
+    #pad{grid-template-columns:repeat(3,1fr);width:100%;margin:0}#pad button{min-height:68px;font-size:22px}#pad [data-k=up]{grid-column:2;grid-row:1}#pad [data-k=left]{grid-column:1;grid-row:2}#pad [data-k=down]{grid-column:2;grid-row:2}#pad [data-k=right]{grid-column:3;grid-row:2}#pad [data-k=jump]{grid-column:1/3;grid-row:3}#pad [data-k=punch]{grid-column:3;grid-row:3}
+    #keys{display:block;margin:0;font-size:13px;color:#e0d4ff}
+  }
 </style>
+<script src="/games/verse-play.js" data-exact></script>
 </head>
 <body>
-<div class="bar"><a href="/arcade/" aria-label="Back to the Arcade">←</a><button id="pause" aria-label="Pause">Pause</button><button id="new">New</button><button id="stats">Bests</button><button id="sound">Sound off</button></div>
+<div id="lside"><div class="bar"><a href="/arcade/" aria-label="Back to the Arcade">←</a><button id="pause" aria-label="Pause">Pause</button><button id="new">New</button><button id="stats">Bests</button><button id="sound">Sound off</button></div>
 <h1>Verse Climb <small id="sub">Story</small></h1>
 <p id="how">← → run, ↑ ↓ climb or duck, Space jump, F punch. Tap the picture to jump.</p>
 <div class="hud"><span id="score">Score 0</span><span id="wave">Treehouse</span><span id="best">Best 0</span></div>
+</div>
 <div id="stage"><canvas id="c" width="480" height="640" aria-label="Verse Climb"></canvas>
 <div id="overlay"><h2>Verse Climb</h2>
 <div class="row"><button data-mode="story">Story</button><button data-mode="tower">Treehouse</button><button data-mode="jungle">Jungle</button><button data-mode="dojo">Dojo</button><button data-mode="daily">Daily</button></div></div>
 <div id="panel" hidden></div></div>
-<div id="pad"><button data-k="left" aria-label="Left">◀</button><button data-k="up" aria-label="Climb up">▲</button><button data-k="down" aria-label="Climb down or duck">▼</button><button data-k="right" aria-label="Right">▶</button><button class="fire" data-k="jump" aria-label="Jump">Jump</button><button class="fire" data-k="punch" aria-label="Punch">Punch</button></div>
+<div id="rside"><div id="pad"><button data-k="left" aria-label="Left">◀</button><button data-k="up" aria-label="Climb up">▲</button><button data-k="down" aria-label="Climb down or duck">▼</button><button data-k="right" aria-label="Right">▶</button><button class="fire" data-k="jump" aria-label="Jump">Jump</button><button class="fire" data-k="punch" aria-label="Punch">Punch</button></div><p id="keys">Arrows or WASD move · Space jumps · F punches · P pauses</p></div>
 <script type="module" src="/games/climb/app.js"></script>
 <script type="module" src="/keep-screen.js"></script>
 </body>

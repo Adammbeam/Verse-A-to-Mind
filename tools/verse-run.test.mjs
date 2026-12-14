@@ -7,18 +7,20 @@ import { ZONES as B } from '../void-live-deploy/lib/verse-game/zones-b.js';
 import { ZONES as C } from '../void-live-deploy/lib/verse-game/zones-c.js';
 import { ZONES as D } from '../void-live-deploy/lib/verse-game/zones-d.js';
 import { ZONES as E } from '../void-live-deploy/lib/verse-game/zones-e.js';
+import { ZONES as F } from '../void-live-deploy/lib/verse-game/zones-f.js';
+import { ZONES as GG } from '../void-live-deploy/lib/verse-game/zones-g.js';
 import { FINALE } from '../void-live-deploy/lib/verse-game/finale.js';
-const ZONES = [...A, ...B, ...C, ...D, ...E], KINDS = ['shard', 'wisp', 'brick', 'pin', 'ball', 'seg', 'torp', 'card', 'key', 'flag', 'orb'];
+const ZONES = [...A, ...B, ...C, ...D, ...E, ...F, ...GG], KINDS = ['shard', 'wisp', 'brick', 'pin', 'ball', 'seg', 'torp', 'card', 'key', 'flag', 'orb'];
 const Z = (id) => ZONES.find((z) => z.id === id);
 function fakeApi(seed = 7) {
   let a = seed, t = 0; const log = { score: 0, cleared: 0, failed: [], stars: 0, hurt: 0 };
-  const api = { W: 360, H: 542, still: true, speed: 1, lap: 1, left: 30, beep() {}, burst() {}, shake() {}, say() {}, good() {},
+  const api = { runScore: 0, runLives: 4, W: 360, H: 542, still: true, speed: 1, lap: 1, left: 30, beep() {}, burst() {}, shake() {}, say() {}, good() {},
     get t() { return t; }, rand: () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; },
     score(v) { log.score += v; return v; }, star() { log.stars++; }, clear() { log.cleared++; }, fail(w) { log.failed.push(w); }, hurt() { log.hurt++; } };
   return { api, log, tick: (z, s) => { for (let i = 0; i < s * 60; i++) { t += 1 / 60; z.update(1 / 60); } } };
 }
-test('twelve worlds, each pointing at its full game, plus the all-at-once finale', () => {
-  assert.deepEqual(ZONES.map((z) => z.id), ['stacks', 'comet', 'breaker', 'bowling', 'baseball', 'serpent', 'orbit', 'memory', 'beacon', 'code', 'sweep', 'merge']);
+test('seventeen worlds, each pointing at its full game, plus the all-at-once finale', () => {
+  assert.deepEqual(ZONES.map((z) => z.id), ['stacks', 'comet', 'breaker', 'bowling', 'baseball', 'serpent', 'orbit', 'memory', 'beacon', 'code', 'sweep', 'merge', 'tap', 'color', 'climb', 'skyway', 'guard']);
   for (const z of ZONES) assert.match(z.game, /^\/games\/[a-z-]+\/$/);
   assert.equal(FINALE.id, 'finale');
 });
@@ -100,4 +102,32 @@ test('Merge Verse: equal orbs merge on a slide, star orbs from the last world, a
 });
 test('the finale holds the puzzle planets too: a colour lock, nulls in the wall, twin orbs', () => {
   const { api } = fakeApi(14); const z = FINALE.make(api); z.start({ debris: 2, kind: 'orb' }); const s = z.state(); assert.equal(s.lock, 0); assert.ok(s.nulls >= 1); assert.deepEqual(s.orbs, [2, 2]);
+});
+test('Star Tap: a lit star taps for points, a miss costs nothing, carried pieces light as gold stars', () => {
+  const { api, log, tick } = fakeApi(21); const z = Z('tap').make(api); z.start({ debris: 3, kind: 'pin' }); tick(z, 0.5);
+  const lit = z.state().lit; assert.ok(lit.length >= 1); z.tap((lit[0] + 1) % 20 === lit[0] ? 0 : lit.includes(0) ? 19 : 0); assert.equal(log.failed.length, 0);
+  const s0 = log.score; z.tap(lit[0]); assert.ok(log.score > s0 || z.state().tapped >= 1); assert.equal(z.state().tapped, 1);
+});
+test('Color Match: the INK counts, not the word; a wrong tap takes a point back', () => {
+  const { api, log } = fakeApi(22); const z = Z('color').make(api); z.start({ debris: 2, kind: 'orb' });
+  for (let i = 0; i < 3; i++) { const s = z.state(); z.pick(s.ink); } assert.equal(z.state().net, 3);
+  const wrong = ['red', 'blue', 'green', 'gold'].find((n) => n !== z.state().ink); z.pick(wrong); assert.equal(z.state().net, 2); assert.equal(z.state().streak, 0);
+  for (let i = 0; i < 40 && !log.cleared; i++) z.pick(z.state().ink); assert.equal(log.cleared, 1);
+});
+test('Number Climb: 1 to 16 in order clears the summit, a wrong hold only breaks the streak', () => {
+  const { api, log } = fakeApi(23); const z = Z('climb').make(api); z.start({ debris: 4, kind: 'seg' }); assert.deepEqual([...z.state().board].sort((a, b) => a - b), Array.from({ length: 16 }, (_, i) => i + 1));
+  const b = z.state().board; z.tap(b.indexOf(5)); assert.equal(z.state().next, 1); assert.equal(z.state().golds.length, 4);
+  for (let n = 1; n <= 16; n++) z.tap(z.state().board.indexOf(n)); assert.equal(log.cleared, 1);
+});
+test('Verse Skyway: the real flyer engine, a crash costs the run a heart, fire shoots, carried swimmers wait in the river', () => {
+  const { api, log, tick } = fakeApi(31); const z = Z('skyway').make(api); z.start({ debris: 3, kind: 'pin' }); assert.ok(z.engine.state.foes.filter((f) => f.kind === 'rescue').length >= 3);
+  z.press('act'); tick(z, 0.6); z.release('act'); assert.ok(z.engine.state.stats.shots >= 1); z.press('left'); tick(z, 3); z.release('left');
+  assert.ok(log.hurt + log.failed.length >= 1 || z.state().alive, 'drifting left hit the bank or flew on'); assert.ok(z.state().stretch >= 0);
+});
+test('Sky Garden Guard: the real formation engine, shots hit critters, power-up drops fall from carried pieces', () => {
+  const { api, log, tick } = fakeApi(32); const z = Z('guard').make(api); z.start({ debris: 3, kind: 'shard' }); assert.equal(z.state().drops, 3);
+  z.press('act'); for (let i = 0; i < 40; i++) { tick(z, 0.25); z.press('act'); } assert.ok(z.state().hits >= 1 || log.hurt >= 1, JSON.stringify(z.state()));
+});
+test('the finale holds the flyers too: a marching row to pop and a fuel tank that falls', () => {
+  const { api, tick } = fakeApi(33); const z = FINALE.make(api); z.start({ debris: 2, kind: 'flag' }); assert.equal(z.state().row, 7); z.press('act'); tick(z, 12); assert.ok(z.state().row <= 7);
 });
