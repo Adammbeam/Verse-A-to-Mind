@@ -1,10 +1,10 @@
 // Voidspire Descent — Verse's own turn-based tactical roguelike. Seeded rooms, telegraphed intents, stackable relics.
 import { runSummary, summarySvg } from '/lib/verse-world-bridge.js';
 import { howToStart, playing } from '/lib/how-to-start.js';
-const c = document.getElementById('c'), g = c.getContext('2d'), W = 320, H = 180, GW = 16, GH = 9, T = 20;
-g.imageSmoothingEnabled = false;
+import { makeArt } from './art.js';
+const c = document.getElementById('c'), g = c.getContext('2d'), GW = 16, GH = 9, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, art = makeArt(c, g, reduce, GW, GH);
 const hpEl = document.getElementById('hp'), depthEl = document.getElementById('depth'), roomEl = document.getElementById('room'), seedEl = document.getElementById('seed'), msg = document.getElementById('msg'), draftEl = document.getElementById('draft');
-const fit = () => { const s = Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H))); c.style.width = W * s + 'px'; c.style.height = H * s + 'px'; c.style.left = (innerWidth - W * s) / 2 + 'px'; c.style.top = (innerHeight - H * s) / 2 + 'px'; };
+const fit = () => art.resize(innerWidth < 600 ? 96 : 60, innerWidth < 600 ? 140 : 72); // clear of the score box, the buttons and the hint
 addEventListener('resize', fit); fit();
 let audio = null, muted = true;
 try { muted = localStorage.getItem('a2m.void.arcade.sound.v1') !== '1'; } catch (_) {}
@@ -63,14 +63,14 @@ function afterPlayer() {
     telegraph(e);
   }
   if (S.p.hp <= 0) { S.phase = 'dead'; msg.textContent = 'The spire took you at depth ' + S.depth + '. New run to try another seed.'; }
-  hud(); draw();
+  hud();
 }
 function draft() {
   const pool = RELICS.filter((r) => !S.relics.includes(r.id)); const picks = [];
   for (let i = 0; i < 3 && pool.length; i++) picks.push(pool.splice(Math.floor(S.rng() * pool.length), 1)[0]);
   S.phase = 'draft'; draftEl.style.display = 'flex'; draftEl.innerHTML = '<strong>Choose one relic for this run</strong>';
-  for (const r of picks) { const b = document.createElement('button'); b.type = 'button'; b.textContent = r.name + ' — ' + r.text; b.onclick = () => { S.relics.push(r.id); if (!S.codex.includes(r.id)) { S.codex.push(r.id); try { localStorage.setItem('a2m.voidspire.codex.v1', JSON.stringify(S.codex)); } catch (_) {} } draftEl.style.display = 'none'; S.phase = 'play'; build(); hud(); draw(); msg.textContent = r.name + ' joined the run. Relics found: ' + S.codex.length + '/' + RELICS.length + '.'; }; draftEl.appendChild(b); }
-  build(); hud(); draw();
+  for (const r of picks) { const b = document.createElement('button'); b.type = 'button'; b.textContent = r.name + ' — ' + r.text; b.onclick = () => { S.relics.push(r.id); if (!S.codex.includes(r.id)) { S.codex.push(r.id); try { localStorage.setItem('a2m.voidspire.codex.v1', JSON.stringify(S.codex)); } catch (_) {} } draftEl.style.display = 'none'; S.phase = 'play'; build(); hud(); msg.textContent = r.name + ' joined the run. Relics found: ' + S.codex.length + '/' + RELICS.length + '.'; }; draftEl.appendChild(b); }
+  build(); hud();
 }
 function move(dx, dy) {
   if (S.phase !== 'play') return;
@@ -87,20 +87,12 @@ function skill(n) {
   if (n === 3) { S.p.hp = Math.min(S.p.mhp, S.p.hp + 5); msg.textContent = 'Mended 5 HP.'; }
   beep(560); afterPlayer();
 }
-function draw() {
-  g.fillStyle = '#0a0f22'; g.fillRect(0, 0, W, H);
-  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const t = S.grid[y][x]; g.fillStyle = t === '#' ? '#2b3a6b' : '#141a35'; g.fillRect(x * T, y * T, T, T); }
-  for (const e of S.enemies) if (e.hp > 0) { if (e.intent) { g.strokeStyle = '#ff6b7e'; g.lineWidth = 2; g.strokeRect(e.intent[0] * T + 2, e.intent[1] * T + 2, T - 4, T - 4); } g.fillStyle = e.boss ? '#ff6b7e' : '#a58bff'; g.fillRect(e.x * T + 4, e.y * T + 4, T - 8, T - 8); g.fillStyle = '#0a0f22'; g.fillRect(e.x * T + 6, e.y * T + 6, T - 12, 2); }
-  g.fillStyle = '#f4d58d'; g.fillRect(S.p.x * T + 3, S.p.y * T + 3, T - 6, T - 6);
-  g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(S.p.x * T + 1, S.p.y * T + 1, T - 2, T - 2);
-  g.fillStyle = '#141028'; g.font = 'bold 8px monospace'; g.fillText('YOU', S.p.x * T + 2, S.p.y * T + 13);
-  g.fillStyle = '#e8e6f5'; g.font = '11px monospace'; g.fillText('Gold YOU  ·  purple enemy  ·  red box = incoming', 4, H - 6);
-  g.fillText('Move: arrows or WASD. Bump to strike. 1 spark  2 frost  3 mend', 4, 12);
-}
+let prevT = 0;
+const frame = (now) => { art.draw(S, now, Math.min(0.05, (now - prevT) / 1000 || 0.016)); prevT = now; requestAnimationFrame(frame); };
 addEventListener('keydown', (e) => { if (!playing()) return; const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   if (k === 'arrowup' || k === 'w') move(0, -1); if (k === 'arrowdown' || k === 's') move(0, 1); if (k === 'arrowleft' || k === 'a') move(-1, 0); if (k === 'arrowright' || k === 'd') move(1, 0);
   if (k === '1' || k === '2' || k === '3') skill(Number(k)); });
-c.addEventListener('pointerdown', (e) => { if (!playing() || S.phase !== 'play') return; const r = c.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * W / T), y = Math.floor((e.clientY - r.top) / r.height * H / T); const dx = x - S.p.x, dy = y - S.p.y; if (Math.abs(dx) + Math.abs(dy) === 1) move(dx, dy); });
+c.addEventListener('pointerdown', (e) => { if (!playing() || S.phase !== 'play') return; const r = c.getBoundingClientRect(), [x, y] = art.cellAt(e.clientX - r.left, e.clientY - r.top); const dx = x - S.p.x, dy = y - S.p.y; if (Math.abs(dx) + Math.abs(dy) === 1) move(dx, dy); });
 document.getElementById('new').onclick = () => { newRun(); };
 howToStart('roguelike');
 document.getElementById('runcard').onclick = async () => {
@@ -109,6 +101,6 @@ document.getElementById('runcard').onclick = async () => {
   catch (_) { msg.textContent = 'Run card ready — ' + svg.length + ' chars: ' + svg.slice(0, 60) + '…'; }
   beep(760);
 };
-newRun();
+newRun(); requestAnimationFrame(frame);
 // one state shape for agents and the readout panel (games/verse-play.js)
 window.verseGame && window.verseGame.register({ title: 'Voidspire', state: () => ({ lives: S.p.hp, level: S.depth, phase: S.phase, turn: S.phase === 'play' ? 'you' : null, over: S.p.hp <= 0, positions: { you: { x: S.p.x, y: S.p.y }, enemies: S.enemies.map((e) => ({ x: e.x, y: e.y, hp: e.hp })) }, maxHp: S.p.mhp, shield: S.p.shield, room: TYPES[S.room], turns: S.turns, runSeed: S.seed, map: S.grid.map((r) => (Array.isArray(r) ? r.join('') : r)) }) });
