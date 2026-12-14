@@ -2,7 +2,7 @@
 // makes them catchable, side tunnels wrap, lives and levels move on, a turn pressed early is kept, and a save restores the exact game.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, MAZES, WISPS, RUSH, mazeOrder, dailySeed, speeds, TICK } from '../void-live-deploy/lib/comet-chase/engine.js';
+import { createGame, MAZES, WISPS, RUSH, DASH, DIRS, mazeOrder, dailySeed, speeds, TICK } from '../void-live-deploy/lib/comet-chase/engine.js';
 
 const run = (g, sec) => { for (let i = 0; i < Math.round(sec / TICK); i++) g.tick(); };
 const play = (g) => { for (let i = 0; i < 1000 && g.state.phase !== 'play'; i++) g.tick(); };
@@ -132,14 +132,16 @@ export function towardDust(s) {
   return s.comet.want;
 }
 
-test('the arcade lists Comet Chase next to Maze Dash, an ask finds it, and Maze Dash links to it', async () => {
+test('the arcade lists Comet Chase once, Maze Dash asks and links land on its Dash mode', async () => {
   const { readFileSync } = await import('node:fs');
   const { GAMES } = await import('../void-live-deploy/lib/arcade-list.js'), { verseGameOf } = await import('../void-live-deploy/skills/verse-game.js');
-  const ids = GAMES.map((x) => x.id); assert.equal(ids.indexOf('comet-chase'), ids.indexOf('maze-dash') + 1);
+  const ids = GAMES.map((x) => x.id); assert.equal(ids.includes('maze-dash'), false, 'Maze Dash is a mode of Comet Chase now, not its own entry');
   assert.equal(GAMES.find((x) => x.id === 'comet-chase').where, '/games/comet-chase/');
   assert.equal(verseGameOf('play comet chase')?.id, 'comet-chase');
-  for (const page of ['arcade/index.html', 'games/maze-dash/index.html']) assert.match(readFileSync(new URL('../void-live-deploy/' + page, import.meta.url), 'utf8'), /\/games\/comet-chase\//, page);
+  for (const page of ['arcade/index.html']) assert.match(readFileSync(new URL('../void-live-deploy/' + page, import.meta.url), 'utf8'), /\/games\/comet-chase\//, page);
   assert.ok(JSON.parse(readFileSync(new URL('../data/game-manifest.json', import.meta.url), 'utf8')).games['comet-chase']);
+  const ask = verseGameOf('play maze dash'); assert.equal(ask?.id, 'comet-chase'); assert.equal(ask.where, '/games/comet-chase/?mode=dash');
+  assert.match(readFileSync(new URL('../void-live-deploy/games/maze-dash/index.html', import.meta.url), 'utf8'), /location\.replace\('\/games\/comet-chase\/\?mode=dash'/);
 });
 
 test('rush: a five-minute run that heats up as you score, cools after a hit, and ends when time runs out', () => {
@@ -195,4 +197,14 @@ test('rush is tuned to last: six lives, lives back at 7,500 then each x1.6 (at m
   s.lives = 9; s.score = 11995; teleport(s, '.'); g.tick(); assert.equal(s.lives, 9, 'never more than nine');
   s.wave = 6; s.waveT = 0.01; g.tick(); g.tick(); assert.ok(Number.isFinite(s.waveT), 'the waves loop in rush'); 
   const c = createGame({ seed: 30 }); play(c); c.state.wave = 6; c.state.waveT = 0.01; c.state.lives = 99; c.tick(); c.tick(); assert.equal(c.state.waveT, Infinity, 'classic ends in chase as before');
+});
+
+test('dash (Maze Dash folded in): no wisps, a beacon at the far end, ten beacons end the run, a new maze every five', () => {
+  const g = createGame({ seed: 4, mode: 'dash' }), s = g.state; assert.equal(s.wisps.length, 0); assert.ok(s.goal && s.goal.steps > 10);
+  const route = () => { const c = s.comet, w = s.maze[0].length, sx = Math.round(c.x), sy = Math.round(c.y), prev = new Map([[sx + ',' + sy, null]]), q = [[sx, sy]];
+    while (q.length) { const [x, y] = q.shift(); if (x === s.goal.x && y === s.goal.y) { let k = x + ',' + y, d = null; while (prev.get(k)) [k, d] = prev.get(k); return d; }
+      for (const [d, [dx, dy]] of Object.entries(DIRS)) { const nx = ((x + dx) % w + w) % w, ny = y + dy, ch = (s.maze[ny] || '')[nx]; if (!ch || '#-G'.includes(ch) || prev.has(nx + ',' + ny)) continue; prev.set(nx + ',' + ny, [x + ',' + y, d]); q.push([nx, ny]); } } };
+  for (let n = 0; s.phase !== 'over' && n < 60 * 400; n++) { if (s.phase === 'play' && s.goal) { const d = route(); if (d) g.input(d); } g.tick(); }
+  assert.equal(s.phase, 'over'); assert.equal(s.beacons, DASH.beacons); assert.equal(s.level, 2); assert.ok(s.score >= DASH.beacons * DASH.floor && s.dashTotal > 10);
+  assert.equal(s.events.filter((e) => e.type === 'beacon').length >= 1, true);
 });

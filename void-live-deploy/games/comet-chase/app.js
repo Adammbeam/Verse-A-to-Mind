@@ -1,7 +1,7 @@
 // Comet Chase in the browser: draws lib/comet-chase's state on a canvas and feeds it keys, swipes and buttons.
 // The rules live in the engine; this page only paints, listens, keeps the best score and autosaves the run on this device.
 // Agents: window.cometChase.state is the whole game as plain data; input(dir), pause(), resume(), newGame(opts), step(ticks) drive it.
-import { createGame, WISPS, TICK, dailySeed } from '/lib/comet-chase/engine.js';
+import { createGame, WISPS, TICK, dailySeed, DASH } from '/lib/comet-chase/engine.js';
 
 const $ = (id) => document.getElementById(id);
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* private window: still playable */ } }, del: (k) => { try { localStorage.removeItem(k); } catch (_) { /* fine */ } } };
@@ -13,12 +13,13 @@ let g = null, paused = true, started = false, tile = 20, dpr = 1, wallsFor = '',
 let soundOn = store.get(K.sound) === '1', relaxed = store.get(K.relaxed) === '1', daily = qs.has('daily'), seen = 0, fps = 0;
 let legendHtml = '';
 let play = qs.get('mode') || store.get(K.mode) || 'classic', fx = [], shake = 0;
-const MODES = ['classic', 'rush', 'duel'], MODE_NAME = { classic: 'Classic', rush: 'Rush 5:00', duel: 'Duel' };
+const MODES = ['classic', 'rush', 'duel', 'dash'], MODE_NAME = { classic: 'Classic', rush: 'Rush 5:00', duel: 'Duel', dash: 'Dash' };
+if (!MODES.includes(play)) play = 'classic';
 
 // ---- sound: short original blips, off until asked for (as in Maze Dash)
 let audio = null;
 function blip(f, len = 0.07, type = 'sine', vol = 0.035) { if (!soundOn) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), v = audio.createGain(); o.type = type; o.frequency.value = f; v.gain.value = vol; o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime + len); } catch (_) { /* no audio */ } }
-const SOUNDS = { burst: () => [400, 300, 200].forEach((f, i) => setTimeout(() => blip(f, 0.12, 'square', 0.025), i * 60)), surge: () => blip(1500, 0.2, 'triangle'), woke: () => blip(240, 0.06, 'triangle'), refill: () => blip(1000, 0.1), near: () => blip(160, 0.12, 'sine', 0.05), 'time-up': () => blip(220, 0.4), power: () => { blip(520, 0.09); setTimeout(() => blip(780, 0.12), 80); }, caught: () => blip(980, 0.1, 'triangle'), hit: () => { blip(300, 0.2, 'sawtooth', 0.03); setTimeout(() => blip(180, 0.3, 'sawtooth', 0.03), 160); }, bonus: () => blip(1200, 0.12, 'triangle'), cleared: () => [660, 880, 1100].forEach((f, i) => setTimeout(() => blip(f, 0.1), i * 90)), 'extra-life': () => blip(1320, 0.15), 'bonus-appears': () => blip(900, 0.05) };
+const SOUNDS = { beacon: () => [880, 1320].forEach((f, i) => setTimeout(() => blip(f, 0.1, 'triangle'), i * 70)), burst: () => [400, 300, 200].forEach((f, i) => setTimeout(() => blip(f, 0.12, 'square', 0.025), i * 60)), surge: () => blip(1500, 0.2, 'triangle'), woke: () => blip(240, 0.06, 'triangle'), refill: () => blip(1000, 0.1), near: () => blip(160, 0.12, 'sine', 0.05), 'time-up': () => blip(220, 0.4), power: () => { blip(520, 0.09); setTimeout(() => blip(780, 0.12), 80); }, caught: () => blip(980, 0.1, 'triangle'), hit: () => { blip(300, 0.2, 'sawtooth', 0.03); setTimeout(() => blip(180, 0.3, 'sawtooth', 0.03), 160); }, bonus: () => blip(1200, 0.12, 'triangle'), cleared: () => [660, 880, 1100].forEach((f, i) => setTimeout(() => blip(f, 0.1), i * 90)), 'extra-life': () => blip(1320, 0.15), 'bonus-appears': () => blip(900, 0.05) };
 
 // ---- a game: free play gets a fresh seed; Daily uses today's date, so everyone gets the same maze order
 function newGame(opts = {}) {
@@ -26,7 +27,7 @@ function newGame(opts = {}) {
   const seed = opts.seed ?? (qs.has('seed') ? +qs.get('seed') : daily ? dailySeed() : Math.floor(Math.random() * 1e9));
   play = opts.mode ?? play; store.set(K.mode, play); if (play === 'duel') daily = false;
   legendHtml = ''; shake = 0; $('meter').hidden = true; best = bestFor(); // nothing from the last mode's HUD carries over
-  g = createGame({ seed, relaxed, daily, mode: play === 'rush' ? 'rush' : 'classic', duel: play === 'duel' }); seen = 0; fx = []; stat((t) => { t.games++; const d = dailySeed(); if (!t.days.includes(d)) t.days = [...t.days.slice(-60), d]; }); trail = []; started = true; store.del(K.save); hideOverlay(); setPaused(false); paint();
+  g = createGame({ seed, relaxed, daily, mode: play === 'rush' || play === 'dash' ? play : 'classic', duel: play === 'duel' }); seen = 0; fx = []; stat((t) => { t.games++; const d = dailySeed(); if (!t.days.includes(d)) t.days = [...t.days.slice(-60), d]; }); trail = []; started = true; store.del(K.save); hideOverlay(); setPaused(false); paint();
 }
 function resumeFrom(text) { g = createGame().load(text); g.setRelaxed(relaxed); seen = g.state.evN || 0; started = true; daily = g.state.daily; play = g.state.duel ? 'duel' : g.state.play === 'rush' ? 'rush' : 'classic'; best = bestFor(g.state); paint(); }
 function setPaused(p) { paused = p; $('pause').setAttribute('aria-pressed', String(p)); $('pause').textContent = p ? 'Play' : 'Pause'; if (p && g && started) autosave(); }
@@ -64,7 +65,7 @@ for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) stage.addEventL
 $('pause').onclick = () => (paused ? resumeNow() : pauseNow());
 $('new').onclick = () => newGame();
 // Mode opens a small picker; leaving a run that is under way asks first
-const PICKS = [['Classic', { mode: 'classic', daily: false }], ['Rush 5:00', { mode: 'rush', daily: false }], ['Duel', { mode: 'duel', daily: false }], ['Daily', { mode: 'classic', daily: true }]];
+const PICKS = [['Classic', { mode: 'classic', daily: false }], ['Rush 5:00', { mode: 'rush', daily: false }], ['Dash', { mode: 'dash', daily: false }], ['Duel', { mode: 'duel', daily: false }], ['Daily', { mode: 'classic', daily: true }]];
 const underway = () => !!(g && started && g.state.phase !== 'over' && (g.state.score > 0 || g.state.lives < (g.state.play === 'rush' ? 6 : 3)));
 function choose(label, opts) {
   if (!underway()) return newGame(opts);
@@ -72,12 +73,13 @@ function choose(label, opts) {
 }
 function pickMode() {
   if (g && started && !paused) setPaused(true);
-  overlay('Pick a mode', 'Classic: clear the lanes level by level. Rush: five minutes, score all you can. Duel: a second person steers Nova. Daily: today’s maze, the same for everyone.',
+  overlay('Pick a mode', 'Classic: clear the lanes level by level. Rush: five minutes, score all you can. Dash: no wisps, race to ten beacon stars (Maze Dash lives here now). Duel: a second person steers Nova. Daily: today’s maze, the same for everyone.',
     [...PICKS.map(([label, opts]) => [label, () => choose(label, opts)]), ['Cancel', () => (started ? resumeNow() : titleCard())]]);
 }
 $('mode').onclick = pickMode;
+$('dashmode').onclick = () => choose('Dash', { mode: 'dash', daily: false });
 $('burst').onclick = () => g?.burst();
-$('stats').onclick = () => { setPaused(true); const t = stats(); overlay('Your stats', 'Games ' + t.games + ' · best Classic ' + (t.best.classic || 0) + ' · best Rush ' + (t.best.rush || 0) + ' · best Duel ' + (t.best.duel || 0) + ' · highest level ' + t.bestLevel + ' · wisps caught ' + t.caught + ' · longest chain ' + t.bestChain + ' · days played ' + t.days.length + ' · daily streak ' + streak(t), [['Resume', resumeNow]]); };
+$('stats').onclick = () => { setPaused(true); const t = stats(); overlay('Your stats', 'Games ' + t.games + ' · best Classic ' + (t.best.classic || 0) + ' · best Rush ' + (t.best.rush || 0) + ' · best Duel ' + (t.best.duel || 0) + ' · best Dash ' + (t.best.dash || 0) + (t.mazeDashBest ? ' · Maze Dash best (before the merge) ' + t.mazeDashBest : '') + ' · highest level ' + t.bestLevel + ' · wisps caught ' + t.caught + ' · longest chain ' + t.bestChain + ' · days played ' + t.days.length + ' · daily streak ' + streak(t), [['Resume', resumeNow]]); };
 $('relaxed').onclick = () => { relaxed = !relaxed; store.set(K.relaxed, relaxed ? '1' : '0'); g?.setRelaxed(relaxed); paint(); };
 $('daily').onclick = () => (g?.state.daily ? choose('Classic', { mode: 'classic', daily: false }) : choose('Daily', { mode: 'classic', daily: true }));
 $('sound').onclick = () => { soundOn = !soundOn; store.set(K.sound, soundOn ? '1' : '0'); paint(); blip(700); };
@@ -85,9 +87,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && !pa
 addEventListener('pagehide', autosave);
 
 // ---- stats kept on this device
-function stats() { let t = null; try { t = JSON.parse(store.get(K.stats) || 'null'); } catch (_) { /* reset */ } const o = { games: 0, caught: 0, bestChain: 0, bestLevel: 1, bestRush: 0, days: [], ...(t || {}) }; o.best = { classic: +store.get(K.best) || 0, rush: o.bestRush || 0, duel: 0, ...(o.best || {}) }; return o; }
+function stats() { let t = null; try { t = JSON.parse(store.get(K.stats) || 'null'); } catch (_) { /* reset */ } const o = { games: 0, caught: 0, bestChain: 0, bestLevel: 1, bestRush: 0, days: [], ...(t || {}) }; o.best = { classic: +store.get(K.best) || 0, rush: o.bestRush || 0, duel: 0, dash: 0, ...(o.best || {}) }; o.mazeDashBest = +store.get('a2m.maze-dash.best.v1') || 0; return o; }
 // each mode keeps its own best; the daily keeps today's best under its own key
-const kindOf = (st) => (st ? (st.play === 'rush' ? 'rush' : st.duel ? 'duel' : 'classic') : play === 'rush' ? 'rush' : play === 'duel' ? 'duel' : 'classic');
+const kindOf = (st) => (st ? (st.play === 'rush' || st.play === 'dash' ? st.play : st.duel ? 'duel' : 'classic') : MODES.includes(play) ? play : 'classic');
 function bestFor(st) { return stats().best[kindOf(st)] || 0; }
 function keepBest(st) { const k = kindOf(st); if (st.score <= (stats().best[k] || 0)) return; stat((t) => { t.best[k] = st.score; if (k === 'rush') t.bestRush = st.score; }); if (k === 'classic') store.set(K.best, String(st.score)); }
 function stat(fn) { const t = stats(); fn(t); store.set(K.stats, JSON.stringify(t)); }
@@ -147,6 +149,7 @@ function draw(now) {
     if (c === '.') { ctx.fillStyle = '#cfe3ff'; star(ctx, cx, cy, T * 0.13, 4, 0.4); ctx.fill(); }
     else if (c === 'o') { ctx.fillStyle = '#ffd86b'; ctx.shadowColor = '#ffd86b'; ctx.shadowBlur = 10; star(ctx, cx, cy, T * 0.38 * tw, 5, 0.45); ctx.fill(); ctx.shadowBlur = 0; }
   }
+  if (s.goal) { const gx = (s.goal.x + 0.5) * T, gy = (s.goal.y + 0.5) * T, p = 1 + Math.sin(now / 160) * 0.15; ctx.save(); ctx.translate(gx, gy); ctx.scale(p, p); ctx.fillStyle = '#ffd86b'; ctx.shadowColor = '#ffd86b'; ctx.shadowBlur = 14; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = (i % 2 ? 0.2 : 0.46) * T; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.restore(); }
   if (s.bonus) { const bx = (s.bonus.x + 0.5) * T, by = (s.bonus.y + 0.5) * T; ctx.fillStyle = '#ff9b5c'; ctx.beginPath(); ctx.arc(bx, by, T * 0.28, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffcf9e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx - T * 0.2, by - T * 0.2); ctx.lineTo(bx - T * 0.6, by - T * 0.55); ctx.stroke(); }
   // the comet: a white-blue head with a fading tail along the lane it came from
   const c = s.comet, hx = (c.x + 0.5) * T, hy = (c.y + 0.5) * T;
@@ -191,8 +194,8 @@ function paint() {
   if (!g) return; const s = g.state;
   if (!s.daily && s.score > best) { best = s.score; keepBest(s); }
   if (s.daily) { const k = K.day + s.seed; if (s.score > (+store.get(k) || 0)) store.set(k, String(s.score)); }
-  $('score').textContent = 'Score ' + s.score; $('best').textContent = s.daily ? 'Today’s best ' + (store.get(K.day + s.seed) || 0) : 'Best ' + { classic: 'Classic', rush: 'Rush', duel: 'Duel' }[kindOf(s)] + ' ' + (best || '—');
-  $('lives').textContent = 'Lives ' + s.lives; $('level').textContent = s.play === 'rush' ? Math.floor(s.timeLeft / 60) + ':' + String(Math.floor(s.timeLeft % 60)).padStart(2, '0') + ' · heat ' + s.heat : s.duel ? 'Nova caught you ' + s.novaCatches : 'Level ' + s.level;
+  $('score').textContent = 'Score ' + s.score; $('best').textContent = s.daily ? 'Today’s best ' + (store.get(K.day + s.seed) || 0) : 'Best ' + { classic: 'Classic', rush: 'Rush', duel: 'Duel', dash: 'Dash' }[kindOf(s)] + ' ' + (best || '—');
+  $('lives').textContent = s.play === 'dash' ? '' : 'Lives ' + s.lives; $('burst').hidden = s.play === 'dash'; $('level').textContent = s.play === 'dash' ? 'Beacon ' + Math.min(DASH.beacons, s.beacons + 1) + '/' + DASH.beacons + ' · ' + s.dashT.toFixed(1) + 's' : s.play === 'rush' ? Math.floor(s.timeLeft / 60) + ':' + String(Math.floor(s.timeLeft % 60)).padStart(2, '0') + ' · heat ' + s.heat : s.duel ? 'Nova caught you ' + s.novaCatches : 'Level ' + s.level;
   const word = { out: s.mode === 'chase' ? 'hunting' : 'scatter', pale: 'pale', eyes: 'going home', home: 'home', pen: 'in pen', leave: 'leaving' };
   const tags = s.wisps.map((w, i) => [WISPS[i].color, { triangle: '▲', diamond: '◆', square: '■', hexagon: '⬢' }[WISPS[i].shape] + ' ' + w.name, ' ' + word[w.mode]]), train = (s.sleepers || []).filter((z) => z.state === 'trail').length;
   if (train) tags.push(['', '', 'train ' + train]);
@@ -213,7 +216,7 @@ function events() {
     if (e.type === 'caught') stat((t) => { t.caught++; t.bestChain = Math.max(t.bestChain, e.chain || 0); });
     if (e.type === 'over') stat((t) => { t.bestLevel = Math.max(t.bestLevel, g.state.level); if (g.state.play === 'rush' && !g.state.daily) { t.bestRush = Math.max(t.bestRush, g.state.score); t.best.rush = Math.max(t.best.rush || 0, g.state.score); } const d = dailySeed(); if (!t.days.includes(d)) t.days = [...t.days.slice(-60), d]; });
   }
-  if (g.state.phase === 'over' && !paused) { setPaused(true); store.del(K.save); overlay('Game over', 'Score ' + g.state.score + ' on level ' + g.state.level + '. Best ' + (g.state.daily ? 'today ' + (store.get(K.day + g.state.seed) || 0) : best) + '.', [['Play again', () => newGame()]]); }
+  if (g.state.phase === 'over' && !paused) { setPaused(true); store.del(K.save); overlay(g.state.play === 'dash' ? 'All ' + DASH.beacons + ' beacons!' : 'Game over', (g.state.play === 'dash' ? DASH.beacons + ' beacons in ' + g.state.dashTotal.toFixed(1) + 's. Score ' + g.state.score : 'Score ' + g.state.score + ' on level ' + g.state.level) + '. Best ' + (g.state.daily ? 'today ' + (store.get(K.day + g.state.seed) || 0) : best) + '.', [['Play again', () => newGame()]]); }
 }
 // ---- the loop: fixed 60 Hz steps so speed is the same on every screen, drawn once per frame
 let last = 0, acc = 0, frames = 0, fpsT = 0, saveT = 0;
@@ -231,13 +234,13 @@ const saved = store.get(K.save);
 if (saved && !qs.has('seed')) {
   try { resumeFrom(saved); const s = g.state; setPaused(true); overlay('Welcome back', 'Your run is where you left it: level ' + s.level + ', score ' + s.score + ', ' + s.lives + ' lives.', [['Resume', resumeNow], ['New game', () => newGame()]]); } catch (_) { store.del(K.save); }
 }
-if (!g) { g = createGame({ seed: qs.has('seed') ? +qs.get('seed') : daily ? dailySeed() : 1, relaxed, daily, mode: play === 'rush' ? 'rush' : 'classic', duel: play === 'duel' }); started = false; best = bestFor(g.state); setPaused(true); paint();
+if (!g) { g = createGame({ seed: qs.has('seed') ? +qs.get('seed') : daily ? dailySeed() : 1, relaxed, daily, mode: play === 'rush' || play === 'dash' ? play : 'classic', duel: play === 'duel' }); started = false; best = bestFor(g.state); setPaused(true); paint();
   titleCard(); }
-function titleCard() { overlay('Comet Chase', 'Four void wisps hunt the lanes. ' + WISPS.map((w) => w.name + ' ' + w.habit).join('; ') + '.', [['Start', () => newGame({ mode: 'classic', daily: false })], ['Rush 5:00', () => newGame({ mode: 'rush', daily: false })], ['Daily maze', () => newGame({ mode: 'classic', daily: true })], ['Duel (2 people)', () => newGame({ mode: 'duel', daily: false })]]); }
+function titleCard() { overlay('Comet Chase', 'Four void wisps hunt the lanes. ' + WISPS.map((w) => w.name + ' ' + w.habit).join('; ') + '.', [[play === 'dash' ? 'Start Dash' : 'Start', () => newGame({ mode: play === 'dash' ? 'dash' : 'classic', daily: false })], ['Rush 5:00', () => newGame({ mode: 'rush', daily: false })], ...(play === 'dash' ? [['Classic', () => newGame({ mode: 'classic', daily: false })]] : [['Dash', () => newGame({ mode: 'dash', daily: false })]]), ['Daily maze', () => newGame({ mode: 'classic', daily: true })], ['Duel (2 people)', () => newGame({ mode: 'duel', daily: false })]]); }
 requestAnimationFrame(loop);
 
 const snap = () => { const s = g.state; return { title: 'Comet Chase', phase: s.phase, paused, started, score: s.score, best, lives: s.lives, level: s.level, maze: s.maze.slice(), mazeName: s.mazeName, dustLeft: s.dustLeft,
   comet: { x: +s.comet.x.toFixed(3), y: +s.comet.y.toFixed(3), dir: s.comet.dir, want: s.comet.want }, wisps: s.wisps.map((w, i) => ({ name: w.name, habit: WISPS[i].habit, x: +w.x.toFixed(3), y: +w.y.toFixed(3), dir: w.dir, mode: w.mode === 'pale' ? 'frightened' : w.mode })),
-  play: s.play, duel: !!s.duel, timeLeft: s.timeLeft, heat: s.heat, bursts: s.bursts, streak: s.streak, slowMotion: s.slowT > 0, novaCatches: s.novaCatches, sleepers: (s.sleepers || []).map((z) => ({ x: +z.x.toFixed(3), y: +z.y.toFixed(3), state: z.state })), stats: stats(),
+  play: s.play, duel: !!s.duel, goal: s.goal, beacons: s.beacons, dashTime: s.play === 'dash' ? +s.dashT.toFixed(2) : null, timeLeft: s.timeLeft, heat: s.heat, bursts: s.bursts, streak: s.streak, slowMotion: s.slowT > 0, novaCatches: s.novaCatches, sleepers: (s.sleepers || []).map((z) => ({ x: +z.x.toFixed(3), y: +z.y.toFixed(3), state: z.state })), stats: stats(),
   mode: s.mode, frightenedLeft: +s.paleT.toFixed(2), bonus: s.bonus, seed: s.seed, daily: !!s.daily, relaxed, fps, tile, events: s.events.slice(-10), savedRun: !!store.get(K.save) }; };
 window.cometChase = { get state() { return snap(); }, input: steer, inputNova: (d) => g.inputNova(d), burst: () => g.burst(), pause: pauseNow, resume: resumeNow, newGame, step(n = 1) { for (let i = 0; i < n; i++) g.tick(TICK); events(); paint(); return snap(); }, legend: WISPS.map((w) => ({ name: w.name, habit: w.habit, color: w.color, shape: w.shape })) };

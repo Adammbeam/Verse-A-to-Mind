@@ -112,6 +112,9 @@ export function speeds(level, relaxed) {
 // that clears the hunters after 150 grains in a row without a hit. duel: a second person steers Nova (inputNova).
 // Rush is tuned so a steady player sees the whole five minutes (tested with a careful autopilot over eight seeds): six lives,
 // a life back at 7,500 points and then at each ×1.6 of that (most 9), wisps a touch slower at the start, and scatter and chase keep taking turns instead of ending in all-out chase.
+// dash (Maze Dash, folded in): no wisps; a beacon star waits at the far end of the lanes from the start. Reach it quickly: each beacon is
+// worth 1,000 less 20 a second (at least 100); the next one lights at the tile farthest from where you stand, a new maze comes every five, stardust on the way still counts, and ten beacons end the run. Best time to all five is kept.
+export const DASH = { beacons: 10, perMaze: 5, base: 1000, perSecond: 20, floor: 100 };
 export const RUSH = { seconds: 300, heatStep: 6000, heatMax: 8, surgeEvery: 150, bursts: 2, sleepers: 3, lives: 6, lifeEvery: 7500, wispStart: 0.85 };
 export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'classic', duel = false } = {}) {
   let s;
@@ -131,7 +134,7 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
     if (mode === 'rush') st.lives = RUSH.lives;
     loadMaze(st); return st;
   }
-  function extras() { return { nextLife: mode === 'rush' ? RUSH.lifeEvery : null, play: mode, duel, timeLeft: mode === 'rush' ? RUSH.seconds : null, heatPts: 0, heat: 0, bursts: RUSH.bursts, slowT: 0, slowCd: 0, sleepers: [], hist: [], streak: 0, caught: 0, bestChain: 0, novaWant: null, novaCatches: 0 }; }
+  function extras() { return { dashT: 0, dashTotal: 0, beacons: 0, goal: null, nextLife: mode === 'rush' ? RUSH.lifeEvery : null, play: mode, duel, timeLeft: mode === 'rush' ? RUSH.seconds : null, heatPts: 0, heat: 0, bursts: RUSH.bursts, slowT: 0, slowCd: 0, sleepers: [], hist: [], streak: 0, caught: 0, bestChain: 0, novaWant: null, novaCatches: 0 }; }
   function loadMaze(st) {
     const m = MAZES[st.order[(st.level - 1) % MAZES.length]];
     st.maze = m.rows.slice(); st.mazeName = m.name; st.mazeIndex = st.order[(st.level - 1) % MAZES.length]; st.sleepers = []; st.dustLeft = st.maze.join('').replace(/[^.o]/g, '').length; st.dustEaten = 0; st.bonusShown = 0; st.bonus = null;
@@ -143,8 +146,16 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
     st.door = [dx, dy]; st.start = [px, py];
     st.comet = { x: px, y: py, dir: 'left', want: 'left', moving: true };
     st.wisps = WISPS.map((w, i) => ({ name: w.name, x: i === 0 ? dx : dx - 1 + ((i - 1) % 3), y: i === 0 ? dy - 1 : dy + 1, dir: 'left', mode: i === 0 ? 'out' : 'pen', wait: w.release * (st.relaxed ? 1.4 : 1) }));
+    if (st.play === 'dash') { st.wisps = []; st.goal = farthest(st, px, py); st.dashT = 0; }
     st.wave = 0; st.waveT = WAVES[0]; st.mode = 'scatter'; st.paleT = 0; st.chain = 0; st.hist = []; st.slowT = 0;
     for (const z of st.sleepers || []) if (z.state !== 'gone') z.state = 'doze';
+  }
+  // the open tile the most steps away from the start: where a Dash beacon goes
+  function farthest(st, x0, y0) {
+    const w = st.maze[0].length, seen = new Map([[x0 + ',' + y0, 0]]), q = [[x0, y0]]; let far = [x0, y0], fd = 0;
+    while (q.length) { const [x, y] = q.shift(), d = seen.get(x + ',' + y); if (d > fd) { fd = d; far = [x, y]; }
+      for (const [dx, dy] of Object.values(DIRS)) { const nx = ((x + dx) % w + w) % w, ny = y + dy, ch = (st.maze[ny] || '')[nx]; if (!ch || '#-G'.includes(ch) || seen.has(nx + ',' + ny)) continue; seen.set(nx + ',' + ny, d + 1); q.push([nx, ny]); } }
+    return { x: far[0], y: far[1], steps: fd };
   }
   const W = () => s.maze[0].length, H = () => s.maze.length;
   const cell = (x, y) => (y < 0 || y >= H() ? '#' : s.maze[y][((x % W()) + W()) % W()]);
@@ -226,6 +237,12 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
     advance(c, (s.paleT > 0 ? sp.cometPale : sp.comet) * dt * slow * hot, steerComet, false);
     if (c.x !== cx0 || c.y !== cy0) { s.hist.push([c.x, c.y]); if (s.hist.length > 900) s.hist.shift(); }
     eat(); train(sp.comet * TICK * hot);
+    if (s.play === 'dash' && s.goal) { s.dashT += dt; if (Math.round(c.x) === s.goal.x && Math.round(c.y) === s.goal.y && Math.abs(c.x - s.goal.x) + Math.abs(c.y - s.goal.y) < 0.4) {
+      const v = Math.max(DASH.floor, Math.round(DASH.base - s.dashT * DASH.perSecond)); add(v); s.beacons++; s.dashTotal += s.dashT; s.goal = null;
+      emit('beacon', { value: v, time: +s.dashT.toFixed(2), beacons: s.beacons });
+      if (s.beacons >= DASH.beacons) { s.phase = 'over'; emit('over', { score: s.score, time: +s.dashTotal.toFixed(2) }); return s; }
+      if (s.beacons % DASH.perMaze === 0) { s.phase = 'cleared'; s.phaseT = 1.2; emit('cleared', { level: s.level }); return s; }
+      s.goal = farthest(s, Math.round(c.x), Math.round(c.y)); s.dashT = 0; } }
     s.wisps.forEach((w, i) => {
       if (w.mode === 'pen' || w.mode === 'leave' || w.mode === 'home') return penMove(w, dt, sp);
       const inTunnel = cell(Math.round(w.x), Math.round(w.y)) === 't';
@@ -244,7 +261,7 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
       if (ch === '.') add(POINTS.dust); else { add(POINTS.star); power(); }
       if (++s.streak % RUSH.surgeEvery === 0) sendHome('surge');
       if ((s.dustEaten === 60 || s.dustEaten === 140) && !s.bonus) { const [bx, by] = s.start; s.bonus = { x: bx, y: by, t: speeds(s.level, s.relaxed).bonusFor, value: POINTS.bonus[Math.min(s.level - 1, POINTS.bonus.length - 1)] }; s.bonusShown++; emit('bonus-appears', { value: s.bonus.value }); }
-      if (s.dustLeft === 0 && s.play !== 'rush') { s.phase = 'cleared'; s.phaseT = 1.8; emit('cleared', { level: s.level }); }
+      if (s.dustLeft === 0 && s.play !== 'rush' && s.play !== 'dash') { s.phase = 'cleared'; s.phaseT = 1.8; emit('cleared', { level: s.level }); }
     }
     if (s.play === 'rush') halves();
     if (s.bonus && Math.round(c.x) === s.bonus.x && Math.round(c.y) === s.bonus.y) { add(s.bonus.value); emit('bonus', { value: s.bonus.value }); if (s.bonus.refill) refill(s.bonus.refill); s.bonus = null; }

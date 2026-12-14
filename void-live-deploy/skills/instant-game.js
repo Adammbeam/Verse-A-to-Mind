@@ -21,7 +21,7 @@ function mountGame(el, api) {
     + '<button type="button" class="ig-reset" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;cursor:pointer">Restart</button></div>'
     + '<canvas class="ig-cv" width="420" height="320" tabindex="0" aria-label="Star Catcher game: move pointer or A/D/arrows to catch gold stars and dodge red meteors" '
     + 'style="display:block;width:100%;max-width:440px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#070611;touch-action:none"></canvas>'
-    + '<p class="sub" style="margin:8px 0 0">Move pointer, drag, or use Left/Right arrows. More: <a href="/games/maze-dash/">Maze Dash</a> · <a href="/arcade/">All 38 games</a></p>';
+    + '<p class="sub" style="margin:8px 0 0">Move pointer, drag, or use Left/Right arrows. More: <a href="/games/comet-chase/?mode=dash">Comet Chase Dash</a> · <a href="/arcade/">All 38 games</a></p>';
 
   const cv = el.querySelector && el.querySelector('.ig-cv');
   const hud = el.querySelector && el.querySelector('.ig-hud');
