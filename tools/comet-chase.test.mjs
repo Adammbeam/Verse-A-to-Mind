@@ -199,13 +199,13 @@ test('rush is tuned to last: six lives, lives back at 7,500 then each x1.6 (at m
   const c = createGame({ seed: 30 }); play(c); c.state.wave = 6; c.state.waveT = 0.01; c.state.lives = 99; c.tick(); c.tick(); assert.equal(c.state.waveT, Infinity, 'classic ends in chase as before');
 });
 
-test('dash (Maze Dash folded in): no wisps, a beacon at the far end, ten beacons end the run, a new maze every five', () => {
-  const g = createGame({ seed: 4, mode: 'dash' }), s = g.state; assert.equal(s.wisps.length, 0); assert.ok(s.goal && s.goal.steps > 10);
+test('dash (Maze Dash folded in): a beacon at the far end, twenty beacons with hunters from the eleventh, a new maze every five, a par-time medal', () => {
+  const g = createGame({ seed: 4, mode: 'dash' }), s = g.state; assert.equal(s.wisps.length, 0); assert.ok(s.goal && s.goal.steps > 10); const seen = new Set();
   const route = () => { const c = s.comet, w = s.maze[0].length, sx = Math.round(c.x), sy = Math.round(c.y), prev = new Map([[sx + ',' + sy, null]]), q = [[sx, sy]];
     while (q.length) { const [x, y] = q.shift(); if (x === s.goal.x && y === s.goal.y) { let k = x + ',' + y, d = null; while (prev.get(k)) [k, d] = prev.get(k); return d; }
       for (const [d, [dx, dy]] of Object.entries(DIRS)) { const nx = ((x + dx) % w + w) % w, ny = y + dy, ch = (s.maze[ny] || '')[nx]; if (!ch || '#-G'.includes(ch) || prev.has(nx + ',' + ny)) continue; prev.set(nx + ',' + ny, [x + ',' + y, d]); q.push([nx, ny]); } } };
-  for (let n = 0; s.phase !== 'over' && n < 60 * 400; n++) { if (s.phase === 'play' && s.goal) { const d = route(); if (d) g.input(d); } g.tick(); }
-  assert.equal(s.phase, 'over'); assert.equal(s.beacons, DASH.beacons); assert.equal(s.level, 2); assert.ok(s.score >= DASH.beacons * DASH.floor && s.dashTotal > 10);
+  for (let n = 0; s.phase !== 'over' && n < 60 * 400; n++) { if (s.phase === 'play' && s.goal) { const d = route(); if (d) g.input(d); } g.tick(); seen.add(s.beacons + ':' + s.wisps.length); }
+  assert.equal(s.phase, 'over'); assert.equal(s.beacons, DASH.beacons); assert.equal(s.level, 4); assert.ok(seen.has('10:1') && seen.has('15:2') && seen.has('5:0'), [...seen].join()); assert.ok(s.score >= DASH.beacons * DASH.floor && s.dashTotal > 10);
   assert.equal(s.events.filter((e) => e.type === 'beacon').length >= 1, true);
 });
 
@@ -217,4 +217,11 @@ test('drift: endless, no clock, the maze refills instead of ending, three lives,
   assert.notEqual(t.phase, 'cleared'); assert.ok(t.maze.join('').includes('.') || t.bonus, 'an emptied maze calls the refill');
   const w = createGame({ seed: 8, mode: 'drift' }), u = w.state; u.streak = DRIFT.waveEvery - 1; for (let n = 0; n < 200 && !u.events.some((e) => e.type === 'surge'); n++) { w.input('left'); w.tick(); }
   assert.ok(u.events.some((e) => e.type === 'surge'), 'a drift wave');
+});
+
+test('dash medals: par-time ladder, and drift heat climbs with the clock; tower speed flattens', async () => {
+  const { medalOf } = await import('../void-live-deploy/lib/comet-chase/engine.js'), { speedAt } = await import('../void-live-deploy/lib/starfall/tower.js');
+  assert.equal(medalOf(100, 100), 'Gold'); assert.equal(medalOf(140, 100), 'Silver'); assert.equal(medalOf(180, 100), 'Bronze'); assert.equal(medalOf(300, 100), 'Finisher');
+  const g = createGame({ seed: 9, mode: 'drift' }), s = g.state; for (let i = 0; i < 60 * 41; i++) { g.tick(); if (s.phase === 'dying') { s.phase = 'play'; } } assert.ok(s.heat >= 2, 'heat from the clock: ' + s.heat);
+  assert.ok(speedAt(0) === 4 && speedAt(40) < 8 && speedAt(1000) < 9.01 && speedAt(60) - speedAt(40) < speedAt(20) - speedAt(0));
 });
