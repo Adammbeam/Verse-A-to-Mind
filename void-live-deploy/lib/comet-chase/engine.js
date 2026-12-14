@@ -77,6 +77,68 @@ export const HALVES = [
 const mirror = (half) => half.map((h) => h + [...h.slice(0, 9)].reverse().join(''));
 export const MAZES = HALVES.map((m) => ({ name: m.name, rows: mirror(m.half) }));
 
+const mirrorWide = (half) => half.map((h) => h + [...h.slice(0, 15)].reverse().join(''));
+// wide screens (landscape, 16:10 and wider) play their own mazes, 31 lanes across and 17 down, so the maze fills a wide window
+export const WIDE_HALVES = [
+  { name: 'Vega Span', half: [
+    '################',
+    '#o....#....#...#',
+    '#.###.#.##.#.#.#',
+    '#.#............#',
+    '#.#.###.##.###.#',
+    '#...#......#...#',
+    '###.#.####.#.#.#',
+    '#.....#...____.#',
+    '#.###.#.#.#__##-',
+    'tttt....#.#GGGGG',
+    '#.###.###.#GGGGG',
+    '#o..#.....#__###',
+    '#.#.#.###.#....#',
+    '#.#...#...#.##.#',
+    '#.###.#.###.##.#',
+    '#.....#........P',
+    '################',
+  ] },
+  { name: 'Altair Reach', half: [
+    '################',
+    '#.....#...#...o#',
+    '#.###.#.#.#.##.#',
+    '#.#...#.#......#',
+    '#.#.###.#.####.#',
+    '#...#...#....#.#',
+    '###.#.#.####.#.#',
+    '#.....#...____.#',
+    '#.###.###.#__##-',
+    'tttt..#...#GGGGG',
+    '####..#.###GGGGG',
+    '#.....#.....__##',
+    '#.###.#.##.##.##',
+    '#o#...#..#....##',
+    '#.#.#.#..####..#',
+    '#.....#........P',
+    '################',
+  ] },
+  { name: 'Rigel Crossing', half: [
+    '################',
+    '#o..#.....#....#',
+    '#.#.#.###.#.##.#',
+    '#.#...#...#....#',
+    '#.###.#.#.####.#',
+    '#.....#.#......#',
+    '###.###.#.####.#',
+    '#.......#..___..',
+    '#.#####.#.#__##-',
+    'tttt..#...#GGGGG',
+    '####..###.#GGGGG',
+    '#o....#...#__###',
+    '#.###.#.#.#....#',
+    '#...#...#...##.#',
+    '#.#.#.#####.##.#',
+    '#...#..........P',
+    '################',
+  ] },
+];
+export const WIDE_MAZES = WIDE_HALVES.map((m) => ({ name: m.name, rows: mirrorWide(m.half) }));
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const ORDER = ['up', 'left', 'down', 'right'];
 const BACK = { up: 'down', down: 'up', left: 'right', right: 'left' };
@@ -98,7 +160,7 @@ export const TICK = 1 / 60;
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export const dailySeed = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 // the maze order for a seed: every maze once before any repeats
-export function mazeOrder(seed) { const r = rng(seed ^ 0x5eed), o = MAZES.map((_, i) => i); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; }
+export function mazeOrder(seed, n = MAZES.length) { const r = rng(seed ^ 0x5eed), o = Array.from({ length: n }, (_, i) => i); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; }
 
 export function speeds(level, relaxed) {
   const k = relaxed ? 0.72 : 1, l = Math.min(level, 8) - 1;
@@ -124,19 +186,19 @@ export const medalOf = (total, par) => (par > 0 ? (DASH.medals.find(([, k]) => t
 // and a drift wave needs 90 grains in a row now, so a careful loop of one lane no longer carries a run.
 export const DRIFT = { lives: 3, lifeEvery: 15000, heatStep: 9000, waveEvery: 90, rampEvery: 20, wispPerHeat: 0.08, cometPerHeat: 0.025 };
 export const RUSH = { seconds: 300, heatStep: 6000, heatMax: 8, surgeEvery: 150, bursts: 2, sleepers: 6, lives: 6, lifeEvery: 7500, wispStart: 0.85 };
-export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'classic', duel = false } = {}) {
+export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'classic', duel = false, layout = 'tall' } = {}) {
   let s;
   const g = {
     get state() { return s; },
-    newGame(o = {}) { seed = o.seed ?? seed; relaxed = o.relaxed ?? relaxed; daily = o.daily ?? daily; mode = o.mode ?? mode; duel = o.duel ?? duel; s = fresh(); return g; },
+    newGame(o = {}) { layout = o.layout ?? layout; seed = o.seed ?? seed; relaxed = o.relaxed ?? relaxed; daily = o.daily ?? daily; mode = o.mode ?? mode; duel = o.duel ?? duel; s = fresh(); return g; },
     input(dir) { if (DIRS[dir] && s) s.comet.want = dir; },
     inputNova(dir) { if (DIRS[dir] && s) s.novaWant = dir; },
     burst() { if (s.phase !== 'play' || s.bursts <= 0) return false; s.bursts--; s.heatPts = Math.max(0, s.heatPts - RUSH.heatStep); sendHome('burst'); return true; },
     setRelaxed(v) { s.relaxed = !!v; },
-    tick, save: () => JSON.stringify(s), load(text) { const o = JSON.parse(text); if (!o || o.v !== 1) throw new Error('not a Comet Chase save'); const x = extras(); for (const k of Object.keys(x)) if (!(k in o)) o[k] = x[k]; s = o; return g; },
+    tick, save: () => JSON.stringify(s), load(text) { const o = JSON.parse(text); if (!o || o.v !== 1) throw new Error('not a Comet Chase save'); const x = extras(); for (const k of Object.keys(x)) if (!(k in o)) o[k] = x[k]; if (!o.layout) o.layout = 'tall'; s = o; return g; },
   };
   function fresh() {
-    const st = { v: 1, seed, daily, relaxed, order: mazeOrder(seed), level: 1, score: 0, lives: 3, extraGiven: false, rngState: seed >>> 0, t: 0,
+    const st = { v: 1, seed, daily, relaxed, order: mazeOrder(seed), layout, level: 1, score: 0, lives: 3, extraGiven: false, rngState: seed >>> 0, t: 0,
       phase: 'ready', phaseT: 1.6, maze: null, mazeName: '', dustLeft: 0, dustEaten: 0, comet: null, wisps: [], wave: 0, waveT: WAVES[0],
       mode: 'scatter', paleT: 0, chain: 0, bonus: null, bonusShown: 0, events: [], ...extras() };
     if (mode === 'rush') st.lives = RUSH.lives; if (mode === 'drift') st.lives = DRIFT.lives;
@@ -144,7 +206,8 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
   }
   function extras() { return { dashT: 0, dashTotal: 0, dashPar: 0, beacons: 0, goal: null, medal: null, nextLife: mode === 'rush' ? RUSH.lifeEvery : mode === 'drift' ? DRIFT.lifeEvery : null, play: mode, duel, timeLeft: mode === 'rush' ? RUSH.seconds : null, heatPts: 0, heat: 0, bursts: RUSH.bursts, slowT: 0, slowCd: 0, sleepers: [], hist: [], streak: 0, caught: 0, bestChain: 0, novaWant: null, novaCatches: 0 }; }
   function loadMaze(st) {
-    const m = MAZES[st.order[(st.level - 1) % MAZES.length]];
+    const set = st.layout === 'wide' ? WIDE_MAZES : MAZES;
+    const m = set[st.order[(st.level - 1) % set.length]];
     st.maze = m.rows.slice(); st.mazeName = m.name; st.mazeIndex = st.order[(st.level - 1) % MAZES.length]; st.sleepers = []; st.dustLeft = st.maze.join('').replace(/[^.o]/g, '').length; st.dustEaten = 0; st.bonusShown = 0; st.bonus = null;
     placeActors(st);
   }
@@ -276,7 +339,7 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
     if (s.bonus && Math.round(c.x) === s.bonus.x && Math.round(c.y) === s.bonus.y) { add(s.bonus.value); emit('bonus', { value: s.bonus.value }); if (s.bonus.refill) refill(s.bonus.refill); s.bonus = null; }
   }
   // rush: a half with no stardust left calls a bonus comet to the other half; catching it refills the empty half and drops in dozing wisps
-  const sideOf = (x) => (x <= 9 ? 'left' : 'right');
+  const sideOf = (x) => (x <= (s.maze[0].length >> 1) ? 'left' : 'right'); // the middle lane counts as left, as it always did on the 19-wide mazes
   function halves() {
     const left = { left: 0, right: 0 };
     s.maze.forEach((r) => [...r].forEach((ch, x) => { if (ch === '.' || ch === 'o') left[sideOf(x)]++; }));
@@ -290,7 +353,7 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
   }
   function lanes(ok) { const out = []; s.maze.forEach((r, y) => [...r].forEach((ch, x) => { if ((ch === '_' || ch === '.') && ok(x, y)) out.push([x, y]); })); return out; }
   function refill(side) {
-    const base = MAZES[s.mazeIndex].rows;
+    const base = (s.layout === 'wide' ? WIDE_MAZES : MAZES)[s.mazeIndex].rows;
     s.maze = s.maze.map((r, y) => [...r].map((ch, x) => (sideOf(x) === side && ch === '_' && (base[y][x] === '.' || base[y][x] === 'o') ? base[y][x] : ch)).join(''));
     s.dustLeft = s.maze.join('').replace(/[^.o]/g, '').length;
     const spots = lanes((x, y) => sideOf(x) === side && Math.hypot(x - s.comet.x, y - s.comet.y) > 6 && y !== s.door[1] - 1);

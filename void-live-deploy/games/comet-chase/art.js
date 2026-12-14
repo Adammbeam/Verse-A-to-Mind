@@ -3,7 +3,7 @@
 // Reduced motion: no shake, parallax, flashes, wobble or tail sparks, and far fewer particles.
 import { WISPS, POINTS } from '/lib/comet-chase/engine.js';
 
-const TAU = Math.PI * 2, W = 19, H = 21, M = 1.5;
+const TAU = Math.PI * 2, M = 1.5; let W = 19, H = 21; // the maze size: 19x21 on phones and tall screens, 31x17 on wide screens
 const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const poly = (x, pts) => { x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); };
 // Space is the base world; the others come in as the levels go on. Each world: wall colour, sky, dust colour, scenery drawn once into the sky, and what drifts through it.
@@ -194,6 +194,7 @@ export function createArt(ctx, still) {
   function text(t, x, y, size, col, sc = 1) { ctx.font = '800 ' + Math.round(size * sc) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, size * 0.16); ctx.strokeStyle = '#0a0820'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); }
 
   function draw(now, s, tile, ratio, vw = W * tile, vh = H * tile) {
+    if (s.maze[0].length !== W || s.maze.length !== H) { W = s.maze[0].length; H = s.maze.length; key = ''; }
     const zoomed = vw < W * tile - 1 || vh < H * tile - 1; // phones: the camera is close in and follows the comet
     if (tile !== T || ratio !== dpr || zoomed !== zm) { T = tile; dpr = ratio; zm = zoomed; ldpr = zm ? Math.min(dpr, 1.5) : dpr; key = ''; glows = {}; }
     const wi = worldOf(s), k = s.level + s.mazeName + wi + '/' + vw; if (k !== key) { key = k; SX = Math.max(M * T, (vw - W * T) / 2 + T); /* wide screens: the world's scenery fills the sides */ theme = THEMES[wi]; build(s.maze, s.level, theme); if (world !== wi && s.phase !== 'over') banners.push({ text: theme.name, t: 1.8 }); world = wi; }
