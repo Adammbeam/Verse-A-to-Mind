@@ -41,9 +41,9 @@ function field(W, H, dpr) {
   g.fillStyle = '#123c2a'; g.fillRect(0, 52, W, 9); g.fillStyle = '#ffd86b'; g.fillRect(0, 52, W, 1.5); g.fillStyle = 'rgba(255,255,255,0.7)'; g.font = 'bold 6px system-ui'; g.textAlign = 'center'; g.fillText('400', W / 2, 59); g.fillText('375', 70, 59); g.fillText('375', W - 70, 59);
   for (let i = 0, y = 61; y < H; i++) { const h = 4 + i * 2.4; g.fillStyle = i % 2 ? '#2f8a3e' : '#287a36'; g.fillRect(0, y, W, h + 1); y += h; }
   const L = (x, y) => g.lineTo(x, y);
-  g.fillStyle = '#b77d4a'; g.beginPath(); g.moveTo(160, 400); L(268, 128); g.quadraticCurveTo(160, 52, 52, 128); g.closePath(); g.fill();
-  g.fillStyle = '#2c8440'; g.beginPath(); g.moveTo(160, 362); L(226, 122); L(160, 84); L(94, 122); g.closePath(); g.fill();
-  for (let i = 1; i < 6; i++) { g.strokeStyle = i % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'; g.lineWidth = 6; g.beginPath(); g.moveTo(160 - i * 10, 362 - i * 46); L(160 + i * 10, 362 - i * 46); g.stroke(); }
+  g.fillStyle = '#7a5a3a'; g.fillRect(0, 61, W, 4); // the warning track
+  g.fillStyle = '#b77d4a'; g.beginPath(); g.moveTo(160, 392); L(250, 116); g.quadraticCurveTo(160, 50, 70, 116); g.closePath(); g.fill(); // the infield skin, hugging the lines
+  g.fillStyle = '#2c8440'; g.beginPath(); g.moveTo(160, 352); L(224, 124); L(160, 86); L(96, 124); g.closePath(); g.fill(); // the infield grass, with base paths left around it
   g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(160, 388); L(256, 58); g.moveTo(160, 388); L(64, 58); g.stroke();
   g.fillStyle = '#c48a55'; g.beginPath(); g.ellipse(160, 98, 22, 7, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(155, 96, 10, 2);
   g.fillStyle = '#c48a55'; g.beginPath(); g.ellipse(160, 384, 70, 22, 0, 0, 7); g.fill();
@@ -74,7 +74,7 @@ export function makeArt(g, W, H, dpr) {
       dots('B', s.balls, 3, '#7bd389', 178, 11); dots('S', s.strikes, 2, '#ffd86b', 178, 21); dots('O', s.outs, 2, '#ff8aa1', 160, 21);
       [[234, 120, 0], [160, 77, 1], [86, 120, 2]].forEach(([x, y, i]) => { if (s.bases[i]) player(g, x + (i === 1 ? 8 : i === 0 ? 4 : -4), y + 1, 0.3, s.batting); });
       const def = s.batting === 'you' ? 'verse' : 'you';
-      for (const [x, y] of [[70, 66], [160, 63], [250, 66], [214, 104], [190, 84], [128, 84], [104, 104]]) player(g, x, y, 0.3, def);
+      for (const [x, y, k] of [[70, 70, 0.34], [160, 67, 0.33], [250, 70, 0.34], [212, 112, 0.42], [192, 90, 0.38], [128, 90, 0.38], [108, 112, 0.42]]) player(g, x, y, k, def); // seven fielders, nearer ones bigger
       const ph = v.ball ? Math.min(1, v.ball.t * 1.6 + 0.4) : 0; player(g, 160, 99, 0.62, def, { pitch: v.ball ? ph : 0 });
       if (v.hint) { g.font = '10px system-ui,sans-serif'; g.textAlign = 'center'; const hw = g.measureText(v.hint).width + 14; g.fillStyle = 'rgba(8,10,24,0.78)'; rr(g, W / 2 - hw / 2, 29, hw, 15, 7); g.fill(); g.fillStyle = '#f2eeff'; g.fillText(v.hint, W / 2, 40); }
       const C = v.cells; g.fillStyle = 'rgba(8,10,30,0.18)'; g.fillRect(C.GX + C.CELL, C.GY + C.CELL, C.CELL * 3, C.CELL * 3);
