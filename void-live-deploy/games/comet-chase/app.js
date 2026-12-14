@@ -11,6 +11,7 @@ const cv = $('c'), ctx = cv.getContext('2d'), stage = $('stage');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let g = null, paused = true, started = false, tile = 20, dpr = 1, wallsFor = '', walls = null, sky = null, trail = [], best = +store.get(K.best) || 0;
 let soundOn = store.get(K.sound) === '1', relaxed = store.get(K.relaxed) === '1', daily = qs.has('daily'), seen = 0, fps = 0;
+let legendHtml = '';
 let play = qs.get('mode') || store.get(K.mode) || 'classic', fx = [], shake = 0;
 const MODES = ['classic', 'rush', 'duel'], MODE_NAME = { classic: 'Classic', rush: 'Rush 5:00', duel: 'Duel' };
 
@@ -175,6 +176,12 @@ function paint() {
   if (s.daily) { const k = K.day + s.seed; if (s.score > (+store.get(k) || 0)) store.set(k, String(s.score)); }
   $('score').textContent = 'Score ' + s.score; $('best').textContent = 'Best ' + (best || '—') + (s.daily ? ' · today ' + (store.get(K.day + s.seed) || 0) : '');
   $('lives').textContent = 'Lives ' + s.lives; $('level').textContent = s.play === 'rush' ? Math.floor(s.timeLeft / 60) + ':' + String(Math.floor(s.timeLeft % 60)).padStart(2, '0') + ' · heat ' + s.heat : s.duel ? 'Nova caught you ' + s.novaCatches : 'Level ' + s.level;
+  const word = { out: s.mode === 'chase' ? 'hunting' : 'scatter', pale: 'pale', eyes: 'going home', home: 'home', pen: 'in pen', leave: 'leaving' };
+  const tags = s.wisps.map((w, i) => [WISPS[i].color, { triangle: '▲', diamond: '◆', square: '■', hexagon: '⬢' }[WISPS[i].shape] + ' ' + w.name, ' ' + word[w.mode]]), train = (s.sleepers || []).filter((z) => z.state === 'trail').length;
+  if (train) tags.push(['', '', 'train ' + train]);
+  const leg = JSON.stringify(tags);
+  if (leg !== legendHtml) { legendHtml = leg; $('legend').replaceChildren(...tags.map(([c, name, what]) => { const sp = document.createElement('span'), b = document.createElement('b'); if (c) { sp.style.borderColor = c; b.style.color = c; } b.textContent = name; sp.append(b, what); return sp; })); }
+  $('meter').hidden = s.play !== 'rush'; if (s.play === 'rush') $('heatbar').style.width = Math.round((s.heat / 8) * 100) + '%';
   $('mode').textContent = MODE_NAME[play]; $('burst').textContent = 'Burst ×' + s.bursts; $('burst').disabled = !s.bursts; $('mazename').textContent = s.mazeName + (s.daily ? ' · daily' : '');
   $('relaxed').setAttribute('aria-pressed', String(relaxed)); $('daily').setAttribute('aria-pressed', String(!!s.daily));
   $('sound').setAttribute('aria-pressed', String(soundOn)); $('sound').textContent = soundOn ? 'Sound on' : 'Sound off';
