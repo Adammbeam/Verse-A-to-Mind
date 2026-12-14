@@ -749,6 +749,17 @@ SPECS['/games/orbit-arena/'] = async (t) => {
   t.ok(k.mode === 'tanks' && k.walls.length > 4 && k.clock < 136, 'Tank Maze runs in a maze on its clock');
   await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.orbitArena.paused), 'pause works');
 };
+// /games/skyway/: a scrolling flyer on a canvas: Raid starts it, the course scrolls, Space fires, the arrows steer, pause works
+SPECS['/games/skyway/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.skyway, null, { timeout: 10000 });
+  await t.p.click('[data-mode="raid"]'); await t.p.keyboard.down('Space'); await t.p.waitForTimeout(1200); await t.p.keyboard.up('Space');
+  const s = await t.p.evaluate(() => window.skyway.state);
+  t.ok(s.mode === 'raid' && s.dist > 50 && s.stats.shots >= 1 && s.fuel < 1, 'Raid started: the course scrolls, the flyer fired and burns fuel');
+  const x0 = s.player.x; await t.p.keyboard.down('ArrowLeft'); await t.p.waitForTimeout(300); await t.p.keyboard.up('ArrowLeft');
+  t.ok((await t.p.evaluate(() => window.skyway.state.player.x)) < x0 || !s.player.alive, 'the arrow steers');
+  await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.skyway.paused), 'pause works');
+};
 // /games/sky-guard/: a fixed shooter on a canvas: Waves starts it, Space fires, the arrows move the cannon, pause works
 SPECS['/games/sky-guard/'] = async (t) => {
   await t.p.reload();

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" class="vs-tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Verse Skyway · Verse</title>
+<link rel="canonical" href="https://a-to-mind.com/games/skyway/">
+<meta property="og:title" content="Verse Skyway">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Verse Skyway: fly a scrolling course through a jungle river, cloud canyons and a coral reef. Watch your fuel, fly over depots, blow the bridge at the end of each stretch, pick up rescues. Raid, Calm and a daily course. Bests saved on this device.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#0d2a3a;color:#f2eeff;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
+  body{display:flex;flex-direction:column;height:100dvh;max-width:760px;margin:0 auto;padding:6px 8px env(safe-area-inset-bottom)}
+  a,button{font:inherit;font-size:14px;color:#f2eeff;background:#123d52;border:1px solid #7fe0ff;border-radius:10px;padding:0 10px;min-height:44px;min-width:44px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  button[aria-pressed="true"]{background:#7fe0ff;color:#0d2a3a}
+  .bar{display:flex;gap:6px;flex:none;flex-wrap:wrap}
+  h1{font-size:18px;margin:6px 0 0;display:flex;gap:8px;align-items:baseline;flex:none}
+  h1 small{font-size:13px;font-weight:400;color:#e0d4ff}
+  #how{margin:2px 0;font-size:13px;color:#e0d4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+  .hud{display:flex;gap:14px;font-weight:700;font-size:14px;flex:none;flex-wrap:wrap}
+  #stage{flex:1;min-height:0;position:relative;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+  #c{display:block;border-radius:14px;box-shadow:0 0 30px #7fe0ff55}
+  #overlay,#panel{position:absolute;inset:auto 8px;max-width:360px;margin:auto;background:#123d52ee;border:2px solid #7fe0ff;border-radius:14px;padding:14px 16px;text-align:center}
+  #overlay h2,#panel h2{margin:0 0 8px;font-size:20px}
+  .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+  #panel{text-align:left;max-height:90%;overflow:auto}#panel table{width:100%;font-size:14px;border-collapse:collapse}#panel td{padding:2px 4px}#panel td+td{text-align:right;font-weight:700}
+  #pad{flex:none;display:grid;grid-template-columns:1fr 1fr 1.4fr 1fr 1fr;gap:6px;margin:6px auto 4px;width:min(100%,420px)}
+  #pad button{font-size:18px;border-radius:12px;min-height:54px}#pad .fire{border-color:#ffd35a}
+</style>
+</head>
+<body>
+<div class="bar"><a href="/arcade/" aria-label="Back to the Arcade">←</a><button id="pause" aria-label="Pause">Pause</button><button id="new">New</button><button id="stats">Bests</button><button id="sound">Sound off</button></div>
+<h1>Verse Skyway <small id="sub">Raid</small></h1>
+<p id="how">Drag to steer and hold to fire, or ← → and Space; ↑ fast, ↓ slow.</p>
+<div class="hud"><span id="score">Score 0</span><span id="wave">Stretch 1</span><span id="best">Best 0</span></div>
+<div id="stage"><canvas id="c" width="480" height="720" aria-label="Verse Skyway"></canvas>
+<div id="overlay"><h2>Verse Skyway</h2>
+<div class="row"><button data-mode="raid">Raid</button><button data-mode="calm">Calm</button><button data-mode="daily">Daily</button></div></div>
+<div id="panel" hidden></div></div>
+<div id="pad"><button data-k="left" aria-label="Left">◀</button><button data-k="down" aria-label="Slow">Slow</button><button class="fire" data-k="fire" aria-label="Fire">Fire</button><button data-k="up" aria-label="Fast">Fast</button><button data-k="right" aria-label="Right">▶</button></div>
+<script type="module" src="/games/skyway/app.js"></script>
+<script type="module" src="/keep-screen.js"></script>
+</body>
+</html>
