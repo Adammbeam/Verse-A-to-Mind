@@ -3,6 +3,7 @@
 import * as B from '/lib/bowling/game.js';
 import { LANE, SPOTS, roll } from '/lib/bowling/physics.js';
 import { sheet, position } from '/lib/bowling/rules.js';
+import { makeArt } from './art.js';
 const $ = (id) => document.getElementById(id), c = $('c'), g = c.getContext('2d'), W = 320, H = 480;
 const FAST = new URLSearchParams(location.search).get('fast') ? 0 : 1, KEY = 'a2m.bowling.v1', SND = 'a2m.void.arcade.sound.v1';
 let s, vs = 'club', bumpers = false, phase = 'aim', anim = null, view = null, timer = null, muted = true, audio = null, said = '', why = '', meter = 0;
@@ -12,22 +13,22 @@ let rec = { games: 0, wins: 0, best: 0 }; try { rec = { ...rec, ...JSON.parse(lo
 const beep = (f, d = 0.07) => { if (muted) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), v = audio.createGain(); o.type = 'square'; o.frequency.value = f; v.gain.value = 0.04; o.connect(v); v.connect(audio.destination); o.start(); o.stop(audio.currentTime + d); } catch (_) {} };
 // the lane on the screen: the near part is stretched less than the pin deck, and the lane narrows with distance
 const BOT = 470, py = (y) => BOT - (y <= 700 ? y * 0.36 : 252 + (y - 700) * 2.2), sc = (y) => 6.4 - 2.8 * Math.min(1.1, Math.max(0, y / 720)), px = (x, y) => 160 + x * sc(y);
+const DPR = Math.min(2, devicePixelRatio || 1); c.width = W * DPR; c.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0); // sharp on phones
+const art = makeArt(g, W, H, DPR, { px, py, sc, LANE }); let lastDraw = performance.now(), fxLoop = false, spinNow = 0;
 const laneX = (sx, sy) => { const y = Math.max(0, Math.min(700, (BOT - sy) / 0.36)); return (sx - 160) / sc(y); };
 function draw() {
-  g.fillStyle = '#0b1020'; g.fillRect(0, 0, W, H);
-  const half = LANE.width / 2, quad = (x0, x1, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(px(x0, 0), py(0)); g.lineTo(px(x0, 0), py(0)); g.lineTo(px(x1, 0), py(0)); g.lineTo(px(x1, 800), py(800)); g.lineTo(px(x0, 800), py(800)); g.closePath(); g.fill(); };
-  quad(-LANE.gutter - 3, -half, '#05040c'); quad(half, LANE.gutter + 3, '#05040c'); quad(-half, half, '#2a2250');
-  g.strokeStyle = '#4fe3e3'; g.lineWidth = 2; g.beginPath(); g.moveTo(px(-half, 0), py(0)); g.lineTo(px(half, 0), py(0)); g.stroke();
-  g.fillStyle = '#7aa7ff55'; for (let i = -3; i <= 3; i++) { const x = i * 5.5, y = 180 - Math.abs(i) * 6; g.beginPath(); g.moveTo(px(x, y + 14), py(y + 14)); g.lineTo(px(x - 2, y), py(y)); g.lineTo(px(x + 2, y), py(y)); g.closePath(); g.fill(); }
+  art.lane(); // the glossy lane, painted once (./art.js)
   if (phase === 'aim' && !B.current(s).level) { // the path of a perfect release, so you can see the hook before you throw
     const ang = Math.atan2(aimv.target - aimv.x, 180) * 0.97, r = roll(EMPTY, { x: aimv.x, angle: ang, speed: 333, spin: aimv.spin });
     g.strokeStyle = '#ffd86b88'; g.setLineDash([4, 5]); g.lineWidth = 2; g.beginPath(); r.path.forEach(([x, y], i) => { if (y > LANE.head - 4) return; i ? g.lineTo(px(x, y), py(y)) : g.moveTo(px(x, y), py(y)); }); g.stroke(); g.setLineDash([]);
   }
   const frame = view, up = frame ? frame.pins : SPOTS.map((p, i) => [p.x, p.y, s.standing[i] ? 1 : 0]);
-  up.forEach((p, i) => { if (!p[2] && !frame) return; if (!p[2]) return; const x = px(p[0], p[1]), y = py(p[1]); g.globalAlpha = p[2] === 2 ? 0.55 : 1; g.fillStyle = '#f2eeff'; g.beginPath(); g.ellipse(x, y, 8, 10, 0, 0, 7); g.fill(); g.fillStyle = '#e0445a'; g.fillRect(x - 5, y - 6, 10, 3); g.globalAlpha = 1; });
+  art.pins(up, SPOTS);
   const b = frame ? frame.ball : phase === 'aim' ? [aimv.x, 0] : null;
-  if (b) { const x = px(b[0], b[1]), y = py(b[1]); g.fillStyle = '#7aa7ff'; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); g.fillStyle = '#07060f'; g.beginPath(); g.arc(x - 3, y - 3, 1.6, 0, 7); g.arc(x + 1, y - 4, 1.6, 0, 7); g.arc(x - 1, y, 1.6, 0, 7); g.fill(); }
+  if (b) art.ball(b[0], b[1], frame ? spinNow : aimv.spin, !!frame);
   if (phase === 'aim') { g.fillStyle = '#4fe3e3'; g.beginPath(); g.arc(px(aimv.target, 180), py(180), 5, 0, 7); g.fill(); }
+  const now = performance.now(), more = art.overlay(now, Math.min(0.1, (now - lastDraw) / 1000)); lastDraw = now;
+  if (more && !anim && !fxLoop) { fxLoop = true; requestAnimationFrame(() => { fxLoop = false; draw(); }); } // a strike or spare burst keeps drawing until it fades
 }
 function paintSheet() {
   const box = $('sheet'); box.replaceChildren();
@@ -48,8 +49,8 @@ function hud() {
 }
 const after = (ms, fn) => { clearTimeout(timer); timer = setTimeout(fn, ms * FAST); };
 function doBowl(thr) {
-  phase = 'rolling'; $('throw').disabled = true; $('throw').textContent = 'Rolling…'; const name = B.current(s).name, r = B.bowl(s, thr), tr = r.result.track;
-  const done = () => { anim = null; view = null; phase = 'between'; said = name + ': ' + r.said + (s.last.knocked && !/Strike|Spare/.test(r.said) ? '' : ''); if (r.said === 'Strike!' || r.said === 'Spare!') beep(880); else if (s.last.knocked) beep(330); else beep(140); next(); };
+  phase = 'rolling'; $('throw').disabled = true; $('throw').textContent = 'Rolling…'; const name = B.current(s).name, r = B.bowl(s, thr), tr = r.result.track; spinNow = thr.spin || 0;
+  const done = () => { anim = null; view = null; phase = 'between'; said = name + ': ' + r.said + (s.last.knocked && !/Strike|Spare/.test(r.said) ? '' : ''); if (r.said === 'Strike!' || r.said === 'Spare!') { beep(880); art.celebrate(r.said); } else if (s.last.knocked) beep(330); else beep(140); next(); };
   if (FAST === 0) { view = null; done(); return r; }
   anim = { tr, t0: performance.now() }; requestAnimationFrame(function step(now) { if (!anim) return; const i = Math.min(tr.length - 1, Math.floor(((now - anim.t0) / 1000) * 30 * 1.5)); view = tr[i]; draw(); if (i >= tr.length - 1) return done(); requestAnimationFrame(step); });
   return r;
