@@ -62,6 +62,7 @@ export function drive(card, game, opt = {}) {
   let seed = linked && /^\d+$/.test(q.get('seed') || '') ? Number(q.get('seed')) : (opt.seed ?? ((Date.now() & 65535) || 1));
   let daily = linked && q.get('daily') === '1';
   if (daily) seed = daySeed();
+  const named = /^(reckless|careful|verse|show|film)$/.test(q.get('bot') || '') ? q.get('bot') : '';
   let s = game.create(seed >>> 0), paused = false, done = false, sound = soundOn();
   if (!named && shouldWait(typeof location !== 'undefined' ? location.search : '')) { paused = true; howToStart(game.id, () => { paused = false; }); }
   const held = { left: false, right: false, up: false, down: false };
@@ -71,7 +72,6 @@ export function drive(card, game, opt = {}) {
   const stick = opt.stick === 'x'; // a game that slides on one axis: no directional pad, the pointer is the control
   const fly = opt.fly === true; // free movement: keys or a left stick, shots aim themselves or follow the pointer
   const tap = opt.tap === true; // one tap lifts: no direction row, the picture holds pause and sound
-  const named = /^(reckless|careful|verse|show|film)$/.test(q.get('bot') || '') ? q.get('bot') : '';
   if (opt.canvasHud) { if (card.status) card.status.remove(); if (card.why) card.why.remove(); card.status = card.why = null; }
   let heldFire = false, stickPtr = null, aimPt = null, mouseAim = false;
   const tools = document.createElement('div');
