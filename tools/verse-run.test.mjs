@@ -4,8 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ZONES as A } from '../void-live-deploy/lib/verse-game/zones-a.js';
 import { ZONES as B } from '../void-live-deploy/lib/verse-game/zones-b.js';
+import { ZONES as C } from '../void-live-deploy/lib/verse-game/zones-c.js';
+import { ZONES as D } from '../void-live-deploy/lib/verse-game/zones-d.js';
 import { FINALE } from '../void-live-deploy/lib/verse-game/finale.js';
-const ZONES = [...A, ...B], KINDS = ['shard', 'wisp', 'brick', 'pin', 'ball', 'seg'];
+const ZONES = [...A, ...B, ...C, ...D], KINDS = ['shard', 'wisp', 'brick', 'pin', 'ball', 'seg', 'torp', 'card', 'key'];
+const Z = (id) => ZONES.find((z) => z.id === id);
 function fakeApi(seed = 7) {
   let a = seed, t = 0; const log = { score: 0, cleared: 0, failed: [], stars: 0, hurt: 0 };
   const api = { W: 360, H: 542, still: true, speed: 1, lap: 1, left: 30, beep() {}, burst() {}, shake() {}, say() {}, good() {},
@@ -13,8 +16,8 @@ function fakeApi(seed = 7) {
     score(v) { log.score += v; return v; }, star() { log.stars++; }, clear() { log.cleared++; }, fail(w) { log.failed.push(w); }, hurt() { log.hurt++; } };
   return { api, log, tick: (z, s) => { for (let i = 0; i < s * 60; i++) { t += 1 / 60; z.update(1 / 60); } } };
 }
-test('six worlds, each pointing at its full game, plus the all-at-once finale', () => {
-  assert.deepEqual(ZONES.map((z) => z.id), ['stacks', 'comet', 'breaker', 'bowling', 'baseball', 'serpent']);
+test('nine worlds, each pointing at its full game, plus the all-at-once finale', () => {
+  assert.deepEqual(ZONES.map((z) => z.id), ['stacks', 'comet', 'breaker', 'bowling', 'baseball', 'serpent', 'orbit', 'memory', 'beacon']);
   for (const z of ZONES) assert.match(z.game, /^\/games\/[a-z-]+\/$/);
   assert.equal(FINALE.id, 'finale');
 });
@@ -55,4 +58,28 @@ test('the serpent wraps at the edges and bites itself only when it turns back in
 test('the finale: launch, and a clear needs the serpent boss beaten', () => {
   const { api, log, tick } = fakeApi(); const z = FINALE.make(api); z.start({ debris: 3, kind: 'pin' });
   assert.equal(z.state().serpent, 15); z.press('act'); tick(z, 10); assert.ok(z.state().serpent <= 15); assert.equal(log.cleared, z.state().serpent <= 0 ? 1 : 0);
+});
+test('Orbit Arena: the real duel engine, torpedoes fire, carried pieces orbit and can be shot', () => {
+  const { api, log, tick } = fakeApi(5); const z = Z('orbit').make(api); z.start({ debris: 4, kind: 'pin' });
+  assert.equal(z.state().junk, 4); z.press('act'); tick(z, 0.1); z.release('act'); assert.ok(z.state().ammo < 8, 'a torpedo left');
+  z.press('up'); tick(z, 20); z.release('up'); const s = z.state(); assert.ok(s.mine + s.theirs > 0 || s.junk < 4 || log.cleared + log.failed.length > 0, 'the duel moved on: ' + JSON.stringify(s));
+});
+test('Memory Pairs: a match stays up, a miss turns back, golden pairs carry the last world', () => {
+  const { api, log, tick } = fakeApi(9); const z = Z('memory').make(api); z.start({ debris: 6, kind: 'wisp' });
+  const L = z.state().layout, a = L.indexOf(0), b = L.indexOf(0, a + 1), c = L.findIndex((p) => p !== 0);
+  z.pointer('up', 0, 0); z.flip(a); z.flip(b); assert.equal(z.state().found, 1);
+  const d = L.findIndex((p, i) => p !== L[c] && p !== 0 && i !== c); z.flip(c); z.flip(d); assert.equal(z.state().misses, 1); tick(z, 1); assert.equal(z.state().open, 0);
+  for (let p = 1; p < L.length / 2; p++) { const i = L.indexOf(p), j = L.indexOf(p, i + 1); z.flip(i); z.flip(j); } assert.equal(log.cleared, 1); assert.ok(log.score > 3000);
+});
+test('Beacon Keeper: the real station answers, taps build commands, points earned clear the stop, the story carries on', () => {
+  const { api, log } = fakeApi(); const z = Z('beacon').make(api); z.start({ debris: 2, kind: 'shard' });
+  assert.ok(z.state().chips.some((c) => c.startsWith('exit:'))); assert.ok(z.state().lines > 3);
+  for (const ch of 'look') z.type(ch); z.type('Enter'); assert.equal(z.state().moves, 1);
+  assert.ok(z.tap('hint')); assert.ok(z.state().lines > 6);
+  const room = z.state().room, z2 = Z('beacon').make(api); z2.start({ debris: 0, kind: 'shard' }); assert.equal(z2.state().room, room); assert.equal(z2.state().moves, 2, 'the adventure carries on');
+  assert.equal(log.failed.length, 0);
+});
+test('the finale has every later planet in it: a star that bends the ball, memory cards, the Beacon ticker', () => {
+  const { api, tick } = fakeApi(4); const z = FINALE.make(api); z.start({ debris: 2, kind: 'card' });
+  assert.equal(z.state().cards, 4); assert.ok(z.state().tell.length > 10); z.press('act'); tick(z, 6); assert.ok(z.state().cards <= 4);
 });

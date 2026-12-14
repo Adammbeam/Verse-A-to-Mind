@@ -126,7 +126,9 @@ export function star4(g, x, y, r, color) { g.fillStyle = color; g.beginPath(); g
 export function star5(g, x, y, r, color, rot = 0) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = rot - Math.PI / 2 + (i * Math.PI) / 5, rr2 = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } g.closePath(); g.fillStyle = color; g.fill(); }
 export function heart(g, x, y, s, color = '#ff5d73') { g.fillStyle = color; g.beginPath(); g.moveTo(x, y + s * 0.35); g.bezierCurveTo(x - s * 0.9, y - s * 0.3, x - s * 0.3, y - s * 0.9, x, y - s * 0.35); g.bezierCurveTo(x + s * 0.3, y - s * 0.9, x + s * 0.9, y - s * 0.3, x, y + s * 0.35); g.fill(); }
 // one piece of debris that hops from one zone into the next, drawn as the thing it came from
+export const MORE = { worlds: {}, debris: {} }; // worlds and debris that later planets add (art-more.js)
 export function debris(g, kind, x, y, s, t, i = 0) {
+  if (MORE.debris[kind]) return MORE.debris[kind](g, x, y, s, t, i);
   if (kind === 'shard') return gem(g, x - s / 2, y - s / 2, s, Object.values(PAL)[i % 7]);
   if (kind === 'wisp') return wisp(g, x, y, s * 0.5, ['#ff5d73', '#ff7ad9', '#39e0c8', '#ffb347'][i % 4], t, 0, 1, 'out', i);
   if (kind === 'brick') return brick(g, x - s / 2, y - s * 0.3, s, s * 0.6, ['#ff7ad9', '#7aa7ff', '#5dff9b', '#ffd86b'][i % 4], t);
@@ -138,7 +140,7 @@ export function debris(g, kind, x, y, s, t, i = 0) {
 
 // worlds: each planet is the place that fits its game best (everything is within the Verse). A still layer is painted once and cached; the moving bits go on top.
 const worlds = new Map();
-function layer(id, W, H, paint) { const k = id + W + 'x' + H; let c = worlds.get(k); if (!c) { c = off(W * 2, H * 2); const q = c.getContext('2d'); q.scale(2, 2); paint(q, W, H); worlds.set(k, c); } return c; }
+export function layer(id, W, H, paint) { const k = id + W + 'x' + H; let c = worlds.get(k); if (!c) { c = off(W * 2, H * 2); const q = c.getContext('2d'); q.scale(2, 2); paint(q, W, H); worlds.set(k, c); } return c; }
 const R = (i) => ((Math.sin(i * 127.1) * 43758.5) % 1 + 1) % 1;
 const PAINT = {
   stacks(q, W, H) { const b = q.createLinearGradient(0, 0, 0, H); b.addColorStop(0, '#1a0b33'); b.addColorStop(1, '#07041a'); q.fillStyle = b; q.fillRect(0, 0, W, H);
@@ -158,6 +160,7 @@ const PAINT = {
     for (let i = 0; i < 40; i++) { const x = R(i) * W, y = R(i + 7) * H, s = 30 + R(i + 2) * 60, a = R(i + 4) * 6.28; q.save(); q.translate(x, y); q.rotate(a); q.fillStyle = 'hsla(' + (110 + R(i) * 50) + ',70%,' + (14 + R(i + 1) * 18) + '%,.8)'; q.beginPath(); q.moveTo(0, 0); q.quadraticCurveTo(s * 0.5, -s * 0.35, s, 0); q.quadraticCurveTo(s * 0.5, s * 0.35, 0, 0); q.fill(); q.restore(); } },
 };
 export function world(g, W, H, t, id, hue, warp = 0, still = false) {
+  if (MORE.worlds[id]) return MORE.worlds[id](g, W, H, still ? 0 : t, warp);
   if (id === 'comet' || !PAINT[id] && id !== 'finale') return sky(g, W, H, t, hue, warp, still);
   if (id === 'finale') { sky(g, W, H, t, hue, warp, still); const ids = ['stacks', 'breaker', 'bowling', 'baseball', 'serpent']; g.globalAlpha = 0.35; ids.forEach((k, i) => { g.save(); g.beginPath(); g.rect((i * W) / 5, 0, W / 5 + 1, H); g.clip(); g.drawImage(layer(k, W, H, PAINT[k]), 0, 0, W, H); g.restore(); }); g.globalAlpha = 1; return; }
   g.drawImage(layer(id, W, H, PAINT[id]), 0, 0, W, H); const tt = still ? 0 : t;
