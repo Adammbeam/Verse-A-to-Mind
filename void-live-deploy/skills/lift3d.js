@@ -29,7 +29,7 @@ function flatNote(el, kind, stageApi) {
   n.append(line, detail, again); el.appendChild(n);
 }
 
-export function lift3d(th, stageApi, el, { kind, board, title, W, H, snapshot, label, side, skipHow }) {
+export function lift3d(th, stageApi, el, { kind, board, title, W, H, snapshot, label, side, skipHow, watchSide }) {
   if (!stageApi.miniature || typeof document === 'undefined') return;
   if (guard.isOff(kind)) { flatNote(el, kind, stageApi); return; } // it crashed here before: the flat board, which always works
   // every lifted board fits the screen it opens on (owner, 2026-10-11: "things should smartly try to autofit in Verse"):
@@ -52,6 +52,7 @@ export function lift3d(th, stageApi, el, { kind, board, title, W, H, snapshot, l
   };
   const data = () => ({ ...snapshot(), onTap: press });
   let mini = null, lifted = false;
+  const obs = new MutationObserver(() => { if (mini) mini.update(data()); });
   function lift() {
     if (lifted) return;
     lifted = true;
@@ -66,12 +67,12 @@ export function lift3d(th, stageApi, el, { kind, board, title, W, H, snapshot, l
     el.style.cssText = 'position:absolute;left:' + th.x + 'px;top:' + th.y + 'px;width:' + W + 'px;text-align:center;user-select:none;background:transparent;border:0;box-shadow:none;padding:0';
     view.style.cssText = shown;
     el.append(view, grip(title));
+    if (watchSide) obs.observe(card, { subtree: true, childList: true, characterData: true }); // a game drawn on the side card (Blackjack on the card table) moves the 3D board too
     sideCard(th, stageApi, card, { boardW: W, boardH: H + 24, w: side === 'below' ? Math.min(vw - 16, 520) : 300, place: side || 'auto', skipHow: !!skipHow });
   }
   el.appendChild(view);
   if (up.has(key)) lift(); // already 3D: no flash of the flat board on a re-render
   // the game repaints its 2D board after every move (its own, Verse's, a new game): follow it
-  const obs = new MutationObserver(() => { if (mini) mini.update(data()); });
   obs.observe(board, { subtree: true, childList: true, attributes: true, characterData: true });
   stageApi.miniature(view, kind, data(), { key, label: label || ('3D ' + title + ' board: tap to play; drag to look around'), maxPolar: 1.2, minPolar: 0.12 })
     .then((h) => {
