@@ -1,5 +1,6 @@
 // Patience: solitaire on a warm card table. Rules live in /lib/patience/rules.js; this file draws and plays.
 import * as R from '/lib/patience/rules.js';
+import { createModes } from './modes-ui.js';
 const $ = (id) => document.getElementById(id), cv = $('c'), g = cv.getContext('2d'), ov = $('overlay');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const q = new URLSearchParams(location.search);
@@ -11,7 +12,7 @@ let s = null, W = 300, H = 400, cw = 40, ch = 56, gap = 6, x0 = 0, yTop = 8, yTa
 const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 const beep = (f, d = 0.07) => { if (!soundOn) return; try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), v = audio.createGain(); o.type = 'triangle'; o.frequency.value = f; v.gain.value = 0.05; o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime + d); } catch (e) { console.debug('patience sound', e && e.message); } };
 
-function panel(title, text, buttons) { ov.hidden = false; ov.replaceChildren(); const h = document.createElement('h2'), p = document.createElement('p'), row = document.createElement('div'); h.textContent = title; p.textContent = text; row.className = 'row'; for (const [label, fn] of buttons) { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; row.append(b); } ov.append(h, p, row); }
+function panel(title, text, buttons) { if (arguments.length === 0) { ov.hidden = true; return; } ov.hidden = false; ov.replaceChildren(); const h = document.createElement('h2'), p = document.createElement('p'), row = document.createElement('div'); h.textContent = title; p.textContent = text; row.className = 'row'; for (const [label, fn] of buttons) { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; row.append(b); } ov.append(h, p, row); }
 function newDeal(seed) { s = R.deal(seed ?? (daily ? R.seedOf('patience|' + dayKey() + '|' + draw) : (Math.random() * 4294967296) >>> 0), draw); sel = null; hintM = null; anim = []; parts = []; seenEv = 0; started = true; autoRun = false; ov.hidden = true; $('msg').textContent = ''; layout(); saveGame(); hud(); }
 function saveGame() { if (s) store.set(SAVE, JSON.stringify({ g: R.save(s), daily, draw })); }
 function intro() { started = false; panel('Patience', 'Build the four foundations up from ace to king by suit. On the table, stack cards down in alternating colours. Tap a card to pick it up, then tap where it goes; or drag it. Double-tap a card to send it home. Tap the deck to turn cards.', [['Deal', () => newDeal()], ['Draw ' + (draw === 1 ? 3 : 1) + ' instead', () => { setDraw(draw === 1 ? 3 : 1); newDeal(); }]]); }
@@ -21,11 +22,13 @@ function layout() {
   const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); W = Math.max(240, r.width); H = Math.max(240, r.height); cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
   gap = Math.max(4, Math.round(W * 0.012)); cw = Math.floor((W - gap * 8) / 7); ch = Math.round(cw * 1.4);
   if (ch * 3.2 > H) { ch = Math.floor(H / 3.2); cw = Math.round(ch / 1.4); }
+  if (MODES && MODES.isMode()) { MODES.layout(W, H); return; }
   x0 = Math.round((W - (cw * 7 + gap * 6)) / 2); yTop = gap + 4; yTab = yTop + ch + gap + 6;
 }
 const colX = (i) => x0 + i * (cw + gap);
 // positions of every pile and card, for drawing and hit tests
 function places() {
+  if (MODES && MODES.isMode() && s) return MODES.places(s);
   const out = []; // {pile, i, x, y, card, up}
   out.push({ pile: 'stock', i: 0, x: colX(0), y: yTop });
   const wn = s.waste.length, show = draw === 3 ? Math.min(3, wn) : Math.min(1, wn);
@@ -36,7 +39,14 @@ function places() {
     for (let i = 0; i < col.length; i++) { out.push({ pile: 't' + c, i, x: colX(c), y, card: col[i].c, up: col[i].up }); y += step(col, i); } }
   return out;
 }
-function step(col, i) { const up = col[i].up; const room = H - yTab - ch - 6; let down = ch * 0.16, face = ch * 0.3; const need = col.reduce((a, x) => a + (x.up ? face : down), 0); if (need > room) { const k = room / need; face *= k; down *= k; } return up ? face : down; }
+function steps(col) { // face-up cards keep enough of their top strip to show rank and suit; face-down cards squeeze first
+  const room = H - yTab - ch - 6; let down = ch * 0.16, face = ch * 0.3, minFace = ch * 0.23;
+  const ups = col.slice(0, -1).filter((x) => x.up).length, downs = col.slice(0, -1).length - ups;
+  if (ups * face + downs * down > room && downs) down = Math.max(ch * 0.07, (room - ups * face) / downs);
+  if (ups * face + downs * down > room && ups) face = Math.max(minFace, (room - downs * down) / ups);
+  if (ups * face + downs * down > room) { const k = room / (ups * face + downs * down); face *= k; down *= k; }
+  return { face, down }; }
+function step(col, i) { const st = steps(col); return col[i].up ? st.face : st.down; }
 
 // ---------- drawing
 const SUIT = ['♠', '♥', '♦', '♣'], RANK = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -81,6 +91,8 @@ function face(suit, rank, x, y, flip) { // court cards: one upright original ill
   const bg = g.createRadialGradient(fx + w / 2, fy + h * 0.42, u * 0.5, fx + w / 2, fy + h * 0.5, h * 0.7); bg.addColorStop(0, '#fff8e4'); bg.addColorStop(1, '#ecd49a'); g.fillStyle = bg; g.fillRect(fx, fy, w, h);
   g.save(); g.beginPath(); g.rect(fx, fy, w, h); g.clip();
   g.strokeStyle = '#c9a24a33'; g.lineWidth = 1; for (let k = 0; k < 16; k++) { const an = k * 0.3927; g.beginPath(); g.moveTo(fx + w / 2, fy + h * 0.42); g.lineTo(fx + w / 2 + Math.cos(an) * h, fy + h * 0.42 + Math.sin(an) * h); g.stroke(); }
+  g.strokeStyle = '#b8903a3a'; g.lineWidth = 0.6; const dl = u * 0.9; for (let yy = fy; yy < fy + h + dl; yy += dl) for (let xx = fx; xx < fx + w + dl; xx += dl) { g.beginPath(); g.moveTo(xx, yy - dl / 2); g.lineTo(xx + dl / 2, yy); g.lineTo(xx, yy + dl / 2); g.lineTo(xx - dl / 2, yy); g.closePath(); g.stroke(); g.fillStyle = '#b8903a40'; g.beginPath(); g.arc(xx, yy, u * 0.07, 0, 6.283); g.fill(); }
+  g.strokeStyle = '#b8903a55'; for (const [px, py, a0] of [[fx, fy, 0], [fx + w, fy, Math.PI / 2], [fx, fy + h, -Math.PI / 2], [fx + w, fy + h, Math.PI]]) for (const rr2 of [u * 0.9, u * 1.4]) { g.beginPath(); g.arc(px, py, rr2, a0, a0 + Math.PI / 2); g.stroke(); }
   g.globalAlpha = 0.1; suitPath(suit, fx + w / 2, fy + h * 0.45, u * 3.6); g.fillStyle = red ? '#c8203a' : '#1d1d28'; g.fill(); g.globalAlpha = 1;
   const cx = fx + w / 2, top = fy + h * 0.2;
   // cloak behind the shoulders
@@ -88,10 +100,15 @@ function face(suit, rank, x, y, flip) { // court cards: one upright original ill
   // robe with folds
   const rg = g.createLinearGradient(fx, 0, fx + w, 0); rg.addColorStop(0, robe); rg.addColorStop(0.45, robe2); rg.addColorStop(1, robe); g.fillStyle = rg;
   g.beginPath(); g.moveTo(fx - u, fy + h + u); g.quadraticCurveTo(fx + u * 0.6, fy + h * 0.66, cx - u * 1.6, fy + h * 0.62); g.quadraticCurveTo(cx, fy + h * 0.72, cx + u * 1.6, fy + h * 0.62); g.quadraticCurveTo(fx + w - u * 0.6, fy + h * 0.66, fx + w + u, fy + h + u); g.closePath(); g.fill();
+  g.fillStyle = '#f6dd8c55'; for (let yy = fy + h * 0.74, row = 0; yy < fy + h; yy += u * 0.55, row++) for (let xx = fx + (row % 2) * u * 0.3; xx < fx + w; xx += u * 0.6) { g.beginPath(); g.arc(xx, yy, u * 0.07, 0, 6.283); g.fill(); }
+  g.strokeStyle = trim; g.lineWidth = Math.max(0.8, u * 0.16); g.beginPath(); g.moveTo(fx, fy + h * 0.97); g.lineTo(fx + w, fy + h * 0.97); g.stroke();
   g.strokeStyle = '#0004'; g.lineWidth = Math.max(0.6, u * 0.12); for (const dx of [-2.6, -1.3, 1.4, 2.7]) { g.beginPath(); g.moveTo(cx + dx * u, fy + h); g.quadraticCurveTo(cx + dx * u * 0.8, fy + h * 0.82, cx + dx * u * 0.6, fy + h * 0.7); g.stroke(); }
   // gold front panel with suit studs
   g.fillStyle = trim; g.beginPath(); g.moveTo(cx - u * 0.9, fy + h * 0.7); g.lineTo(cx + u * 0.9, fy + h * 0.7); g.lineTo(cx + u * 1.1, fy + h + u); g.lineTo(cx - u * 1.1, fy + h + u); g.closePath(); g.fill();
   for (let k = 0; k < 3; k++) { suitPath(suit, cx, fy + h * (0.76 + k * 0.08), u * 0.28); g.fillStyle = red ? '#9d1c34' : '#26345c'; g.fill(); }
+  g.fillStyle = '#fff1b8'; for (const dx of [-0.62, 0.62]) for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(cx + dx * u, fy + h * (0.75 + k * 0.08), u * 0.08, 0, 6.283); g.fill(); }
+  if (rank === 11) { g.fillStyle = '#5a3a1c'; g.fillRect(fx, fy + h * 0.86, w, u * 0.45); g.fillStyle = trim; g.fillRect(cx - u * 0.35, fy + h * 0.86 - u * 0.08, u * 0.7, u * 0.6); g.strokeStyle = '#7d5a10'; g.lineWidth = 0.6; g.strokeRect(cx - u * 0.35, fy + h * 0.86 - u * 0.08, u * 0.7, u * 0.6); }
+  if (rank === 13) { g.strokeStyle = '#f6dd8c'; g.lineWidth = Math.max(0.6, u * 0.1); g.beginPath(); g.moveTo(cx - u * 1.5, fy + h * 0.72); g.quadraticCurveTo(cx, fy + h * 0.95, cx + u * 1.5, fy + h * 0.72); g.stroke(); g.fillStyle = '#c8203a'; g.beginPath(); g.arc(cx, fy + h * 0.86, u * 0.28, 0, 6.283); g.fill(); g.strokeStyle = trim; g.stroke(); }
   // fur or ermine collar
   if (rank === 12) { g.fillStyle = '#fbf7ee'; g.beginPath(); g.ellipse(cx, fy + h * 0.66, u * 2.1, u * 0.75, 0, 0, 6.283); g.fill(); g.strokeStyle = '#d8cfbd'; g.lineWidth = 0.7; g.stroke(); }
   else { g.fillStyle = '#f4efe2'; g.beginPath(); g.moveTo(cx - u * 1.9, fy + h * 0.6); g.quadraticCurveTo(cx, fy + h * 0.78, cx + u * 1.9, fy + h * 0.6); g.lineTo(cx + u * 1.6, fy + h * 0.66); g.quadraticCurveTo(cx, fy + h * 0.84, cx - u * 1.6, fy + h * 0.66); g.closePath(); g.fill(); if (rank === 13) { g.fillStyle = '#1d1d28'; for (const dx of [-1.2, 0, 1.2]) { g.beginPath(); g.ellipse(cx + dx * u, fy + h * 0.68, u * 0.1, u * 0.2, 0, 0, 6.283); g.fill(); } } }
@@ -136,16 +153,20 @@ function face(suit, rank, x, y, flip) { // court cards: one upright original ill
   g.restore();
   // ornate frame: gold band, inner line, corner flourishes
   g.strokeStyle = '#a97a1c'; g.lineWidth = Math.max(2, u * 0.45); g.strokeRect(fx, fy, w, h); g.strokeStyle = '#f6dd8c'; g.lineWidth = 0.8; g.strokeRect(fx - u * 0.12, fy - u * 0.12, w + u * 0.24, h + u * 0.24); g.strokeStyle = '#fff4cf'; g.lineWidth = 0.8; g.strokeRect(fx + u * 0.3, fy + u * 0.3, w - u * 0.6, h - u * 0.6);
-  g.fillStyle = '#f6dd8c'; g.strokeStyle = '#7d5a10'; g.lineWidth = 0.6; for (const [px, py] of [[fx, fy], [fx + w, fy], [fx, fy + h], [fx + w, fy + h]]) { g.beginPath(); g.arc(px, py, u * 0.42, 0, 6.283); g.fill(); g.stroke(); }
+  g.fillStyle = '#fff1b8'; for (let xx = fx + u * 0.8; xx < fx + w - u * 0.5; xx += u * 0.55) for (const yy of [fy, fy + h]) { g.beginPath(); g.arc(xx, yy, u * 0.1, 0, 6.283); g.fill(); }
+  for (let yy = fy + u * 0.8; yy < fy + h - u * 0.5; yy += u * 0.55) for (const xx of [fx, fx + w]) { g.beginPath(); g.arc(xx, yy, u * 0.1, 0, 6.283); g.fill(); }
+  g.fillStyle = '#f6dd8c'; g.strokeStyle = '#7d5a10'; g.lineWidth = 0.6; for (const [px, py] of [[fx, fy], [fx + w, fy], [fx, fy + h], [fx + w, fy + h]]) { g.save(); g.translate(px, py); g.rotate(Math.PI / 4); g.fillRect(-u * 0.36, -u * 0.36, u * 0.72, u * 0.72); g.strokeRect(-u * 0.36, -u * 0.36, u * 0.72, u * 0.72); g.restore(); g.fillStyle = '#c8203a'; g.beginPath(); g.arc(px, py, u * 0.14, 0, 6.283); g.fill(); g.fillStyle = '#f6dd8c'; }
+  for (const [px, py] of [[fx + w / 2, fy], [fx + w / 2, fy + h], [fx, fy + h / 2], [fx + w, fy + h / 2]]) { g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(px, py, u * 0.42, 0, 6.283); g.fill(); g.strokeStyle = '#7d5a10'; g.stroke(); suitPath(suit, px, py, u * 0.26); g.fillStyle = red ? '#c8203a' : '#1d1d28'; g.fill(); }
   g.restore();
 }function cardFace(x, y, c) {
   rr(x, y, cw, ch, cw * 0.1); const gr = g.createLinearGradient(x, y, x, y + ch); gr.addColorStop(0, '#fffdf7'); gr.addColorStop(1, '#f1e9d6'); g.fillStyle = gr; g.shadowColor = '#0006'; g.shadowBlur = 5; g.shadowOffsetY = 2; g.fill(); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0; g.strokeStyle = '#bfb49a'; g.lineWidth = 1; g.stroke();
   const suit = R.suitOf(c), rank = R.rankOf(c), red = suit === 1 || suit === 2, col = red ? '#c8203a' : '#1d1d28', fs = Math.max(9, Math.round(cw * 0.3));
-  g.fillStyle = col; g.font = '800 ' + fs + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(RANK[rank], x + cw * 0.17, y + ch * 0.04); pip(suit, x + cw * 0.17, y + ch * 0.04 + fs * 1.35, fs * 0.85);
-  g.save(); g.translate(x + cw, y + ch); g.rotate(Math.PI); g.fillStyle = col; g.font = '800 ' + fs + 'px Georgia, serif'; g.textBaseline = 'top'; g.fillText(RANK[rank], cw * 0.17, ch * 0.04); pip(suit, cw * 0.17, ch * 0.04 + fs * 1.35, fs * 0.85); g.restore();
-  if (rank >= 11) face(suit, rank, x, y, false);
-  else if (rank === 1) { pip(suit, x + cw / 2, y + ch / 2, cw * 0.62); }
-  else { const P = { 2: [[0, -1], [0, 1]], 3: [[0, -1], [0, 0], [0, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]], 7: [[-1, -1], [1, -1], [0, -0.5], [-1, 0], [1, 0], [-1, 1], [1, 1]], 8: [[-1, -1], [1, -1], [0, -0.5], [-1, 0], [1, 0], [0, 0.5], [-1, 1], [1, 1]], 9: [[-1, -1], [1, -1], [-1, -0.33], [1, -0.33], [0, 0], [-1, 0.33], [1, 0.33], [-1, 1], [1, 1]], 10: [[-1, -1], [1, -1], [0, -0.66], [-1, -0.33], [1, -0.33], [-1, 0.33], [1, 0.33], [0, 0.66], [-1, 1], [1, 1]] }[rank];
+  if (rank >= 11) { face(suit, rank, x, y, false); }
+  // corner indices go on top of the court portrait and stay inside the top strip, so a stacked card always shows its rank and suit
+  const idx = () => { const band = ch * 0.2; g.fillStyle = '#fffdf7e6'; rr(cw * 0.035, ch * 0.018, cw * 0.5, band - ch * 0.03, cw * 0.05); if (rank >= 11) g.fill(); g.fillStyle = col; g.font = '800 ' + Math.round(fs * 0.92) + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(RANK[rank], cw * (rank === 10 ? 0.18 : 0.14), band * 0.5); pip(suit, cw * 0.39, band * 0.5, fs * 0.72); };
+  g.save(); g.translate(x, y); idx(); g.restore(); g.save(); g.translate(x + cw, y + ch); g.rotate(Math.PI); idx(); g.restore();
+  if (rank === 1) { pip(suit, x + cw / 2, y + ch / 2, cw * 0.62); }
+  else if (rank !== 1 && rank < 11) { const P = { 2: [[0, -1], [0, 1]], 3: [[0, -1], [0, 0], [0, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]], 7: [[-1, -1], [1, -1], [0, -0.5], [-1, 0], [1, 0], [-1, 1], [1, 1]], 8: [[-1, -1], [1, -1], [0, -0.5], [-1, 0], [1, 0], [0, 0.5], [-1, 1], [1, 1]], 9: [[-1, -1], [1, -1], [-1, -0.33], [1, -0.33], [0, 0], [-1, 0.33], [1, 0.33], [-1, 1], [1, 1]], 10: [[-1, -1], [1, -1], [0, -0.66], [-1, -0.33], [1, -0.33], [-1, 0.33], [1, 0.33], [0, 0.66], [-1, 1], [1, 1]] }[rank];
     for (const [px, py] of P) { g.save(); if (py > 0.2) { g.translate(x + cw / 2 + px * cw * 0.19, y + ch / 2 + py * ch * 0.3); g.rotate(Math.PI); g.translate(-(x + cw / 2 + px * cw * 0.19), -(y + ch / 2 + py * ch * 0.3)); } pip(suit, x + cw / 2 + px * cw * 0.19, y + ch / 2 + py * ch * 0.3, cw * 0.24); g.restore(); } }
 }
 function slot(x, y, label) { rr(x, y, cw, ch, cw * 0.1); const sg = g.createLinearGradient(x, y, x, y + ch); sg.addColorStop(0, '#00000038'); sg.addColorStop(1, '#00000018'); g.fillStyle = sg; g.fill(); g.save(); rr(x + 1.5, y + 1.5, cw - 3, ch - 3, cw * 0.09); g.clip(); g.strokeStyle = '#00000055'; g.lineWidth = 3; rr(x, y, cw, ch * 0.2, cw * 0.1); g.stroke(); g.restore(); g.strokeStyle = '#e8dcb8aa'; g.lineWidth = 1.5; rr(x, y, cw, ch, cw * 0.1); g.stroke(); g.strokeStyle = '#e8dcb833'; g.lineWidth = 1; rr(x + 4, y + 4, cw - 8, ch - 8, cw * 0.07); g.stroke(); if (label) { g.fillStyle = '#e8dcb855'; g.font = Math.round(cw * 0.42) + 'px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, x + cw / 2, y + ch / 2); } }
@@ -153,7 +174,7 @@ function glow(x, y, col) { g.save(); g.shadowColor = col; g.shadowBlur = 14; g.s
 function burst(x, y, col, n = 16) { for (let i = 0; i < (reduce ? 4 : n); i++) { const a = Math.random() * 6.283, v = 50 + Math.random() * 160; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: 0.9, col, r: 2 + Math.random() * 3 }); } }
 
 function paint(t) {
-  table(t); if (!s) return; const P = places();
+  table(t); if (!s) return; if (MODES && MODES.isMode()) { MODES.paint(g, s, t, hintM, hintUntil / 1000); return; } const P = places();
   for (const p of P) {
     if (drag && inDrag(p)) continue;
     if (p.pile === 'stock') { if (s.stock.length) { for (let k = Math.min(2, s.stock.length - 1); k >= 0; k--) cardBack(p.x + k * 1.5, p.y - k * 1.5); if (s.stock.length > 1) { g.fillStyle = '#fff'; g.font = '700 11px system-ui'; g.textAlign = 'right'; g.fillText(String(s.stock.length), p.x + cw - 5, p.y + ch - 14); } } else slot(p.x, p.y, s.waste.length ? '↻' : ''); continue; }
@@ -169,7 +190,7 @@ function paint(t) {
 }
 const inDrag = (p) => drag && p.pile === drag.from && p.i >= drag.i && p.pile[0] === 't' ? true : drag && p.pile === drag.from && p.i === drag.i;
 
-function hud() { if (!s) return; $('score').textContent = 'Score ' + s.score; const b = +store.get(BEST(s.draw)) || 0; $('best').textContent = 'Best ' + (b || '-'); $('moves').textContent = 'Moves ' + s.moves; const m = Math.floor(s.time / 60), sec = Math.floor(s.time % 60); $('time').textContent = m + ':' + String(sec).padStart(2, '0'); $('undo').disabled = !s.history.length; $('sub').textContent = (daily ? 'Daily deal' : 'Free deal') + ' · draw ' + s.draw; }
+function hud() { if (MODES && MODES.isMode()) { MODES.hud(); if (s) { const m = Math.floor(s.time / 60), sec = Math.floor(s.time % 60); $('time').textContent = m + ':' + String(sec).padStart(2, '0'); $('moves').textContent = 'Moves ' + s.moves; $('undo').disabled = !s.history.length; } return; } if (!s) return; $('score').textContent = 'Score ' + s.score; const b = +store.get(BEST(s.draw)) || 0; $('best').textContent = 'Best ' + (b || '-'); $('moves').textContent = 'Moves ' + s.moves; const m = Math.floor(s.time / 60), sec = Math.floor(s.time % 60); $('time').textContent = m + ':' + String(sec).padStart(2, '0'); $('undo').disabled = !s.history.length; $('sub').textContent = (daily ? 'Daily deal' : 'Free deal') + ' · draw ' + s.draw; }
 function events() { for (const e of s.events) { if (e.n <= seenEv) continue; seenEv = e.n;
   if (e.type === 'move') { beep(e.to[0] === 'f' ? 880 : 600); if (e.to[0] === 'f') { const p = places().find((q) => q.pile === e.to); if (p) burst(p.x + cw / 2, p.y + ch / 2, '#ffe08a', 12); } }
   else if (e.type === 'flip') beep(720, 0.05); else if (e.type === 'draw') beep(420, 0.05); else if (e.type === 'recycle') { beep(300, 0.1); $('msg').textContent = 'Deck turned over (pass ' + e.passes + ')'; }
@@ -180,10 +201,11 @@ function win() { autoRun = false; const b = +store.get(BEST(s.draw)) || 0, bonus
 function afterMove() { events(); if (s.phase === 'play' && R.canAuto(s)) { autoRun = true; $('msg').textContent = 'All cards are face up: finishing for you.'; } }
 
 // ---------- input
-function hitAt(x, y) { const P = places(); let best = null; for (const p of P) if (x >= p.x && x <= p.x + cw && y >= p.y && y <= p.y + ch) best = p; return best; }
+function hitAt(x, y) { if (MODES && MODES.isMode() && s) return MODES.hitAt(s, x, y); const P = places(); let best = null; for (const p of P) if (x >= p.x && x <= p.x + cw && y >= p.y && y <= p.y + ch) best = p; return best; }
 function tryMove(from, i, to) { if (R.move(s, from, i, to)) { sel = null; afterMove(); return true; } return false; }
 function tapPile(p) {
   if (!started) return;
+  if (MODES.isMode()) { MODES.tap(p); return; }
   if (p.pile === 'stock') { sel = undefined; R.drawCard(s); events(); return; }
   if (sel) { const same = sel.from === p.pile && sel.i === p.i; if (same) { sel = undefined; return; } if (tryMove(sel.from, sel.i, p.pile)) return; }
   if (p.i < 0 || (p.pile[0] === 't' && !p.up)) { sel = null; return; }
@@ -194,31 +216,41 @@ function tapPile(p) {
 }
 let downAt = null;
 cv.addEventListener('pointerdown', (e) => { if (!started || s.phase !== 'play') return; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, p = hitAt(x, y); downAt = { x, y, p, moved: false }; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener('pointermove', (e) => { if (!downAt || !downAt.p) return; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (!downAt.moved && Math.hypot(x - downAt.x, y - downAt.y) > 7) { const p = downAt.p; const run = p.i >= 0 && p.pile !== 'stock' && !(p.pile[0] === 't' && !p.up) ? R.runAt(s, p.pile, p.i) : null; if (run) { drag = { from: p.pile, i: p.i, cards: run, dx: downAt.x - p.x, dy: downAt.y - p.y, x: 0, y: 0 }; sel = null; } downAt.moved = true; } if (drag) { drag.x = x - drag.dx; drag.y = y - drag.dy; } });
+cv.addEventListener('pointermove', (e) => { if (!downAt || !downAt.p) return; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (!downAt.moved && Math.hypot(x - downAt.x, y - downAt.y) > 7) { const p = downAt.p; const run = p.i >= 0 && p.pile !== 'stock' && !(p.pile[0] === 't' && !p.up) ? R.runAt(s, p.pile, p.i) : null; if (MODES.isMode()) { const d = MODES.startDrag(p); if (d) { drag = { ...d, dx: downAt.x - p.x, dy: downAt.y - p.y, x: 0, y: 0, mode: true }; } downAt.moved = true; return; } if (run) { drag = { from: p.pile, i: p.i, cards: run, dx: downAt.x - p.x, dy: downAt.y - p.y, x: 0, y: 0 }; sel = null; } downAt.moved = true; } if (drag) { drag.x = x - drag.dx; drag.y = y - drag.dy; } });
 cv.addEventListener('pointerup', (e) => { if (!downAt) return; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
-  if (drag) { const cx = drag.x + cw / 2, cy = drag.y + ch / 2; let target = null, bd = 1e9; for (const to of ['f0', 'f1', 'f2', 'f3', 't0', 't1', 't2', 't3', 't4', 't5', 't6']) { if (!R.legal(s, drag.from, drag.i, to)) continue; const pile = R.pileOf(s, to); let tx, ty; if (to[0] === 'f') { tx = colX(3 + +to[1]); ty = yTop; } else { tx = colX(+to[1]); ty = yTab; let yy = yTab; for (let i = 0; i < pile.length; i++) yy += step(pile, i); ty = pile.length ? yy - step(pile, pile.length - 1) : yTab; } const d = Math.hypot(cx - tx - cw / 2, cy - ty - ch / 2); if (d < bd) { bd = d; target = to; } }
+  if (drag && drag.mode) { MODES.endDrag(drag, drag.x + cw / 2, drag.y + ch / 2); drag = null; }
+  else if (drag) { const cx = drag.x + cw / 2, cy = drag.y + ch / 2; let target = null, bd = 1e9; for (const to of ['f0', 'f1', 'f2', 'f3', 't0', 't1', 't2', 't3', 't4', 't5', 't6']) { if (!R.legal(s, drag.from, drag.i, to)) continue; const pile = R.pileOf(s, to); let tx, ty; if (to[0] === 'f') { tx = colX(3 + +to[1]); ty = yTop; } else { tx = colX(+to[1]); ty = yTab; let yy = yTab; for (let i = 0; i < pile.length; i++) yy += step(pile, i); ty = pile.length ? yy - step(pile, pile.length - 1) : yTab; } const d = Math.hypot(cx - tx - cw / 2, cy - ty - ch / 2); if (d < bd) { bd = d; target = to; } }
     if (target && bd < cw * 1.6) tryMove(drag.from, drag.i, target); drag = null; }
   else if (!downAt.moved && downAt.p) tapPile(downAt.p);
   downAt = null; });
 cv.addEventListener('pointercancel', () => { drag = null; downAt = null; });
 
-$('new').onclick = () => { daily = false; store.set('a2m.patience.daily', '0'); $('daily').setAttribute('aria-pressed', false); newDeal(); };
+$('new').onclick = () => { if (MODES.isMode()) { daily = false; MODES.newDeal(); return; } daily = false; store.set('a2m.patience.daily', '0'); $('daily').setAttribute('aria-pressed', false); newDeal(); };
 $('daily').onclick = () => { daily = !daily; store.set('a2m.patience.daily', daily ? '1' : '0'); $('daily').setAttribute('aria-pressed', daily); newDeal(); };
-$('draw').onclick = () => { setDraw(draw === 1 ? 3 : 1); newDeal(); };
-$('undo').onclick = () => { if (s && R.undo(s)) { sel = null; autoRun = false; events(); } };
-$('hint').onclick = () => { if (!s || !started) return; hintM = R.hint(s); hintUntil = performance.now() / 1000 + 2.2; $('msg').textContent = hintM ? (hintM.from === 'stock' ? 'Turn a card from the deck.' : 'Try the glowing card.') : 'No moves left. Undo, or deal again.'; };
+$('draw').onclick = () => { if (MODES.isMode()) { MODES.cycleSpider(); return; } setDraw(draw === 1 ? 3 : 1); newDeal(); };
+$('undo').onclick = () => { if (MODES.isMode()) { MODES.undo(); return; } if (s && R.undo(s)) { sel = null; autoRun = false; events(); } };
+$('hint').onclick = () => { if (MODES.isMode()) { if (s && started) MODES.hint(); return; } if (!s || !started) return; hintM = R.hint(s); hintUntil = performance.now() / 1000 + 2.2; $('msg').textContent = hintM ? (hintM.from === 'stock' ? 'Turn a card from the deck.' : 'Try the glowing card.') : 'No moves left. Undo, or deal again.'; };
 $('sound').onclick = (e) => { soundOn = !soundOn; e.target.textContent = soundOn ? 'Sound on' : 'Sound off'; beep(700); };
 addEventListener('resize', layout);
-addEventListener('keydown', (e) => { if (e.key === 'z' && (e.ctrlKey || e.metaKey)) { $('undo').click(); e.preventDefault(); } if (e.key === 'h') $('hint').click(); if (e.key === ' ' || e.key === 'd') { if (s && started) { R.drawCard(s); events(); } e.preventDefault(); } });
+addEventListener('keydown', (e) => { if (e.key === 'z' && (e.ctrlKey || e.metaKey)) { $('undo').click(); e.preventDefault(); } if (e.key === 'h') $('hint').click(); if (e.key === ' ' || e.key === 'd') { if (s && started) { if (MODES.isMode()) MODES.tap({ pile: 'stock', i: 0 }); else { R.drawCard(s); events(); } } e.preventDefault(); } });
 
 let last = performance.now(), autoAt = 0;
 function frame(now) { const dt = Math.min(0.05, (now - last) / 1000), t = now / 1000; last = now; if (s && started && s.phase === 'play') s.time += dt; if (autoRun && s && now > autoAt) { autoAt = now + (reduce ? 40 : 110); if (!R.autoStep(s)) autoRun = false; events(); } if (s) hud(); paint(t); requestAnimationFrame(frame); }
 
+let MODES = null;
+MODES = createModes({ cv, $, panel, store, panel0: () => { ov.hidden = true; },
+  draw: { cardBack: (x, y) => cardBack(x, y), cardFace: (x, y, c) => cardFace(x, y, c), slot: (x, y, l) => slot(x, y, l), glow: (x, y, c) => glow(x, y, c) },
+  baseEvents: () => { for (const e of s.events) { if (e.n <= seenEv) continue; seenEv = e.n; if (e.type === 'move' || e.type === 'remove') beep(640); else if (e.type === 'flip') beep(720, 0.05); else if (e.type === 'draw') beep(420, 0.05); else if (e.type === 'won') MODES.won(); } },
+  get: () => ({ s, daily, draw, size: (w, h) => { cw = w; ch = h; }, setState: (st) => { s = st; }, reset: (keep) => { sel = null; hintM = null; anim = []; parts = []; seenEv = 0; if (!keep) started = true; autoRun = false; $('msg').textContent = ''; }, started: (v) => { started = v; }, layout: () => layout(), saveKlondike: () => saveGame(), klondikeIntro: () => { s = R.deal((Math.random() * 4294967296) >>> 0, draw); started = false; intro(); }, setHint: (h) => { hintM = h; hintUntil = performance.now() + 2200; } }) });
+$('games').onclick = () => MODES.picker();
 // resume a saved game
 setDraw(draw); $('daily').setAttribute('aria-pressed', daily); layout();
 try { const raw = store.get(SAVE); if (raw && !q.get('new')) { const o = JSON.parse(raw); s = R.deal(1, o.draw); R.load(s, o.g); draw = o.draw; daily = !!o.daily; setDraw(draw); started = s.phase === 'play'; if (!started) intro(); } } catch (e) { console.debug('patience resume', e && e.message); }
 if (!s) { s = R.deal(R.seedOf('patience|first'), draw); intro(); }
-window.patience = { get state() { return s; }, get started() { return started; }, newDeal, hint: () => R.hint(s), move: (f, i, t) => { const ok = R.move(s, f, i, t); afterMove(); return ok; }, draw: () => { const ok = R.drawCard(s); events(); return ok; }, undo: () => R.undo(s), places: () => { const b = cv.getBoundingClientRect(); return places().map((p) => ({ ...p, x: b.left + p.x, y: b.top + p.y, w: cw, h: ch })); }, moves: () => R.allMoves(s) };
+if (q.get('mode') && q.get('mode') !== 'klondike') MODES.setMode(q.get('mode'), !q.get('seed'));
+else if (!q.get('mode') && MODES.savedMode() && MODES.savedMode() !== 'klondike' && !q.get('new')) MODES.setMode(MODES.savedMode(), false);
+if (q.get('seed') && MODES.isMode()) { MODES.newDeal(+q.get('seed')); started = true; }
+window.patience = { get mode() { return MODES.mode; }, setMode: (m) => MODES.setMode(m, true), modeMove: (f, i, t) => MODES, get state() { return s; }, get started() { return started; }, newDeal, hint: () => R.hint(s), move: (f, i, t) => { const ok = R.move(s, f, i, t); afterMove(); return ok; }, draw: () => { const ok = R.drawCard(s); events(); return ok; }, undo: () => R.undo(s), places: () => { const b = cv.getBoundingClientRect(); return places().map((p) => ({ ...p, x: b.left + p.x, y: b.top + p.y, w: cw, h: ch })); }, moves: () => (MODES.isMode() ? MODES.M.allMoves(s) : R.allMoves(s)) };
 requestAnimationFrame(frame);
 // one state shape for agents and the readout panel (games/verse-play.js)
-window.verseGame && window.verseGame.register({ title: 'Patience', state: () => ({ phase: s.phase, over: s.phase === 'won', score: s.score, moves: s.moves, draw: s.draw, foundations: s.found.map((f) => f.length), daily, positions: { tab: s.tab, stock: s.stock, waste: s.waste, found: s.found } }) });
+window.verseGame && window.verseGame.register({ title: 'Patience', state: () => ({ phase: s.phase, over: s.phase === 'won', score: s.score, moves: s.moves, draw: s.draw, foundations: s.found.map((f) => f.length), daily, mode: MODES.mode, positions: { tab: s.tab, stock: s.stock, waste: s.waste, found: s.found } }) });
