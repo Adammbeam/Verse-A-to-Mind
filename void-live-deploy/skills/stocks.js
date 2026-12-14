@@ -63,7 +63,7 @@ export function cardHtml(r, j, esc) {
   }
   const up = (j.change || 0) >= 0, col = up ? '#7fd6a0' : '#ff8a8a', vals = (j.points || []).map((p) => p[1]), d = sparkD(vals, 240, 48);
   return head + sub
-    + '<div data-vq="price" class="vq-price" style="font-size:48px;font-weight:300;line-height:1.15;margin:6px 0 4px">' + esc(fmtPrice(j.price)) + '</div>'
+    + '<div data-vq="price" class="vq-price" style="font-size:48px;font-weight:300;line-height:1.15;margin:6px 16px 4px">' + esc(fmtPrice(j.price)) + '</div>'
     + (j.change != null ? '<p data-vq="chg" style="color:' + col + '">' + (up ? '▲ ' : '▼ ') + esc(fmtMove(j.change, j.pct)) + ' on the day</p>' : '')
     + (d ? '<svg width="240" height="48" viewBox="0 0 240 48" role="img" aria-label="The last five days"><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="1.5"/></svg>' : '')
     + '<div data-vq="time" style="font-size:13px;opacity:.85"></div>'

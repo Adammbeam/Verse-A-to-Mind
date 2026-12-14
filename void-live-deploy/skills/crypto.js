@@ -99,7 +99,7 @@ async function run(text, api) {
     const fmt = (x) => new Intl.NumberFormat([], { style: 'currency', currency: q.vs.toUpperCase(), maximumFractionDigits: x < 1 ? 6 : 2 }).format(x);
     const at = hit.at ? new Date(hit.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
     const sym = tickerOf(q.id) || nice;
-    el.innerHTML = '<h2>' + esc(amount !== 1 ? amount + ' ' + sym : nice) + '</h2><div data-vq="price" class="vq-price" style="font-size:48px;font-weight:300;line-height:1.15;margin:6px 0 4px">' + esc(fmt(v)) + '</div>'
+    el.innerHTML = '<h2>' + esc(amount !== 1 ? amount + ' ' + sym : nice) + '</h2><div data-vq="price" class="vq-price" style="font-size:48px;font-weight:300;line-height:1.15;margin:6px 16px 4px">' + esc(fmt(v)) + '</div>'
       + (amount !== 1 ? '<p>1 ' + esc(sym) + ' = ' + esc(fmt(hit.price)) + '</p>' : '')
       + (q.unknown ? '<p>Shown in US dollars: "' + esc(q.unknown) + '" is not a currency I can price in.</p>' : '')
       + (Number.isFinite(ch) ? '<p data-vq="chg" style="color:' + (ch >= 0 ? '#7fd6a0' : '#ff8a8a') + '">' + (ch >= 0 ? '+' : '') + ch.toFixed(2) + '% in 24 hours</p>' : '<p data-vq="chg"></p>')
