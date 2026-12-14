@@ -22,6 +22,7 @@ export const GAMES = [
   row('bowling', 'Bowling', 'vs', '/games/bowling/', 'Ten frames against a Verse bowler: pick your spot, aim, spin and time the throw. Real strike and spare scoring, and bowlers that say what they are aiming at.'),
   row('roguelike', 'Voidspire Descent', 'solo', '/games/roguelike/', 'A turn-based descent. You are the gold square. Arrows or WASD move.'),
   row('snake', 'Verse Snake', 'solo', '/games/snake/', 'Steer the snake. Edges wrap. Golden fruit is worth three.'),
+  row('quick-hands', 'Quick Hands', 'solo', '/games/quick-hands/', 'Four quick tap games on a night fairground midway: Star Tap (catch fading stars, gold is worth three), Number Climb (1 to 16 in order), Color Match (tap the ink, not the word) and Memory Pairs (easy or hard). A daily board for each, and your old bests carry over (Star Tap, Number Climb, Color Match and Memory Pairs live here now).'),
   row('star-tap', 'Star Tap', 'solo', '/games/star-tap/', 'Tap the stars before they fade. Thirty seconds.'),
   row('memory-pairs', 'Memory Pairs', 'solo', '/games/memory-pairs/', 'Flip the cards and find all six pairs.'),
   row('number-climb', 'Number Climb', 'solo', '/games/number-climb/', 'Tap 1 to 16 in order against the clock.'),

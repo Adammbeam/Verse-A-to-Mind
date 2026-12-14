@@ -831,6 +831,18 @@ SPECS['/games/pong/'] = async (t) => {
   await t.p.keyboard.press('ArrowLeft'); await t.p.keyboard.press('ArrowRight'); await t.p.click('#pause'); await t.p.click('#pause');
   t.ok(true, 'paddle, pause and resume do not throw');
 };
+// /games/quick-hands/: a drawn fairground page with four modes; the old Star Tap, Number Climb, Color Match and Memory Pairs addresses forward into it
+SPECS['/games/quick-hands/'] = async (t) => {
+  await t.p.reload();
+  await t.waitText('#sub', /Star Tap|Free play|Daily/, 10000);
+  await t.p.click('#go');
+  await t.p.waitForFunction(() => window.quickHands && window.quickHands.running, null, { timeout: 5000 });
+  const cv = await t.p.locator('#c').evaluate((e) => ({ w: e.width, h: e.height }));
+  t.ok(cv.w > 200 && cv.h > 200, 'the play canvas fills its stage: ' + JSON.stringify(cv));
+  await t.p.evaluate(() => window.quickHands.setMode('climb')); await t.p.click('#go');
+  const c = await t.p.evaluate(() => { const q = window.quickHands, s = q.state; q.tap(s.order.indexOf(1)); return q.state.next; });
+  t.ok(c === 2, 'Number Climb takes the right gem first');
+};
 // /games/adventure/: a full-screen illustrated book, a story loaded from its own data file, and working controls
 SPECS['/games/adventure/'] = async (t) => {
   await t.p.reload();
