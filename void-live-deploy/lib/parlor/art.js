@@ -2,6 +2,7 @@
 // Verse Puzzle Parlor art: a cosy lamplit parlour with a friendly owl host, a chalkboard for questions, a letter garden, glowing code pegs,
 // a tile chute with a catcher cart, and picture cards. Wide screens show more of the parlour on both sides.
 import { CODE_COLORS } from './engine.js';
+import { slideArt, gemsArt, cubeArt } from './more-art.js';
 const W = 480, H = 640;
 const rr = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
 const text = (x, s, a, b, size = 20, col = '#fff', align = 'center') => { x.font = '800 ' + size + 'px system-ui, sans-serif'; x.textAlign = align; x.lineWidth = Math.max(3, size / 6); x.strokeStyle = 'rgba(20,8,30,.55)'; x.strokeText(s, a, b); x.fillStyle = col; x.fillText(s, a, b); };
@@ -73,6 +74,6 @@ function memory(x, s, t) { const m = s.mem, cols = m.cols, rows = Math.ceil(m.ca
   x.fillStyle = 'rgba(0,0,0,.35)'; rr(x, 90, 130, 300, 8, 4); x.fill(); x.fillStyle = m.time < 15 ? '#ff6a6a' : '#9be06a'; rr(x, 90, 130, 300 * Math.max(0, m.time / (60 + m.pairs * 6)), 10, 5); x.fill();
   text(x, 'Pairs ' + m.found + ' / ' + m.pairs + '   Moves ' + m.moves, 240, 124, 16, '#ffe9a0'); }
 export function paint(x, s, t, calm, vw = W) { boxes.length = 0; room(x, t, calm, vw); owl(x, 240, 84, t, calm, s.lives <= 1 ? 'sad' : 'happy'); hudTop(x, s, vw);
-  if (s.game === 'quiz' || s.game === 'math') questions(x, s, t); else if (s.game === 'words') words(x, s, t, calm); else if (s.game === 'code') code(x, s, t); else if (s.game === 'catch') catchArt(x, s, t); else if (s.game === 'memory') memory(x, s, t);
+  if (s.game === 'quiz' || s.game === 'math') questions(x, s, t); else if (s.game === 'words') words(x, s, t, calm); else if (s.game === 'code') code(x, s, t); else if (s.game === 'catch') catchArt(x, s, t); else if (s.game === 'memory') memory(x, s, t); else if (s.game === 'slide') slideArt(x, s, t, box); else if (s.game === 'gems') gemsArt(x, s, t, box); else if (s.game === 'cube') cubeArt(x, s, t, box);
   if (s.phase === 'over') { x.fillStyle = 'rgba(20,8,30,.55)'; x.fillRect(-(vw - W) / 2, 0, vw, H); } }
 
