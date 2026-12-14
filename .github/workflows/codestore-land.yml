@@ -62,7 +62,7 @@ jobs:
         id: prior
         if: matrix.pass != 1
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: codestore-land-state
           path: ${{ github.workspace }}/land-state
@@ -100,7 +100,7 @@ jobs:
       - name: Restore code-store cache
         id: cache
         if: steps.state.outputs.stop != '1' && steps.sha.outputs.locked != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /home/runner/work/_temp/verse-runner-cache
           key: codestore-main-${{ steps.sha.outputs.main }}
@@ -398,7 +398,7 @@ jobs:
 
       - name: Save pass state
         if: (success() || failure()) && steps.state.outputs.stop != '1'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: codestore-land-state
           path: ${{ github.workspace }}/land-state
