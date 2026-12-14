@@ -19,8 +19,8 @@ let VW = W; // wide screens get a wider picture (up to twice the width), with th
 function fit() { const r = stage.getBoundingClientRect(); const wide = matchMedia('(min-width:900px) and (min-height:520px) and (min-aspect-ratio:5/4)').matches; k = wide ? r.height / H : Math.max(240, Math.min(r.height, r.width * H / W)) / H; dpr = Math.min(2, window.devicePixelRatio || 1);
   VW = wide ? Math.max(W, Math.round(r.width / k)) : W; const h = k * H;
   cv.width = Math.round(VW * k * dpr); cv.height = Math.round(h * dpr); cv.style.width = VW * k + 'px'; cv.style.height = h + 'px'; }
-const cam = { x: W / 2, y: H / 2, z: 1, a: 0 };
-function view(dt) { const s = g.state, p = s.cars[0]; if (s.road !== 'circuit') return { VW, cam, z: 1 };
+const cam = { x: W / 2, y: H / 2, z: 1, a: 0, hz: 1 };
+function view(dt) { const s = g.state, p = s.cars[0]; if (s.road !== 'circuit') { const tz = (VW > W ? 2.25 : 1.35) * (1 - Math.min(0.1, Math.max(0, p.v) / 3000)), e = Math.min(1, dt * 4); cam.hx = (cam.hx ?? W / 2) + (W / 2 + (p.x - W / 2) * 0.35 - (cam.hx ?? W / 2)) * e; cam.hz += (tz - cam.hz) * e; return { VW, cam, z: cam.hz, hx: cam.hx }; }
   const tz = (VW > W ? 1.75 : 1.5) * (1 - Math.min(0.18, Math.max(0, p.v) / 2200)) * (p.boost > 0 ? 0.95 : 1), ahead = 70 + Math.max(0, p.v) * 0.25;
   const tx = p.x + Math.cos(p.a) * ahead, ty = p.y + Math.sin(p.a) * ahead, e = Math.min(1, dt * 4); cam.x += (tx - cam.x) * e; cam.y += (ty - cam.y) * e; cam.z += (tz - cam.z) * e;
   let d = p.a - cam.a; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.a += d * Math.min(1, dt * 6);
