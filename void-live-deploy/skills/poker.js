@@ -5,6 +5,7 @@
  * The table stands in the void in 3D (mini/poker.js), lifted by skills/lift3d.js with this card beside it.
  */
 import { loadLater } from '../lib/load-later.js';
+import { howTo } from './howto.js';
 
 // the rules and the 3D lift load with the first game, not with the routing order (lib/load-later.js, owner 2026-10-30)
 let P, lift3d, BJ;
@@ -98,7 +99,7 @@ function mount(th, stageApi) {
     clearTimeout(timers.get(th));
     if (g === 'blackjack') { const keep = th.bj; th.bj = null; bj = null; if (bjBox) bjBox.remove(); bjBox = null; mountBj(c); if (keep && keep.stats) { th.bj.stats = keep.stats; th.bj.mistakes = keep.mistakes; } } // each game keeps its own record
     else { const prev = th.state, s = P.create({ stack: 1000 }); s.stacks = { you: c.you, void: c.verse }; if (prev) { s.hand = prev.hand || 0; s.log = prev.log || []; } th.state = P.deal(s); }
-    th.game = g; const gr = el.querySelector('.board-grip'); if (gr) gr.textContent = '⠿ ' + titleOf(g); if (g !== 'blackjack') delete window.blackjack; save(); show(); voidPlays();
+    th.game = g; const gr = el.querySelector('.board-grip'); if (gr) gr.textContent = '⠿ ' + titleOf(g); if (g !== 'blackjack') delete window.blackjack; save(); show(); how(); voidPlays();
   }
   let bjBox = null;
   function mountBj(c) { bj = BJ.mountBlackjack({ th, cardEl, save, btn, chips: c || { you: 1000, verse: 1000 } }); bjBox = bj.el; (hold.parentNode || el).insertBefore(bjBox, hold.nextSibling); /* beside the Hold'em controls: on the side card once the table is 3D */ window.blackjack = bj.agent; }
@@ -108,6 +109,13 @@ function mount(th, stageApi) {
     for (const k of Object.keys(pickB)) pickB[k].setAttribute('aria-pressed', String(k === g));
     head.querySelector('.g-title').textContent = b ? 'Blackjack' : 'Poker'; head.querySelector('.g-sub').textContent = b ? 'Verse deals · play money' : 'Texas Hold’em · play money';
   }
+  // How to play follows the game on the table: Blackjack rules for Blackjack, Hold'em rules for Hold'em. On a phone it waits behind its button.
+  let sideEl = null;
+  function how() {
+    if (!sideEl) return; const k = th.game === 'blackjack' ? 'blackjack' : 'poker';
+    if (sideEl.dataset.how === k) return; for (const n of sideEl.querySelectorAll('.howto,.howto-btn')) n.remove();
+    sideEl.dataset.how = k; howTo(sideEl, k, { auto: (typeof innerWidth === 'number' ? innerWidth : 1200) >= 700 });
+  }
   switchers.set(th, setGame);
   el.append(picker, wrap, hold);
   show();
@@ -115,7 +123,7 @@ function mount(th, stageApi) {
   stageApi.stage.appendChild(el);
   voidPlays();
   lift3d(th, stageApi, el, { kind: 'poker', board: table, watchSide: true, skipHow: true, // the card has its own rules: on a phone the how-to box pushed Fold/Call/Raise under the Ask bar
-    title: titleOf(th.game), W: 480, H: 340,
+    title: titleOf(th.game), W: 480, H: 340, onLift: (c) => { sideEl = c; how(); },
     snapshot: () => { if (th.game === 'blackjack' && bj) return bj.snapshot(); const v = P.view(th.state, 'you'); return { game: 'holdem', mine: v.mine, theirs: v.theirs, board: v.board, pot: v.pot, stacks: v.stacks, hand: th.state.hand }; } });
 }
 
