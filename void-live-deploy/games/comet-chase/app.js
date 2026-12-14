@@ -57,6 +57,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyB') { e.preventDefault(); g?.burst(); return; }
   if (e.code === 'KeyP' || e.code === 'Escape' || e.code === 'Space') { e.preventDefault(); if (e.code === 'Space' && ownDialog()) return; if (paused) resumeNow(); else pauseNow(); }
 });
+addEventListener('touchstart', () => document.documentElement.classList.add('touch'), { once: true, passive: true }); // a touch on a big screen brings the arrow pad back
 for (const b of document.querySelectorAll('#pad [data-d]')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); steer(b.dataset.d); });
 // swipes anywhere on the maze: each 16 px of travel is a turn, so one long drag can make two turns
 let sw = null;
