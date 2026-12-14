@@ -12,10 +12,7 @@ const STANDALONE_IDS = new Set([
   'kaypro',
   'jrpg',
   'roguelike',
-  'star-tap',
-  'memory-pairs',
-  'number-climb',
-  'color-match',
+  'quick-hands',
   'stack-tower',
   'starfall-stacks',
   'starcode',
@@ -39,7 +36,7 @@ function norm(text) {
 
 /** the Verse game from lib/arcade-list.js that an ask names, or null. Pure. */
 // like games were combined into one: these old names open the game that absorbed them, on that mode
-const MERGED = { 'maze dash': ['comet-chase', 'dash'], 'stack tower': ['starfall-stacks', 'tower'], 'pong': ['void-breaker', 'duel'], 'verse pong': ['void-breaker', 'duel'], 'star duel': ['orbit-arena', 'duel'], 'tank maze': ['orbit-arena', 'tanks'] };
+const MERGED = { 'maze dash': ['comet-chase', 'dash'], 'stack tower': ['starfall-stacks', 'tower'], 'pong': ['void-breaker', 'duel'], 'verse pong': ['void-breaker', 'duel'], 'star duel': ['orbit-arena', 'duel'], 'tank maze': ['orbit-arena', 'tanks'], 'star tap': ['quick-hands', 'star'], 'number climb': ['quick-hands', 'climb'], 'color match': ['quick-hands', 'color'], 'memory pairs': ['quick-hands', 'memory'] };
 
 export function verseGameOf(text, games = GAMES) {
   const raw = norm(text);
