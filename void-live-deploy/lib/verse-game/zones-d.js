@@ -51,6 +51,7 @@ function beacon(api) {
       for (let i = 0; i < c.debris; i++) wisps.push({ x: 30 + (i * 300) / Math.max(1, c.debris - 1), y: 296, kind: c.kind, i }); chips = layout(); },
     crossText: (c) => plural(c.debris, c.kind) + ' drift through the station: each new room you reach catches one',
     update(dt) { flash = Math.max(0, flash - dt); chips = layout(); },
+    wide: () => (api.viewW || 360) > 360, fit: () => ({ sx: (api.viewW || 360) / 360, sy: 1, ox: 0, oy: 0 }),
     draw(g) {
       const t = api.t, cur = Math.floor(t * 2) % 2;
       const bz = g.createLinearGradient(0, 4, 0, 300); bz.addColorStop(0, '#6f7e94'); bz.addColorStop(1, '#3c4658'); rr(g, 4, 4, 352, 296, 14); g.fillStyle = bz; g.fill();

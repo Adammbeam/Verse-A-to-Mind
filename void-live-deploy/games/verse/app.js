@@ -117,7 +117,8 @@ for (const b of document.querySelectorAll('#pad button')) {
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => release(b.dataset.k));
 }
 let ptr = null;
-const local = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * VW - OX - (zone && zone.wide && zone.wide() ? 0 : ZX), ((e.clientY - r.top) / r.height) * H - TOP]; };
+const fitOf = (z) => (z && MW > W && z.fit ? z.fit() : null);
+const local = (e) => { const r = cv.getBoundingClientRect(); let x = ((e.clientX - r.left) / r.width) * VW - OX - (zone && zone.wide && zone.wide() ? 0 : ZX), y = ((e.clientY - r.top) / r.height) * H - TOP; const f = fitOf(zone); if (f) { x = (x - f.ox) / f.sx; y = (y - f.oy) / f.sy; } return [x, y]; };
 cv.addEventListener('pointerdown', (e) => { e.preventDefault(); const [x, y] = local(e); ptr = { x, y, t: performance.now(), moved: false }; if (run && run.phase === 'zone' && !run.ending && !paused && zone.pointer) zone.pointer('down', x, y); });
 cv.addEventListener('pointermove', (e) => { if (!ptr) return; const [x, y] = local(e); if (Math.hypot(x - ptr.x, y - ptr.y) > 10) ptr.moved = true; if (run && run.phase === 'zone' && !paused && zone.pointer) zone.pointer('move', x, y); });
 cv.addEventListener('pointerup', (e) => {
@@ -155,7 +156,7 @@ function hud() {
   else { glowText(g, nm, MW / 2, 33, 12, d.color); goalPill = gl; }
   const f = Math.max(0, run.left / run.total); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, TOP - 5, MW, 4); g.fillStyle = f < 0.25 ? '#ff5d73' : d.color; g.fillRect(0, TOP - 5, MW * f, 4);
 }
-function drawZone(z) { g.save(); g.translate(0, TOP); g.beginPath(); if (z.wide && z.wide()) g.rect(0, 0, MW, ZH); else g.rect(0, 0, W, ZH); g.clip(); z.draw(g); g.restore(); }
+function drawZone(z) { g.save(); g.translate(0, TOP); const f = fitOf(z); if (f) { g.translate(f.ox, f.oy); g.scale(f.sx, f.sy); } g.beginPath(); if (z.wide && z.wide()) g.rect(0, 0, MW, ZH); else g.rect(0, 0, W, ZH); g.clip(); z.draw(g); g.restore(); }
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused) clock += dt;
   const sx = shakeT > 0 ? (Math.random() - 0.5) * 8 * shakeT : 0, sy = shakeT > 0 ? (Math.random() - 0.5) * 8 * shakeT : 0; shakeT = Math.max(0, shakeT - dt);
@@ -184,10 +185,11 @@ function frame(now) {
     if (paused) { g.fillStyle = 'rgba(5,4,12,.6)'; g.fillRect(0, 0, MW, H); glowText(g, 'Paused', MW / 2, H / 2, 32); }
   }
   pill();
-  g.translate(ZX, 0);
+  g.translate(ZX, 0); const fp = run && run.phase !== 'hop' ? fitOf(zone) : null; if (fp) { g.translate(fp.ox - ZX, fp.oy); g.scale(fp.sx, fp.sy); }
   for (let i = fx.length - 1; i >= 0; i--) { const p = fx[i]; if (!paused) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt; } if (p.t > p.life) { fx.splice(i, 1); continue; } g.globalAlpha = 1 - p.t / p.life; g.fillStyle = p.color; g.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); }
   g.globalAlpha = 1;
   for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; if (!paused) p.t += dt; if (p.t > 1.2) { pops.splice(i, 1); continue; } g.globalAlpha = Math.min(1, 2.4 - p.t * 2); glowText(g, p.text, p.x, p.y - p.t * 30, p.size, p.color); g.globalAlpha = 1; }
+  if (fp) { g.scale(1 / fp.sx, 1 / fp.sy); g.translate(-(fp.ox - ZX), -fp.oy); }
   g.translate(-ZX, 0);
   g.translate(-OX, 0); if (OX > 0) sides(false);
   requestAnimationFrame(frame);
