@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Bowling · Verse</title>
+<link rel="canonical" href="https://a-to-mind.com/games/bowling/">
+<meta property="og:title" content="Bowling">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Verse Bowling: 10 frames, real strike and spare scoring, spin control.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#07060f;color:#f2eeff;font:15px/1.4 system-ui,sans-serif}
+  main{max-width:420px;margin:0 auto;padding:14px}
+  h1{font-size:28px;margin:8px 0}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+  a,button{font:inherit;color:#f2eeff;background:#1a1633;border:1px solid #7aa7ff;border-radius:10px;padding:10px 14px;min-height:44px;text-decoration:none;cursor:pointer}
+  #lane{background:#0b1020;border:2px solid #7aa7ff;border-radius:14px;padding:14px;margin:12px 0;min-height:260px;position:relative;overflow:hidden}
+  canvas{display:block;margin:0 auto;background:#0b1020;border-radius:8px}
+  .hud{display:flex;gap:14px;margin:8px 0;font-weight:700;font-size:14px;flex-wrap:wrap}
+  #msg{min-height:2em;margin:8px 0;color:#b9b4d8}
+  .spin{display:flex;gap:8px;align-items:center;margin:8px 0}
+  input[type=range]{flex:1}
+</style>
+</head>
+<body><main>
+<div class="bar"><a href="/arcade/">← Arcade</a></div>
+<h1>Bowling</h1>
+<div id="lane"><canvas id="cv" width="320" height="400"></canvas></div>
+<div class="hud"><span id="frame">Frame 1</span><span id="score">Score 0</span><span id="ball">Ball 1</span></div>
+<div class="spin"><label>Spin</label><input type="range" id="spin" min="-1" max="1" step="0.1" value="0"><span id="spinVal">0</span></div>
+<div id="msg">Tap Roll to send the ball.</div>
+<button id="roll" style="width:100%;padding:16px;font-size:18px">Roll</button>
+</main>
+<script type="module" src="/games/bowling/app.js"></script>
+</body></html>
