@@ -2,7 +2,9 @@
 // past the shard below is cut off. Verse's take beats the old page: a drop within a tenth of a cell is perfect (it snaps in place and scores
 // double), three perfect drops in a row grow the shard back by one cell, the slide speeds up as the tower climbs, and the best is kept per device.
 // Pure: no DOM, no clock. Widths and positions are in well cells (the well is 10 wide).
-export const TOWER = { cols: 10, start: 4, speed: 4, speedUp: 0.12, maxSpeed: 14, perfect: 0.1, growEvery: 3 };
+// speed climbs quickly at first and then flattens (4 cells a second, 9 at the very top, about 7 at height 40), so the high floors stay readable instead of blurring
+export const TOWER = { cols: 10, start: 4, speed: 4, maxSpeed: 9, ease: 40, perfect: 0.1, growEvery: 3 };
+export const speedAt = (height) => TOWER.speed + (TOWER.maxSpeed - TOWER.speed) * (1 - Math.exp(-height / TOWER.ease));
 export function createTower() {
   let s;
   const g = {
@@ -10,7 +12,7 @@ export function createTower() {
     newGame() { s = { v: 1, phase: 'play', tower: [{ x: 3, w: TOWER.start }], cur: { x: 0, w: TOWER.start, dir: 1 }, score: 0, height: 0, perfects: 0, streak: 0, bestStreak: 0, time: 0, events: [], evN: 0 }; return g; },
     tick(dt = 1 / 60) {
       if (s.phase !== 'play') return s; s.time += dt;
-      const c = s.cur, v = Math.min(TOWER.maxSpeed, TOWER.speed + s.height * TOWER.speedUp);
+      const c = s.cur, v = speedAt(s.height);
       c.x += c.dir * v * dt;
       if (c.x <= 0) { c.x = 0; c.dir = 1; } if (c.x + c.w >= TOWER.cols) { c.x = TOWER.cols - c.w; c.dir = -1; }
       return s;
