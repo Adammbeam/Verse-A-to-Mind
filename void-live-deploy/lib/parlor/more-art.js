@@ -60,12 +60,17 @@ export function gemsArt(x, s, t, box) { const m = s.gems, n = m.n, cell = 56, si
 // ---- Cube: isometric 2x2, showing the top, front and right faces, with a button per face for clockwise and back
 const CC = ['#f4f4f4', '#ff4f4f', '#4fd35a', '#ffe14d', '#ff9f2e', '#3f7fff']; // U R F D L B
 const P = (a, b, c) => [240 + (a - c) * 62, 300 + (a + c) * 31 - b * 62];
-function quad(x, pts, col) { x.beginPath(); pts.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a, b)); x.closePath(); x.fillStyle = col; x.fill(); x.strokeStyle = '#14101e'; x.lineWidth = 3; x.lineJoin = 'round'; x.stroke();
-  x.beginPath(); const cx = pts.reduce((q, p) => q + p[0], 0) / 4, cy = pts.reduce((q, p) => q + p[1], 0) / 4; pts.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a + (cx - a) * 0.18, b + (cy - b) * 0.18)); x.closePath(); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.stroke(); }
+function shade(col, f) { const n = parseInt(col.slice(1), 16), ch = (v) => Math.max(0, Math.min(255, Math.round(f < 1 ? v * f : v + (255 - v) * (f - 1)))); return 'rgb(' + ch(n >> 16) + ',' + ch((n >> 8) & 255) + ',' + ch(n & 255) + ')'; }
+function quad(x, pts, col, light) { const path = (k) => { x.beginPath(); const cx = pts.reduce((q, p) => q + p[0], 0) / 4, cy = pts.reduce((q, p) => q + p[1], 0) / 4; pts.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a + (cx - a) * k, b + (cy - b) * k)); x.closePath(); };
+  path(0); x.fillStyle = '#15101c'; x.fill(); x.strokeStyle = '#15101c'; x.lineWidth = 7; x.lineJoin = 'round'; x.stroke();
+  path(0.1); const cx = pts.reduce((q, p) => q + p[0], 0) / 4, cy = pts.reduce((q, p) => q + p[1], 0) / 4, g = x.createLinearGradient(cx - 30, cy - 30, cx + 30, cy + 30); g.addColorStop(0, shade(col, 1 + 0.35 * light)); g.addColorStop(0.45, shade(col, light)); g.addColorStop(1, shade(col, light * 0.72)); x.fillStyle = g; x.fill();
+  x.save(); path(0.1); x.clip(); x.fillStyle = 'rgba(255,255,255,' + (0.38 * light).toFixed(2) + ')'; x.beginPath(); x.ellipse(cx - 12, cy - 12, 16, 6, -0.6, 0, 7); x.fill(); x.restore(); }
 export function cubeArt(x, s, t, box) { const k = s.cube, c = k.c, bob = s.phase === 'play' ? Math.sin(t * 1.5) * 3 : 0; x.save(); x.translate(0, bob);
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) quad(x, [P(i, 2, j), P(i + 1, 2, j), P(i + 1, 2, j + 1), P(i, 2, j + 1)], CC[c[i * 2 + (1 - j)]]);
-  for (let i = 0; i < 2; i++) for (let b = 0; b < 2; b++) quad(x, [P(i, b, 2), P(i + 1, b, 2), P(i + 1, b + 1, 2), P(i, b + 1, 2)], CC[c[8 + (1 - b) * 2 + i]]);
-  for (let j = 0; j < 2; j++) for (let b = 0; b < 2; b++) quad(x, [P(2, b, j), P(2, b, j + 1), P(2, b + 1, j + 1), P(2, b + 1, j)], CC[c[4 + (1 - b) * 2 + (1 - j)]]);
+  x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(240, 432, 150, 26, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(255,220,140,.10)'; x.beginPath(); x.ellipse(240, 432, 190, 40, 0, 0, 7); x.fill();
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) quad(x, [P(i, 2, j), P(i + 1, 2, j), P(i + 1, 2, j + 1), P(i, 2, j + 1)], CC[c[i * 2 + (1 - j)]], 1.08);
+  for (let i = 0; i < 2; i++) for (let b = 0; b < 2; b++) quad(x, [P(i, b, 2), P(i + 1, b, 2), P(i + 1, b + 1, 2), P(i, b + 1, 2)], CC[c[8 + (1 - b) * 2 + i]], 0.92);
+  for (let j = 0; j < 2; j++) for (let b = 0; b < 2; b++) quad(x, [P(2, b, j), P(2, b, j + 1), P(2, b + 1, j + 1), P(2, b + 1, j)], CC[c[4 + (1 - b) * 2 + (1 - j)]], 0.74);
+  if (s.reveal > 0) for (let i = 0; i < 14; i++) { const an = i * 0.449 + t, rr2 = 150 + (i % 3) * 18; x.fillStyle = ['#ffe14d', '#ff8fc4', '#9bff8a', '#4fc3ff'][i % 4]; x.save(); x.translate(240 + Math.cos(an) * rr2, 300 + Math.sin(an) * rr2 * 0.6); x.rotate(an); x.beginPath(); for (let q = 0; q < 8; q++) { const a2 = q * Math.PI / 4, r2 = q % 2 ? 3 : 8; x[q ? 'lineTo' : 'moveTo'](Math.cos(a2) * r2, Math.sin(a2) * r2); } x.fill(); x.restore(); }
   x.restore();
   const faces = [['U', 'Top'], ['R', 'Right'], ['F', 'Front'], ['D', 'Bottom'], ['L', 'Left'], ['B', 'Back']];
   faces.forEach(([f, name], i) => { const bx = 30 + (i % 3) * 142, by = 512 + Math.floor(i / 3) * 62; x.fillStyle = '#3a2a6a'; rr(x, bx, by, 134, 54, 10); x.fill(); text(x, name, bx + 36, by + 33, 15, '#ffe9a0');
