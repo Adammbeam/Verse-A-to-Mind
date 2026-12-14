@@ -5,7 +5,7 @@
  * away on the card's "How to play" button. It never stands in the way of the board (launch audit, 2026-10-15: chess opened
  * behind it): a × closes it, Esc closes it, and the first tap anywhere off the panel (a move on the board) folds it away. Three or four steps, each one thing you do, then the goal: no rulebook to read.
  *   HOWTO[kind]            { goal, steps: [...], tip }
- *   howTo(card, kind)      adds the button and the panel to a game's side card (does nothing for a kind it doesn't know)
+ *   howTo(card, kind, {auto}) adds the button and the panel to a game's side card (does nothing for a kind it doesn't know)
  */
 export const HOWTO = {
   chess: { goal: 'Trap Verse’s king so it can’t escape: checkmate.',
@@ -41,6 +41,9 @@ export const HOWTO = {
   poker: { goal: 'Win Verse’s chips with Texas Hold’em (play money).',
     steps: ['You get two cards only you can see.', 'Five shared cards come out in three rounds.', 'Each round choose: Fold, Check, Call or Raise.', 'Best five-card hand from your two and the shared five wins the pot.'],
     tip: 'Pairs, high cards and suited connectors are worth playing. Fold the rest early.' },
+  blackjack: { goal: 'Beat Verse’s dealer: get closer to 21 than the dealer without going over (play money).',
+    steps: ['Set your bet with − and +, then press Deal.', 'Number cards count their number, J Q K count 10, an Ace counts 1 or 11.', 'Hit for another card or Stand to keep what you have. Double, Split and Surrender show when you can use them.', 'Go over 21 and you lose the bet. The dealer draws to 17, then the closer hand wins. A blackjack (Ace and a 10) pays 3 to 2.'],
+    tip: 'Stand on 12 to 16 when the dealer shows 2 to 6: let the dealer bust.' },
   fireworks: { goal: 'Build each colour from 1 to 5 together with Verse (25 is perfect).',
     steps: ['You see Verse’s cards but not your own.', 'Tap one of Verse’s cards to give it a hint: a colour or a number.', 'Tap one of yours to Play it (next on its pile) or Discard it (gets a hint back).', 'Three wrong plays and the show is over.'],
     tip: 'When Verse hints at one of your cards, it usually means “play this”.' },
@@ -75,7 +78,7 @@ function style() {
 }
 
 /** Put "How to play" on a game's card: a button in its head and the steps under it (open by itself the first time). */
-export function howTo(card, kind) {
+export function howTo(card, kind, { auto = true } = {}) {
   const h = HOWTO[kind];
   if (!h || !card || typeof document === 'undefined' || card.querySelector('.howto')) return null;
   style();
@@ -111,7 +114,7 @@ export function howTo(card, kind) {
     const sm = document.createElement('summary'); sm.textContent = 'All the rules'; sm.style.cssText = 'cursor:pointer;color:var(--muted,#a9a9b2);font-size:12px;margin-top:8px';
     rules.replaceWith(d); d.append(sm, rules);
   }
-  show(!seen(kind));
+  show(auto && !seen(kind)); // auto false: only the button (the card table on a phone, where the open panel pushed the game's buttons down)
   // opened by itself: Esc, or the first tap anywhere off the panel (a move on the board), folds it away for good
   if (!panel.hidden) {
     const off = () => { document.removeEventListener('keydown', onKey, true); document.removeEventListener('pointerdown', onTap, true); };
