@@ -15,6 +15,7 @@ export const GAMES = [
   row('jrpg', 'Verse JRPG', 'solo', '/games/jrpg/', 'A short role-playing journey. Walk with the keys and talk to people you meet.'),
   row('merge-void', 'Merge Verse', 'solo', '/games/merge-void/', 'Slide the board and fuse tiles of the same number.'),
   row('null-sweep', 'Null Sweep', 'solo', '/games/null-sweep/', 'Open the safe cells. The first tap is always safe. Flag the mines.'),
+  row('orbit-arena', 'Orbit Arena', 'vs', '/games/orbit-arena/', 'Head-to-head duels: Star Duel around a star that pulls ships and torpedoes in, and Tank Maze with ricochet shells. Play Verse or a friend.'),
   row('baseball', 'Baseball', 'vs', '/games/baseball/', 'Bat with one-button timing and pitch to a target. Verse reads the pitches you repeat and says why it swung or laid off.'),
   row('bowling', 'Bowling', 'vs', '/games/bowling/', 'Ten frames against a Verse bowler: pick your spot, aim, spin and time the throw. Real strike and spare scoring, and bowlers that say what they are aiming at.'),
   row('roguelike', 'Voidspire Descent', 'solo', '/games/roguelike/', 'A turn-based descent. You are the gold square. Arrows or WASD move.'),
