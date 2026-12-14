@@ -1,5 +1,5 @@
 // /echo-rooms/: record a place, get a room. The take becomes a bed that does not repeat (lib/echo-room.js, lib/echo-bed-worklet.js) and the sounds that stood out, standing
-// in the room: tap one to hear it again where it stands, tap the floor to walk there. Nothing leaves the device on this page.
+// in the room: tap one to hear it again where it stands, tap the floor to walk there. Nothing leaves the device unless Share is tapped: that stores the room as one small file (lib/echo-share.js, /api/echo-share) and gives a link, /echo-rooms/?s=<id>, that opens the same room on any device.
 import { capture } from '/lib/audio-capture.js';
 import { segmentEvents } from '/lib/audio-segment.js';
 import { buildRoom, resample, errorText, ERRORS, clipOf } from '/lib/echo-room.js';
@@ -8,6 +8,7 @@ import { lightOf } from '/lib/echo-light.js';
 import { loadClassifier, groupsOf, windowScores, maxScores, labelOf, WINDOW_S } from '/lib/echo-classify.js';
 import { saveRoom, listRooms, loadRoom, deleteRoom, keepForGood, isPaid, canSave } from '/lib/echo-store.js';
 import { place, toPixel, fromPixel, nearest, walk } from '/lib/echo-scene.js';
+import { encodeRoom, decodeRoom, ID_RE } from '/lib/echo-share.js';
 
 const $ = (id) => document.getElementById(id);
 let ctx = null, cap = null, room = null, bed = null, g = null, me = { x: 0, z: 0.4 }, pulse = 0;
@@ -77,12 +78,46 @@ async function shelf() {
     d.addEventListener('click', async () => { try { await deleteRoom(r.id); await shelf(); say('Deleted.'); } catch (_) { say('Could not delete.', true); } }); li.append(o, d); ul.append(li);
   }
 }
-function enter(r) { stop(true); room = r; me = { x: 0, z: 0.4 }; $('room').hidden = false; things(); paint(); }
+function enter(r) { stop(true); room = r; $('unshare').hidden = !(r.shared && r.shared.key); me = { x: 0, z: 0.4 }; $('room').hidden = false; things(); paint(); }
 async function save() {
   if (!room) return; let n = 0; try { n = (await listRooms()).length; } catch (_) { return say('Could not save: this browser blocks storage.', true); }
   if (!canSave(n, await isPaid())) return say('The free plan keeps 1 room. Delete it, or get MultiVerse to keep more.', true);
   try { await saveRoom(room); const kept = await keepForGood(); say(kept ? 'Saved.' : 'Saved. This browser may clear it if it runs low on space.'); await shelf(); } catch (_) { say('Could not save: this browser blocks storage.', true); }
 }
+// Share: the room becomes a short link (the phone's share sheet when there is one, else the link is copied). A room opened from a link keeps its link, so sharing it again hands on the same one.
+const apiUrl = (q) => { const u = new URL('/api/echo-share', location.origin); u.search = new URLSearchParams(q); return u; };
+async function share() {
+  if (!room) return;
+  try {
+    if (!room.shared) {
+      const f = encodeRoom(room); if (!f) return say('This room is too long to share.', true);
+      $('share').disabled = true; say('Making the link…');
+      const r = await fetch('/api/echo-share', { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: f });
+      if (r.status === 429) return say('Too many links today. Try again tomorrow.', true);
+      if (!r.ok) return say('The link could not be made. Try again in a moment.', true);
+      const j = await r.json(); room.shared = { id: j.id, key: j.key };
+    }
+    const url = location.origin + '/echo-rooms/?s=' + room.shared.id; $('unshare').hidden = !room.shared.key;
+    if (navigator.share) { try { await navigator.share({ title: 'An Echo Room', url }); say('Shared. ' + url); return; } catch (e) { if (e && e.name === 'AbortError') return say('Link ready: ' + url); } }
+    try { await navigator.clipboard.writeText(url); say('Link copied: ' + url); } catch (_) { say('Link: ' + url); }
+  } catch (_) { say('The link could not be made. Check the connection.', true); } finally { $('share').disabled = false; }
+}
+async function unshare() {
+  if (!room || !room.shared || !room.shared.key) return;
+  try { const r = await fetch(apiUrl({ id: room.shared.id, key: room.shared.key }), { method: 'DELETE' }); if (!r.ok && r.status !== 404) throw new Error('x'); room.shared = null; $('unshare').hidden = true; say('Stopped. That link no longer opens the room.'); }
+  catch (_) { say('Could not stop sharing. Try again.', true); }
+}
+// a link: /echo-rooms/?s=<id> brings the shared room in; a tap on Enter plays it (a phone allows sound only after a tap)
+async function fromLink(id) {
+  say('Opening the shared room…');
+  try {
+    const r = await fetch(apiUrl({ id })); if (!r.ok) return say('That room is not there any more.', true);
+    const got = decodeRoom(new Uint8Array(await r.arrayBuffer())); if (!got) return say('That room could not be opened.', true);
+    got.shared = { id }; enter(got); say('Tap Enter to hear the room.'); $('enter').focus();
+  } catch (_) { say('That room could not be opened. Check the connection.', true); }
+}
+$('share').addEventListener('click', share); $('unshare').addEventListener('click', unshare);
+{ const sid = new URLSearchParams(location.search).get('s'); if (sid && ID_RE.test(sid)) fromLink(sid); }
 function go(p) { me = p; if (ctx) listen(); paint(); }
 
 async function record() {
