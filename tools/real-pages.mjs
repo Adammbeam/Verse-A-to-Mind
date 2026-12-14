@@ -749,6 +749,16 @@ SPECS['/games/orbit-arena/'] = async (t) => {
   t.ok(k.mode === 'tanks' && k.walls.length > 4 && k.clock < 136, 'Tank Maze runs in a maze on its clock');
   await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.orbitArena.paused), 'pause works');
 };
+// /games/speedway/: a racing game on a canvas: Circuit counts down then gas moves the car, Highway starts, pause works
+SPECS['/games/speedway/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.verseSpeedway, null, { timeout: 10000 });
+  await t.p.click('[data-mode="circuit"]'); await t.p.waitForTimeout(3300);
+  await t.p.keyboard.down('ArrowUp'); await t.p.waitForTimeout(600); await t.p.keyboard.up('ArrowUp');
+  t.ok(await t.p.evaluate(() => window.verseSpeedway.state.phase === 'play' && window.verseSpeedway.state.cars[0].v > 40), 'the race counted down and gas moved the car');
+  await t.p.evaluate(() => window.verseSpeedway.start('highway')); t.ok(await t.p.evaluate(() => window.verseSpeedway.state.road === 'highway'), 'the Highway opens');
+  await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.verseSpeedway.paused), 'pause works');
+};
 // /games/climb/: a platform game on a canvas: Story starts in the Treehouse, the arrows run, Space jumps, the Dojo stage opens, pause works
 SPECS['/games/climb/'] = async (t) => {
   await t.p.reload();
