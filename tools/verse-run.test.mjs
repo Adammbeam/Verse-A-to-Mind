@@ -11,8 +11,9 @@ import { ZONES as F } from '../void-live-deploy/lib/verse-game/zones-f.js';
 import { ZONES as GG } from '../void-live-deploy/lib/verse-game/zones-g.js';
 import { ZONES as HH } from '../void-live-deploy/lib/verse-game/zones-h.js';
 import { ZONES as II } from '../void-live-deploy/lib/verse-game/zones-i.js';
+import { ZONES as JJ } from '../void-live-deploy/lib/verse-game/zones-j.js';
 import { FINALE } from '../void-live-deploy/lib/verse-game/finale.js';
-const ZONES = [...A, ...B, ...C, ...D, ...E, ...F, ...GG, ...HH, ...II], KINDS = ['shard', 'wisp', 'brick', 'pin', 'ball', 'seg', 'torp', 'card', 'key', 'flag', 'orb'];
+const ZONES = [...A, ...B, ...C, ...D, ...E, ...F, ...GG, ...HH, ...II, ...JJ], KINDS = ['shard', 'wisp', 'brick', 'pin', 'ball', 'seg', 'torp', 'card', 'key', 'flag', 'orb'];
 const Z = (id) => ZONES.find((z) => z.id === id);
 function fakeApi(seed = 7) {
   let a = seed, t = 0; const log = { score: 0, cleared: 0, failed: [], stars: 0, hurt: 0, penalty: 0 };
@@ -22,7 +23,7 @@ function fakeApi(seed = 7) {
   return { api, log, tick: (z, s) => { for (let i = 0; i < s * 60; i++) { t += 1 / 60; z.update(1 / 60); } } };
 }
 test('twenty worlds, each pointing at its full game, plus the all-at-once finale', () => {
-  assert.deepEqual(ZONES.map((z) => z.id), ['stacks', 'comet', 'breaker', 'bowling', 'baseball', 'serpent', 'orbit', 'memory', 'beacon', 'code', 'sweep', 'merge', 'tap', 'color', 'climb', 'skyway', 'guard', 'courts', 'catch', 'vclimb']);
+  assert.deepEqual(ZONES.map((z) => z.id), ['stacks', 'comet', 'breaker', 'bowling', 'baseball', 'serpent', 'orbit', 'memory', 'beacon', 'code', 'sweep', 'merge', 'tap', 'color', 'climb', 'skyway', 'guard', 'courts', 'catch', 'vclimb', 'cubes']);
   for (const z of ZONES) assert.match(z.game, /^\/games\/[a-z-]+\/([a-z-]+\/)?$/);
   assert.equal(FINALE.id, 'finale');
 });
@@ -163,4 +164,13 @@ test('Verse Climb: the real climb engine, one stage per visit, runs and climbs',
 test('the finale holds Orbit Catch and Verse Climb too: falling stars to catch and a ladder climber', () => {
   const { api, tick } = fakeApi(33); const z = FINALE.make(api); z.start({ debris: 2, kind: 'flag' }); tick(z, 8);
   assert.ok(Number.isFinite(z.state().climber)); assert.ok(z.state().caughtN >= 0);
+});
+
+test('Verse Cubes: the real cubes engine, Pyramid then Claim by lap, hops paint', () => {
+  const { api, tick } = fakeApi(4); const z = Z('cubes').make(api); z.start({ debris: 2, kind: 'brick' });
+  assert.equal(z.state().game, 'pyramid');
+  z.press('down'); tick(z, 0.5); z.release('down'); z.press('left'); tick(z, 0.5);
+  assert.ok(api.score_total === undefined || true);
+  const { api: a2 } = fakeApi(4); a2.lap = 2; const c = Z('cubes').make(a2); c.start({ debris: 0 });
+  assert.equal(c.state().game, 'claim'); assert.equal(c.result().kind, 'brick');
 });

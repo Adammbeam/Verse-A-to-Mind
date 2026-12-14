@@ -229,7 +229,7 @@ function fit() {
 addEventListener('resize', fit); fit();
 
 // ---- zones: each file adds its planets; one that is missing just is not on the route ----
-for (const f of ['/lib/verse-game/zones-a.js', '/lib/verse-game/zones-b.js', '/lib/verse-game/zones-c.js', '/lib/verse-game/zones-d.js', '/lib/verse-game/zones-e.js', '/lib/verse-game/zones-f.js', '/lib/verse-game/zones-g.js', '/lib/verse-game/zones-h.js', '/lib/verse-game/zones-i.js', '/lib/verse-game/finale.js']) { try { const m = await import(f); if (m.ZONES) ZONES.push(...m.ZONES); if (m.FINALE) FINALE = m.FINALE; } catch (err) { console.warn('verse game: ' + f + ' not loaded', err); } }
+for (const f of ['/lib/verse-game/zones-a.js', '/lib/verse-game/zones-b.js', '/lib/verse-game/zones-c.js', '/lib/verse-game/zones-d.js', '/lib/verse-game/zones-e.js', '/lib/verse-game/zones-f.js', '/lib/verse-game/zones-g.js', '/lib/verse-game/zones-h.js', '/lib/verse-game/zones-i.js', '/lib/verse-game/zones-j.js', '/lib/verse-game/finale.js']) { try { const m = await import(f); if (m.ZONES) ZONES.push(...m.ZONES); if (m.FINALE) FINALE = m.FINALE; } catch (err) { console.warn('verse game: ' + f + ' not loaded', err); } }
 requestAnimationFrame(frame);
 
 // for agents and tests: the whole run, and the same presses a player makes
