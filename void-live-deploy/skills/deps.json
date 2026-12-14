@@ -1,6 +1,6 @@
 {
  "note": "Who imports whom under void-live-deploy/ (tools/deps.mjs, from the import lines; asked by Verse). libs: each lib file with the skills that depend on it, directly or through another file (skills), directly (direct), and every dependant of any kind (dependants). files: each file's imports, the files that import it (importedBy) and the ones that reach it through them (reachedBy).",
- "counted": 1700,
+ "counted": 1704,
  "libs": [
   {
    "file": "lib/stage-pack.js",
@@ -244,7 +244,7 @@
    "file": "lib/game-kit.js",
    "skills": 11,
    "direct": 1,
-   "dependants": 33,
+   "dependants": 36,
    "tests": 1
   },
   {
@@ -3363,6 +3363,13 @@
    "tests": 1
   },
   {
+   "file": "lib/verse-game/art.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 10,
+   "tests": 0
+  },
+  {
    "file": "lib/verse-version.js",
    "skills": 0,
    "direct": 0,
@@ -3440,13 +3447,6 @@
    "tests": 1
   },
   {
-   "file": "lib/verse-game/art.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 8,
-   "tests": 0
-  },
-  {
    "file": "lib/watch-along.js",
    "skills": 0,
    "direct": 0,
@@ -3475,6 +3475,13 @@
    "tests": 5
   },
   {
+   "file": "lib/starfall/engine.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 7,
+   "tests": 1
+  },
+  {
    "file": "lib/translate-langs.js",
    "skills": 0,
    "direct": 0,
@@ -3496,6 +3503,13 @@
    "tests": 2
   },
   {
+   "file": "lib/comet-chase/engine.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 6,
+   "tests": 1
+  },
+  {
    "file": "lib/gate-preview.js",
    "skills": 0,
    "direct": 0,
@@ -3503,25 +3517,11 @@
    "tests": 0
   },
   {
-   "file": "lib/starfall/engine.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 6,
-   "tests": 1
-  },
-  {
    "file": "lib/charter.js",
    "skills": 0,
    "direct": 0,
    "dependants": 5,
    "tests": 3
-  },
-  {
-   "file": "lib/comet-chase/engine.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 5,
-   "tests": 1
   },
   {
    "file": "lib/echo-dsp.js",
@@ -3553,6 +3553,13 @@
   },
   {
    "file": "lib/translate-web.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 5,
+   "tests": 1
+  },
+  {
+   "file": "lib/verse-game/zones-a.js",
    "skills": 0,
    "direct": 0,
    "dependants": 5,
@@ -3630,13 +3637,6 @@
   },
   {
    "file": "lib/translate-write.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 4,
-   "tests": 1
-  },
-  {
-   "file": "lib/verse-game/zones-a.js",
    "skills": 0,
    "direct": 0,
    "dependants": 4,
@@ -3910,6 +3910,20 @@
   },
   {
    "file": "lib/self-model.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 1
+  },
+  {
+   "file": "lib/sky-guard/engine.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 1
+  },
+  {
+   "file": "lib/skyway/engine.js",
    "skills": 0,
    "direct": 0,
    "dependants": 2,
@@ -4420,21 +4434,28 @@
    "tests": 1
   },
   {
-   "file": "lib/sky-guard/engine.js",
+   "file": "lib/sky-guard/art.js",
    "skills": 0,
    "direct": 0,
    "dependants": 1,
-   "tests": 1
+   "tests": 0
   },
   {
-   "file": "lib/skyway/engine.js",
+   "file": "lib/skyway/art.js",
    "skills": 0,
    "direct": 0,
    "dependants": 1,
-   "tests": 1
+   "tests": 0
   },
   {
    "file": "lib/songs.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
+   "file": "lib/speedway/engine.js",
    "skills": 0,
    "direct": 0,
    "dependants": 1,
@@ -5617,14 +5638,7 @@
    "tests": 2
   },
   {
-   "file": "lib/sky-guard/art.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 0,
-   "tests": 0
-  },
-  {
-   "file": "lib/skyway/art.js",
+   "file": "lib/speedway/art.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
@@ -5863,6 +5877,20 @@
   },
   {
    "file": "lib/verse-game/zones-e.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/verse-game/zones-f.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/verse-game/zones-g.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
@@ -11797,7 +11825,8 @@
     "lib/verse-game/zones-b.js",
     "lib/verse-game/zones-c.js",
     "lib/verse-game/zones-d.js",
-    "lib/verse-game/zones-e.js"
+    "lib/verse-game/zones-e.js",
+    "lib/verse-game/zones-g.js"
    ]
   },
   "lib/comments-ui.js": {
@@ -13704,6 +13733,7 @@
     "lib/rally-rules.js",
     "lib/sky-guard/engine.js",
     "lib/skyway/engine.js",
+    "lib/speedway/engine.js",
     "lib/starfall/engine.js",
     "skills/rally.js"
    ],
@@ -13715,6 +13745,7 @@
     "lib/pong/art.js",
     "lib/sky-guard/art.js",
     "lib/skyway/art.js",
+    "lib/speedway/art.js",
     "lib/term-card.js",
     "lib/verse-game/finale.js",
     "lib/verse-game/zones-a.js",
@@ -13722,6 +13753,7 @@
     "lib/verse-game/zones-c.js",
     "lib/verse-game/zones-d.js",
     "lib/verse-game/zones-e.js",
+    "lib/verse-game/zones-g.js",
     "skills/about-skill.js",
     "skills/collectible.js",
     "skills/duel.js",
@@ -22123,14 +22155,17 @@
    "imports": [
     "lib/sky-guard/engine.js"
    ],
-   "importedBy": []
+   "importedBy": [
+    "lib/verse-game/zones-g.js"
+   ]
   },
   "lib/sky-guard/engine.js": {
    "imports": [
     "lib/game-kit.js"
    ],
    "importedBy": [
-    "lib/sky-guard/art.js"
+    "lib/sky-guard/art.js",
+    "lib/verse-game/zones-g.js"
    ]
   },
   "lib/sky-math.js": {
@@ -22222,14 +22257,17 @@
    "imports": [
     "lib/skyway/engine.js"
    ],
-   "importedBy": []
+   "importedBy": [
+    "lib/verse-game/zones-g.js"
+   ]
   },
   "lib/skyway/engine.js": {
    "imports": [
     "lib/game-kit.js"
    ],
    "importedBy": [
-    "lib/skyway/art.js"
+    "lib/skyway/art.js",
+    "lib/verse-game/zones-g.js"
    ]
   },
   "lib/snail-card.js": {
@@ -22324,6 +22362,20 @@
    "reachedBy": [
     "skills/calendar-fill.js",
     "skills/dates.js"
+   ]
+  },
+  "lib/speedway/art.js": {
+   "imports": [
+    "lib/speedway/engine.js"
+   ],
+   "importedBy": []
+  },
+  "lib/speedway/engine.js": {
+   "imports": [
+    "lib/game-kit.js"
+   ],
+   "importedBy": [
+    "lib/speedway/art.js"
    ]
   },
   "lib/sponsor-db.js": {
@@ -22812,7 +22864,8 @@
     "lib/verse-game/zones-b.js",
     "lib/verse-game/zones-c.js",
     "lib/verse-game/zones-d.js",
-    "lib/verse-game/zones-e.js"
+    "lib/verse-game/zones-e.js",
+    "lib/verse-game/zones-g.js"
    ]
   },
   "lib/starfall/tower.js": {
@@ -25476,7 +25529,9 @@
     "lib/verse-game/zones-b.js",
     "lib/verse-game/zones-c.js",
     "lib/verse-game/zones-d.js",
-    "lib/verse-game/zones-e.js"
+    "lib/verse-game/zones-e.js",
+    "lib/verse-game/zones-f.js",
+    "lib/verse-game/zones-g.js"
    ]
   },
   "lib/verse-game/finale.js": {
@@ -25499,7 +25554,8 @@
     "lib/verse-game/zones-b.js",
     "lib/verse-game/zones-c.js",
     "lib/verse-game/zones-d.js",
-    "lib/verse-game/zones-e.js"
+    "lib/verse-game/zones-e.js",
+    "lib/verse-game/zones-g.js"
    ]
   },
   "lib/verse-game/zones-b.js": {
@@ -25534,6 +25590,23 @@
    "imports": [
     "lib/starcode/engine.js",
     "lib/verse-game/art-puzzle.js",
+    "lib/verse-game/art.js",
+    "lib/verse-game/zones-a.js"
+   ],
+   "importedBy": []
+  },
+  "lib/verse-game/zones-f.js": {
+   "imports": [
+    "lib/verse-game/art.js"
+   ],
+   "importedBy": []
+  },
+  "lib/verse-game/zones-g.js": {
+   "imports": [
+    "lib/skyway/engine.js",
+    "lib/skyway/art.js",
+    "lib/sky-guard/engine.js",
+    "lib/sky-guard/art.js",
     "lib/verse-game/art.js",
     "lib/verse-game/zones-a.js"
    ],

@@ -14,7 +14,7 @@ const K = 0.75, KEY = { left: 'left', right: 'right', up: 'up', down: 'down', ac
 function flyer(api, o) {
   const G = o.make(api), s = G.state, seen = new WeakSet(); let fx = [], lastScore = 0, held = false, carried = [], kind = null;
   s.lives = 99;
-  const sync = () => { const sc = s.score, lv = s.lives; s.score = api.runScore; s.lives = api.runLives; return () => { s.score = sc; s.lives = lv; }; };
+  const sync = () => { const sc = s.score, lv = s.lives; s.score = api.runScore; s.lives = 0; return () => { s.score = sc; s.lives = lv; }; };
   function events() { for (const e of s.events) { if (seen.has(e)) continue; seen.add(e); o.event(e, api, G); } }
   return {
     goal: () => o.goal(s),
@@ -22,7 +22,7 @@ function flyer(api, o) {
     crossText: (c) => plural(c.debris, c.kind) + o.cross,
     update(dt) { for (let r = dt; r > 0; r -= 1 / 120) G.tick(Math.min(1 / 120, r)); const d = s.score - lastScore; lastScore = s.score; if (d > 0) api.score(Math.round(d * o.mult)); events();
       if (o.done(s)) api.clear(); carried = carried.filter((f) => !f.dead && (f.wy === undefined || G.sy(f.wy) > -40)); },
-    draw(g) { g.save(); g.translate(0, o.oy); g.scale(K, K); g.beginPath(); g.rect(0, 0, 480, o.h); g.clip(); const back = sync(); o.paint(g, G, s, api.t, fx, api.still); back();
+    draw(g) { g.save(); g.translate(0, o.oy); g.scale(K, K); g.beginPath(); g.rect(0, 0, 480, o.h); g.clip(); const back = sync(), ft = g.fillText; g.fillText = function (t, ...r) { if (/^\d{6}$/.test(String(t))) return; return ft.call(this, t, ...r); }; try { o.paint(g, G, s, api.t, fx, api.still); } finally { g.fillText = ft; back(); }
       for (const f of carried) { const x = f.x, y = f.wy !== undefined ? G.sy(f.wy) : f.y; if (y > -30 && y < o.h + 30) debris(g, kind, x, y - 4, 34, api.t, f.i); }
       g.restore(); },
     press(k) { if (KEY[k]) { if (k === 'left' || k === 'right') G.aim(null); G.press(KEY[k]); } },

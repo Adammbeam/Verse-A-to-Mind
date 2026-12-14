@@ -6,6 +6,8 @@ import { sky, world, glowText, heart, star5, debris, rr } from '/lib/verse-game/
 import { rng, seedOf } from '/lib/game-kit.js';
 
 const W = 360, H = 600, TOP = 58, ZH = H - TOP;
+// On a wide desktop screen the canvas grows sideways past the 360-wide play area: the world's own scenery fills the sides, with a route panel on the left and a run panel on the right. Phones keep the 360 layout.
+let VW = W, OX = 0;
 const cv = document.getElementById('c'), g = cv.getContext('2d'), $ = (s) => document.querySelector(s);
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const BEST_KEY = 'a2m.void.studio.verse-game.best.v1';
@@ -43,6 +45,7 @@ const api = {
   fail(why) { if (run && run.phase === 'zone' && !run.ending) end('fail', why); },
   hurt(why) { if (!run || run.ending) return; if (run.lives <= 1) return end('fail', why); run.lives--; run.mult = 1; run.meter = 0; api.say(why || 'Ouch!', '#ff5d73'); api.shake(0.4); beep(140, 0.35, 'sawtooth'); },
   burst(x, y, color, n = 14, sp = 120, size = 3) { const k = still ? Math.ceil(n / 3) : n; for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, v = sp * (0.3 + Math.random()); fx.push({ x, y: y + TOP, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.5 + Math.random() * 0.5, t: 0, color, size }); } },
+  penalize(sec) { if (run) run.left = Math.max(1, run.left - sec); },
   shake(n = 0.25) { if (!still) shakeT = Math.max(shakeT, n); },
   say(text, color) { pop(W / 2, TOP + ZH * 0.4, text, color || '#fff', 20); },
 };
@@ -114,7 +117,7 @@ for (const b of document.querySelectorAll('#pad button')) {
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => release(b.dataset.k));
 }
 let ptr = null;
-const local = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H - TOP]; };
+const local = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * VW - OX, ((e.clientY - r.top) / r.height) * H - TOP]; };
 cv.addEventListener('pointerdown', (e) => { e.preventDefault(); const [x, y] = local(e); ptr = { x, y, t: performance.now(), moved: false }; if (run && run.phase === 'zone' && !run.ending && !paused && zone.pointer) zone.pointer('down', x, y); });
 cv.addEventListener('pointermove', (e) => { if (!ptr) return; const [x, y] = local(e); if (Math.hypot(x - ptr.x, y - ptr.y) > 10) ptr.moved = true; if (run && run.phase === 'zone' && !paused && zone.pointer) zone.pointer('move', x, y); });
 cv.addEventListener('pointerup', (e) => {
@@ -136,6 +139,9 @@ $('#modes').addEventListener('click', (e) => {
 });
 
 // ---- drawing ----
+let goalPill = null;
+// a long goal that would run into the world name sits on its own small pill at the top of the play area
+function pill() { if (!goalPill || !run || run.phase === 'hop') return; g.font = '700 11px system-ui, sans-serif'; const w = g.measureText(goalPill).width + 18; rr(g, W / 2 - w / 2, TOP + 5, w, 19, 9); g.fillStyle = 'rgba(8,6,24,.78)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.stroke(); glowText(g, goalPill, W / 2, TOP + 15, 11, '#f2eeff', 'center', 'transparent'); }
 function hud() {
   const gr = g.createLinearGradient(0, 0, 0, TOP); gr.addColorStop(0, 'rgba(10,8,30,.95)'); gr.addColorStop(1, 'rgba(10,8,30,.6)'); g.fillStyle = gr; g.fillRect(0, 0, W, TOP);
   glowText(g, run.score.toLocaleString(), 10, 15, 16, '#fff', 'left', '#7aa7ff');
@@ -143,15 +149,19 @@ function hud() {
   for (let i = 0; i < 2; i++) star5(g, W - 18 - i * 20, 15, 8, i < run.stars ? '#ffd86b' : 'rgba(255,255,255,.15)', clock * (i < run.stars ? 1 : 0));
   const mx = 130, mw = 120; rr(g, mx, 8, mw, 10, 5); g.fillStyle = 'rgba(255,255,255,.1)'; g.fill(); rr(g, mx, 8, Math.max(6, mw * Math.min(1, run.meter)), 10, 5); const mg = g.createLinearGradient(mx, 0, mx + mw, 0); mg.addColorStop(0, '#ff7ad9'); mg.addColorStop(1, '#ffd86b'); g.fillStyle = mg; g.fill();
   glowText(g, '×' + run.mult, mx + mw + 14, 13, 14, '#ffd86b');
-  const d = zone.def; glowText(g, d.name + (run.lap > 1 ? ' · lap ' + run.lap : ''), mx + mw / 2, 33, 12, d.color);
-  if (zone.goal) glowText(g, zone.goal(), W - 10, 36, 11, '#d9d3f7', 'right', 'transparent');
+  const d = zone.def, nm = d.name + (run.lap > 1 ? ' · lap ' + run.lap : ''), gl = zone.goal ? zone.goal() : '';
+  g.font = '700 12px system-ui, sans-serif'; const nw = g.measureText(nm).width; g.font = '700 11px system-ui, sans-serif'; const gw = gl ? g.measureText(gl).width : 0;
+  if (!gl || nw / 2 + gw + 12 <= W / 2 - 64) { glowText(g, nm, mx + mw / 2, 33, 12, d.color); if (gl) glowText(g, gl, W - 10, 36, 11, '#d9d3f7', 'right', 'transparent'); goalPill = null; }
+  else { glowText(g, nm, W / 2, 33, 12, d.color); goalPill = gl; }
   const f = Math.max(0, run.left / run.total); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, TOP - 5, W, 4); g.fillStyle = f < 0.25 ? '#ff5d73' : d.color; g.fillRect(0, TOP - 5, W * f, 4);
 }
 function drawZone(z) { g.save(); g.translate(0, TOP); g.beginPath(); g.rect(0, 0, W, ZH); g.clip(); z.draw(g); g.restore(); }
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused) clock += dt;
   const sx = shakeT > 0 ? (Math.random() - 0.5) * 8 * shakeT : 0, sy = shakeT > 0 ? (Math.random() - 0.5) * 8 * shakeT : 0; shakeT = Math.max(0, shakeT - dt);
-  g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); g.translate(sx, sy);
+  g.setTransform(cv.width / VW, 0, 0, cv.height / H, 0, 0); g.translate(sx, sy);
+  if (OX > 0) sides(true);
+  g.translate(OX, 0);
   if (!run) { sky(g, W, H, clock, 265, 0, still); const per = Math.ceil(ZONES.length / Math.ceil(ZONES.length / 6)); ZONES.forEach((z, i) => { const row = Math.floor(i / per), n = Math.min(per, ZONES.length - row * per); z.icon && z.icon(g, W / 2 + ((i % per) - (n - 1) / 2) * 54, H * 0.8 + row * 48, clock); }); }
   else if (run.phase === 'hop') {
     hop.t += paused ? 0 : dt; const k = Math.min(1, hop.t / hop.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -171,20 +181,49 @@ function frame(now) {
     world(g, W, H, clock, zone.def.id, zone.def.hue, 0, still); drawZone(zone); hud();
     if (paused) { g.fillStyle = 'rgba(5,4,12,.6)'; g.fillRect(0, 0, W, H); glowText(g, 'Paused', W / 2, H / 2, 32); }
   }
+  pill();
+  g.translate(-OX, 0); if (OX > 0) sides(false);
   for (let i = fx.length - 1; i >= 0; i--) { const p = fx[i]; if (!paused) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt; } if (p.t > p.life) { fx.splice(i, 1); continue; } g.globalAlpha = 1 - p.t / p.life; g.fillStyle = p.color; g.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); }
   g.globalAlpha = 1;
   for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; if (!paused) p.t += dt; if (p.t > 1.2) { pops.splice(i, 1); continue; } g.globalAlpha = Math.min(1, 2.4 - p.t * 2); glowText(g, p.text, p.x, p.y - p.t * 30, p.size, p.color); g.globalAlpha = 1; }
   requestAnimationFrame(frame);
 }
+// side panels on wide screens: the route (every world, the ones already played ticked, the current one lit) and the run so far
+function sides(back) {
+  const id = zone && run ? zone.def.id : 'menu', hue = zone && run ? zone.def.hue : 265;
+  if (back) { world(g, VW, H, clock, id === 'menu' ? 'comet' : id, hue, 0, still); const fade = g.createLinearGradient(0, 0, VW, 0); fade.addColorStop(0, 'rgba(5,4,12,.55)'); fade.addColorStop(Math.max(0.01, (OX - 4) / VW), 'rgba(5,4,12,.25)'); fade.addColorStop(0.5, 'rgba(5,4,12,0)'); fade.addColorStop(Math.min(0.99, (VW - OX + 4) / VW), 'rgba(5,4,12,.25)'); fade.addColorStop(1, 'rgba(5,4,12,.55)'); g.fillStyle = fade; g.fillRect(0, 0, VW, H); return; }
+  for (const x0 of [0, OX + W]) { g.save(); g.beginPath(); g.rect(x0, 0, OX, H); g.clip();
+    const cx = x0 + OX / 2, wide = OX > 150, pw = Math.min(OX - 20, 250);
+    if (OX < 64) { g.restore(); continue; }
+    rr(g, cx - pw / 2, 70, pw, H - 130, 16); g.fillStyle = 'rgba(10,8,30,.72)'; g.fill(); g.strokeStyle = 'rgba(165,139,255,.45)'; g.lineWidth = 1.5; g.stroke();
+    if (x0 === 0) { glowText(g, 'Route', cx, 96, 15, '#fff', 'center', '#7aa7ff');
+      const ids = ZONES.map((z) => z.id), cur = run && zone ? zone.def.id : null, lapIds = run ? run.seq.slice(run.lap > 1 && run.mode !== 'practice' ? (run.lap - 1) * ids.length : 0) : [];
+      const cols = wide ? 2 : 1, per = Math.ceil(ids.length / cols), rh = Math.min(30, (H - 190) / per);
+      ids.forEach((zid, i) => { const z = ZONES[i], col = Math.floor(i / per), row = i % per, x = cx - pw / 2 + 10 + col * (pw / cols), y = 122 + row * rh;
+        const played = run && run.history.some((h) => h.zone === zid), isCur = zid === cur;
+        if (isCur) { rr(g, x - 4, y - rh / 2 + 1, pw / cols - 8, rh - 2, 7); g.fillStyle = 'rgba(255,216,107,.18)'; g.fill(); }
+        if (z.icon) { g.save(); g.translate(x + 11, y); g.scale(0.5, 0.5); z.icon(g, 0, 0, clock); g.restore(); } if (wide || OX > 110) { g.font = (isCur ? '700 ' : '500 ') + '11px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = isCur ? '#ffd86b' : played ? '#9d97c4' : '#e6e1ff'; const label = z.name.replace(/^Verse /, ''); g.fillText(label, x + 27, y, pw / cols - 42); }
+        if (played && !isCur) { g.fillStyle = '#5dff9b'; g.font = '700 11px system-ui'; g.textAlign = 'right'; g.fillText('✓', x + pw / cols - 12, y); } });
+    } else { glowText(g, 'This run', cx, 96, 15, '#fff', 'center', '#7aa7ff');
+      const rows = run ? [['Score', run.score.toLocaleString()], ['Hearts', '♥ '.repeat(Math.max(0, run.lives)).trim() || '–'], ['Combo', '×' + run.mult], ['Power stars', '★'.repeat(run.stars) || '–'], ['Lap', String(run.lap)], ['World', run.practice ? 'Practice' : Math.min(ZONES.length, (run.index % ZONES.length) + 1) + ' of ' + ZONES.length]] : [['Worlds', String(ZONES.length)], ['Modes', 'Full · Endless'], ['', 'Daily · Practice']];
+      rows.forEach(([k, v], i) => { const y = 128 + i * 30; glowText(g, k, cx - pw / 2 + 14, y, 12, '#b9b3d9', 'left', 'transparent'); glowText(g, v, cx + pw / 2 - 14, y, 14, k === 'Hearts' ? '#ff5d73' : '#fff', 'right', 'transparent'); });
+      const cy = 128 + rows.length * 30 + 10; glowText(g, 'Brought in', cx, cy, 12, '#b9b3d9');
+      const c = run && run.carry; if (c && c.debris) { for (let i = 0; i < c.debris; i++) debris(g, c.kind, cx + (i - (c.debris - 1) / 2) * Math.min(26, (pw - 30) / c.debris), cy + 34, 20, clock, i); } else glowText(g, run ? 'nothing yet' : 'play to begin', cx, cy + 30, 12, '#8d88b0');
+      if (run && run.history.length) { const hy = cy + 70; glowText(g, 'Last stops', cx, hy, 12, '#b9b3d9'); run.history.slice(-4).reverse().forEach((h, i) => { const z = ZONES.find((q) => q.id === h.zone); glowText(g, (z ? z.name : 'Supernova Medley') + ' · ' + (h.how === 'clear' ? 'cleared' : h.how === 'fail' ? 'lost' : 'time') + ' +' + h.pts, cx, hy + 22 + i * 20, 11, h.how === 'clear' ? '#5dff9b' : '#d9d3f7'); }); } }
+    g.restore(); }
+  g.strokeStyle = 'rgba(165,139,255,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(OX - 1, 0); g.lineTo(OX - 1, H); g.moveTo(OX + W + 1, 0); g.lineTo(OX + W + 1, H); g.stroke();
+}
 function snapZone() { snap = snap || document.createElement('canvas'); snap.width = W; snap.height = ZH; const q = snap.getContext('2d'); q.fillStyle = '#05040c'; q.fillRect(0, 0, W, ZH); q.translate(0, -TOP); world(q, W, H, clock, zone.def.id, zone.def.hue, 0, true); q.translate(0, TOP); zone.draw(q); }
 function fit() {
-  const st = $('#stage').getBoundingClientRect(), k = Math.min(st.width / W, st.height / H), dpr = Math.min(2, devicePixelRatio || 1);
-  cv.style.width = Math.floor(W * k) + 'px'; cv.style.height = Math.floor(H * k) + 'px'; cv.width = Math.round(W * k * dpr); cv.height = Math.round(H * k * dpr);
+  const st = $('#stage').getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  VW = innerWidth >= 900 ? Math.max(W, Math.min(Math.round(H * st.width / Math.max(1, st.height)), Math.round(W * 2.6))) : W; OX = Math.round((VW - W) / 2);
+  const k = Math.min(st.width / VW, st.height / H);
+  cv.style.width = Math.floor(VW * k) + 'px'; cv.style.height = Math.floor(H * k) + 'px'; cv.width = Math.round(VW * k * dpr); cv.height = Math.round(H * k * dpr);
 }
 addEventListener('resize', fit); fit();
 
 // ---- zones: each file adds its planets; one that is missing just is not on the route ----
-for (const f of ['/lib/verse-game/zones-a.js', '/lib/verse-game/zones-b.js', '/lib/verse-game/zones-c.js', '/lib/verse-game/zones-d.js', '/lib/verse-game/zones-e.js', '/lib/verse-game/zones-f.js', '/lib/verse-game/zones-g.js', '/lib/verse-game/finale.js']) { try { const m = await import(f); if (m.ZONES) ZONES.push(...m.ZONES); if (m.FINALE) FINALE = m.FINALE; } catch (err) { console.warn('verse game: ' + f + ' not loaded', err); } }
+for (const f of ['/lib/verse-game/zones-a.js', '/lib/verse-game/zones-b.js', '/lib/verse-game/zones-c.js', '/lib/verse-game/zones-d.js', '/lib/verse-game/zones-e.js', '/lib/verse-game/zones-f.js', '/lib/verse-game/zones-g.js', '/lib/verse-game/zones-h.js', '/lib/verse-game/finale.js']) { try { const m = await import(f); if (m.ZONES) ZONES.push(...m.ZONES); if (m.FINALE) FINALE = m.FINALE; } catch (err) { console.warn('verse game: ' + f + ' not loaded', err); } }
 requestAnimationFrame(frame);
 
 // for agents and tests: the whole run, and the same presses a player makes
