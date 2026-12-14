@@ -23,6 +23,7 @@ export const LIMITS = {
   health: { rpm: 120, body: 0 }, // GET only: is this deploy up (functions/api/health.js), JSON for the GitHub-free runner's check after a deploy
   free: { rpm: 30, body: 0 }, // the free-resource registry and its quota status (functions/api/free.js): GET only
   answer: { rpm: 30, body: 20000 },
+  journal: { rpm: 60, body: 8500000 }, // the work journal (functions/api/journal/): entries are small JSON, but /upload takes a picture of up to 8 MB (lib/work-journal.js MAX_FILE) plus multipart framing; without this line it fell to the 16 KB default and every picture over ~14 KB was refused with 413
   brain: { rpm: 30, body: 0 }, // GET only: the live brain on /brain/ (functions/api/brain.js); the page reads every 30 s, one edge copy a minute for everyone
   loops: { rpm: 30, body: 0 }, // GET only, owner only: every loop Verse runs (functions/api/loops.js, tools/loop-census.mjs); one read of the conductor's record
   unbidden: { rpm: 20, body: 0 }, // GET only: Verse speaks first on /brain/ (functions/api/unbidden.js); the page reads once a minute, a line is written at most once every 3 minutes for everyone and 240 times a day in all
