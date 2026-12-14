@@ -1,3 +1,4 @@
+# PARKED 2026-12-14: building GitHub main replaced the live site with a stale copy. Production deploys come from the code-store runner only. See docs/map.d/verse-rebuild.md.
 # Rebuild production from main every three hours, using the Cloudflare token this repo already has.
 # A git push still deploys on its own. This does not create a deploy hook, a secret, or a Pages setting.
 # A rebuild of the same commit does not send a second phone note: the note compares the commit id.
