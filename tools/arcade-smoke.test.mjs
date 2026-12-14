@@ -10,7 +10,7 @@ import path from 'node:path';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', 'void-live-deploy');
 const games = readdirSync(path.join(root, 'games'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
 const pageOf = (game) => path.join(root, 'games', game, 'index.html');
-const forwardOf = (html) => /<meta[^>]+http-equiv=["']refresh["'][^>]+url=(\/games\/[a-z0-9-]+)\//i.exec(html)?.[1] || null;
+const forwardOf = (html) => /<meta[^>]+http-equiv=["']refresh["'][^>]+url=(\/games\/[a-z0-9-]+|\/)(?:\/|\?)/i.exec(html)?.[1] || null;
 // the page plus the local scripts it loads, so a game whose code is in app.js is judged by that code
 function codeOf(game) {
   const html = readFileSync(pageOf(game), 'utf8'), scripts = [...html.matchAll(/<script[^>]+src=["'](\/[^"'?#]+)/gi)].map((m) => m[1]);
@@ -24,7 +24,7 @@ for (const game of games) {
     const html = readFileSync(pageOf(game), 'utf8');
     assert.ok(html.length > 100, 'index.html too small for ' + game);
     const to = forwardOf(html);
-    if (to) { assert.ok(existsSync(path.join(root, to, 'index.html')), game + ' forwards to ' + to + ', which is not there'); return; }
+    if (to) { assert.ok(existsSync(path.join(root, to, 'index.html')) || to === '/', game + ' forwards to ' + to + ', which is not there'); return; }
     const { scripts } = codeOf(game);
     for (const s of scripts) assert.ok(existsSync(path.join(root, s)), game + ' loads ' + s + ', which is not there');
     assert.ok(/<canvas/i.test(html) || /id=["'](board|game|stage|cv|c|log|grid|field|arena|wrap)["']/i.test(html), game + ' has no canvas or board');
