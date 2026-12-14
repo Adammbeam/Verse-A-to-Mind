@@ -106,24 +106,32 @@ export function speeds(level, relaxed) {
     paleFor: Math.max(relaxed ? 4 : 1.5, (relaxed ? 9 : 7) - l * 0.7), bonusFor: 9.5 };
 }
 
-export function createGame({ seed = 1, relaxed = false, daily = false } = {}) {
+// Modes. classic: clear each maze, lives and levels. rush: five minutes for the biggest score; the game heats up as you score and cools
+// after a hit, an emptied half of the maze refills when you catch the bonus comet, and dozing wisps wake and trail you (a train you can
+// turn and catch after a power star). Both have Nova Bursts (send the hunters home, cools the heat), a near-miss slow-down, and a surge
+// that clears the hunters after 150 grains in a row without a hit. duel: a second person steers Nova (inputNova).
+export const RUSH = { seconds: 300, heatStep: 2500, heatMax: 8, surgeEvery: 150, bursts: 2, sleepers: 3 };
+export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'classic', duel = false } = {}) {
   let s;
   const g = {
     get state() { return s; },
-    newGame(o = {}) { seed = o.seed ?? seed; relaxed = o.relaxed ?? relaxed; daily = o.daily ?? daily; s = fresh(); return g; },
+    newGame(o = {}) { seed = o.seed ?? seed; relaxed = o.relaxed ?? relaxed; daily = o.daily ?? daily; mode = o.mode ?? mode; duel = o.duel ?? duel; s = fresh(); return g; },
     input(dir) { if (DIRS[dir] && s) s.comet.want = dir; },
+    inputNova(dir) { if (DIRS[dir] && s) s.novaWant = dir; },
+    burst() { if (s.phase !== 'play' || s.bursts <= 0) return false; s.bursts--; s.heatPts = Math.max(0, s.heatPts - RUSH.heatStep); sendHome('burst'); return true; },
     setRelaxed(v) { s.relaxed = !!v; },
-    tick, save: () => JSON.stringify(s), load(text) { const o = JSON.parse(text); if (!o || o.v !== 1) throw new Error('not a Comet Chase save'); s = o; return g; },
+    tick, save: () => JSON.stringify(s), load(text) { const o = JSON.parse(text); if (!o || o.v !== 1) throw new Error('not a Comet Chase save'); const x = extras(); for (const k of Object.keys(x)) if (!(k in o)) o[k] = x[k]; s = o; return g; },
   };
   function fresh() {
     const st = { v: 1, seed, daily, relaxed, order: mazeOrder(seed), level: 1, score: 0, lives: 3, extraGiven: false, rngState: seed >>> 0, t: 0,
       phase: 'ready', phaseT: 1.6, maze: null, mazeName: '', dustLeft: 0, dustEaten: 0, comet: null, wisps: [], wave: 0, waveT: WAVES[0],
-      mode: 'scatter', paleT: 0, chain: 0, bonus: null, bonusShown: 0, events: [] };
+      mode: 'scatter', paleT: 0, chain: 0, bonus: null, bonusShown: 0, events: [], ...extras() };
     loadMaze(st); return st;
   }
+  function extras() { return { play: mode, duel, timeLeft: mode === 'rush' ? RUSH.seconds : null, heatPts: 0, heat: 0, bursts: RUSH.bursts, slowT: 0, slowCd: 0, sleepers: [], hist: [], streak: 0, caught: 0, bestChain: 0, novaWant: null, novaCatches: 0 }; }
   function loadMaze(st) {
     const m = MAZES[st.order[(st.level - 1) % MAZES.length]];
-    st.maze = m.rows.slice(); st.mazeName = m.name; st.dustLeft = st.maze.join('').replace(/[^.o]/g, '').length; st.dustEaten = 0; st.bonusShown = 0; st.bonus = null;
+    st.maze = m.rows.slice(); st.mazeName = m.name; st.mazeIndex = st.order[(st.level - 1) % MAZES.length]; st.sleepers = []; st.dustLeft = st.maze.join('').replace(/[^.o]/g, '').length; st.dustEaten = 0; st.bonusShown = 0; st.bonus = null;
     placeActors(st);
   }
   function find(st, ch) { for (let y = 0; y < st.maze.length; y++) { const x = st.maze[y].indexOf(ch); if (x >= 0) return [x, y]; } return null; }
@@ -132,7 +140,8 @@ export function createGame({ seed = 1, relaxed = false, daily = false } = {}) {
     st.door = [dx, dy]; st.start = [px, py];
     st.comet = { x: px, y: py, dir: 'left', want: 'left', moving: true };
     st.wisps = WISPS.map((w, i) => ({ name: w.name, x: i === 0 ? dx : dx - 1 + ((i - 1) % 3), y: i === 0 ? dy - 1 : dy + 1, dir: 'left', mode: i === 0 ? 'out' : 'pen', wait: w.release * (st.relaxed ? 1.4 : 1) }));
-    st.wave = 0; st.waveT = WAVES[0]; st.mode = 'scatter'; st.paleT = 0; st.chain = 0;
+    st.wave = 0; st.waveT = WAVES[0]; st.mode = 'scatter'; st.paleT = 0; st.chain = 0; st.hist = []; st.slowT = 0;
+    for (const z of st.sleepers || []) if (z.state !== 'gone') z.state = 'doze';
   }
   const W = () => s.maze[0].length, H = () => s.maze.length;
   const cell = (x, y) => (y < 0 || y >= H() ? '#' : s.maze[y][((x % W()) + W()) % W()]);
@@ -172,6 +181,11 @@ export function createGame({ seed = 1, relaxed = false, daily = false } = {}) {
     if (door && x === s.door[0] && y === s.door[1] - 1) { w.mode = 'home'; return true; } // home: float down through the door
     let opts = ORDER.filter((d) => d !== BACK[w.dir] && open(x + DIRS[d][0], y + DIRS[d][1], door));
     if (!opts.length) opts = [BACK[w.dir]];
+    if (i === 0 && s.duel && (w.mode === 'out' || w.mode === 'pale')) { // a person steers Nova: their turn is kept until the lane opens
+      const nw = s.novaWant;
+      if (nw && open(x + DIRS[nw][0], y + DIRS[nw][1], false)) w.dir = nw; else if (!open(x + DIRS[w.dir][0], y + DIRS[w.dir][1], false)) w.dir = opts[0];
+      return;
+    }
     if (w.mode === 'pale') { w.dir = opts[Math.floor(rand() * opts.length)]; return; }
     const [tx, ty] = w.mode === 'eyes' ? [s.door[0], s.door[1] - 1] : target(w, i);
     let best = opts[0], bd = Infinity;
@@ -198,20 +212,24 @@ export function createGame({ seed = 1, relaxed = false, daily = false } = {}) {
       s.phase = 'ready'; s.phaseT = 1.6; return s;
     }
     if (s.phase !== 'play') return s;
-    const sp = speeds(s.level, s.relaxed);
-    if (s.paleT > 0) { s.paleT -= dt; if (s.paleT <= 0) { s.paleT = 0; for (const w of s.wisps) if (w.mode === 'pale') w.mode = 'out'; } }
+    const sp = speeds(s.level, s.relaxed), slow = s.slowT > 0 ? 0.4 : 1, hot = 1 + s.heat * 0.05;
+    if (s.timeLeft !== null) { s.timeLeft -= dt; if (s.timeLeft <= 0) { s.timeLeft = 0; s.phase = 'over'; emit('time-up', { score: s.score }); emit('over', { score: s.score }); return s; } }
+    if (s.slowT > 0) s.slowT -= dt; if (s.slowCd > 0) s.slowCd -= dt;
+    if (s.paleT > 0) { s.paleT -= dt; if (s.paleT <= 0) { s.paleT = 0; for (const w of s.wisps) if (w.mode === 'pale') w.mode = 'out'; for (const z of s.sleepers) if (z.state === 'pale') z.state = 'doze'; } }
     else { s.waveT -= dt; if (s.waveT <= 0 && s.wave < WAVES.length) { s.wave++; s.mode = s.wave % 2 ? 'chase' : 'scatter'; s.waveT = WAVES[s.wave] ?? Infinity; for (const w of s.wisps) if (w.mode === 'out') w.dir = BACK[w.dir]; } }
     const c = s.comet;
     if (BACK[c.dir] === c.want) c.dir = c.want; // reversing works at once, anywhere in a lane
-    advance(c, (s.paleT > 0 ? sp.cometPale : sp.comet) * dt, steerComet, false);
-    eat();
+    const cx0 = c.x, cy0 = c.y;
+    advance(c, (s.paleT > 0 ? sp.cometPale : sp.comet) * dt * slow * hot, steerComet, false);
+    if (c.x !== cx0 || c.y !== cy0) { s.hist.push([c.x, c.y]); if (s.hist.length > 900) s.hist.shift(); }
+    eat(); train(sp.comet * TICK * hot);
     s.wisps.forEach((w, i) => {
       if (w.mode === 'pen' || w.mode === 'leave' || w.mode === 'home') return penMove(w, dt, sp);
       const inTunnel = cell(Math.round(w.x), Math.round(w.y)) === 't';
       const v = w.mode === 'eyes' ? sp.eyes : w.mode === 'pale' ? sp.pale : inTunnel ? sp.tunnel : sp.wisp;
-      advance(w, v * dt, (e) => steerWisp(e, i), w.mode === 'eyes');
+      advance(w, v * dt * (w.mode === 'eyes' ? 1 : slow * hot), (e) => steerWisp(e, i), w.mode === 'eyes');
     });
-    hits();
+    hits(); nearMiss();
     if (s.bonus) { s.bonus.t -= dt; if (s.bonus.t <= 0) s.bonus = null; }
     return s;
   }
@@ -221,13 +239,55 @@ export function createGame({ seed = 1, relaxed = false, daily = false } = {}) {
     if (ch === '.' || ch === 'o') {
       s.maze[y] = s.maze[y].slice(0, x) + '_' + s.maze[y].slice(x + 1); s.dustLeft--; s.dustEaten++;
       if (ch === '.') add(POINTS.dust); else { add(POINTS.star); power(); }
+      if (++s.streak % RUSH.surgeEvery === 0) sendHome('surge');
       if ((s.dustEaten === 60 || s.dustEaten === 140) && !s.bonus) { const [bx, by] = s.start; s.bonus = { x: bx, y: by, t: speeds(s.level, s.relaxed).bonusFor, value: POINTS.bonus[Math.min(s.level - 1, POINTS.bonus.length - 1)] }; s.bonusShown++; emit('bonus-appears', { value: s.bonus.value }); }
-      if (s.dustLeft === 0) { s.phase = 'cleared'; s.phaseT = 1.8; emit('cleared', { level: s.level }); }
+      if (s.dustLeft === 0 && s.play !== 'rush') { s.phase = 'cleared'; s.phaseT = 1.8; emit('cleared', { level: s.level }); }
     }
-    if (s.bonus && Math.round(c.x) === s.bonus.x && Math.round(c.y) === s.bonus.y) { add(s.bonus.value); emit('bonus', { value: s.bonus.value }); s.bonus = null; }
+    if (s.play === 'rush') halves();
+    if (s.bonus && Math.round(c.x) === s.bonus.x && Math.round(c.y) === s.bonus.y) { add(s.bonus.value); emit('bonus', { value: s.bonus.value }); if (s.bonus.refill) refill(s.bonus.refill); s.bonus = null; }
+  }
+  // rush: a half with no stardust left calls a bonus comet to the other half; catching it refills the empty half and drops in dozing wisps
+  const sideOf = (x) => (x <= 9 ? 'left' : 'right');
+  function halves() {
+    const left = { left: 0, right: 0 };
+    s.maze.forEach((r) => [...r].forEach((ch, x) => { if (ch === '.' || ch === 'o') left[sideOf(x)]++; }));
+    for (const side of ['left', 'right']) {
+      if (left[side] || (s.bonus && s.bonus.refill === side)) continue;
+      if (!left.left && !left.right) { refill('left'); refill('right'); return; }
+      const other = side === 'left' ? 'right' : 'left', spots = lanes((x, y) => sideOf(x) === other && Math.hypot(x - s.comet.x, y - s.comet.y) > 5);
+      const [bx, by] = spots[Math.floor(rand() * spots.length)] || s.start;
+      s.bonus = { x: bx, y: by, t: 14, value: 500, refill: side }; emit('bonus-appears', { value: 500, refill: side });
+    }
+  }
+  function lanes(ok) { const out = []; s.maze.forEach((r, y) => [...r].forEach((ch, x) => { if ((ch === '_' || ch === '.') && ok(x, y)) out.push([x, y]); })); return out; }
+  function refill(side) {
+    const base = MAZES[s.mazeIndex].rows;
+    s.maze = s.maze.map((r, y) => [...r].map((ch, x) => (sideOf(x) === side && ch === '_' && (base[y][x] === '.' || base[y][x] === 'o') ? base[y][x] : ch)).join(''));
+    s.dustLeft = s.maze.join('').replace(/[^.o]/g, '').length;
+    const spots = lanes((x, y) => sideOf(x) === side && Math.hypot(x - s.comet.x, y - s.comet.y) > 6 && y !== s.door[1] - 1);
+    for (let k = 0; k < RUSH.sleepers && spots.length; k++) { const [x, y] = spots.splice(Math.floor(rand() * spots.length), 1)[0]; s.sleepers.push({ x, y, state: 'doze', id: s.sleepers.length }); }
+    emit('refill', { side });
+  }
+  // dozing wisps: harmless until the comet passes close, then they fall in behind it as a train that is deadly to turn back into
+  function train(stepPerTick) {
+    const gap = Math.max(1, Math.ceil(1.25 / Math.max(0.01, stepPerTick)));
+    let k = s.sleepers.filter((z) => z.state === 'trail').length;
+    for (const z of s.sleepers) if (z.state === 'doze' && s.hist.length > (k + 1) * gap && Math.abs(z.x - s.comet.x) + Math.abs(z.y - s.comet.y) < 1) { z.state = 'trail'; z.k = ++k; emit('woke', { train: k }); }
+    for (const z of s.sleepers) if (z.state === 'trail') { const p = s.hist[s.hist.length - 1 - z.k * gap]; if (p) { z.x = p[0]; z.y = p[1]; } }
+  }
+  function sendHome(why) {
+    for (const w of s.wisps) if (w.mode === 'out') w.mode = 'eyes';
+    for (const z of s.sleepers) if (z.state === 'trail') z.state = 'doze';
+    emit(why);
+  }
+  function nearMiss() {
+    if (s.phase !== 'play' || s.slowCd > 0) return;
+    const c = s.comet, d = Math.min(9, ...s.wisps.filter((w) => w.mode === 'out').map((w) => Math.abs(w.x - c.x) + Math.abs(w.y - c.y)));
+    if (d < 1.6) { s.slowT = 0.45; s.slowCd = 4; emit('near'); }
   }
   function power() {
     s.paleT = speeds(s.level, s.relaxed).paleFor; s.chain = 0; emit('power');
+    for (const z of s.sleepers) if (z.state === 'trail' || z.state === 'doze') z.state = 'pale';
     for (const w of s.wisps) if (w.mode === 'out' || w.mode === 'pale') { if (w.mode === 'out') w.dir = BACK[w.dir]; w.mode = 'pale'; }
   }
   function hits() {
@@ -237,11 +297,24 @@ export function createGame({ seed = 1, relaxed = false, daily = false } = {}) {
       if (w.mode !== 'out' && w.mode !== 'pale') continue;
       let dx = Math.abs(w.x - c.x); dx = Math.min(dx, W() - dx);
       if (dx + Math.abs(w.y - c.y) > 0.7) continue;
-      if (w.mode === 'pale') { const v = POINTS.wisp[Math.min(s.chain, 3)]; s.chain++; add(v); w.mode = 'eyes'; emit('caught', { wisp: w.name, value: v }); continue; }
-      s.lives--; s.phase = 'dying'; s.phaseT = 1.6; s.bonus = null; emit('hit', { wisp: w.name, lives: s.lives }); return;
+      if (w.mode === 'pale') { const v = chainValue(); add(v); w.mode = 'eyes'; if (i0(w) === 0 && s.duel) s.novaWant = null; emit('caught', { wisp: w.name, value: v, chain: s.chain }); continue; }
+      return lose(w.name);
+    }
+    for (const z of s.sleepers) {
+      if (z.state !== 'trail' && z.state !== 'pale') continue;
+      if (Math.abs(z.x - c.x) + Math.abs(z.y - c.y) > 0.6) continue;
+      if (z.state === 'pale') { z.state = 'gone'; const v = chainValue(); add(v); emit('caught', { wisp: 'dozer', value: v, chain: s.chain }); }
+      else return lose('the train');
     }
   }
-  function add(v) { s.score += v; if (!s.extraGiven && s.score >= POINTS.extraLife) { s.extraGiven = true; s.lives++; emit('extra-life'); } }
+  const i0 = (w) => s.wisps.indexOf(w);
+  function chainValue() { const v = 200 * 2 ** Math.min(s.chain, 4); s.chain++; s.caught++; s.bestChain = Math.max(s.bestChain, s.chain); return v; }
+  function lose(by) {
+    s.lives--; s.phase = 'dying'; s.phaseT = 1.6; s.bonus = null; s.streak = 0; s.heatPts = Math.max(0, s.heatPts - 2 * RUSH.heatStep); s.heat = Math.min(RUSH.heatMax, Math.floor(s.heatPts / RUSH.heatStep));
+    if (by === 'Nova' && s.duel) s.novaCatches++;
+    emit('hit', { wisp: by, lives: s.lives });
+  }
+  function add(v) { if (s.play === 'rush') { v = Math.round(v * (1 + s.heat * 0.25)); s.heatPts += v; s.heat = Math.min(RUSH.heatMax, Math.floor(s.heatPts / RUSH.heatStep)); } s.score += v; if (!s.extraGiven && s.score >= POINTS.extraLife) { s.extraGiven = true; s.lives++; emit('extra-life'); } }
   s = fresh();
   return g;
 }

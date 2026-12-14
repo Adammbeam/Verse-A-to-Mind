@@ -2,7 +2,7 @@
 // makes them catchable, side tunnels wrap, lives and levels move on, a turn pressed early is kept, and a save restores the exact game.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, MAZES, WISPS, mazeOrder, dailySeed, speeds, TICK } from '../void-live-deploy/lib/comet-chase/engine.js';
+import { createGame, MAZES, WISPS, RUSH, mazeOrder, dailySeed, speeds, TICK } from '../void-live-deploy/lib/comet-chase/engine.js';
 
 const run = (g, sec) => { for (let i = 0; i < Math.round(sec / TICK); i++) g.tick(); };
 const play = (g) => { for (let i = 0; i < 1000 && g.state.phase !== 'play'; i++) g.tick(); };
@@ -140,4 +140,50 @@ test('the arcade lists Comet Chase next to Maze Dash, an ask finds it, and Maze 
   assert.equal(verseGameOf('play comet chase')?.id, 'comet-chase');
   for (const page of ['arcade/index.html', 'games/maze-dash/index.html']) assert.match(readFileSync(new URL('../void-live-deploy/' + page, import.meta.url), 'utf8'), /\/games\/comet-chase\//, page);
   assert.ok(JSON.parse(readFileSync(new URL('../data/game-manifest.json', import.meta.url), 'utf8')).games['comet-chase']);
+});
+
+test('rush: a five-minute run that heats up as you score, cools after a hit, and ends when time runs out', () => {
+  const g = createGame({ seed: 9, mode: 'rush' }); play(g); const s = g.state; parkWisps(s);
+  assert.equal(s.play, 'rush'); assert.ok(s.timeLeft > 299);
+  s.heatPts = RUSH.heatStep * 3 - 10; s.heat = 2; teleport(s, '.'); g.tick(); assert.equal(s.heat, 3, 'heat climbs with points');
+  const w = s.wisps[0]; w.mode = 'out'; w.x = s.comet.x; w.y = s.comet.y; g.tick(); assert.equal(s.heat, 1, 'a hit cools it by two');
+  play(g); s.timeLeft = 0.01; g.tick(); g.tick(); assert.equal(s.phase, 'over'); assert.ok(s.events.some((e) => e.type === 'time-up'));
+});
+
+test('rush: an emptied half calls a bonus comet to the other half, and catching it refills the half with dozing wisps', () => {
+  const g = createGame({ seed: 10, mode: 'rush' }); play(g); const s = g.state; parkWisps(s);
+  s.maze = s.maze.map((r) => [...r].map((ch, x) => (x <= 9 && (ch === '.' || ch === 'o') ? '_' : ch)).join(''));
+  g.tick(); assert.equal(s.bonus?.refill, 'left'); assert.ok(s.bonus.x > 9, 'bonus waits on the right');
+  s.comet.x = s.bonus.x; s.comet.y = s.bonus.y; g.tick();
+  assert.ok(s.maze.some((r) => r.slice(0, 9).includes('.')), 'left half refilled'); assert.equal(s.sleepers.length, RUSH.sleepers);
+  assert.ok(s.sleepers.every((z) => z.x <= 9 && z.state === 'doze')); assert.equal(s.phase, 'play');
+});
+
+test('dozing wisps wake as the comet passes, trail behind it, and after a power star are caught as a chain worth more each time', () => {
+  const g = createGame({ seed: 12, mode: 'rush' }); play(g); const s = g.state; parkWisps(s);
+  for (let i = 0; i < 200; i++) g.tick();
+  s.sleepers = [{ x: Math.round(s.comet.x), y: Math.round(s.comet.y), state: 'doze', id: 0 }];
+  g.tick(); assert.equal(s.sleepers[0].state, 'trail');
+  for (let i = 0; i < 30; i++) g.tick(); const z = s.sleepers[0];
+  assert.ok(Math.abs(z.x - s.comet.x) + Math.abs(z.y - s.comet.y) >= 1, 'it keeps a gap behind');
+  s.paleT = 5; for (const q of s.sleepers) q.state = 'pale';
+  const before = s.score; s.chain = 4; z.x = s.comet.x; z.y = s.comet.y; g.tick();
+  assert.equal(z.state, 'gone'); assert.ok(s.score - before >= 3200, 'the fifth catch in a chain is worth 3200 or more');
+  assert.ok(s.bestChain >= 5);
+});
+
+test('a Nova Burst sends hunting wisps home (two per run), and a close call slows time for a moment', () => {
+  const g = createGame({ seed: 13 }); play(g); const s = g.state;
+  for (const w of s.wisps) { w.mode = 'out'; w.x = 1; w.y = 1; }
+  assert.equal(g.burst(), true); assert.ok(s.wisps.every((w) => w.mode === 'eyes')); assert.equal(g.burst(), true); assert.equal(g.burst(), false);
+  const h = createGame({ seed: 13 }); play(h); const t2 = h.state; parkWisps(t2);
+  const w = t2.wisps[0]; w.mode = 'out'; w.x = t2.comet.x + 1.2; w.y = t2.comet.y; w.dir = 'right'; h.tick();
+  assert.ok(t2.slowT > 0 || t2.events.some((e) => e.type === 'near'));
+});
+
+test('duel: a second person steers Nova, and the catches Nova makes are counted', () => {
+  const g = createGame({ seed: 14, duel: true }); play(g); const s = g.state;
+  g.inputNova('right'); for (let i = 0; i < 20; i++) g.tick();
+  assert.equal(s.wisps[0].dir, 'right'); g.inputNova('left'); for (let i = 0; i < 40; i++) g.tick(); assert.equal(s.wisps[0].dir, 'left');
+  const n = s.wisps[0]; n.x = s.comet.x; n.y = s.comet.y; n.mode = 'out'; g.tick(); assert.equal(s.novaCatches, 1);
 });
