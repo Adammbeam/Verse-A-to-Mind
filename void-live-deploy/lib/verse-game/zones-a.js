@@ -36,6 +36,7 @@ function stacks(api) {
         if (smash.t * 18 > COLS + 2) { const b = s().board; if (b[smash.row] === '.'.repeat(COLS)) { b.splice(smash.row, 1); b.unshift('.'.repeat(COLS)); } smash = null; api.shake(0.2); } } }
       flash = flash.filter((f) => (f.t += dt) < 0.3);
     },
+    wide: () => (api.viewW || 360) > 360, fit: () => { const vw = api.viewW || 360, k = 536 / (20 * cs + 8), cx = (bx - 4 + bx + COLS * cs + 16 + 62) / 2; return { sx: k, sy: k, ox: vw / 2 - cx * k, oy: 3 - (by - 4) * k }; },
     draw(g) {
       rr(g, bx - 4, by - 4, COLS * cs + 8, 20 * cs + 8, 10); g.fillStyle = 'rgba(8,6,24,.78)'; g.fill(); g.strokeStyle = '#7aa7ff88'; g.lineWidth = 2; g.stroke();
       g.strokeStyle = 'rgba(255,255,255,.04)'; g.lineWidth = 1; for (let y = 1; y < 20; y++) { g.beginPath(); g.moveTo(bx, by + y * cs); g.lineTo(bx + COLS * cs, by + y * cs); g.stroke(); }
@@ -87,6 +88,7 @@ function chase(api) {
       if (st.phase === 'play' && (dt > 0)) { const d = st.dustEaten; if (d > (this.d0 || 0)) { api.good(0.025 * (d - (this.d0 || 0))); if (d % 4 === 0) api.beep(880, 0.03); this.d0 = d; } }
       if (st.dustEaten >= goal || st.phase === 'cleared') api.clear();
     },
+    wide: () => (api.viewW || 360) > 360, fit: () => { const vw = api.viewW || 360, sy = 534 / (21 * cs), sx = Math.min(sy * 1.3, (vw - 12) / W); return { sx, sy, ox: (vw - W * sx) / 2 - ox * sx, oy: 4 - oy * sy }; },
     draw(g) {
       const st = s(), m = st.maze, t = api.t;
       if (!wallImg) { wallImg = document.createElement('canvas'); wallImg.width = W * 2; wallImg.height = 21 * cs * 2; const q = wallImg.getContext('2d'); q.scale(2, 2); q.lineCap = 'round'; const isW = (x, y) => (m[y] || '')[x] === '#' && !extra.some((e) => e.x === x && e.y === y);
@@ -141,6 +143,7 @@ function breaker(api) {
       for (let i = caps.length - 1; i >= 0; i--) if (caps[i].got || caps[i].y > 560) caps.splice(i, 1);
       if (broke >= goal || bricks.every((k) => k.hp <= 0)) api.clear();
     },
+    wide: () => (api.viewW || 360) > 360, fit: () => ({ sx: (api.viewW || 360) / 360, sy: 1, ox: 0, oy: 0 }),
     draw(g) {
       const t = api.t;
       for (const k of bricks) if (k.hp > 0) { if (k.kind) { g.fillStyle = 'rgba(255,216,107,.15)'; rr(g, k.x - 2, k.y - 2, k.w + 4, k.h + 4, 6); g.fill(); debris(g, k.kind, k.x + k.w / 2, k.y + k.h / 2, 26, t, k.i); } else brick(g, k.x, k.y, k.w, k.h, k.color, t, k.hp); }

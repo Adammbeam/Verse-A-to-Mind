@@ -88,6 +88,7 @@ function medley(api) {
       if (pins.length && pins.every((p) => !p.up)) { say('strike'); api.score(2000, 180, 60, 'STRIKE!'); api.star(180, 60); rack(); }
       if (ball.y > 560) { api.hurt('Ball lost'); say('lost'); serve(); }
     },
+    wide: () => (api.viewW || 360) > 360, fit: () => ({ sx: (api.viewW || 360) / 360, sy: 1, ox: 0, oy: 0 }),
     draw(g) {
       const t = api.t; sun(g, WX, WY, 8, t);
             for (const p of pads) { rr(g, p.x - 5, p.y - 26, 10, 52, 5); g.fillStyle = p.x < 180 ? '#4fd8ff' : '#ff7ab8'; g.shadowColor = g.fillStyle; g.shadowBlur = 12; g.fill(); g.shadowBlur = 0; }
