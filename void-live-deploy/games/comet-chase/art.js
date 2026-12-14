@@ -131,10 +131,11 @@ export function createArt(ctx, still) {
     for (let i = 1; i < trail.length; i++) { const f = i / trail.length; ctx.globalAlpha = f * 0.6; ctx.strokeStyle = f < 0.4 ? '#b48cff' : f < 0.75 ? '#7ad7ff' : '#dff6ff'; ctx.lineWidth = T * 0.66 * f; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(trail[i - 1][0], trail[i - 1][1]); ctx.lineTo(trail[i][0], trail[i][1]); ctx.stroke(); }
     if (dying && since >= 0.45) { if (!burstDone) { burstDone = true; spark(hx, hy, 46, [...TAIL, '#ffd86b'], 1.6, 1.3, 1); ring(hx, hy, T * 3, '#bfeaff', 0.7, 4); ring(hx, hy, T * 1.8, '#ff9be0', 0.5, 3); if (!still) flash = 0.22; } ctx.globalCompositeOperation = 'source-over'; return; }
     if (!dying) burstDone = false;
-    const pale = s.paleT > 0; stamp(pale ? '#ffd86b' : '#7ad7ff', hx, hy, T * (1.2 + aura * 0.7), 0.55 + aura * 0.3);
+    const pale = s.paleT > 0; stamp(pale ? '#ffd86b' : '#3fe0ff', hx, hy, T * (2 + aura * 0.7), 0.9);
+    ctx.globalAlpha = still ? 0.5 : 0.35 + 0.25 * Math.sin(now / 220); ctx.strokeStyle = pale ? '#fff3c4' : '#ffffff'; ctx.lineWidth = Math.max(1.5, T * 0.07); ctx.beginPath(); ctx.arc(hx, hy, T * (0.95 + (still ? 0 : 0.08 * Math.sin(now / 220))), 0, TAU); ctx.stroke(); // a bright ring so the comet is the first thing the eye finds
     if (pale) { ctx.save(); ctx.translate(hx, hy); ctx.rotate(still ? 0 : now / 400); ctx.fillStyle = '#ffd86b'; ctx.globalAlpha = 0.75; for (let k = 0; k < 8; k++) { ctx.rotate(TAU / 8); ctx.beginPath(); ctx.moveTo(T * 0.5, -T * 0.06); ctx.lineTo(T * 0.74, 0); ctx.lineTo(T * 0.5, T * 0.06); ctx.fill(); } ctx.restore(); }
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    const r = T * 0.46 * (dying ? 1 + since * 0.6 : 1 + chomp * 0.06), ang = Math.atan2(face[1], face[0]);
+    const r = T * 0.56 * (dying ? 1 + since * 0.6 : 1 + chomp * 0.06), ang = Math.atan2(face[1], face[0]);
     if (!dying) { // a flickering mane of flame streams back from the head, so the comet reads as a comet even standing still
       ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang + Math.PI);
       for (let k = -2; k <= 2; k++) { const len = r * (2.3 - Math.abs(k) * 0.4) * (still ? 1 : 1 + 0.15 * Math.sin(now / 70 + k * 1.7)), g2 = ctx.createLinearGradient(0, 0, len, 0);
@@ -143,8 +144,9 @@ export function createArt(ctx, still) {
       ctx.restore(); }
     ctx.save(); ctx.translate(hx + (dying && !still ? Math.sin(now / 25) * T * 0.05 : 0), hy);
     if (v && !dying && !still) { ctx.rotate(ang); ctx.scale(1.08, 0.94); ctx.rotate(-ang); }
-    const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.05, 0, 0, r); g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, pale ? '#fff1b8' : '#cdefff'); g.addColorStop(1, pale ? '#ffb52e' : '#5aa8ff');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.strokeStyle = '#ffffff99'; ctx.lineWidth = r * 0.07; ctx.stroke();
+    ctx.fillStyle = '#0a0820d0'; ctx.beginPath(); ctx.arc(0, 0, r * 1.13, 0, TAU); ctx.fill(); // dark edge: strong contrast against the bright maze
+    const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.05, 0, 0, r); g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, pale ? '#ffe27a' : '#5ff2ff'); g.addColorStop(1, pale ? '#ff9d00' : '#1a7dff');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = r * 0.1; ctx.stroke();
     const fx = face[0] * r * 0.24, fy = face[1] * r * 0.2; blink -= dt; if (blink < -0.12) blink = 2 + Math.random() * 3;
     ctx.fillStyle = '#1b1a4a'; ctx.strokeStyle = '#1b1a4a'; ctx.lineWidth = r * 0.1; ctx.lineCap = 'round';
     for (const k of [-1, 1]) { const ex = fx + k * r * 0.3, ey = fy - r * 0.15;

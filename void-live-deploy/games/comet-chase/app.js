@@ -44,7 +44,10 @@ function pauseNow() { if (!g || g.state.phase === 'over') return; setPaused(true
 function resumeNow() { if (!g) return newGame(); hideOverlay(); setPaused(false); }
 
 // ---- input: a direction is remembered until the lane opens, so a turn pressed early still happens
-function steer(d) { if (!g || (!started)) return newGame(); if (paused && g.state.phase !== 'over') resumeNow(); g.input(d); }
+// a dialog or menu open (ours or the page's) means the game is stopped: steering, swiping and Space leave it alone
+const ownDialog = () => !$('overlay').hidden && $('otitle').textContent !== 'Paused';
+const anyDialog = () => ownDialog() || !!document.querySelector('dialog[open],[role="dialog"]:not([hidden]),[aria-modal="true"]');
+function steer(d) { if (!g || (!started)) return newGame(); if (g.state.phase !== 'over' && anyDialog()) return; if (paused && g.state.phase !== 'over') resumeNow(); g.input(d); }
 const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('a,button') && (e.code === 'Enter' || e.code === 'Space')) return;
@@ -52,7 +55,7 @@ addEventListener('keydown', (e) => {
   if (d && g?.state.duel && e.code.startsWith('Arrow')) { e.preventDefault(); if (!paused) g.inputNova(d); return; }
   if (d) { e.preventDefault(); steer(d); return; }
   if (e.code === 'KeyB') { e.preventDefault(); g?.burst(); return; }
-  if (e.code === 'KeyP' || e.code === 'Escape' || e.code === 'Space') { e.preventDefault(); if (paused) resumeNow(); else pauseNow(); }
+  if (e.code === 'KeyP' || e.code === 'Escape' || e.code === 'Space') { e.preventDefault(); if (e.code === 'Space' && ownDialog()) return; if (paused) resumeNow(); else pauseNow(); }
 });
 for (const b of document.querySelectorAll('#pad [data-d]')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); steer(b.dataset.d); });
 // swipes anywhere on the maze: each 16 px of travel is a turn, so one long drag can make two turns
@@ -86,6 +89,9 @@ $('relaxed').onclick = () => { relaxed = !relaxed; store.set(K.relaxed, relaxed 
 $('daily').onclick = () => (g?.state.daily ? choose('Classic', { mode: 'classic', daily: false }) : choose('Daily', { mode: 'classic', daily: true }));
 $('sound').onclick = () => { soundOn = !soundOn; store.set(K.sound, soundOn ? '1' : '0'); paint(); blip(700); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && !paused) pauseNow(); });
+addEventListener('blur', () => { if (!paused && started) pauseNow(); }); // the Ask bar, a keyboard or another window took focus
+const vv = window.visualViewport, fitView = () => document.documentElement.style.setProperty('--vh', (vv ? vv.height : innerHeight) + 'px');
+vv?.addEventListener('resize', fitView); addEventListener('resize', fitView); fitView(); // controls stay inside what is actually visible
 addEventListener('pagehide', autosave);
 
 // ---- stats kept on this device
@@ -137,6 +143,7 @@ let last = 0, acc = 0, frames = 0, fpsT = 0, saveT = 0;
 function loop(now) {
   const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
   frames++; fpsT += dt; if (fpsT >= 1) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
+  if (g && !paused && anyDialog()) pauseNow();
   if (g && !paused) { acc += dt; let n = 0; while (acc >= TICK && n++ < 6) { g.tick(TICK); acc -= TICK; } if (n >= 6) acc = 0; events(); saveT += dt; if (saveT > 1) { saveT = 0; autosave(); } }
   if (g) { art.draw(now, g.state, tile, dpr); paint(); }
   requestAnimationFrame(loop);
