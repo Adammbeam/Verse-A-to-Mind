@@ -23,6 +23,7 @@ export const GAMES = [
   row('number-climb', 'Number Climb', 'solo', '/games/number-climb/', 'Tap 1 to 16 in order against the clock.'),
   row('color-match', 'Color Match', 'solo', '/games/color-match/', 'Tap the ink colour, not the word. Thirty seconds.'),
   row('stack-tower', 'Stack Tower', 'solo', '/games/stack-tower/', 'Drop the sliding blocks. The overhang is cut off.'),
+  row('starfall-stacks', 'Starfall Stacks', 'solo', '/games/starfall-stacks/', 'Pack falling star shards into full lines: hold, five next, twists, combos, Sprint, Ultra and a daily seed.'),
   row('maze-dash', 'Maze Dash', 'solo', '/games/maze-dash/', 'Move the dot through the maze to the star.'),
   row('comet-chase', 'Comet Chase', 'solo', '/games/comet-chase/', 'Steer a comet through star lanes, gather stardust and slip past four wisps that each hunt their own way.'),
   row('chess', 'Chess', 'vs', q('play chess'), 'You play white. Verse plays black.'),

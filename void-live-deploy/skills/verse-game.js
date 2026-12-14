@@ -17,6 +17,7 @@ const STANDALONE_IDS = new Set([
   'number-climb',
   'color-match',
   'stack-tower',
+  'starfall-stacks',
   'maze-dash',
   'comet-chase',
 ]);
