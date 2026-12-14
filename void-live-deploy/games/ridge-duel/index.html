@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" class="vs-tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Ridge Duel · Verse</title>
+<link rel="canonical" href="https://a-to-mind.com/games/ridge-duel/">
+<meta property="og:title" content="Ridge Duel">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Ridge Duel: a cannon duel across rolling hills at sunset. Set angle and power, read the wind, blast craters, and beat Verse's gunner over three skill levels.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<script src="/games/verse-play.js"></script>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#1b1430;color:#fff3e0;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
+  body{display:flex;flex-direction:column;height:100dvh;max-width:1400px;margin:0 auto;padding:6px 8px env(safe-area-inset-bottom)}
+  a,button{font:inherit;font-size:14px;color:#fff3e0;background:#3a2456;border:1px solid #ffbf6b;border-radius:10px;padding:0 10px;min-height:44px;min-width:44px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  button:disabled{opacity:.45;cursor:default}
+  .bar{display:flex;gap:6px;flex:none;position:relative;z-index:2;overflow-x:auto;scrollbar-width:none}.bar a,.bar button{white-space:nowrap;flex:none}
+  h1{font-size:18px;margin:6px 0 0;display:flex;gap:8px;align-items:baseline;flex:none}h1 small{font-size:13px;font-weight:400;color:#f3d3b0}
+  .hud{display:flex;gap:14px;font-weight:700;font-size:15px;flex:none;flex-wrap:wrap}.hud #msg{font-weight:500;color:#ffd58a;flex-basis:100%;min-height:20px;font-size:13px}
+  #stage{flex:1;min-height:0;position:relative}
+  #c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;border-radius:14px;display:block}
+  .ctl{flex:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0 2px;position:relative;z-index:2}
+  .ctl label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+  .ctl input[type=range]{width:min(30vw,220px);accent-color:#ffbf6b;height:44px}
+  #fire{background:#c8452f;border-color:#ffd08a;font-weight:800;padding:0 22px}
+  #overlay{position:absolute;inset:auto 8px 12px;max-width:400px;margin:auto;background:#1d1430f5;border:2px solid #ffbf6b;border-radius:14px;padding:14px 16px;text-align:center;z-index:5}
+  #overlay h2{margin:0 0 6px;font-size:20px}#overlay p{margin:0 0 10px;font-size:14px;color:#f6e2cf}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="bar"><a href="/arcade/" aria-label="Back to the Arcade">Arcade</a><button id="new">New battle</button><button id="level">Level 1</button><button id="sound">Sound off</button></div>
+<h1>Ridge Duel <small id="sub">Round 1</small></h1>
+<div class="hud"><span id="you">You 100</span><span id="cpu">Verse 100</span><span id="wins">Wins 0 - 0</span><span id="wind">Wind 0</span><span id="msg" aria-live="polite"></span></div>
+<div id="stage"><canvas id="c" aria-label="Ridge Duel battlefield"></canvas><div id="overlay" hidden></div></div>
+<div class="ctl"><label>Angle <input id="ang" type="range" min="5" max="85" value="45"><span id="angv">45°</span></label><label>Power <input id="pow" type="range" min="10" max="100" value="60"><span id="powv">60</span></label><button id="fire">Fire</button></div>
+<script type="module" src="/games/ridge-duel/app.js"></script>
+<script type="module" src="/keep-screen.js"></script>
+</body>
+</html>
