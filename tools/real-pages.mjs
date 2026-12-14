@@ -800,7 +800,7 @@ SPECS['/games/merge-void/'] = async (t) => {
   await t.p.reload();
   await t.waitText('#score', /Score/, 10000);
   const cv = await t.p.locator('#c').evaluate((e) => ({ w: e.width, h: e.height, css: e.style.width }));
-  t.ok(cv.w === 320 && cv.h === 180 && parseInt(cv.css, 10) > 0, 'integer-scaled pixel canvas fills the viewport: ' + JSON.stringify(cv));
+  t.ok(cv.w > 300 && cv.h > 300 && parseInt(cv.css, 10) > 0, 'the drawn canvas fills the viewport at its real size: ' + JSON.stringify(cv));
   await t.p.keyboard.press('ArrowLeft'); await t.p.click('#undo'); await t.p.click('#new');
   t.ok(true, 'sliding, undo and a new board do not throw');
 };
@@ -862,7 +862,7 @@ SPECS['/games/adventure/'] = async (t) => {
   await t.waitText('#title', /Neon Harbour/, 10000);
   t.ok(true, 'the book picker opens another book');
 };
-// /games/jrpg/: a full-screen pixel canvas, a chapter loaded from its own data file, and working controls
+// /games/jrpg/: a full-screen drawn canvas, a chapter loaded from its own data file, and working controls
 SPECS['/games/jrpg/'] = async (t) => {
   await t.p.reload();
   await t.waitText('#msg', /Chapter 1/, 10000);
