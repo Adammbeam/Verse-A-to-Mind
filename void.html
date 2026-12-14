@@ -7813,7 +7813,9 @@ say('nothing selected to remove');
       const pill = () => {
         if (shown) return; shown = true;
         const b = document.createElement('button'); b.type = 'button'; b.id = 'new-version'; b.textContent = S.NOTICE;
-        b.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:80;max-width:92vw;font:inherit;font-size:13px;color:#e9ebf2;background:rgba(20,22,30,.92);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 14px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)';
+        // the version this newer Verse is (owner, 2026-12-14: "the newer verse annoncements should say version number" ... "the announcement at the top of the screen")
+        fetch('/api/version', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((v) => { if (v && /^\d+\.\d+$/.test(v.version || '')) b.textContent = 'Verse ' + v.version + ' \u00b7 ' + S.NOTICE; }).catch(() => {});
+        b.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:80;max-width:96vw;white-space:nowrap;font:inherit;font-size:13px;color:#e9ebf2;background:rgba(20,22,30,.92);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 14px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)';
         b.addEventListener('click', () => location.reload()); document.body.appendChild(b);
       };
       const check = async (rebase) => { last = Date.now(); const id = await getId(); if (rebase || !base) { base = id; return; } if (S.isStale(base, id)) pill(); };
