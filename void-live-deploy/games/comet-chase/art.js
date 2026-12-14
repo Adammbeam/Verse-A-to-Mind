@@ -1,0 +1,225 @@
+// Comet Chase's look: paints the engine's state on the canvas. Original art made only of canvas paths and gradients, no images.
+// Nothing here changes the game: app.js calls draw() every frame and event() for each game event.
+// Reduced motion: no shake, parallax, flashes, wobble or tail sparks, and far fewer particles.
+import { WISPS, POINTS } from '/lib/comet-chase/engine.js';
+
+const TAU = Math.PI * 2, W = 19, H = 21, M = 1.5;
+const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const NEON = ['#7aa7ff', '#b48cff', '#39e0c8', '#ff7ad9', '#ffb347'], NEB = ['#3a1a6e', '#123a5e', '#4a1748', '#0f4a4a', '#2a2070'];
+const TAIL = ['#ffffff', '#bfeaff', '#7ad7ff', '#b48cff', '#ff9be0'];
+const rng = (a) => () => ((a = (a * 16807) % 2147483647) / 2147483647);
+const ease = (t) => 1 - (1 - t) ** 3;
+function shade(hex, f) { const n = parseInt(hex.slice(1), 16), t = f < 0 ? 0 : 255, p = Math.abs(f); return '#' + [16, 8, 0].map((b) => Math.round(((n >> b) & 255) + (t - ((n >> b) & 255)) * p).toString(16).padStart(2, '0')).join(''); }
+function starPath(x, cx, cy, r, points, inner) { x.beginPath(); for (let i = 0; i < points * 2; i++) { const a = -Math.PI / 2 + (i * Math.PI) / points, rr = i % 2 ? r * inner : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); }
+
+export function createArt(ctx, still) {
+  let T = 0, dpr = 1, key = '', sky, near, walls, dustImg, starImg, glows = {}, parts = [], pops = [], rings = [], banners = [], twinkles = [];
+  let shake = 0, flash = 0, trail = [], prev = null, lastDust = -1, chomp = 0, face = [1, 0], aura = 0, last = 0, blink = 3, burstDone = false;
+  const layer = (w, h, fn) => { const c = document.createElement('canvas'); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr); const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); fn(x); return c; };
+  // one soft light per colour, drawn once and stamped wherever something glows (far cheaper on phones than shadowBlur every frame)
+  const glow = (col) => (glows[col] ||= layer(32, 32, (x) => { const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, col); g.addColorStop(0.3, col + '99'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); }));
+  function stamp(col, x, y, r, a = 1) { ctx.globalAlpha = Math.max(0, Math.min(1, a)); ctx.drawImage(glow(col), x - r, y - r, r * 2, r * 2); }
+  function spark(x, y, n, cols, speed = 1, size = 1, life = 0.7) {
+    n = still ? Math.ceil(n / 4) : n;
+    for (let i = 0; i < n && parts.length < 260; i++) { const a = Math.random() * TAU, v = (0.4 + Math.random()) * speed * T * 4; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: life * (0.6 + Math.random() * 0.6), max: life, r: T * 0.18 * size * (0.6 + Math.random() * 0.8), c: cols[i % cols.length], drag: 3 }); }
+  }
+  const ring = (x, y, r1, col, max = 0.5, w = 3) => rings.push({ x, y, r1, col, t: max, max, w });
+  const pop = (x, y, text, col = '#ffffff', size = 0.6) => pops.push({ x, y, text, col, size, t: 1 });
+
+  // ---- built once per maze and size: nebula sky, a drifting near-star layer, neon walls, pickup sprites
+  function build(m, level) {
+    const w = W * T, h = H * T, r = rng(level * 7 + 3), hue = NEON[(level - 1) % NEON.length], bw = w + 2 * M * T, bh = h + 2 * M * T;
+    sky = layer(bw, bh, (x) => { x.fillStyle = '#05040c'; x.fillRect(0, 0, bw, bh);
+      for (let i = 0; i < 5; i++) { const cx = r() * bw, cy = r() * bh, rr = (0.3 + r() * 0.4) * bw, g = x.createRadialGradient(cx, cy, 0, cx, cy, rr), c = NEB[(i + level) % 5]; g.addColorStop(0, c + 'b0'); g.addColorStop(1, c + '00'); x.fillStyle = g; x.fillRect(0, 0, bw, bh); }
+      for (let i = 0; i < 160; i++) { x.globalAlpha = 0.15 + r() * 0.45; x.fillStyle = r() < 0.2 ? '#ffd9f2' : '#cdd8ff'; x.fillRect(r() * bw, r() * bh, 1, 1); } });
+    near = layer(w + 4 * M * T, h + 4 * M * T, (x) => { x.fillStyle = '#ffffff'; for (let i = 0; i < 40; i++) { const px = r() * (w + 4 * M * T), py = r() * (h + 4 * M * T), rr = 0.5 + r() * 1.1; x.globalAlpha = 0.12; x.beginPath(); x.arc(px, py, rr * 3, 0, TAU); x.fill(); x.globalAlpha = 0.5 + r() * 0.5; x.beginPath(); x.arc(px, py, rr, 0, TAU); x.fill(); } });
+    twinkles = Array.from({ length: 14 }, () => [r() * w, r() * h, r() * TAU]);
+    // walls: one neon tube traced just inside every wall edge, turning neatly at inner and outer corners
+    const wall = (i, y) => y < 0 || y >= m.length || i < 0 || i >= m[0].length || m[y][i] === '#', ins = T * 0.22, path = new Path2D();
+    for (let y = 0; y < m.length; y++) for (let i = 0; i < m[0].length; i++) {
+      if (!wall(i, y)) continue; const cx = (i + 0.5) * T, cy = (y + 0.5) * T;
+      for (const [nx, ny] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+        if (wall(i + nx, y + ny)) continue; const tx = -ny, ty = nx;
+        const ends = [-1, 1].map((sg) => { const ex = i + sg * tx, ey = y + sg * ty, along = !wall(ex, ey) ? T / 2 - ins : wall(ex + nx, ey + ny) ? T / 2 + ins : T / 2; return [cx + nx * (T / 2 - ins) + sg * tx * along, cy + ny * (T / 2 - ins) + sg * ty * along]; });
+        path.moveTo(ends[0][0], ends[0][1]); path.lineTo(ends[1][0], ends[1][1]);
+      }
+    }
+    walls = layer(w, h, (x) => {
+      for (let y = 0; y < m.length; y++) for (let i = 0; i < m[0].length; i++) { const c = m[y][i];
+        if (c === '#') { x.fillStyle = '#0b0920e0'; x.fillRect(i * T, y * T, T, T); x.fillStyle = hue + '12'; x.fillRect(i * T, y * T, T, T); }
+        if (c === 't') { x.fillStyle = hue + '18'; x.fillRect(i * T, y * T + T * 0.15, T, T * 0.7); } }
+      x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = hue; x.shadowColor = hue;
+      x.globalAlpha = 0.35; x.shadowBlur = T * 0.9 * dpr; x.lineWidth = T * 0.32; x.stroke(path);
+      x.globalAlpha = 1; x.shadowBlur = T * 0.35 * dpr; x.lineWidth = T * 0.12; x.stroke(path);
+      x.shadowBlur = 0; x.strokeStyle = shade(hue, 0.75); x.lineWidth = Math.max(1, T * 0.045); x.stroke(path);
+    });
+    dustImg = layer(T, T, (x) => { const c = T / 2, g = x.createRadialGradient(c, c, 0, c, c, T * 0.34); g.addColorStop(0, '#ffffffcc'); g.addColorStop(0.35, '#9fc4ff55'); g.addColorStop(1, '#9fc4ff00'); x.fillStyle = g; x.fillRect(0, 0, T, T); x.fillStyle = '#f4f8ff'; starPath(x, c, c, T * 0.17, 4, 0.3); x.fill(); });
+    starImg = layer(T * 2, T * 2, (x) => { const c = T, g = x.createRadialGradient(c, c, 0, c, c, T); g.addColorStop(0, '#fff3c4'); g.addColorStop(0.3, '#ffd86b88'); g.addColorStop(1, '#ffd86b00'); x.fillStyle = g; x.fillRect(0, 0, 2 * T, 2 * T);
+      const s = x.createLinearGradient(0, c - T * 0.42, 0, c + T * 0.42); s.addColorStop(0, '#fff7d6'); s.addColorStop(1, '#ffb52e'); x.fillStyle = s; starPath(x, c, c, T * 0.44, 5, 0.47); x.fill(); x.strokeStyle = '#fffbe8'; x.lineWidth = T * 0.04; x.stroke();
+      x.fillStyle = '#5a3a00'; for (const k of [-1, 1]) { x.beginPath(); x.arc(c + k * T * 0.09, c, T * 0.04, 0, TAU); x.fill(); } x.strokeStyle = '#5a3a00'; x.lineWidth = T * 0.03; x.beginPath(); x.arc(c, c + T * 0.04, T * 0.07, 0.2 * Math.PI, 0.8 * Math.PI); x.stroke(); });
+  }
+
+  // ---- wisps: four void creatures, each its own silhouette (point, kite, box, hex) so colour is never the only clue
+  function body(kind, r, wave) {
+    ctx.beginPath();
+    if (kind === 'triangle') { ctx.moveTo(-0.86 * r, 0.62 * r); ctx.lineTo(-0.8 * r, 0.05 * r); ctx.quadraticCurveTo(-0.55 * r, -0.6 * r, 0, -1.1 * r); ctx.quadraticCurveTo(0.55 * r, -0.6 * r, 0.8 * r, 0.05 * r); }
+    else if (kind === 'diamond') { ctx.moveTo(-0.86 * r, 0.62 * r); ctx.lineTo(-0.98 * r, -0.05 * r); ctx.lineTo(-0.12 * r, -0.95 * r); ctx.quadraticCurveTo(0, -1.04 * r, 0.12 * r, -0.95 * r); ctx.lineTo(0.98 * r, -0.05 * r); }
+    else if (kind === 'square') { ctx.moveTo(-0.84 * r, 0.62 * r); ctx.lineTo(-0.84 * r, -0.6 * r); ctx.quadraticCurveTo(-0.84 * r, -0.88 * r, -0.56 * r, -0.88 * r); ctx.lineTo(0.56 * r, -0.88 * r); ctx.quadraticCurveTo(0.84 * r, -0.88 * r, 0.84 * r, -0.6 * r); }
+    else { ctx.moveTo(-0.88 * r, 0.62 * r); ctx.lineTo(-0.88 * r, -0.25 * r); ctx.lineTo(-0.46 * r, -0.9 * r); ctx.lineTo(0.46 * r, -0.9 * r); ctx.lineTo(0.88 * r, -0.25 * r); }
+    ctx.lineTo(0.86 * r, 0.62 * r);
+    for (let k = 0; k < 3; k++) { const x0 = 0.86 * r - (k + 0.5) * (1.72 * r / 3), x1 = 0.86 * r - (k + 1) * (1.72 * r / 3); ctx.quadraticCurveTo(x0 + wave * r * 0.14, r * (1.08 + 0.08 * Math.sin(k * 2 + wave * 3)), x1, 0.62 * r); }
+    ctx.closePath();
+  }
+  function eyes(r, lx, ly, closed) {
+    for (const k of [-1, 1]) { const ex = k * 0.32 * r, ey = -0.18 * r;
+      if (closed) { ctx.strokeStyle = '#1a1640'; ctx.lineWidth = r * 0.09; ctx.beginPath(); ctx.arc(ex, ey, r * 0.16, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); continue; }
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(ex + lx * r * 0.05, ey + ly * r * 0.05, r * 0.24, r * 0.3, 0, 0, TAU); ctx.fill();
+      const px = ex + lx * r * 0.13, py = ey + ly * r * 0.16; ctx.fillStyle = '#1b1a4a'; ctx.beginPath(); ctx.arc(px, py, r * 0.13, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(px - r * 0.05, py - r * 0.05, r * 0.045, 0, TAU); ctx.fill(); }
+  }
+  function wisp(d, i, look, wx, wy, dir, r, now, s) {
+    let lx = (s.comet.x + 0.5) * T - wx, ly = (s.comet.y + 0.5) * T - wy; const ll = Math.hypot(lx, ly) || 1; lx /= ll; ly /= ll;
+    if (look === 'eyes') { const [ex, ey] = DIRV[dir] || [0, 0]; for (let k = 3; k >= 0; k--) { ctx.save(); ctx.globalAlpha = 1 - k * 0.28; ctx.translate(wx - ex * k * T * 0.22, wy - ey * k * T * 0.22); eyes(r, ex, ey, false); ctx.restore(); } ctx.globalAlpha = 1; return; }
+    const flash = look === 'pale' && s.paleT < 2 && Math.floor(now / 180) % 2, col = look === 'pale' ? (flash ? '#e8eeff' : '#3d5cff') : look === 'doze' ? '#6d6890' : d.color;
+    const bob = still ? 0 : Math.sin(now / 220 + i) * T * 0.05, wave = still ? 0 : Math.sin(now / 140 + i * 1.3);
+    ctx.globalCompositeOperation = 'lighter'; stamp(col, wx, wy, r * 2.3, look === 'doze' ? 0.15 : 0.45); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = look === 'doze' ? 0.8 : 1;
+    ctx.save(); ctx.translate(wx + (look === 'pale' && !still ? Math.sin(now / 30) * T * 0.03 : 0), wy + bob);
+    const g = ctx.createLinearGradient(0, -r, 0, r); g.addColorStop(0, shade(col, 0.45)); g.addColorStop(0.55, col); g.addColorStop(1, shade(col, -0.35)); ctx.fillStyle = g; body(d.shape, r, wave); ctx.fill();
+    ctx.strokeStyle = shade(col, 0.6); ctx.lineWidth = Math.max(1, r * 0.07); ctx.stroke();
+    if (look === 'pale') { // scared: small eyes and a wobbly mouth
+      ctx.fillStyle = flash ? '#3d5cff' : '#ffe9f0'; for (const k of [-1, 1]) { ctx.beginPath(); ctx.arc(k * 0.3 * r, -0.2 * r, r * 0.1, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = r * 0.08; ctx.beginPath(); for (let k = 0; k <= 6; k++) ctx.lineTo(-0.45 * r + k * 0.15 * r, 0.22 * r + (k % 2 ? -1 : 1) * 0.07 * r); ctx.stroke();
+    } else if (look === 'doze') { eyes(r, 0, 0, true); ctx.fillStyle = '#d9d3f7'; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(now / 400 + i); ctx.font = '700 ' + Math.round(r * 0.7) + 'px system-ui,sans-serif'; ctx.fillText('z', r * 0.6, -r * (0.9 + (still ? 0 : ((now / 900 + i) % 1) * 0.5))); }
+    else {
+      eyes(r, lx, ly, false); const n = i % 4;
+      if (n === 0) { ctx.strokeStyle = '#2a0a14'; ctx.lineWidth = r * 0.1; for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(k * 0.55 * r, -0.58 * r); ctx.lineTo(k * 0.15 * r, -0.44 * r); ctx.stroke(); } ctx.globalCompositeOperation = 'lighter'; stamp('#ffd86b', 0, -1.05 * r, r * (0.35 + (still ? 0 : 0.1 * Math.sin(now / 60))), 0.9); }
+      else if (n === 1) { const sw = still ? 0 : Math.sin(now / 300) * 0.25 * r; ctx.strokeStyle = shade(col, 0.3); ctx.lineWidth = r * 0.07; ctx.beginPath(); ctx.moveTo(0, -0.97 * r); ctx.quadraticCurveTo(0.1 * r, -1.5 * r, 0.4 * r + sw, -1.45 * r); ctx.stroke(); ctx.globalCompositeOperation = 'lighter'; stamp('#fff2b0', 0.4 * r + sw, -1.45 * r, r * 0.45, 0.9); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = '#fff2b0'; ctx.beginPath(); ctx.arc(0.4 * r + sw, -1.45 * r, r * 0.13, 0, TAU); ctx.fill(); }
+      else if (n === 2) { ctx.strokeStyle = shade(col, 0.5); ctx.lineWidth = r * 0.07; for (let q = 0; q < 2; q++) { ctx.globalAlpha = still ? 0.6 : 0.3 + 0.5 * ((now / 600 + q * 0.5) % 1); for (const k of [-1, 1]) { ctx.beginPath(); ctx.arc(k * r * 0.9, -0.1 * r, r * (0.2 + q * 0.16), k > 0 ? -0.9 : Math.PI - 0.9, k > 0 ? 0.9 : Math.PI + 0.9); ctx.stroke(); } } }
+      else { const a = still ? 0.8 : now / 380; ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(Math.cos(a) * 1.15 * r, -0.35 * r + Math.sin(a) * 0.35 * r, r * 0.11, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#1b1a4a'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.beginPath(); ctx.ellipse(0, 0.22 * r, r * 0.1, r * 0.07, 0, 0, TAU); ctx.fill();
+    }
+    ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // ---- bonus space objects in place of fruit: ringed planet, cratered moon, saucer, rocket, crystal
+  function ball(r, hi, lo) { const g = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r); g.addColorStop(0, hi); g.addColorStop(1, lo); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); }
+  function bonusArt(b, now) {
+    const x = (b.x + 0.5) * T, y = (b.y + 0.5) * T + (still ? 0 : Math.sin(now / 300) * T * 0.08), r = T * 0.36, kind = b.refill ? 4 : Math.max(0, POINTS.bonus.indexOf(b.value)) % 5;
+    ctx.globalCompositeOperation = 'lighter'; stamp(['#ff9b5c', '#d8e0ff', '#7dffb0', '#ff7a7a', '#9be8ff'][kind], x, y, T * 0.95, 0.6); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(x, y); ctx.lineWidth = T * 0.06;
+    if (kind === 0) { ctx.strokeStyle = '#fff0c2'; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.25, r * 0.36, -0.4, Math.PI, TAU); ctx.stroke(); ball(r * 0.78, '#ffe0b8', '#e8622a'); ctx.beginPath(); ctx.ellipse(0, 0, r * 1.25, r * 0.36, -0.4, 0, Math.PI); ctx.stroke(); }
+    else if (kind === 1) { ball(r, '#ffffff', '#8e97bd'); ctx.fillStyle = '#7d86ad'; for (const [a, c, k] of [[-0.3, -0.2, 0.22], [0.32, 0.25, 0.16], [0.08, -0.5, 0.1], [-0.2, 0.45, 0.12]]) { ctx.beginPath(); ctx.arc(a * r, c * r, k * r, 0, TAU); ctx.fill(); } }
+    else if (kind === 2) { ctx.fillStyle = '#bff7ffcc'; ctx.beginPath(); ctx.ellipse(0, -r * 0.15, r * 0.45, r * 0.5, 0, Math.PI, TAU); ctx.fill(); const g = ctx.createLinearGradient(0, -r * 0.3, 0, r * 0.3); g.addColorStop(0, '#d9fff0'); g.addColorStop(1, '#2fae74'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.15, r * 0.36, 0, 0, TAU); ctx.fill();
+      for (let k = -2; k <= 2; k++) { ctx.fillStyle = (k + Math.floor(now / 200)) % 2 ? '#ffd86b' : '#ff7ad9'; ctx.beginPath(); ctx.arc(k * r * 0.42, r * 0.08, r * 0.09, 0, TAU); ctx.fill(); } }
+    else if (kind === 3) { ctx.rotate(0.7); ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(-r * 0.25, r * 0.7); ctx.lineTo(0, r * (1.1 + (still ? 0 : 0.25 * Math.sin(now / 40))) ); ctx.lineTo(r * 0.25, r * 0.7); ctx.fill();
+      ctx.fillStyle = '#ff5d73'; ctx.beginPath(); ctx.moveTo(-r * 0.6, r * 0.75); ctx.lineTo(-r * 0.3, r * 0.1); ctx.lineTo(r * 0.3, r * 0.1); ctx.lineTo(r * 0.6, r * 0.75); ctx.fill();
+      ctx.fillStyle = '#f4f6ff'; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.38, r * 0.82, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#ff5d73'; ctx.beginPath(); ctx.ellipse(0, -r * 0.62, r * 0.22, r * 0.22, 0, Math.PI, TAU); ctx.fill(); ctx.fillStyle = '#39a0e0'; ctx.beginPath(); ctx.arc(0, -r * 0.1, r * 0.16, 0, TAU); ctx.fill(); }
+    else { const g = ctx.createLinearGradient(-r, -r, r, r); g.addColorStop(0, '#e8fbff'); g.addColorStop(1, '#3fa8e0'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r * 0.65, -r * 0.2); ctx.lineTo(0, r); ctx.lineTo(-r * 0.65, -r * 0.2); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = T * 0.03; ctx.beginPath(); ctx.moveTo(-r * 0.65, -r * 0.2); ctx.lineTo(r * 0.65, -r * 0.2); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  // ---- the comet: a round bright face that looks and chomps the way it travels, a ribbon tail and sparks behind it
+  function hero(s, now, dt) {
+    const c = s.comet, hx = (c.x + 0.5) * T, hy = (c.y + 0.5) * T, v = DIRV[c.dir], dying = s.phase === 'dying', since = dying ? 1.6 - s.phaseT : 0;
+    const moved = prev ? Math.hypot(hx - prev[0], hy - prev[1]) : 0; if (moved > T * 2) trail = []; prev = [hx, hy];
+    if (v) { const k = Math.min(1, dt * 14); face[0] += (v[0] - face[0]) * k; face[1] += (v[1] - face[1]) * k; }
+    if (!dying && moved > 0.01) { trail.push([hx, hy]); if (trail.length > 14) trail.shift(); } else if (trail.length) trail.shift();
+    ctx.globalCompositeOperation = 'lighter';
+    if (!dying && moved > 0.01 && !still) for (let k = 0; k < 2 && parts.length < 260; k++) { const j = (Math.random() - 0.5) * T * 0.4; parts.push({ x: hx - face[0] * T * 0.3 - face[1] * j, y: hy - face[1] * T * 0.3 + face[0] * j, vx: -face[0] * T * (1.5 + Math.random() * 2) + (Math.random() - 0.5) * T, vy: -face[1] * T * (1.5 + Math.random() * 2) + (Math.random() - 0.5) * T, t: 0.5, max: 0.5, r: T * 0.2, c: TAIL[(Math.random() * 5) | 0], drag: 2 }); }
+    for (let i = 1; i < trail.length; i++) { const f = i / trail.length; ctx.globalAlpha = f * 0.6; ctx.strokeStyle = f < 0.4 ? '#b48cff' : f < 0.75 ? '#7ad7ff' : '#dff6ff'; ctx.lineWidth = T * 0.66 * f; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(trail[i - 1][0], trail[i - 1][1]); ctx.lineTo(trail[i][0], trail[i][1]); ctx.stroke(); }
+    if (dying && since >= 0.45) { if (!burstDone) { burstDone = true; spark(hx, hy, 46, [...TAIL, '#ffd86b'], 1.6, 1.3, 1); ring(hx, hy, T * 3, '#bfeaff', 0.7, 4); ring(hx, hy, T * 1.8, '#ff9be0', 0.5, 3); if (!still) flash = 0.22; } ctx.globalCompositeOperation = 'source-over'; return; }
+    if (!dying) burstDone = false;
+    const pale = s.paleT > 0; stamp(pale ? '#ffd86b' : '#7ad7ff', hx, hy, T * (1.2 + aura * 0.7), 0.55 + aura * 0.3);
+    if (pale) { ctx.save(); ctx.translate(hx, hy); ctx.rotate(still ? 0 : now / 400); ctx.fillStyle = '#ffd86b'; ctx.globalAlpha = 0.75; for (let k = 0; k < 8; k++) { ctx.rotate(TAU / 8); ctx.beginPath(); ctx.moveTo(T * 0.5, -T * 0.06); ctx.lineTo(T * 0.74, 0); ctx.lineTo(T * 0.5, T * 0.06); ctx.fill(); } ctx.restore(); }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    const r = T * 0.46 * (dying ? 1 + since * 0.6 : 1 + chomp * 0.06), ang = Math.atan2(face[1], face[0]);
+    if (!dying) { // a flickering mane of flame streams back from the head, so the comet reads as a comet even standing still
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang + Math.PI);
+      for (let k = -2; k <= 2; k++) { const len = r * (2.3 - Math.abs(k) * 0.4) * (still ? 1 : 1 + 0.15 * Math.sin(now / 70 + k * 1.7)), g2 = ctx.createLinearGradient(0, 0, len, 0);
+        g2.addColorStop(0, pale ? '#fff1b8' : '#d8f6ff'); g2.addColorStop(0.45, pale ? '#ffd86b' : k % 2 ? '#7ad7ff' : '#9a7bff'); g2.addColorStop(1, (pale ? '#ffb52e' : k % 2 ? '#ff9be0' : '#b48cff') + '00'); ctx.fillStyle = g2;
+        ctx.save(); ctx.rotate(k * 0.36); ctx.beginPath(); ctx.moveTo(0, -r * 0.62); ctx.quadraticCurveTo(len * 0.55, -r * 0.45, len, 0); ctx.quadraticCurveTo(len * 0.55, r * 0.45, 0, r * 0.62); ctx.fill(); ctx.restore(); }
+      ctx.restore(); }
+    ctx.save(); ctx.translate(hx + (dying && !still ? Math.sin(now / 25) * T * 0.05 : 0), hy);
+    if (v && !dying && !still) { ctx.rotate(ang); ctx.scale(1.08, 0.94); ctx.rotate(-ang); }
+    const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.05, 0, 0, r); g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, pale ? '#fff1b8' : '#cdefff'); g.addColorStop(1, pale ? '#ffb52e' : '#5aa8ff');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.strokeStyle = '#ffffff99'; ctx.lineWidth = r * 0.07; ctx.stroke();
+    const fx = face[0] * r * 0.24, fy = face[1] * r * 0.2; blink -= dt; if (blink < -0.12) blink = 2 + Math.random() * 3;
+    ctx.fillStyle = '#1b1a4a'; ctx.strokeStyle = '#1b1a4a'; ctx.lineWidth = r * 0.1; ctx.lineCap = 'round';
+    for (const k of [-1, 1]) { const ex = fx + k * r * 0.3, ey = fy - r * 0.15;
+      if (dying) { ctx.beginPath(); ctx.moveTo(ex - r * 0.1, ey - r * 0.1); ctx.lineTo(ex + r * 0.1, ey + r * 0.1); ctx.moveTo(ex + r * 0.1, ey - r * 0.1); ctx.lineTo(ex - r * 0.1, ey + r * 0.1); ctx.stroke(); }
+      else if (blink < 0 && !still) { ctx.beginPath(); ctx.moveTo(ex - r * 0.11, ey); ctx.lineTo(ex + r * 0.11, ey); ctx.stroke(); }
+      else { ctx.beginPath(); ctx.ellipse(ex, ey, r * 0.12, r * 0.17, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex - r * 0.04, ey - r * 0.07, r * 0.05, 0, TAU); ctx.fill(); ctx.fillStyle = '#1b1a4a'; }
+      if (pale && !dying) { ctx.beginPath(); ctx.moveTo(ex - k * r * 0.14, ey - r * 0.32); ctx.lineTo(ex + k * r * 0.12, ey - r * 0.22); ctx.stroke(); }
+      ctx.fillStyle = '#ff9be088'; ctx.beginPath(); ctx.arc(fx + k * r * 0.52, fy + r * 0.12, r * 0.12, 0, TAU); ctx.fill(); ctx.fillStyle = '#1b1a4a'; }
+    const mx = fx * 1.3, my = fy + r * 0.32;
+    if (dying || chomp > 0.05) { ctx.fillStyle = '#3a1438'; ctx.beginPath(); ctx.ellipse(mx, my, r * (dying ? 0.1 : 0.2), r * (dying ? 0.1 : 0.05 + 0.18 * chomp), 0, 0, TAU); ctx.fill(); if (!dying) { ctx.fillStyle = '#ff7aa8'; ctx.beginPath(); ctx.ellipse(mx, my + r * 0.08 * chomp, r * 0.11, r * 0.06 * chomp, 0, 0, TAU); ctx.fill(); } }
+    else { ctx.beginPath(); ctx.arc(mx, my - r * 0.1, r * 0.17, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
+    ctx.restore(); chomp = Math.max(0, chomp - dt * 6);
+  }
+
+  function text(t, x, y, size, col, sc = 1) { ctx.font = '800 ' + Math.round(size * sc) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, size * 0.16); ctx.strokeStyle = '#0a0820'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); }
+
+  function draw(now, s, tile, ratio) {
+    if (tile !== T || ratio !== dpr) { T = tile; dpr = ratio; key = ''; glows = {}; }
+    const k = s.level + s.mazeName; if (k !== key) { key = k; build(s.maze, s.level); }
+    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    const m = s.maze, c = s.comet, w = W * T, h = H * T, hx = (c.x + 0.5) * T, hy = (c.y + 0.5) * T;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    if (shake > 0) { shake = Math.max(0, shake - dt); if (!still) ctx.translate((Math.random() - 0.5) * T * shake * 1.2, (Math.random() - 0.5) * T * shake * 1.2); }
+    if (lastDust >= 0 && s.dustLeft < lastDust) { chomp = 1; spark(hx + face[0] * T * 0.35, hy + face[1] * T * 0.35, 3, ['#cfe3ff', '#ffffff'], 0.4, 0.6, 0.35); } lastDust = s.dustLeft;
+    // sky: nebula far back, a brighter star layer nearer, both drifting a little against the comet
+    const ox = still ? 0 : Math.max(-1, Math.min(1, 1 - 2 * c.x / (W - 1))) * M * T * 0.5, oy = still ? 0 : Math.max(-1, Math.min(1, 1 - 2 * c.y / (H - 1))) * M * T * 0.5;
+    ctx.drawImage(sky, -M * T + ox * 0.5, -M * T + oy * 0.5, w + 2 * M * T, h + 2 * M * T);
+    ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(near, -2 * M * T + ox, -2 * M * T + oy, w + 4 * M * T, h + 4 * M * T);
+    for (const [x, y, p] of twinkles) stamp('#dfe8ff', x + ox * 0.5, y + oy * 0.5, T * 0.3, still ? 0.5 : 0.25 + 0.45 * Math.sin(now / 600 + p));
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.drawImage(walls, 0, 0, w, h);
+    const pale = s.paleT > 0, clear = s.phase === 'cleared', wa = clear ? (still ? 0.5 : Math.floor(now / 130) % 2 ? 0.9 : 0) : still ? 0 : pale ? 0.2 + 0.12 * Math.sin(now / 120) : 0.08 + 0.07 * Math.sin(now / 700);
+    if (wa > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = wa; ctx.drawImage(walls, 0, 0, w, h); ctx.globalCompositeOperation = 'source-over'; }
+    for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) {
+      const ch = m[y][x], cx = (x + 0.5) * T, cy = (y + 0.5) * T;
+      if (ch === '.') { ctx.globalAlpha = still ? 0.9 : 0.7 + 0.3 * Math.sin(now / 260 + x * 1.7 + y * 2.3); ctx.drawImage(dustImg, cx - T / 2, cy - T / 2, T, T); }
+      else if (ch === 'o') { ctx.globalAlpha = 1; const p = still ? 1 : 0.85 + 0.2 * Math.sin(now / 200 + x); ctx.save(); ctx.translate(cx, cy); if (!still) ctx.rotate(Math.sin(now / 500 + y) * 0.35); ctx.scale(p, p); ctx.drawImage(starImg, -T, -T, 2 * T, 2 * T); ctx.restore(); }
+      else if (ch === '-') { ctx.globalAlpha = still ? 0.8 : 0.6 + 0.3 * Math.sin(now / 90 + x); ctx.fillStyle = '#ff9be0'; ctx.fillRect(x * T + 2, cy - T * 0.08, T - 4, T * 0.16); }
+    }
+    ctx.globalAlpha = 1;
+    if (s.goal) { const gx = (s.goal.x + 0.5) * T, gy = (s.goal.y + 0.5) * T; ctx.globalCompositeOperation = 'lighter'; stamp('#ffd86b', gx, gy, T * 1.7, 0.5); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.save(); ctx.translate(gx, gy); ctx.rotate(still ? 0 : now / 900); ctx.scale(1.3 + (still ? 0 : 0.15 * Math.sin(now / 160)), 1.3 + (still ? 0 : 0.15 * Math.sin(now / 160))); ctx.drawImage(starImg, -T, -T, 2 * T, 2 * T); ctx.restore(); }
+    if (s.bonus) bonusArt(s.bonus, now);
+    (s.sleepers || []).forEach((z, i) => { if (z.state !== 'gone') wisp(WISPS[i % 4], i, z.state === 'doze' ? 'doze' : z.state === 'pale' ? 'pale' : 'normal', (z.x + 0.5) * T, (z.y + 0.5) * T, null, T * 0.36, now, s); });
+    s.wisps.forEach((q, i) => wisp(WISPS[i], i, q.mode === 'eyes' || q.mode === 'home' ? 'eyes' : q.mode === 'pale' ? 'pale' : 'normal', (q.x + 0.5) * T, (q.y + 0.5) * T, q.dir, T * 0.47, now, s));
+    hero(s, now, dt);
+    // effects: sparks and rings add light; score pops rise and settle
+    ctx.globalCompositeOperation = 'lighter';
+    parts = parts.filter((p) => (p.t -= dt) > 0); for (const p of parts) { const d = Math.exp(-p.drag * dt); p.vx *= d; p.vy *= d; p.x += p.vx * dt; p.y += p.vy * dt; stamp(p.c, p.x, p.y, p.r * (0.5 + p.t / p.max), Math.min(1, (p.t / p.max) * 1.5)); }
+    rings = rings.filter((q) => (q.t -= dt) > 0); for (const q of rings) { const f = 1 - q.t / q.max; ctx.globalAlpha = 1 - f; ctx.strokeStyle = q.col; ctx.lineWidth = q.w * (1 - f) + 1; ctx.beginPath(); ctx.arc(q.x, q.y, q.r1 * ease(f), 0, TAU); ctx.stroke(); }
+    ctx.globalCompositeOperation = 'source-over';
+    pops = pops.filter((p) => (p.t -= dt) > 0); for (const p of pops) { const age = 1 - p.t; ctx.globalAlpha = Math.min(1, p.t * 2.5); text(p.text, p.x, p.y - (still ? 0 : ease(age) * T * 0.9), T * p.size, p.col, 1 + 0.6 * Math.max(0, 1 - age / 0.15)); }
+    banners = banners.filter((b) => (b.t -= dt) > 0); for (const b of banners) { ctx.globalAlpha = Math.min(1, b.t * 2); text(b.text, 9.5 * T, 1.6 * T, T * 0.8, '#ffd86b', still ? 1 : 1 + 0.3 * Math.max(0, (b.t - 0.85) / 0.15)); }
+    ctx.globalAlpha = 1;
+    if (s.phase === 'ready' || clear || s.phase === 'over') {
+      const t = s.phase === 'ready' ? 'Ready' : clear ? 'Lanes clear!' : 'Game over', ty = (s.start[1] - 2.2) * T + T * 0.8;
+      ctx.globalCompositeOperation = 'lighter'; stamp('#ffd86b', 9.5 * T, ty - T * 0.3, T * 2.6, 0.3); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+      text(t, 9.5 * T, ty, T * 0.9, '#ffd86b', still || s.phase !== 'ready' ? 1 : 1 + 0.35 * Math.max(0, (s.phaseT - 1.3) / 0.3));
+    }
+    if (s.slowT > 0) { ctx.fillStyle = '#7aa7ff18'; ctx.fillRect(0, 0, w, h); }
+    if (flash > 0) { ctx.globalAlpha = flash; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1; flash = Math.max(0, flash - dt * 2.5); }
+    aura = Math.max(0, aura - dt * 0.5);
+  }
+
+  function event(e, s) {
+    const c = s.comet, hx = (c.x + 0.5) * T, hy = (c.y + 0.5) * T;
+    if (e.type === 'caught') { const q = s.wisps.find((v) => v.name === e.wisp) || c, x = (q.x + 0.5) * T, y = (q.y + 0.5) * T, col = WISPS.find((v) => v.name === e.wisp)?.color || '#8fb3ff', ch = e.chain || 1;
+      spark(x, y, 18 + ch * 6, [col, '#ffffff', '#8fb3ff'], 1 + ch * 0.2); ring(x, y, T * (1.5 + ch * 0.5), col, 0.5, 4); pop(x, y, '+' + e.value, ch >= 3 ? '#ffd86b' : '#ffffff', 0.55 + ch * 0.1); aura = Math.min(1, aura + 0.3); if (ch >= 2 && !still) shake = Math.min(0.45, 0.1 * ch); return; }
+    if (e.type === 'power') { spark(hx, hy, 24, ['#ffd86b', '#fff3c4', '#ffffff'], 1.2); ring(hx, hy, T * 2.5, '#ffd86b', 0.6, 4); if (!still) flash = 0.15; }
+    if (e.type === 'hit' && !still) shake = 0.35;
+    if (e.type === 'bonus') { spark(hx, hy, 22, ['#ff9b5c', '#ffd86b', '#ffffff'], 1.1); ring(hx, hy, T * 2, '#ff9b5c', 0.5, 3); }
+    if (e.type === 'bonus-appears' && s.bonus) ring((s.bonus.x + 0.5) * T, (s.bonus.y + 0.5) * T, T * 1.5, '#ffffff', 0.5, 2);
+    if (e.type === 'beacon') { spark(hx, hy, 20, ['#ffd86b', '#ffffff'], 1.2); ring(hx, hy, T * 2.2, '#ffd86b', 0.5, 4); }
+    if (e.type === 'cleared') { for (let k = 0; k < 6; k++) spark((2 + k * 3) * T, (3 + (k % 3) * 6) * T, 10, NEON, 0.9, 1, 1); if (!still) flash = 0.3; }
+    if (e.type === 'burst' || e.type === 'surge') { ring(hx, hy, T * 12, e.type === 'burst' ? '#ffd86b' : '#7ad7ff', 0.9, 6); spark(hx, hy, 30, ['#ffd86b', '#7ad7ff', '#ffffff'], 1.5); if (!still) shake = 0.2; }
+    if (e.type === 'near') ring(hx, hy, T * 1.2, '#ff5d73', 0.4, 2);
+    if (e.type === 'extra-life') pop(hx, hy - T, '+1 life', '#7dffb0', 0.6);
+    if (e.value && e.type !== 'bonus-appears') pop(hx, hy, '+' + e.value, '#ffffff', 0.55);
+  }
+  function reset() { parts = []; pops = []; rings = []; banners = []; shake = 0; flash = 0; trail = []; prev = null; lastDust = -1; aura = 0; }
+  return { draw, event, reset, banner: (text) => banners.push({ text, t: 1 }) };
+}
