@@ -68,3 +68,12 @@ test('full games: a seed replays exactly, nine innings finish, and scoring is be
   const per = runs / games / 2; assert.ok(per > 1.2 && per < 8, 'runs per side per nine ' + per.toFixed(2)); assert.ok(ties < games / 20);
   console.log('simulated 150 nine-inning games: ' + per.toFixed(2) + ' runs a side, ' + ties + ' ties');
 });
+test('the arcade lists Baseball once, next to Pong; an ask finds it; the page and its map line exist', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { GAMES } = await import('../void-live-deploy/lib/arcade-list.js'), { verseGameOf } = await import('../void-live-deploy/skills/verse-game.js');
+  const ids = GAMES.map((g) => g.id); assert.equal(ids.filter((i) => /baseball/.test(i)).length, 1); assert.equal(ids.indexOf('baseball'), ids.indexOf('pong') + 1);
+  assert.equal(verseGameOf('play baseball')?.id, 'baseball');
+  assert.match(readFileSync(new URL('../void-live-deploy/arcade/index.html', import.meta.url), 'utf8'), /\/games\/baseball\//);
+  assert.match(readFileSync(new URL('../void-live-deploy/games/baseball/index.html', import.meta.url), 'utf8'), /<script type="module" src="\/games\/baseball\/app\.js"><\/script>/);
+  assert.ok(JSON.parse(readFileSync(new URL('../data/game-manifest.json', import.meta.url), 'utf8')).games.baseball);
+});

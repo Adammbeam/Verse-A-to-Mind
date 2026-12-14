@@ -1,6 +1,7 @@
 {
   "games": {
     "pong": { "version": 2, "visuals": "integer pixel canvas", "audio": "WebAudio SFX", "progression": "first to 7, device best rally", "fps_check": true, "last_upgraded_at": "2026-11-17", "fullscreen": true, "controls": "keyboard + pointer + touch" },
+    "baseball": { "version": 1, "visuals": "canvas strike zone and plate view, flight arcs per pitch type, runner diamonds", "audio": "WebAudio blips (off until asked)", "progression": "3 or 9 innings, extra innings, three levels, device record", "fps_check": true, "last_upgraded_at": "2026-12-14", "fullscreen": false, "controls": "tap / space to swing, tap the target to pitch" },
     "snake": { "version": 2, "visuals": "integer pixel canvas", "audio": "WebAudio SFX", "progression": "score, best on device", "fps_check": true, "last_upgraded_at": "2026-11-17", "fullscreen": true, "controls": "keyboard + touch" },
     "null-sweep": { "version": 2, "visuals": "integer pixel canvas", "audio": "WebAudio SFX", "progression": "cleared boards, streak on device", "fps_check": true, "last_upgraded_at": "2026-11-17", "fullscreen": true, "controls": "pointer + touch" },
     "merge-void": { "version": 2, "visuals": "integer pixel canvas", "audio": "WebAudio SFX", "progression": "score, combos, top tile, undo", "fps_check": true, "last_upgraded_at": "2026-11-17", "fullscreen": true, "controls": "keyboard + touch" },
