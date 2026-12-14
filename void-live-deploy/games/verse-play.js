@@ -74,7 +74,7 @@
     if (running) return; running = true; pumped = true;
     if (watch && watch.exact) {
       var stopAt = watch.frames;
-      var batch = function () { if (!running) return; if (vf >= stopAt) return finishReplay(); var n = fastWatch ? 150 : 1; while (n-- > 0 && vf < stopAt) runFrame(watch.dts[vf] || 16); if (vf >= stopAt) return finishReplay(); if (fastWatch) nST(batch, 0); else nRAF(batch); };
+      var batch = function () { if (!running) return; if (vf >= stopAt) return finishReplay(); var n = 1; /* one frame per task so promise callbacks settle between frames */ while (n-- > 0 && vf < stopAt) runFrame(watch.dts[vf] || 16); if (vf >= stopAt) return finishReplay(); if (fastWatch) nST(batch, 0); else nRAF(batch); };
       nRAF(batch);
     } else {
       var last = 0, frame = function (ts) { if (!running) return; nRAF(frame); if (!last) { last = ts; return; } var d = Math.max(1, Math.min(50, Math.round(ts - last))); last = ts; if (dts.length >= 120000) exactLost = true; runFrame(d); };
@@ -103,7 +103,11 @@
     ['bowling', function (o) { var s = o.state; return { phase: s.phase, over: !!s.over, turn: s.turn, level: s.vs, raw: s }; }],
     ['beaconKeeper', function (o) { var s = o.state; return { score: s.score, phase: 'explore', positions: { room: s.room, roomName: s.roomName }, raw: s }; }],
     ['starfallStacks', function (o) { var s = o.state; return { score: s.score, level: s.level, over: !!s.over, raw: s }; }],
-    ['orbitArena', function (o) { var s = o.state || {}; return { phase: s.phase || null, over: !!s.over, score: s.score, raw: s }; }],
+    ['orbitArena', function (o) { var s = o.state || {}, sh = s.ships || []; return { phase: s.phase || null, over: s.phase === 'over' || !!s.over, score: sh[0] ? sh[0].score : s.score, paused: !!o.paused, positions: { ships: sh.map(function (q) { return [Math.round(q.x), Math.round(q.y), Math.round(q.a * 100) / 100, q.score]; }), round: s.round, winner: s.winner, mode: s.mode }, raw: s }; }],
+    ['verseAdventure', function (o) { var s = o.state || {}; return { level: s.step, phase: s.node || null, positions: { book: s.book, node: s.node, path: s.path, pack: s.pack }, raw: s }; }],
+    ['verseClimb', function (o) { var s = o.state || {}, m = s.me || {}, R = function (v) { return Math.round(v * 10) / 10; }; return { score: s.score, lives: s.lives, level: s.stage, phase: s.phase, over: s.phase === 'over' || !!s.over, paused: !!o.paused, positions: { me: [R(m.x), R(m.y), R(m.vx || 0), R(m.vy || 0)], foes: (s.foes || []).map(function (f) { return [R(f.x), R(f.y)]; }), items: (s.items || []).length, room: s.room, stage: s.stage } }; }],
+    ['verseRally', flight],
+    ['quickHands', function (o) { var s = o.state || {}; return { score: s.score, over: !o.running, mode: o.mode, raw: s }; }],
     ['skyGuard', flight], ['skyway', flight], ['versePong', flight],
     ['verseGame', function (o) { if (o.kit) return null; var s = o.state || {}; return { score: s.score, lives: s.lives, level: s.index != null ? s.index + 1 : null, phase: s.phase, over: s.phase === 'over' || s.phase === 'ended', paused: undefined, mode: s.mode, positions: { zone: s.zone, lap: s.lap }, raw: s }; }],
     ['romWorkbench', function (o) { var s = o.state; return { phase: s.running ? 'running' : 'paused', rom: s.name || null, compare: !!s.compare }; }],
@@ -124,6 +128,7 @@
     if (!el || el === document || el === window) return 'window';
     if (el === document.body) return 'body';
     if (el.id) return '#' + CSS.escape(el.id);
+    var hc = el.closest && el.closest('.how-start'); if (hc && el.tagName === 'BUTTON') return '.how-start .' + (el.classList.contains('how-start-x') ? 'how-start-x' : 'how-start-go');
     var p = el.parentElement; if (!p) return 'body';
     return pathOf(p) + '>' + el.tagName.toLowerCase() + ':nth-child(' + (Array.prototype.indexOf.call(p.children, el) + 1) + ')';
   };
@@ -227,7 +232,7 @@
       + '#vg-ui.inline{position:static;flex:none;border-radius:inherit}#vg-sheet[hidden]{display:none}#vg-sheet h2{margin:0 0 8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#b79bff;display:flex;justify-content:space-between;align-items:center}'
       + '#vg-sheet .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#vg-sheet button,#vg-sheet a{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #7aa7ff;background:#151a33;color:#f4f1ea;font:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}'
       + '#vg-sheet button:disabled{opacity:.5;cursor:default}#vg-sheet pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;padding:8px;background:#05050a;border:1px solid #2a2f55;border-radius:8px;font:12px/1.35 ui-monospace,monospace;max-height:38dvh;overflow:auto}'
-      + '#vg-sheet small{color:#c9c3e8}.vg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}';
+      + '#vg-sheet small{color:#c9c3e8}.vg-sr{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}';
     document.head.append(css);
     json = document.createElement('script'); json.type = 'application/json'; json.id = 'verse-game-state';
     live = document.createElement('div'); live.className = 'vg-sr'; live.setAttribute('aria-live', 'polite'); live.id = 'verse-game-live';
