@@ -14,6 +14,7 @@ const STANDALONE_IDS = new Set([
   'roguelike',
   'quick-hands',
   'patience',
+  'ridge-duel',
   'stack-tower',
   'starfall-stacks',
   'starcode',

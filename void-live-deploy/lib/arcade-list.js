@@ -26,6 +26,7 @@ export const GAMES = [
   row('roguelike', 'Voidspire Descent', 'solo', '/games/roguelike/', 'A turn-based descent. You are the gold square. Arrows or WASD move.'),
   row('snake', 'Verse Snake', 'solo', '/games/snake/', 'Steer the snake. Edges wrap. Golden fruit is worth three.'),
   row('quick-hands', 'Quick Hands', 'solo', '/games/quick-hands/', 'Four quick tap games on a night fairground midway: Star Tap (catch fading stars, gold is worth three), Number Climb (1 to 16 in order), Color Match (tap the ink, not the word) and Memory Pairs (easy or hard). A daily board for each, and your old bests carry over (Star Tap, Number Climb, Color Match and Memory Pairs live here now).'),
+  row('ridge-duel', 'Ridge Duel', 'vs', '/games/ridge-duel/', 'A cannon duel across rolling hills at sunset: set angle and power, read the wind, blast craters, and beat Verse\'s gunner over three skill levels.'),
   row('patience', 'Patience', 'solo', '/games/patience/', 'Solitaire on a warm card table: tap or drag cards, undo any move, hints, auto-finish, draw one or three, a daily deal and your best kept.'),
   row('starfall-stacks', 'Starfall Stacks', 'solo', '/games/starfall-stacks/', 'Pack falling star shards into full lines: hold, five next, twists, combos, Sprint, Ultra, Zen, Tower (Stack Tower lives here now) and a daily seed.'),
   row('starcode', 'Starcode', 'solo', '/games/starcode/', 'Crack the hidden word or code. Word (one, two or four boards, hard mode), Trickster, Code, Digits and Lantern, each with a daily seed, a coach that explains the best guess, and stats.'),
