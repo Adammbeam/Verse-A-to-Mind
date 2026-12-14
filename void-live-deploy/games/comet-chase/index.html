@@ -60,6 +60,7 @@
   @media (max-width:600px) and (max-height:760px){#pad{grid-template-rows:repeat(2,50px)}#info{gap:4px;margin-top:4px}}
   @media (max-width:380px){.bar a,.bar button{padding:0 7px;font-size:12px}#how .wide{display:none}#pad{grid-template-columns:repeat(3,78px)}}
   @media (min-width:900px){#pad{grid-template-rows:repeat(2,46px)}}
+  #lside,#rside{display:contents}
   /* big screens: the maze takes the whole left side at full height; the scoreboard, buttons and (on touch screens) the arrow pad sit in a column on the right */
   @media (min-width:900px) and (min-height:520px) and (min-aspect-ratio:5/4){
     body{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:repeat(6,auto) 1fr;column-gap:14px;row-gap:8px;max-width:none;margin:0;padding:8px 14px env(safe-area-inset-bottom)}
@@ -75,6 +76,20 @@
     .bar2{flex-wrap:wrap;justify-content:flex-start}
     #pad{grid-template-columns:repeat(3,72px);grid-template-rows:repeat(2,56px);justify-content:start;align-self:start}
   }
+  /* wide screens (16:10 and up): the picture runs edge to edge and the scoreboard and buttons float over its side scenery in two glass panels, so nothing takes room from the maze */
+  @media (min-width:1240px) and (min-height:560px) and (min-aspect-ratio:3/2){
+    body{display:block;position:relative;padding:0;margin:0;max-width:none}
+    #stage{position:absolute;inset:8px 14px}
+    #lside,#rside{display:flex;flex-direction:column;gap:8px;position:absolute;z-index:3;top:16px;width:236px;padding:10px;border-radius:14px;background:#07061499;border:1px solid color-mix(in srgb,var(--glow,#7aa7ff) 55%,transparent);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+    #lside{left:26px}#rside{right:26px}
+    #lside .bar{overflow:visible;flex-wrap:wrap}
+    .hud{grid-template-columns:1fr}.hud .c{min-width:0}.hud .l b{font-size:34px}.hud .r b{font-size:22px}
+    h1{font-size:20px;flex-wrap:wrap;gap:0 8px}h1 small{white-space:nowrap}
+    #how{font-size:12px}
+    #legend span{background:#0a0820b8}
+    #pad{grid-template-columns:repeat(3,68px)}
+  }
+  @media (min-width:1700px) and (min-aspect-ratio:3/2){#lside,#rside{zoom:1.35}}
   @media (min-width:900px) and (min-height:520px) and (min-aspect-ratio:5/4) and (hover:hover) and (pointer:fine){
     html:not(.touch) #pad [data-d]{display:none}
     html:not(.touch) #pad{grid-template-columns:auto;grid-template-rows:auto}
@@ -84,14 +99,16 @@
 <script src="/games/verse-play.js"></script>
 </head>
 <body>
-<div class="bar"><a href="/arcade/" aria-label="Back to the Arcade">←</a><button id="pause" type="button" aria-pressed="false">Pause</button><button id="mode" type="button">Classic</button><button id="daily" type="button" aria-pressed="false">Daily</button><button id="stats" type="button">Stats</button><button id="new" type="button">New</button></div>
+<div id="lside"><div class="bar"><a href="/arcade/" aria-label="Back to the Arcade">←</a><button id="pause" type="button" aria-pressed="false">Pause</button><button id="mode" type="button">Classic</button><button id="daily" type="button" aria-pressed="false">Daily</button><button id="stats" type="button">Stats</button><button id="new" type="button">New</button></div>
 <h1>Comet Chase <small id="mazename"></small></h1>
 <p id="how">Eat stardust, dodge wisps; ★ flips the chase.<span class="wide"> Arrows or WASD, B bursts, P pauses.</span></p>
 <div class="hud"><div class="cell l"><small>Score</small><b id="scorefx" aria-hidden="true">0</b></div><div class="cell c" id="midcell"><small id="midlabel">Level</small><b id="midfx" aria-hidden="true">1</b></div><div class="cell r"><small>Best</small><b id="bestfx" aria-hidden="true">—</b></div><div class="row2" id="hearts" aria-hidden="true"></div><div class="sr" aria-live="polite"><span id="score">Score 0</span> <span id="best">Best —</span> <span id="lives">Lives 3</span> <span id="level">Level 1</span></div></div>
+</div>
 <div id="stage"><canvas id="c" role="img" aria-label="Comet Chase maze"></canvas>
 <div id="overlay" hidden><h2 id="otitle">Comet Chase</h2><p id="otext"></p><div class="row" id="obtns"></div></div></div>
-<div id="info"><div id="legend" aria-live="off"></div><div id="meter" hidden title="Rush heat: faster and worth more"><span id="heatbar"></span></div><div class="bar2"><button id="zoom" type="button" aria-pressed="true" title="Close view follows the comet on phones">Close view</button><button id="relaxed" type="button" aria-pressed="false">Relaxed</button><button id="sound" type="button" aria-pressed="false">Sound off</button><button id="dashmode" type="button">Dash</button></div></div>
+<div id="rside"><div id="info"><div id="legend" aria-live="off"></div><div id="meter" hidden title="Rush heat: faster and worth more"><span id="heatbar"></span></div><div class="bar2"><button id="zoom" type="button" aria-pressed="true" title="Close view follows the comet on phones">Close view</button><button id="relaxed" type="button" aria-pressed="false">Relaxed</button><button id="sound" type="button" aria-pressed="false">Sound off</button><button id="dashmode" type="button">Dash</button></div></div>
 <div id="pad" aria-label="Steer"><button data-d="up" type="button" aria-label="Up">↑</button><button data-d="left" type="button" aria-label="Left">←</button><button data-d="down" type="button" aria-label="Down">↓</button><button data-d="right" type="button" aria-label="Right">→</button><button id="burst" type="button" title="Nova Burst: sends the hunting wisps home (B key)">Burst ×2</button></div>
+</div>
 <script type="module" src="/games/comet-chase/app.js"></script>
 <script type="module" src="/keep-screen.js"></script>
 </body>
