@@ -37,6 +37,7 @@ function flyer(api, o) {
 
 export const ZONES = [
   { id: 'skyway', name: 'Verse Skyway', game: '/games/skyway/', color: '#7fe0ff', hue: 190, time: 1.3,
+    icon: (g, x, y, t) => { g.save(); g.translate(x, y); g.rotate(-0.5 + Math.sin(t * 2) * 0.08); g.fillStyle = '#ffb347'; g.beginPath(); g.moveTo(16, 0); g.lineTo(-8, -7); g.lineTo(-4, 0); g.lineTo(-8, 7); g.closePath(); g.fill(); g.fillStyle = '#7fe0ff'; g.beginPath(); g.ellipse(-1, -1, 5, 3, 0, 0, 7); g.fill(); g.fillStyle = '#fff6a8'; g.fillRect(-16, -1.5, 6, 3); g.restore(); },
     make: (api) => flyer(api, { make: () => createRun({ mode: 'raid', seed: (api.rand() * 1e6 | 0) + 1 }), paint: (g, G, s, t, fx, calm) => paintSky(g, G, s, t, fx, calm), oy: 1, h: 720, mult: 1, time: 1.3,
       cross: ' wait in the river as stranded swimmers: fly through them for points',
       goal: (s) => 'Bridges ' + s.stats.bridges + '/' + (api.lap > 1 ? 3 : 2) + ' · fuel ' + Math.round(s.fuel * 100) + '%',
@@ -52,6 +53,7 @@ export const ZONES = [
       result: (s) => ({ debris: s.stats.rescues + s.stats.bridges * 2 + Math.floor(s.stats.hits / 4), kind: 'flag' }),
       state: (s) => ({ bridges: s.stats.bridges, fuel: +s.fuel.toFixed(2), rescues: s.stats.rescues, stretch: s.stretch, alive: s.player.alive, x: Math.round(s.player.x) }) }) },
   { id: 'guard', name: 'Sky Garden Guard', game: '/games/sky-guard/', color: '#ff8fc4', hue: 330, time: 1.5,
+    icon: (g, x, y, t) => { g.fillStyle = '#ff8fc4'; g.beginPath(); g.arc(x, y - 3, 10, Math.PI, 0); g.lineTo(x + 10, y + 5); for (let k = 3; k >= -3; k -= 2) g.lineTo(x + k * 3, y + 5 + (Math.floor(t * 6 + k) % 2) * 3); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(x - 5, y - 5, 3, 4); g.fillRect(x + 2, y - 5, 3, 4); g.restore(); },
     make: (api) => flyer(api, { make: () => createGame({ mode: 'waves', seed: (api.rand() * 1e6 | 0) + 1 }), paint: (g, G, s, t, fx, calm) => paintGuard(g, s, t, fx, calm), oy: 31, h: 640, mult: 2, time: 1.5,
       cross: ' fall from the sky as power-ups: catch them under the cannon',
       goal: (s) => 'Critters ' + Math.min(s.stats.hits, 14 + 4 * api.lap) + '/' + (14 + 4 * api.lap) + ' · wave ' + s.wave,

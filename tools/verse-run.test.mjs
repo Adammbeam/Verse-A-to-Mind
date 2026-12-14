@@ -10,8 +10,9 @@ import { ZONES as E } from '../void-live-deploy/lib/verse-game/zones-e.js';
 import { ZONES as F } from '../void-live-deploy/lib/verse-game/zones-f.js';
 import { ZONES as GG } from '../void-live-deploy/lib/verse-game/zones-g.js';
 import { ZONES as HH } from '../void-live-deploy/lib/verse-game/zones-h.js';
+import { ZONES as II } from '../void-live-deploy/lib/verse-game/zones-i.js';
 import { FINALE } from '../void-live-deploy/lib/verse-game/finale.js';
-const ZONES = [...A, ...B, ...C, ...D, ...E, ...F, ...GG, ...HH], KINDS = ['shard', 'wisp', 'brick', 'pin', 'ball', 'seg', 'torp', 'card', 'key', 'flag', 'orb'];
+const ZONES = [...A, ...B, ...C, ...D, ...E, ...F, ...GG, ...HH, ...II], KINDS = ['shard', 'wisp', 'brick', 'pin', 'ball', 'seg', 'torp', 'card', 'key', 'flag', 'orb'];
 const Z = (id) => ZONES.find((z) => z.id === id);
 function fakeApi(seed = 7) {
   let a = seed, t = 0; const log = { score: 0, cleared: 0, failed: [], stars: 0, hurt: 0, penalty: 0 };
@@ -20,8 +21,8 @@ function fakeApi(seed = 7) {
     score(v) { log.score += v; return v; }, star() { log.stars++; }, clear() { log.cleared++; }, fail(w) { log.failed.push(w); }, hurt() { log.hurt++; }, penalize(x) { log.penalty += x; } };
   return { api, log, tick: (z, s) => { for (let i = 0; i < s * 60; i++) { t += 1 / 60; z.update(1 / 60); } } };
 }
-test('eighteen worlds, each pointing at its full game, plus the all-at-once finale', () => {
-  assert.deepEqual(ZONES.map((z) => z.id), ['stacks', 'comet', 'breaker', 'bowling', 'baseball', 'serpent', 'orbit', 'memory', 'beacon', 'code', 'sweep', 'merge', 'tap', 'color', 'climb', 'skyway', 'guard', 'courts']);
+test('twenty worlds, each pointing at its full game, plus the all-at-once finale', () => {
+  assert.deepEqual(ZONES.map((z) => z.id), ['stacks', 'comet', 'breaker', 'bowling', 'baseball', 'serpent', 'orbit', 'memory', 'beacon', 'code', 'sweep', 'merge', 'tap', 'color', 'climb', 'skyway', 'guard', 'courts', 'catch', 'vclimb']);
   for (const z of ZONES) assert.match(z.game, /^\/games\/[a-z-]+\/([a-z-]+\/)?$/);
   assert.equal(FINALE.id, 'finale');
 });
@@ -142,4 +143,24 @@ test('Quick Hands rules in the tap worlds: gold stars are worth triple, a wrong 
   const { api, log } = fakeApi(23); const c = Z('climb').make(api); c.start({ debris: 0, kind: 'seg' }); c.tap(c.state().board.indexOf(5)); assert.equal(log.penalty, 1);
   const m = Z('color').make(fakeApi(22).api); m.start({ debris: 0, kind: 'orb' }); const seen = new Set(); for (let i = 0; i < 80; i++) { seen.add(m.state().ink); seen.add(m.state().word); m.pick(m.state().ink); }
   assert.ok([...seen].some((n) => n === 'violet' || n === 'orange'), [...seen].join(','));
+});
+
+test('Orbit Catch: stars are caught by moving the ship under them, rocks hurt, carried pieces fall as golden stars', () => {
+  const { api, log, tick } = fakeApi(5); const z = Z('catch').make(api); z.start({ debris: 2, kind: 'orb' });
+  assert.match(z.crossText({ debris: 2, kind: 'orb' }), /golden stars/);
+  const x0 = z.state().x; z.press('right'); tick(z, 0.3); z.release('right'); assert.ok(z.state().x > x0);
+  for (let i = 0; i < 60 * 60 && !log.cleared; i++) { tick(z, 1 / 60); }
+  assert.ok(z.state().caught + z.state().missed > 3, JSON.stringify(z.state()));
+  assert.ok(KINDS.includes(z.result().kind));
+  const w = Z('catch').make(fakeApi(6).api); assert.equal(w.wide(), false);
+});
+test('Verse Climb: the real climb engine, one stage per visit, runs and climbs', () => {
+  const { api, tick } = fakeApi(9); const z = Z('vclimb').make(api); z.start({ debris: 3, kind: 'flag' });
+  assert.ok(['tower', 'jungle', 'dojo'].includes(z.state().stage)); assert.equal(z.state().carried, 3);
+  const x0 = z.state().x; z.press('right'); tick(z, 0.5); z.release('right'); assert.ok(z.state().x !== x0 || z.state().y !== 540, JSON.stringify(z.state()));
+  assert.equal(z.result().kind, 'flag');
+});
+test('the finale holds Orbit Catch and Verse Climb too: falling stars to catch and a ladder climber', () => {
+  const { api, tick } = fakeApi(33); const z = FINALE.make(api); z.start({ debris: 2, kind: 'flag' }); tick(z, 8);
+  assert.ok(Number.isFinite(z.state().climber)); assert.ok(z.state().caughtN >= 0);
 });
