@@ -90,12 +90,26 @@
     #pad{grid-template-columns:repeat(3,68px)}
   }
   @media (min-width:1700px) and (min-aspect-ratio:3/2){#lside,#rside{zoom:1.35}}
+  /* wide mazes fill the window edge to edge, so the two glass panels become low bars along the top, above the maze, and never cover it */
+  html[data-layout="wide"] #lside,html[data-layout="wide"] #rside{top:12px;width:auto;max-width:46%;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 10px;zoom:1}
+  html[data-layout="wide"] #lside{left:14px}html[data-layout="wide"] #rside{right:14px;justify-content:flex-end}
+  html[data-layout="wide"] #lside .bar{flex-wrap:nowrap}
+  html[data-layout="wide"] h1{font-size:17px;margin:0}html[data-layout="wide"] #how{display:none}
+  html[data-layout="wide"] .hud{display:flex;gap:6px}
+  html[data-layout="wide"] .hud .cell{padding:2px 10px 3px;min-width:84px}
+  html[data-layout="wide"] .hud b{font-size:22px}html[data-layout="wide"] .hud .c b{font-size:24px}html[data-layout="wide"] .hud .l b{font-size:24px}
+  html[data-layout="wide"] .hud .row2{min-height:0;font-size:13px;align-items:center}
+  html[data-layout="wide"] #rside #legend{max-width:250px}
+  html[data-layout="wide"] #rside #info{flex-direction:row;align-items:center;gap:8px}
+  html[data-layout="wide"] #stage{top:var(--topbar,118px)}
   @media (min-width:900px) and (min-height:520px) and (min-aspect-ratio:5/4) and (hover:hover) and (pointer:fine){
     html:not(.touch) #pad [data-d]{display:none}
     html:not(.touch) #pad{grid-template-columns:auto;grid-template-rows:auto}
     html:not(.touch) #pad #burst{grid-row:1;grid-column:1;padding:0 18px}
   }
 </style>
+<script>/* wide landscape screens (at least 1100 px, 16:10 or wider) get the wide mazes; a replay or rerun keeps the layout written in its address */
+(function(){var q=new URLSearchParams(location.search),l=q.get('layout');if(l!=='wide'&&l!=='tall'){l=innerWidth>=1100&&innerWidth/innerHeight>=1.5?'wide':'tall';q.set('layout',l);history.replaceState(null,'',location.pathname+'?'+q.toString()+location.hash)}document.documentElement.dataset.layout=l})();</script>
 <script src="/games/verse-play.js" data-exact></script>
 </head>
 <body>
