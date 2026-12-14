@@ -101,3 +101,5 @@ addEventListener('keydown', (e) => {
 howToStart('adventure');
 prose.textContent = 'Loading the story…';
 start(sel.value, null).catch(() => { prose.textContent = 'The book could not be opened. Reload to try again.'; });
+window.verseAdventure = { get state() { const r = S.run; return r ? { book: S.book && S.book.id, node: r.node, step: (r.path || []).length + 1, seed: r.seed, path: r.path, pack: r.pack, flags: r.flags, code: runCode(r) } : {}; } };
+window.verseAdventure = { get state() { const r = S.run; return r ? { book: S.book && S.book.id, node: r.node, step: (r.path || []).length + 1, seed: r.seed, path: r.path, pack: r.pack, flags: r.flags, code: runCode(r) } : {}; } };
