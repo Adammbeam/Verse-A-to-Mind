@@ -57,13 +57,21 @@ function peg(x, a, b, col, r) { const g = x.createRadialGradient(a - r / 3, b - 
 const TILE = ['#ff5a6e', '#4fc3ff', '#ffe14d', '#5fd35a', '#b57bff'];
 function tile(x, a, b, v, sz = 40) { x.fillStyle = 'rgba(0,0,0,.3)'; rr(x, a - sz / 2 + 2, b - sz / 2 + 4, sz, sz, 8); x.fill(); const g = x.createLinearGradient(a, b - sz / 2, a, b + sz / 2); g.addColorStop(0, '#fff'); g.addColorStop(0.2, TILE[v]); g.addColorStop(1, TILE[v]); x.fillStyle = g; rr(x, a - sz / 2, b - sz / 2, sz, sz, 8); x.fill(); x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 2; rr(x, a - sz / 2 + 4, b - sz / 2 + 4, sz - 8, sz - 8, 5); x.stroke();
   x.fillStyle = 'rgba(20,10,40,.55)'; const m = [[], [[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]]][v + 1] || []; for (const [dx, dy] of m) { x.beginPath(); x.arc(a + dx * 9, b + dy * 9, 3.5, 0, 7); x.fill(); } }
-function catchArt(x, s, t) { const c = s.cat, lw = 64, x0 = 240 - (c.lanes * lw) / 2;
-  x.fillStyle = '#2a1a3a'; rr(x, x0 - 10, 118, c.lanes * lw + 20, 262, 12); x.fill(); for (let i = 0; i <= c.lanes; i++) { x.fillStyle = '#6a4a8a'; x.fillRect(x0 + i * lw - 2, 122, 4, 254); }
-  x.save(); x.beginPath(); x.rect(x0 - 10, 118, c.lanes * lw + 20, 262); x.clip(); for (const tl of c.tiles) tile(x, x0 + tl.x * lw + lw / 2, 120 + (tl.y + 20) * 0.62, tl.v, 44); x.restore();
-  const px = x0 + c.paddle * lw + lw / 2; x.fillStyle = '#c8873a'; rr(x, px - 30, 384, 60, 20, 6); x.fill(); x.fillStyle = '#8a5a20'; x.beginPath(); x.arc(px - 18, 408, 7, 0, 7); x.arc(px + 18, 408, 7, 0, 7); x.fill();
+function catchArt(x, s, t, calm) { const c = s.cat, lw = 64, x0 = 240 - (c.lanes * lw) / 2, top = 124, bot = 376, cxm = 240;
+  // a conveyor seen from the front: lanes narrow toward the far end at the top, tiles grow as they roll closer
+  const dep = (y) => Math.max(0, Math.min(1, (y - top) / (bot - top))), half = (d) => 70 + 100 * d, lx = (lane, d) => cxm + (lane - 2.5) * (half(d) * 2 / 5);
+  const bg = x.createLinearGradient(0, top, 0, bot); bg.addColorStop(0, '#1a1030'); bg.addColorStop(1, '#3a2460'); x.fillStyle = bg; x.beginPath(); x.moveTo(lx(0, 0) - 8, top - 6); x.lineTo(lx(5, 0) + 8, top - 6); x.lineTo(lx(5, 1) + 14, bot + 6); x.lineTo(lx(0, 1) - 14, bot + 6); x.closePath(); x.fill();
+  x.save(); x.clip();
+  x.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 9; i++) { const d = ((i + (calm ? 0 : (t * 0.8) % 1)) / 9), y = top + d * (bot - top); x.beginPath(); x.moveTo(lx(0, d), y); x.lineTo(lx(5, d), y); x.lineTo(lx(5, d), y + 2 + 4 * d); x.lineTo(lx(0, d), y + 2 + 4 * d); x.fill(); }
+  for (let i = 0; i <= 5; i++) { x.strokeStyle = i === 0 || i === 5 ? '#e0b050' : '#8a6ab0'; x.lineWidth = i === 0 || i === 5 ? 5 : 2.5; x.beginPath(); x.moveTo(lx(i, 0), top - 6); x.lineTo(lx(i, 1), bot + 6); x.stroke(); }
+  const order = [...c.tiles].sort((p, q) => p.y - q.y);
+  for (const tl of order) { const yc = 120 + (tl.y + 20) * 0.62, d = dep(yc), sz = 22 + 30 * d; tile(x, lx(tl.x + 0.5, d), yc, tl.v, sz); }
+  x.restore();
+  const px = x0 + c.paddle * lw + lw / 2; x.fillStyle = 'rgba(255,220,120,.18)'; x.beginPath(); x.moveTo(lx(c.paddle, 0), top); x.lineTo(lx(c.paddle + 1, 0), top); x.lineTo(lx(c.paddle + 1, 1), bot); x.lineTo(lx(c.paddle, 1), bot); x.fill();
+  x.fillStyle = '#c8873a'; rr(x, px - 32, 384, 64, 20, 6); x.fill(); x.fillStyle = '#f0c070'; rr(x, px - 32, 384, 64, 6, 3); x.fill(); x.fillStyle = '#8a5a20'; x.beginPath(); x.arc(px - 18, 408, 7, 0, 7); x.arc(px + 18, 408, 7, 0, 7); x.fill(); x.fillStyle = '#e0c090'; x.beginPath(); x.arc(px - 18, 408, 3, 0, 7); x.arc(px + 18, 408, 3, 0, 7); x.fill();
   c.held.forEach((v, i) => tile(x, px, 368 - i * 16, v, 34));
-  x.fillStyle = '#3a2418'; rr(x, x0 - 12, 420, c.lanes * lw + 24, 214, 10); x.fill();
-  for (let col = 0; col < 5; col++) { const bx = x0 + col * lw; x.fillStyle = col === c.paddle ? 'rgba(255,220,120,.22)' : 'rgba(255,255,255,.07)'; rr(x, bx + 4, 426, lw - 8, 202, 6); x.fill(); for (let y = 0; y < c.drop[col].length; y++) tile(x, bx + lw / 2, 608 - y * 39, c.drop[col][y], 36); box('lane' + col, bx, 118, lw, 516); }
+  x.fillStyle = '#3a2418'; rr(x, x0 - 12, 420, c.lanes * lw + 24, 214, 10); x.fill(); x.fillStyle = '#c8a050'; x.fillRect(x0 - 12, 420, c.lanes * lw + 24, 4);
+  for (let col = 0; col < 5; col++) { const bx = x0 + col * lw; x.fillStyle = col === c.paddle ? 'rgba(255,220,120,.22)' : 'rgba(255,255,255,.07)'; rr(x, bx + 4, 426, lw - 8, 202, 6); x.fill(); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(bx + 4, 624, lw - 8, 4); for (let y = 0; y < c.drop[col].length; y++) tile(x, bx + lw / 2, 608 - y * 39, c.drop[col][y], 36); box('lane' + col, bx, 118, lw, 516); }
   text(x, 'Lines ' + c.lines + ' / ' + c.goal, 240, 110, 18, '#ffe9a0'); }
 const ICONS = ['🍎', '⭐', '🌙', '🐸', '🎈', '🍀', '🎵', '🐟', '🌻', '🍩', '🚀', '🐙', '🎁', '🦋', '⚽', '🌵'];
 function memory(x, s, t) { const m = s.mem, cols = m.cols, rows = Math.ceil(m.cards.length / cols), cw = Math.min(100, 440 / cols), ch = Math.min(110, 450 / rows), x0 = 240 - (cols * cw) / 2, y0 = 146;
@@ -74,6 +82,6 @@ function memory(x, s, t) { const m = s.mem, cols = m.cols, rows = Math.ceil(m.ca
   x.fillStyle = 'rgba(0,0,0,.35)'; rr(x, 90, 130, 300, 8, 4); x.fill(); x.fillStyle = m.time < 15 ? '#ff6a6a' : '#9be06a'; rr(x, 90, 130, 300 * Math.max(0, m.time / (60 + m.pairs * 6)), 10, 5); x.fill();
   text(x, 'Pairs ' + m.found + ' / ' + m.pairs + '   Moves ' + m.moves, 240, 124, 16, '#ffe9a0'); }
 export function paint(x, s, t, calm, vw = W) { boxes.length = 0; room(x, t, calm, vw); owl(x, 240, 84, t, calm, s.lives <= 1 ? 'sad' : 'happy'); hudTop(x, s, vw);
-  if (s.game === 'quiz' || s.game === 'math') questions(x, s, t); else if (s.game === 'words') words(x, s, t, calm); else if (s.game === 'code') code(x, s, t); else if (s.game === 'catch') catchArt(x, s, t); else if (s.game === 'memory') memory(x, s, t); else if (s.game === 'slide') slideArt(x, s, t, box); else if (s.game === 'gems') gemsArt(x, s, t, box); else if (s.game === 'cube') cubeArt(x, s, t, box);
+  if (s.game === 'quiz' || s.game === 'math') questions(x, s, t); else if (s.game === 'words') words(x, s, t, calm); else if (s.game === 'code') code(x, s, t); else if (s.game === 'catch') catchArt(x, s, t, calm); else if (s.game === 'memory') memory(x, s, t); else if (s.game === 'slide') slideArt(x, s, t, box); else if (s.game === 'gems') gemsArt(x, s, t, box); else if (s.game === 'cube') cubeArt(x, s, t, box);
   if (s.phase === 'over') { x.fillStyle = 'rgba(20,8,30,.55)'; x.fillRect(-(vw - W) / 2, 0, vw, H); } }
 
