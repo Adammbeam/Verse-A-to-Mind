@@ -95,10 +95,18 @@ async function dailyBoard() {
 }
 dailyBoard();
 const find = $('find');
+// the chips set their own display, so the hidden attribute alone did not hide them: hide with style, check every word, and say when nothing matches
+const findNote = document.createElement('p'); findNote.id = 'find-none'; findNote.hidden = true; findNote.textContent = 'No game matches that. Try another word.';
+if (find) find.closest('label').after(findNote);
 if (find) find.addEventListener('input', () => {
-  const q = find.value.trim().toLowerCase();
-  for (const el of document.querySelectorAll('#games button, #games a, #more a')) {
-    const hay = ((el.textContent || '') + ' ' + (el.title || '')).toLowerCase();
-    el.hidden = q.length > 0 && !hay.includes(q);
+  const words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let shown = 0;
+  for (const el of document.querySelectorAll('#games button, #games a, #more a, .games-all li')) {
+    const hay = ((el.textContent || '') + ' ' + (el.title || '') + ' ' + (el.dataset.id || '') + ' ' + (el.querySelector('a')?.getAttribute('href') || '')).toLowerCase().replace(/-/g, ' ');
+    const hit = words.every((w) => hay.includes(w.replace(/-/g, ' ')));
+    el.style.display = hit ? '' : 'none';
+    if (hit && !el.matches('.games-all li')) shown++;
   }
+  findNote.hidden = !words.length || shown > 0;
+  const all = document.querySelector('.games-all'); if (all && words.length) all.open = true;
 });
