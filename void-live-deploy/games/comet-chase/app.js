@@ -116,8 +116,19 @@ function fit() {
 }
 zoomOn = store.get(K.zoom) !== '0'; $('zoom').setAttribute('aria-pressed', String(zoomOn)); fit();
 new ResizeObserver(fit).observe(stage);
+// the scoreboard: neon digits that count up, a big clock or level in the middle, comets for lives, and the frame glows in the world's colour
+let shownScore = 0, glowNow = '';
+function hud(s) {
+  shownScore = s.score < shownScore || still ? s.score : Math.abs(s.score - shownScore) < 2 ? s.score : shownScore + (s.score - shownScore) * 0.35;
+  const sc = $('scorefx'), txt = String(Math.round(shownScore)); if (sc.textContent !== txt) { if (Math.round(shownScore) > +sc.textContent && !still) { sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); } sc.textContent = txt; }
+  const mm = s.play === 'rush' ? Math.floor(s.timeLeft / 60) + ':' + String(Math.floor(s.timeLeft % 60)).padStart(2, '0') : '';
+  const mid = s.play === 'rush' ? [mm, 'Rush · heat ' + s.heat] : s.play === 'dash' ? [Math.min(DASH.beacons, s.beacons + 1) + '/' + DASH.beacons, 'Beacon · ' + s.dashT.toFixed(1) + 's'] : s.play === 'drift' ? ['' + s.heat, 'Drift heat · ' + (s.streak % DRIFT.waveEvery) + '/' + DRIFT.waveEvery] : s.duel ? ['' + s.novaCatches, 'Nova caught you'] : ['' + s.level, 'Level'];
+  $('midfx').textContent = mid[0]; $('midlabel').textContent = mid[1]; $('midcell').classList.toggle('low', s.play === 'rush' && s.timeLeft < 30);
+  $('bestfx').textContent = $('best').textContent.replace(/^[^0-9—]*/, '') || '—'; $('hearts').textContent = s.play === 'dash' && s.beacons < 10 ? '' : '● '.repeat(Math.max(0, s.lives)).trim();
+  const wc = art.world(); if (wc !== glowNow) { glowNow = wc; document.documentElement.style.setProperty('--glow', wc); }
+}
 function paint() {
-  if (!g) return; const s = g.state;
+  if (!g) return; const s = g.state; hud(s);
   if (!s.daily && s.score > best) { best = s.score; keepBest(s); }
   if (s.daily) { const k = K.day + s.seed; if (s.score > (+store.get(k) || 0)) store.set(k, String(s.score)); }
   $('score').textContent = 'Score ' + s.score; $('best').textContent = s.daily ? 'Today’s best ' + (store.get(K.day + s.seed) || 0) : 'Best ' + { classic: 'Classic', rush: 'Rush', drift: 'Drift', duel: 'Duel', dash: 'Dash' }[kindOf(s)] + ' ' + (best || '—');
