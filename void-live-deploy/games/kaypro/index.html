@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" class="vs-tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Beacon Keeper · Verse</title>
+<link rel="canonical" href="https://a-to-mind.com/games/kaypro/">
+<meta property="og:title" content="Beacon Keeper">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Beacon Keeper: a text adventure in the green-phosphor style of the Kaypro II. Type commands, light the Beacon. Autosaves on this device.">
+<meta name="verse-handoff" content="in: text; out: text">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  :root{--g:#4dff7c;--gd:#1f8c3d;--bg:#010a03}
+  html,body{margin:0;height:100%;background:#000;color:var(--g);font:16px/1.45 ui-monospace,"Courier New",monospace}
+  body{display:flex;flex-direction:column;height:100dvh;max-width:84ch;margin:0 auto;background:var(--bg);text-shadow:0 0 5px #1f8c3d99;position:relative}
+  body.scan::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0 2px,#00000055 2px 3px)}
+  #top{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:6px 8px;border-bottom:1px solid var(--gd)}
+  #top a,#top button{flex:none;font:inherit;font-size:14px;color:var(--g);background:none;border:1px solid var(--gd);border-radius:4px;padding:0 10px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+  #top .on{background:var(--gd);color:#000}
+  #status{display:flex;justify-content:space-between;gap:8px;background:var(--g);color:#001b07;padding:2px 8px;font-weight:700;text-shadow:none;font-size:14px}
+  #log{flex:1;overflow-y:auto;padding:8px 10px;overscroll-behavior:contain}
+  #log .ln{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 6px}
+  #log .me{opacity:.75}
+  #log pre.map{margin:0 0 6px;overflow-x:auto;font:inherit;font-size:13px;line-height:1.2}
+  #line{position:relative;display:flex;align-items:center;gap:4px;padding:4px 10px;border-top:1px solid var(--gd)}
+  #typed{white-space:pre-wrap;overflow-wrap:anywhere;flex:1;min-height:1.45em}
+  #cur{display:inline-block;width:.6em;height:1.1em;background:var(--g);vertical-align:text-bottom;animation:blink 1.06s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){#cur{animation:none}}
+  #in{position:absolute;inset:0;opacity:0;width:100%;box-sizing:border-box;padding:0;border:0;font-size:16px}
+  #go{font:inherit;color:var(--g);background:none;border:1px solid var(--gd);border-radius:4px;min-height:44px;min-width:44px;cursor:pointer;position:relative;z-index:1}
+  .tap{display:flex;gap:6px;overflow-x:auto;padding:4px 8px;scrollbar-width:none}
+  .tap button{flex:none;font:inherit;font-size:14px;color:var(--g);background:none;border:1px solid var(--gd);border-radius:4px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
+  .tap button.held{border-style:dashed}
+  button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  @media (max-width:520px){html,body{font-size:15px}#top{padding:4px 6px}}
+</style>
+</head>
+<body>
+<div id="top"><a href="/arcade/">← Arcade</a><button id="scan" type="button" aria-pressed="false">Scanlines</button><button id="save" type="button">Save</button><button id="load" type="button">Load</button><button id="new" type="button">New</button></div>
+<h1 style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Beacon Keeper</h1>
+<div id="status"><span id="room">BEACON KEEPER</span><span id="score"></span></div>
+<div id="log" role="log" aria-live="polite" aria-label="Game"></div>
+<div id="line"><span id="prompt">&gt;&nbsp;</span><span id="typed"></span><span id="cur"></span><input id="in" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Type a command"><button id="go" type="button" aria-label="Enter">⏎</button></div>
+<div class="tap" id="dirs" aria-label="Directions"></div>
+<div class="tap" id="verbs" aria-label="Verbs"></div>
+<div class="tap" id="nouns" aria-label="Things here"></div>
+<script type="module" src="/games/kaypro/app.js"></script>
+<script type="module" src="/keep-screen.js"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a69dfae50984f2df',t:'MTc5NzI1OTM5Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a69dfae50984f2df',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
