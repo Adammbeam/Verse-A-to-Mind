@@ -12,12 +12,12 @@ Written by `node tools/parity.mjs --write` from the feature rows in `tools/parit
 | Feature | Area | Verse | Evidence on the original | Evidence in Verse |
 | --- | --- | --- | --- | --- |
 | As much content as the original (the counts are not compared yet) | Content | unreviewed | every site of this kind offers it | not studied yet |
-| A quote page for any stock | Quotes | have | every site of this kind offers it | void-live-deploy/markets/index.html:93 `e="submit" class="go" id="go">Get quote</button><span class="note" id="fnote" role="status` |
-| Price charts with ranges | Charts | have | every site of this kind offers it | void-live-deploy/markets/index.html:115 `ta-r="5y" aria-pressed="false">5Y</button><button type="button" data-r="max" aria-pressed=` |
-| Indices, currencies and crypto | Markets | have | every site of this kind offers it | void-live-deploy/markets/index.html:97 `<div id="strip" aria-label="Indices, crypto and currencies">` |
-| Top gainers and losers | Markets | have | every site of this kind offers it | void-live-deploy/markets/index.html:159 `<h2 id="mvH">Top movers</h2>` |
-| A watchlist | Personal | have | every site of this kind offers it | void-live-deploy/markets/index.html:131 `="watch" aria-pressed="false">Add to watchlist</button>` |
-| Market news | News | have | every site of this kind offers it | void-live-deploy/markets/index.html:149 `"repWrap" aria-pressed="true">Market wrap</button><button type="button" id="repWhy" aria-p` |
-| A stock screener | Data | have | studied by hand: barchart.com offers this (https://www.barchart.com/) | void-live-deploy/markets/index.html:106 `ps</a><a href="/markets/?mode=screener">Screener</a></nav>` |
+| A quote page for any stock | Quotes | have | every site of this kind offers it | void-live-deploy/markets/index.html:95 `e="submit" class="go" id="go">Get quote</button><span class="note" id="fnote" role="status` |
+| Price charts with ranges | Charts | have | every site of this kind offers it | void-live-deploy/markets/index.html:117 `ta-r="5y" aria-pressed="false">5Y</button><button type="button" data-r="max" aria-pressed=` |
+| Indices, currencies and crypto | Markets | have | every site of this kind offers it | void-live-deploy/markets/index.html:99 `<div id="strip" aria-label="Indices, crypto and currencies">` |
+| Top gainers and losers | Markets | have | every site of this kind offers it | void-live-deploy/markets/index.html:163 `<h2 id="mvH">Top movers</h2>` |
+| A watchlist | Personal | have | every site of this kind offers it | void-live-deploy/markets/index.html:133 `="watch" aria-pressed="false">Add to watchlist</button>` |
+| Market news | News | have | every site of this kind offers it | void-live-deploy/markets/index.html:151 `"repWrap" aria-pressed="true">Market wrap</button><button type="button" id="repWhy" aria-p` |
+| A stock screener | Data | have | studied by hand: barchart.com offers this (https://www.barchart.com/) | void-live-deploy/markets/index.html:108 `ps</a><a href="/markets/?mode=screener">Screener</a></nav>` |
 | Technical indicators and drawing | Charts | missing | studied by hand: barchart.com offers this (https://www.barchart.com/) | no sign of it in the source of /markets/ |
 | Earnings and economic calendars | Data | missing | studied by hand: barchart.com offers this (https://www.barchart.com/) | no sign of it in the source of /markets/ |

@@ -1,6 +1,6 @@
 {
  "note": "Who imports whom under void-live-deploy/ (tools/deps.mjs, from the import lines; asked by Verse). libs: each lib file with the skills that depend on it, directly or through another file (skills), directly (direct), and every dependant of any kind (dependants). files: each file's imports, the files that import it (importedBy) and the ones that reach it through them (reachedBy).",
- "counted": 1613,
+ "counted": 1700,
  "libs": [
   {
    "file": "lib/stage-pack.js",
@@ -27,28 +27,28 @@
    "file": "lib/image-safety.js",
    "skills": 34,
    "direct": 0,
-   "dependants": 236,
+   "dependants": 237,
    "tests": 1
   },
   {
    "file": "lib/keeper.js",
    "skills": 33,
    "direct": 0,
-   "dependants": 228,
+   "dependants": 229,
    "tests": 1
   },
   {
    "file": "lib/merge-rules.js",
    "skills": 33,
    "direct": 1,
-   "dependants": 228,
+   "dependants": 229,
    "tests": 1
   },
   {
    "file": "lib/art-rules.js",
    "skills": 33,
    "direct": 0,
-   "dependants": 227,
+   "dependants": 228,
    "tests": 8
   },
   {
@@ -97,7 +97,7 @@
    "file": "lib/reactions.js",
    "skills": 23,
    "direct": 1,
-   "dependants": 90,
+   "dependants": 91,
    "tests": 1
   },
   {
@@ -230,7 +230,7 @@
    "file": "lib/image-gen.js",
    "skills": 12,
    "direct": 1,
-   "dependants": 177,
+   "dependants": 178,
    "tests": 4
   },
   {
@@ -241,17 +241,17 @@
    "tests": 2
   },
   {
+   "file": "lib/game-kit.js",
+   "skills": 11,
+   "direct": 1,
+   "dependants": 33,
+   "tests": 1
+  },
+  {
    "file": "lib/note-tools.js",
    "skills": 11,
    "direct": 4,
    "dependants": 24,
-   "tests": 1
-  },
-  {
-   "file": "lib/game-kit.js",
-   "skills": 11,
-   "direct": 1,
-   "dependants": 17,
    "tests": 1
   },
   {
@@ -272,21 +272,21 @@
    "file": "lib/trace-hits.js",
    "skills": 10,
    "direct": 0,
-   "dependants": 175,
+   "dependants": 176,
    "tests": 2
   },
   {
    "file": "lib/owner-accounts.js",
    "skills": 10,
    "direct": 0,
-   "dependants": 173,
+   "dependants": 174,
    "tests": 0
   },
   {
    "file": "lib/guard.js",
    "skills": 10,
    "direct": 0,
-   "dependants": 172,
+   "dependants": 173,
    "tests": 39
   },
   {
@@ -300,7 +300,7 @@
    "file": "lib/owner-gate.js",
    "skills": 10,
    "direct": 0,
-   "dependants": 65,
+   "dependants": 66,
    "tests": 8
   },
   {
@@ -500,11 +500,53 @@
    "tests": 1
   },
   {
+   "file": "lib/markets.js",
+   "skills": 7,
+   "direct": 3,
+   "dependants": 50,
+   "tests": 5
+  },
+  {
+   "file": "lib/live-quote.js",
+   "skills": 7,
+   "direct": 3,
+   "dependants": 47,
+   "tests": 1
+  },
+  {
    "file": "lib/practice.js",
    "skills": 7,
    "direct": 2,
    "dependants": 7,
    "tests": 1
+  },
+  {
+   "file": "lib/alt-pay.js",
+   "skills": 6,
+   "direct": 0,
+   "dependants": 64,
+   "tests": 2
+  },
+  {
+   "file": "lib/pay-share.js",
+   "skills": 6,
+   "direct": 0,
+   "dependants": 58,
+   "tests": 1
+  },
+  {
+   "file": "lib/store-products.js",
+   "skills": 6,
+   "direct": 0,
+   "dependants": 56,
+   "tests": 2
+  },
+  {
+   "file": "lib/store.js",
+   "skills": 6,
+   "direct": 1,
+   "dependants": 55,
+   "tests": 11
   },
   {
    "file": "lib/empty-state.js",
@@ -540,6 +582,13 @@
    "direct": 5,
    "dependants": 8,
    "tests": 3
+  },
+  {
+   "file": "lib/hero-view.js",
+   "skills": 6,
+   "direct": 1,
+   "dependants": 7,
+   "tests": 1
   },
   {
    "file": "lib/prints.js",
@@ -675,18 +724,18 @@
    "tests": 1
   },
   {
-   "file": "lib/hero-view.js",
-   "skills": 5,
-   "direct": 1,
-   "dependants": 6,
-   "tests": 1
-  },
-  {
    "file": "lib/media.js",
    "skills": 5,
    "direct": 3,
    "dependants": 6,
    "tests": 3
+  },
+  {
+   "file": "lib/table-tools.js",
+   "skills": 5,
+   "direct": 2,
+   "dependants": 6,
+   "tests": 2
   },
   {
    "file": "lib/agenda.js",
@@ -785,6 +834,13 @@
    "direct": 0,
    "dependants": 42,
    "tests": 1
+  },
+  {
+   "file": "lib/buy-intent.js",
+   "skills": 4,
+   "direct": 1,
+   "dependants": 40,
+   "tests": 2
   },
   {
    "file": "lib/stage-words.js",
@@ -913,38 +969,17 @@
    "tests": 1
   },
   {
-   "file": "lib/alt-pay.js",
-   "skills": 3,
-   "direct": 0,
-   "dependants": 60,
-   "tests": 2
-  },
-  {
-   "file": "lib/pay-share.js",
-   "skills": 3,
-   "direct": 0,
-   "dependants": 54,
-   "tests": 1
-  },
-  {
-   "file": "lib/store-products.js",
-   "skills": 3,
-   "direct": 0,
-   "dependants": 52,
-   "tests": 2
-  },
-  {
-   "file": "lib/store.js",
-   "skills": 3,
-   "direct": 1,
-   "dependants": 51,
-   "tests": 10
-  },
-  {
    "file": "lib/local-ask.js",
    "skills": 3,
    "direct": 0,
    "dependants": 41,
+   "tests": 0
+  },
+  {
+   "file": "lib/errand.js",
+   "skills": 3,
+   "direct": 1,
+   "dependants": 38,
    "tests": 0
   },
   {
@@ -1067,6 +1102,13 @@
    "tests": 4
   },
   {
+   "file": "lib/blackjack-rules.js",
+   "skills": 3,
+   "direct": 1,
+   "dependants": 3,
+   "tests": 1
+  },
+  {
    "file": "lib/chat-calendar.js",
    "skills": 3,
    "direct": 2,
@@ -1123,16 +1165,16 @@
    "tests": 4
   },
   {
-   "file": "lib/studio-card.js",
+   "file": "lib/shop-stores.js",
    "skills": 3,
-   "direct": 3,
+   "direct": 1,
    "dependants": 3,
    "tests": 1
   },
   {
-   "file": "lib/table-tools.js",
+   "file": "lib/studio-card.js",
    "skills": 3,
-   "direct": 2,
+   "direct": 3,
    "dependants": 3,
    "tests": 1
   },
@@ -1226,13 +1268,6 @@
    "direct": 1,
    "dependants": 41,
    "tests": 2
-  },
-  {
-   "file": "lib/markets.js",
-   "skills": 2,
-   "direct": 2,
-   "dependants": 41,
-   "tests": 5
   },
   {
    "file": "lib/proposal.js",
@@ -1648,7 +1683,7 @@
    "tests": 1
   },
   {
-   "file": "lib/buy-intent.js",
+   "file": "lib/cat-intent.js",
    "skills": 1,
    "direct": 1,
    "dependants": 36,
@@ -2233,7 +2268,7 @@
    "skills": 1,
    "direct": 1,
    "dependants": 1,
-   "tests": 2
+   "tests": 10
   },
   {
    "file": "lib/arrange.js",
@@ -2269,6 +2304,13 @@
    "direct": 1,
    "dependants": 1,
    "tests": 2
+  },
+  {
+   "file": "lib/birthday-card.js",
+   "skills": 1,
+   "direct": 1,
+   "dependants": 1,
+   "tests": 1
   },
   {
    "file": "lib/brain-field.js",
@@ -2722,21 +2764,21 @@
    "file": "lib/pages.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 109,
+   "dependants": 110,
    "tests": 1
   },
   {
    "file": "lib/webauthn.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 109,
+   "dependants": 110,
    "tests": 0
   },
   {
    "file": "lib/void-me.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 108,
+   "dependants": 109,
    "tests": 11
   },
   {
@@ -3003,7 +3045,7 @@
    "skills": 0,
    "direct": 0,
    "dependants": 37,
-   "tests": 1
+   "tests": 2
   },
   {
    "file": "lib/self-context.js",
@@ -3059,7 +3101,7 @@
    "skills": 0,
    "direct": 0,
    "dependants": 36,
-   "tests": 1
+   "tests": 2
   },
   {
    "file": "lib/report.js",
@@ -3268,7 +3310,7 @@
    "file": "lib/db.js",
    "skills": 0,
    "direct": 0,
-   "dependants": 25,
+   "dependants": 26,
    "tests": 1
   },
   {
@@ -3321,6 +3363,13 @@
    "tests": 1
   },
   {
+   "file": "lib/verse-version.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 10,
+   "tests": 1
+  },
+  {
    "file": "lib/verse-wallet-address.js",
    "skills": 0,
    "direct": 0,
@@ -3342,6 +3391,13 @@
    "tests": 3
   },
   {
+   "file": "lib/layer/whats-new.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 9,
+   "tests": 2
+  },
+  {
    "file": "lib/mcp-run.js",
    "skills": 0,
    "direct": 0,
@@ -3354,13 +3410,6 @@
    "direct": 0,
    "dependants": 9,
    "tests": 2
-  },
-  {
-   "file": "lib/layer/whats-new.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 8,
-   "tests": 1
   },
   {
    "file": "lib/mcp-skills.js",
@@ -3389,6 +3438,13 @@
    "direct": 0,
    "dependants": 8,
    "tests": 1
+  },
+  {
+   "file": "lib/verse-game/art.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 8,
+   "tests": 0
   },
   {
    "file": "lib/watch-along.js",
@@ -3426,7 +3482,28 @@
    "tests": 2
   },
   {
+   "file": "lib/audio-segment.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 6,
+   "tests": 2
+  },
+  {
    "file": "lib/build-notice.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 6,
+   "tests": 2
+  },
+  {
+   "file": "lib/gate-preview.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 6,
+   "tests": 0
+  },
+  {
+   "file": "lib/starfall/engine.js",
    "skills": 0,
    "direct": 0,
    "dependants": 6,
@@ -3440,11 +3517,25 @@
    "tests": 3
   },
   {
-   "file": "lib/gate-preview.js",
+   "file": "lib/comet-chase/engine.js",
    "skills": 0,
    "direct": 0,
    "dependants": 5,
-   "tests": 0
+   "tests": 1
+  },
+  {
+   "file": "lib/echo-dsp.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 5,
+   "tests": 4
+  },
+  {
+   "file": "lib/page-pass.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 5,
+   "tests": 3
   },
   {
    "file": "lib/rails/adapters.js",
@@ -3517,13 +3608,6 @@
    "tests": 1
   },
   {
-   "file": "lib/page-pass.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 4,
-   "tests": 3
-  },
-  {
    "file": "lib/sponsor-db.js",
    "skills": 0,
    "direct": 0,
@@ -3546,6 +3630,13 @@
   },
   {
    "file": "lib/translate-write.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 4,
+   "tests": 1
+  },
+  {
+   "file": "lib/verse-game/zones-a.js",
    "skills": 0,
    "direct": 0,
    "dependants": 4,
@@ -3594,6 +3685,13 @@
    "tests": 1
   },
   {
+   "file": "lib/rom-workbench/shaders-common.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 3,
+   "tests": 0
+  },
+  {
    "file": "lib/time-machine.js",
    "skills": 0,
    "direct": 0,
@@ -3613,6 +3711,13 @@
    "direct": 0,
    "dependants": 3,
    "tests": 1
+  },
+  {
+   "file": "lib/verse-game/art-more.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 3,
+   "tests": 0
   },
   {
    "file": "lib/will-guard.js",
@@ -3641,6 +3746,13 @@
    "direct": 0,
    "dependants": 2,
    "tests": 10
+  },
+  {
+   "file": "lib/bowling/physics.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 1
   },
   {
    "file": "lib/brain-live.js",
@@ -3720,6 +3832,34 @@
    "tests": 2
   },
   {
+   "file": "lib/kaypro/parser.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 1
+  },
+  {
+   "file": "lib/kaypro/rng.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 2
+  },
+  {
+   "file": "lib/kaypro/world-rooms.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 2
+  },
+  {
+   "file": "lib/kaypro/world-rules.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 1
+  },
+  {
    "file": "lib/lap.js",
    "skills": 0,
    "direct": 0,
@@ -3748,6 +3888,27 @@
    "tests": 2
   },
   {
+   "file": "lib/rom-workbench/shaders-basic.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 0
+  },
+  {
+   "file": "lib/rom-workbench/shaders-photo.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 0
+  },
+  {
+   "file": "lib/rom-workbench/shaders-real.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 0
+  },
+  {
    "file": "lib/self-model.js",
    "skills": 0,
    "direct": 0,
@@ -3770,6 +3931,13 @@
   },
   {
    "file": "lib/used.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 0
+  },
+  {
+   "file": "lib/verse-game/art-puzzle.js",
    "skills": 0,
    "direct": 0,
    "dependants": 2,
@@ -3832,6 +4000,13 @@
    "tests": 1
   },
   {
+   "file": "lib/baseball/engine.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
    "file": "lib/bench-asks.js",
    "skills": 0,
    "direct": 0,
@@ -3844,6 +4019,13 @@
    "direct": 0,
    "dependants": 1,
    "tests": 1
+  },
+  {
+   "file": "lib/bowling/rules.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 2
   },
   {
    "file": "lib/brain-recall.js",
@@ -3868,6 +4050,13 @@
   },
   {
    "file": "lib/channel-post.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
+   "file": "lib/climb/engine.js",
    "skills": 0,
    "direct": 0,
    "dependants": 1,
@@ -3909,6 +4098,27 @@
    "tests": 1
   },
   {
+   "file": "lib/echo-bed.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
+   "file": "lib/echo-room.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
+   "file": "lib/echo-share.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
    "file": "lib/factorials.js",
    "skills": 0,
    "direct": 0,
@@ -3944,6 +4154,13 @@
    "tests": 1
   },
   {
+   "file": "lib/game-links.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
    "file": "lib/house-loops.js",
    "skills": 0,
    "direct": 0,
@@ -3959,6 +4176,20 @@
   },
   {
    "file": "lib/kanban.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
+   "file": "lib/kaypro/engine.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 2
+  },
+  {
+   "file": "lib/kaypro/world.js",
    "skills": 0,
    "direct": 0,
    "dependants": 1,
@@ -4000,6 +4231,13 @@
    "tests": 1
   },
   {
+   "file": "lib/market-book.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
    "file": "lib/misskey.js",
    "skills": 0,
    "direct": 0,
@@ -4008,6 +4246,13 @@
   },
   {
    "file": "lib/music-de.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
+   "file": "lib/orbit-arena/engine.js",
    "skills": 0,
    "direct": 0,
    "dependants": 1,
@@ -4026,6 +4271,13 @@
    "direct": 0,
    "dependants": 1,
    "tests": 2
+  },
+  {
+   "file": "lib/pong/engine.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
   },
   {
    "file": "lib/probe-asks.js",
@@ -4070,6 +4322,13 @@
    "tests": 4
   },
   {
+   "file": "lib/r2-files.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
    "file": "lib/rails/pay.js",
    "skills": 0,
    "direct": 0,
@@ -4089,6 +4348,27 @@
    "direct": 0,
    "dependants": 1,
    "tests": 1
+  },
+  {
+   "file": "lib/rom-workbench/photo.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 0
+  },
+  {
+   "file": "lib/rom-workbench/scroll.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
+   "file": "lib/rom-workbench/shaders.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 2
   },
   {
    "file": "lib/routine-inbox.js",
@@ -4140,7 +4420,28 @@
    "tests": 1
   },
   {
+   "file": "lib/sky-guard/engine.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
+   "file": "lib/skyway/engine.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
    "file": "lib/songs.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
+   "file": "lib/starcode/engine.js",
    "skills": 0,
    "direct": 0,
    "dependants": 1,
@@ -4273,6 +4574,13 @@
    "tests": 1
   },
   {
+   "file": "lib/audio-capture.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 0
+  },
+  {
    "file": "lib/audio-write.js",
    "skills": 0,
    "direct": 0,
@@ -4350,6 +4658,13 @@
    "tests": 1
   },
   {
+   "file": "lib/bowling/game.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
    "file": "lib/brain-knows.js",
    "skills": 0,
    "direct": 0,
@@ -4413,6 +4728,48 @@
    "tests": 0
   },
   {
+   "file": "lib/cat-audio.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/cat-classify.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/cat-sounds.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 0
+  },
+  {
+   "file": "lib/cat-store.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 0
+  },
+  {
+   "file": "lib/cat-talk.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/cat-vad.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
    "file": "lib/change-landing.js",
    "skills": 0,
    "direct": 0,
@@ -4425,6 +4782,13 @@
    "direct": 0,
    "dependants": 0,
    "tests": 1
+  },
+  {
+   "file": "lib/climb/art.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 0
   },
   {
    "file": "lib/code-runner.js",
@@ -4530,6 +4894,41 @@
    "direct": 0,
    "dependants": 0,
    "tests": 1
+  },
+  {
+   "file": "lib/echo-bed-worklet.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 0
+  },
+  {
+   "file": "lib/echo-classify.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/echo-light.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/echo-scene.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/echo-store.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 2
   },
   {
    "file": "lib/echo-vault.js",
@@ -4826,6 +5225,13 @@
    "tests": 0
   },
   {
+   "file": "lib/market-book-ui.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 0
+  },
+  {
    "file": "lib/markets-card.js",
    "skills": 0,
    "direct": 0,
@@ -4966,6 +5372,13 @@
    "tests": 1
   },
   {
+   "file": "lib/pong/art.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 0
+  },
+  {
    "file": "lib/post-landing.js",
    "skills": 0,
    "direct": 0,
@@ -4987,7 +5400,7 @@
    "tests": 1
   },
   {
-   "file": "lib/r2-files.js",
+   "file": "lib/quick-hands/rules.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
@@ -5071,6 +5484,76 @@
    "tests": 1
   },
   {
+   "file": "lib/rom-workbench/access.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 2
+  },
+  {
+   "file": "lib/rom-workbench/core-adapter.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/rom-workbench/governor.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/rom-workbench/nes-core.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 0
+  },
+  {
+   "file": "lib/rom-workbench/patch.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/rom-workbench/ram-watcher.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/rom-workbench/render.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 0
+  },
+  {
+   "file": "lib/rom-workbench/rom-shelf.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/rom-workbench/shader-fallback.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/rom-workbench/versepack.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
    "file": "lib/rule-propose.js",
    "skills": 0,
    "direct": 0,
@@ -5134,6 +5617,20 @@
    "tests": 2
   },
   {
+   "file": "lib/sky-guard/art.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 0
+  },
+  {
+   "file": "lib/skyway/art.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 0
+  },
+  {
    "file": "lib/stale-tab.js",
    "skills": 0,
    "direct": 0,
@@ -5153,6 +5650,20 @@
    "direct": 0,
    "dependants": 0,
    "tests": 1
+  },
+  {
+   "file": "lib/starcode/words.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/starfall/tower.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 2
   },
   {
    "file": "lib/stopwatch.js",
@@ -5323,6 +5834,41 @@
    "tests": 1
   },
   {
+   "file": "lib/verse-game/finale.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/verse-game/zones-b.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/verse-game/zones-c.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/verse-game/zones-d.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/verse-game/zones-e.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
    "file": "lib/verse-guards.js",
    "skills": 0,
    "direct": 0,
@@ -5440,6 +5986,7 @@
     "lib/page-pass.js",
     "lib/owner-gate.js",
     "lib/versus-moved.js",
+    "lib/game-links.js",
     "lib/verse-shell.js"
    ],
    "importedBy": []
@@ -5501,6 +6048,7 @@
     "lib/persona.js",
     "lib/pay-honest.js",
     "lib/buy-intent.js",
+    "lib/errand.js",
     "lib/automation-fix.js",
     "lib/patch-guard.js",
     "lib/code-review.js",
@@ -5544,6 +6092,7 @@
     "lib/note-ask.js",
     "lib/telemetry.js",
     "lib/pass-mark.js",
+    "lib/cat-intent.js",
     "lib/answer-free.js",
     "lib/joke-answer.js",
     "lib/meta-ask.js",
@@ -5954,6 +6503,15 @@
     "lib/store-db.js",
     "lib/earnings.js",
     "lib/shortfall.js"
+   ],
+   "importedBy": []
+  },
+  "functions/api/echo-share.js": {
+   "imports": [
+    "lib/r2-files.js",
+    "lib/echo-share.js",
+    "lib/reactions.js",
+    "lib/db.js"
    ],
    "importedBy": []
   },
@@ -7047,6 +7605,12 @@
    ],
    "importedBy": []
   },
+  "functions/api/version.js": {
+   "imports": [
+    "lib/verse-version.js"
+   ],
+   "importedBy": []
+  },
   "functions/api/versus-floor.js": {
    "imports": [
     "lib/guard.js",
@@ -7116,7 +7680,8 @@
   },
   "functions/api/whats-new.js": {
    "imports": [
-    "lib/layer/whats-new.js"
+    "lib/layer/whats-new.js",
+    "lib/verse-version.js"
    ],
    "importedBy": []
   },
@@ -7393,6 +7958,13 @@
   },
   "functions/treasury/policy.json.js": {
    "imports": [],
+   "importedBy": []
+  },
+  "functions/whats-new/index.js": {
+   "imports": [
+    "lib/layer/whats-new.js",
+    "lib/verse-version.js"
+   ],
    "importedBy": []
   },
   "lib/a11y-modes.js": {
@@ -7678,6 +8250,7 @@
     "functions/store/subscription/[id].js",
     "lib/bench-asks.js",
     "lib/buy-intent.js",
+    "lib/errand.js",
     "lib/layer/commerce-credits.js",
     "lib/layer/commerce-subs.js",
     "lib/price-lock.js",
@@ -7686,8 +8259,11 @@
     "lib/sponsor-db.js",
     "lib/world-answer.js",
     "skills/buy-intent.js",
+    "skills/list-tools.js",
+    "skills/list.js",
     "skills/shop.js",
-    "skills/store.js"
+    "skills/store.js",
+    "skills/tables.js"
    ]
   },
   "lib/anchor-density.js": {
@@ -8216,6 +8792,7 @@
     "lib/credits.js",
     "lib/duel-rules.js",
     "lib/fix-audit.js",
+    "lib/game-links.js",
     "lib/guard.js",
     "lib/landing-auto-post.js",
     "lib/landing-post.js",
@@ -8580,6 +9157,23 @@
     "lib/mcp.js",
     "lib/team-mcp.js",
     "skills/time.js"
+   ]
+  },
+  "lib/audio-capture.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/audio-segment.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/echo-dsp.js",
+    "lib/echo-room.js"
+   ],
+   "reachedBy": [
+    "lib/echo-bed-worklet.js",
+    "lib/echo-bed.js",
+    "lib/echo-classify.js",
+    "lib/echo-scene.js"
    ]
   },
   "lib/audio-write.js": {
@@ -9049,6 +9643,12 @@
    "imports": [],
    "importedBy": []
   },
+  "lib/baseball/engine.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/verse-game/zones-b.js"
+   ]
+  },
   "lib/baseconv.js": {
    "imports": [],
    "importedBy": [
@@ -9135,6 +9735,24 @@
     "skills/walker.js"
    ]
   },
+  "lib/birthday-card.js": {
+   "imports": [],
+   "importedBy": [
+    "skills/poster.js"
+   ]
+  },
+  "lib/blackjack-rules.js": {
+   "imports": [
+    "lib/table-tools.js"
+   ],
+   "importedBy": [
+    "skills/blackjack-table.js"
+   ],
+   "reachedBy": [
+    "skills/games.js",
+    "skills/poker.js"
+   ]
+  },
   "lib/boards.js": {
    "imports": [],
    "importedBy": [
@@ -9174,6 +9792,26 @@
   "lib/books-shelf.js": {
    "imports": [],
    "importedBy": []
+  },
+  "lib/bowling/game.js": {
+   "imports": [
+    "lib/bowling/physics.js",
+    "lib/bowling/rules.js"
+   ],
+   "importedBy": []
+  },
+  "lib/bowling/physics.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/bowling/game.js",
+    "lib/verse-game/zones-b.js"
+   ]
+  },
+  "lib/bowling/rules.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/bowling/game.js"
+   ]
   },
   "lib/brain-ask.js": {
    "imports": [],
@@ -10042,7 +10680,8 @@
   "lib/build-notice.js": {
    "imports": [
     "lib/build-id.js",
-    "lib/layer/whats-new.js"
+    "lib/layer/whats-new.js",
+    "lib/verse-version.js"
    ],
    "importedBy": [
     "functions/api/automations/tick.js",
@@ -10069,6 +10708,7 @@
    ],
    "importedBy": [
     "functions/api/answer.js",
+    "lib/errand.js",
     "skills/buy-intent.js"
    ],
    "reachedBy": [
@@ -10105,7 +10745,10 @@
     "functions/api/x402/[service].js",
     "functions/meanings/index.js",
     "lib/bench-asks.js",
-    "lib/world-answer.js"
+    "lib/world-answer.js",
+    "skills/list-tools.js",
+    "skills/list.js",
+    "skills/tables.js"
    ]
   },
   "lib/cal-booking.js": {
@@ -10403,6 +11046,7 @@
     "lib/art-source.js",
     "lib/image-safety.js",
     "lib/card-sections.js",
+    "lib/live-quote.js",
     "lib/subject-kinds.js",
     "lib/no-answer.js",
     "lib/tool-sites.js"
@@ -10671,6 +11315,73 @@
     "lib/card-stage.js"
    ]
   },
+  "lib/cat-audio.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/cat-classify.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/cat-intent.js": {
+   "imports": [],
+   "importedBy": [
+    "functions/api/answer.js",
+    "skills/cat-translator.js"
+   ],
+   "reachedBy": [
+    "functions/api/a2a.js",
+    "functions/api/apibot.js",
+    "functions/api/bench.js",
+    "functions/api/blueprint.js",
+    "functions/api/card-art.js",
+    "functions/api/clip.js",
+    "functions/api/daily-art.js",
+    "functions/api/feed.js",
+    "functions/api/gallery.js",
+    "functions/api/image.js",
+    "functions/api/local.js",
+    "functions/api/markets.js",
+    "functions/api/mcp.js",
+    "functions/api/meanings.js",
+    "functions/api/merge.js",
+    "functions/api/news.js",
+    "functions/api/podcasts.js",
+    "functions/api/rapvoice.js",
+    "functions/api/recipeimport.js",
+    "functions/api/recipes.js",
+    "functions/api/repo.js",
+    "functions/api/report.js",
+    "functions/api/scores.js",
+    "functions/api/sing.js",
+    "functions/api/sportsearch.js",
+    "functions/api/translate.js",
+    "functions/api/username.js",
+    "functions/api/watchalong.js",
+    "functions/api/weather.js",
+    "functions/api/workshop.js",
+    "functions/api/x402/[service].js",
+    "functions/meanings/index.js",
+    "lib/bench-asks.js",
+    "lib/world-answer.js"
+   ]
+  },
+  "lib/cat-sounds.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/cat-store.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/cat-talk.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/cat-vad.js": {
+   "imports": [],
+   "importedBy": []
+  },
   "lib/change-landing.js": {
    "imports": [
     "lib/landing-post.js"
@@ -10888,6 +11599,20 @@
     "lib/world-answer.js"
    ]
   },
+  "lib/climb/art.js": {
+   "imports": [
+    "lib/climb/engine.js"
+   ],
+   "importedBy": []
+  },
+  "lib/climb/engine.js": {
+   "imports": [
+    "lib/game-kit.js"
+   ],
+   "importedBy": [
+    "lib/climb/art.js"
+   ]
+  },
   "lib/clips.js": {
    "imports": [],
    "importedBy": [
@@ -11061,6 +11786,18 @@
     "skills/password.js",
     "skills/quick-tools.js",
     "skills/writing-aids.js"
+   ]
+  },
+  "lib/comet-chase/engine.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/verse-game/zones-a.js"
+   ],
+   "reachedBy": [
+    "lib/verse-game/zones-b.js",
+    "lib/verse-game/zones-c.js",
+    "lib/verse-game/zones-d.js",
+    "lib/verse-game/zones-e.js"
    ]
   },
   "lib/comments-ui.js": {
@@ -11683,6 +12420,7 @@
     "functions/api/clip.js",
     "functions/api/comments.js",
     "functions/api/daily-art.js",
+    "functions/api/echo-share.js",
     "functions/api/fanfic-hits.js",
     "functions/api/gallery.js",
     "functions/api/gen-data.js",
@@ -11913,6 +12651,69 @@
     "lib/world-answer.js"
    ]
   },
+  "lib/echo-bed-worklet.js": {
+   "imports": [
+    "lib/echo-bed.js"
+   ],
+   "importedBy": []
+  },
+  "lib/echo-bed.js": {
+   "imports": [
+    "lib/echo-dsp.js"
+   ],
+   "importedBy": [
+    "lib/echo-bed-worklet.js"
+   ]
+  },
+  "lib/echo-classify.js": {
+   "imports": [
+    "lib/echo-room.js"
+   ],
+   "importedBy": []
+  },
+  "lib/echo-dsp.js": {
+   "imports": [
+    "lib/audio-segment.js"
+   ],
+   "importedBy": [
+    "lib/echo-bed.js",
+    "lib/echo-room.js",
+    "lib/echo-scene.js"
+   ],
+   "reachedBy": [
+    "lib/echo-bed-worklet.js",
+    "lib/echo-classify.js"
+   ]
+  },
+  "lib/echo-light.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/echo-room.js": {
+   "imports": [
+    "lib/audio-segment.js",
+    "lib/echo-dsp.js"
+   ],
+   "importedBy": [
+    "lib/echo-classify.js"
+   ]
+  },
+  "lib/echo-scene.js": {
+   "imports": [
+    "lib/echo-dsp.js"
+   ],
+   "importedBy": []
+  },
+  "lib/echo-share.js": {
+   "imports": [],
+   "importedBy": [
+    "functions/api/echo-share.js"
+   ]
+  },
+  "lib/echo-store.js": {
+   "imports": [],
+   "importedBy": []
+  },
   "lib/echo-vault.js": {
    "imports": [
     "lib/tower.js"
@@ -12083,6 +12884,53 @@
     "lib/translate-docs.js"
    ],
    "importedBy": []
+  },
+  "lib/errand.js": {
+   "imports": [
+    "lib/buy-intent.js"
+   ],
+   "importedBy": [
+    "functions/api/answer.js",
+    "skills/list.js"
+   ],
+   "reachedBy": [
+    "functions/api/a2a.js",
+    "functions/api/apibot.js",
+    "functions/api/bench.js",
+    "functions/api/blueprint.js",
+    "functions/api/card-art.js",
+    "functions/api/clip.js",
+    "functions/api/daily-art.js",
+    "functions/api/feed.js",
+    "functions/api/gallery.js",
+    "functions/api/image.js",
+    "functions/api/local.js",
+    "functions/api/markets.js",
+    "functions/api/mcp.js",
+    "functions/api/meanings.js",
+    "functions/api/merge.js",
+    "functions/api/news.js",
+    "functions/api/podcasts.js",
+    "functions/api/rapvoice.js",
+    "functions/api/recipeimport.js",
+    "functions/api/recipes.js",
+    "functions/api/repo.js",
+    "functions/api/report.js",
+    "functions/api/scores.js",
+    "functions/api/sing.js",
+    "functions/api/sportsearch.js",
+    "functions/api/translate.js",
+    "functions/api/username.js",
+    "functions/api/watchalong.js",
+    "functions/api/weather.js",
+    "functions/api/workshop.js",
+    "functions/api/x402/[service].js",
+    "functions/meanings/index.js",
+    "lib/bench-asks.js",
+    "lib/world-answer.js",
+    "skills/list-tools.js",
+    "skills/tables.js"
+   ]
   },
   "lib/event-date.js": {
    "imports": [],
@@ -12850,14 +13698,30 @@
    "imports": [],
    "importedBy": [
     "lib/card-deck.js",
+    "lib/climb/engine.js",
+    "lib/orbit-arena/engine.js",
+    "lib/pong/engine.js",
     "lib/rally-rules.js",
+    "lib/sky-guard/engine.js",
+    "lib/skyway/engine.js",
+    "lib/starfall/engine.js",
     "skills/rally.js"
    ],
    "reachedBy": [
     "lib/card-frame.js",
     "lib/card-share.js",
+    "lib/climb/art.js",
     "lib/duel-rules.js",
+    "lib/pong/art.js",
+    "lib/sky-guard/art.js",
+    "lib/skyway/art.js",
     "lib/term-card.js",
+    "lib/verse-game/finale.js",
+    "lib/verse-game/zones-a.js",
+    "lib/verse-game/zones-b.js",
+    "lib/verse-game/zones-c.js",
+    "lib/verse-game/zones-d.js",
+    "lib/verse-game/zones-e.js",
     "skills/about-skill.js",
     "skills/collectible.js",
     "skills/duel.js",
@@ -12868,6 +13732,14 @@
     "skills/oracle.js",
     "skills/quick-tools.js",
     "skills/stage-image.js"
+   ]
+  },
+  "lib/game-links.js": {
+   "imports": [
+    "lib/page-pass.js"
+   ],
+   "importedBy": [
+    "functions/_middleware.js"
    ]
   },
   "lib/game-shelf.js": {
@@ -12988,6 +13860,7 @@
     "functions/_middleware.js",
     "functions/api/buy.js",
     "functions/api/page-pass.js",
+    "lib/game-links.js",
     "lib/versus-moved.js"
    ]
   },
@@ -13220,6 +14093,7 @@
     "lib/brain-host.js",
     "lib/change-landing.js",
     "lib/codestore-tick.js",
+    "lib/game-links.js",
     "lib/landing-auto-post.js",
     "lib/landing-post.js",
     "lib/landing-tick.js",
@@ -13535,6 +14409,7 @@
     "skills/figures.js",
     "skills/games.js",
     "skills/mini/ringer.js",
+    "skills/poker.js",
     "skills/ringer.js"
    ]
   },
@@ -13939,6 +14814,7 @@
     "lib/change-landing.js",
     "lib/codestore-tick.js",
     "lib/credits.js",
+    "lib/game-links.js",
     "lib/landing-auto-post.js",
     "lib/landing-post.js",
     "lib/landing-tick.js",
@@ -14150,6 +15026,7 @@
     "lib/daily-photo.js",
     "lib/duel-rules.js",
     "lib/fix-audit.js",
+    "lib/game-links.js",
     "lib/guard.js",
     "lib/landing-auto-post.js",
     "lib/landing-post.js",
@@ -14648,6 +15525,60 @@
     "lib/kanban-ui.js"
    ]
   },
+  "lib/kaypro/engine.js": {
+   "imports": [
+    "lib/kaypro/parser.js",
+    "lib/kaypro/rng.js"
+   ],
+   "importedBy": [
+    "lib/verse-game/zones-d.js"
+   ]
+  },
+  "lib/kaypro/parser.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/kaypro/engine.js"
+   ],
+   "reachedBy": [
+    "lib/verse-game/zones-d.js"
+   ]
+  },
+  "lib/kaypro/rng.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/kaypro/engine.js"
+   ],
+   "reachedBy": [
+    "lib/verse-game/zones-d.js"
+   ]
+  },
+  "lib/kaypro/world-rooms.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/kaypro/world.js"
+   ],
+   "reachedBy": [
+    "lib/verse-game/zones-d.js"
+   ]
+  },
+  "lib/kaypro/world-rules.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/kaypro/world.js"
+   ],
+   "reachedBy": [
+    "lib/verse-game/zones-d.js"
+   ]
+  },
+  "lib/kaypro/world.js": {
+   "imports": [
+    "lib/kaypro/world-rooms.js",
+    "lib/kaypro/world-rules.js"
+   ],
+   "importedBy": [
+    "lib/verse-game/zones-d.js"
+   ]
+  },
   "lib/keep-going.js": {
    "imports": [
     "lib/automations.js"
@@ -14821,6 +15752,7 @@
     "lib/daily-photo.js",
     "lib/duel-rules.js",
     "lib/fix-audit.js",
+    "lib/game-links.js",
     "lib/guard.js",
     "lib/landing-auto-post.js",
     "lib/landing-post.js",
@@ -15306,6 +16238,7 @@
    "imports": [],
    "importedBy": [
     "functions/api/whats-new.js",
+    "functions/whats-new/index.js",
     "lib/build-notice.js"
    ],
    "reachedBy": [
@@ -15489,6 +16422,62 @@
     "skills/tilt-mode.js",
     "skills/vector-field-mind.js",
     "skills/verse-brain.js"
+   ]
+  },
+  "lib/live-quote.js": {
+   "imports": [
+    "lib/markets.js"
+   ],
+   "importedBy": [
+    "lib/card-frame.js",
+    "skills/crypto.js",
+    "skills/invest.js",
+    "skills/stocks.js"
+   ],
+   "reachedBy": [
+    "functions/api/a2a.js",
+    "functions/api/answer.js",
+    "functions/api/apibot.js",
+    "functions/api/bench.js",
+    "functions/api/blueprint.js",
+    "functions/api/card-art.js",
+    "functions/api/clip.js",
+    "functions/api/daily-art.js",
+    "functions/api/feed.js",
+    "functions/api/gallery.js",
+    "functions/api/image.js",
+    "functions/api/local.js",
+    "functions/api/markets.js",
+    "functions/api/mcp.js",
+    "functions/api/meanings.js",
+    "functions/api/merge.js",
+    "functions/api/news.js",
+    "functions/api/podcasts.js",
+    "functions/api/rapvoice.js",
+    "functions/api/recipeimport.js",
+    "functions/api/recipes.js",
+    "functions/api/repo.js",
+    "functions/api/report.js",
+    "functions/api/scores.js",
+    "functions/api/sing.js",
+    "functions/api/sportsearch.js",
+    "functions/api/translate.js",
+    "functions/api/username.js",
+    "functions/api/watchalong.js",
+    "functions/api/weather.js",
+    "functions/api/workshop.js",
+    "functions/api/x402/[service].js",
+    "functions/meanings/index.js",
+    "lib/bench-asks.js",
+    "lib/duel-rules.js",
+    "lib/markets-card.js",
+    "lib/price-answer.js",
+    "lib/term-card.js",
+    "lib/world-answer.js",
+    "skills/about-skill.js",
+    "skills/duel.js",
+    "skills/forge-table.js",
+    "skills/merge.js"
    ]
   },
   "lib/load-later.js": {
@@ -15681,6 +16670,18 @@
     "skills/writing-aids.js"
    ]
   },
+  "lib/market-book-ui.js": {
+   "imports": [
+    "lib/market-book.js"
+   ],
+   "importedBy": []
+  },
+  "lib/market-book.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/market-book-ui.js"
+   ]
+  },
   "lib/markets-card.js": {
    "imports": [
     "lib/markets.js",
@@ -15735,11 +16736,13 @@
    "imports": [],
    "importedBy": [
     "functions/api/markets.js",
+    "lib/live-quote.js",
     "lib/markets-card.js",
     "lib/price-answer.js",
     "lib/report-run.js",
     "lib/report.js",
     "skills/crypto.js",
+    "skills/invest.js",
     "skills/stocks.js"
    ],
    "reachedBy": [
@@ -15776,7 +16779,14 @@
     "functions/api/x402/[service].js",
     "functions/meanings/index.js",
     "lib/bench-asks.js",
-    "lib/world-answer.js"
+    "lib/card-frame.js",
+    "lib/duel-rules.js",
+    "lib/term-card.js",
+    "lib/world-answer.js",
+    "skills/about-skill.js",
+    "skills/duel.js",
+    "skills/forge-table.js",
+    "skills/merge.js"
    ]
   },
   "lib/match-history.js": {
@@ -16286,6 +17296,7 @@
     "lib/daily-photo.js",
     "lib/duel-rules.js",
     "lib/fix-audit.js",
+    "lib/game-links.js",
     "lib/guard.js",
     "lib/image-gen.js",
     "lib/landing-auto-post.js",
@@ -17474,6 +18485,14 @@
     "skills/mind-field.js"
    ]
   },
+  "lib/orbit-arena/engine.js": {
+   "imports": [
+    "lib/game-kit.js"
+   ],
+   "importedBy": [
+    "lib/verse-game/zones-c.js"
+   ]
+  },
   "lib/own-card.js": {
    "imports": [
     "lib/repo-look.js"
@@ -17668,6 +18687,7 @@
     "lib/change-landing.js",
     "lib/codestore-tick.js",
     "lib/credits.js",
+    "lib/game-links.js",
     "lib/landing-auto-post.js",
     "lib/landing-post.js",
     "lib/landing-tick.js",
@@ -17763,6 +18783,7 @@
     "lib/bench-asks.js",
     "lib/brain-everywhere.js",
     "lib/brain-host.js",
+    "lib/game-links.js",
     "lib/verse-routines.js",
     "lib/versus-moved.js",
     "lib/world-answer.js",
@@ -17812,6 +18833,7 @@
     "functions/_middleware.js",
     "functions/api/buy.js",
     "functions/api/page-pass.js",
+    "lib/game-links.js",
     "lib/versus-moved.js"
    ]
   },
@@ -17914,6 +18936,7 @@
     "lib/change-landing.js",
     "lib/codestore-tick.js",
     "lib/credits.js",
+    "lib/game-links.js",
     "lib/landing-auto-post.js",
     "lib/landing-post.js",
     "lib/landing-tick.js",
@@ -18283,6 +19306,7 @@
     "lib/ai-check.js",
     "lib/bench-asks.js",
     "lib/buy-intent.js",
+    "lib/errand.js",
     "lib/layer/commerce-credits.js",
     "lib/layer/commerce-subs.js",
     "lib/price-lock.js",
@@ -18291,8 +19315,11 @@
     "lib/rails/registry.js",
     "lib/world-answer.js",
     "skills/buy-intent.js",
+    "skills/list-tools.js",
+    "skills/list.js",
     "skills/shop.js",
-    "skills/store.js"
+    "skills/store.js",
+    "skills/tables.js"
    ]
   },
   "lib/paypal.js": {
@@ -18570,6 +19597,20 @@
    "imports": [],
    "importedBy": [
     "skills/pointing-arrow.js"
+   ]
+  },
+  "lib/pong/art.js": {
+   "imports": [
+    "lib/pong/engine.js"
+   ],
+   "importedBy": []
+  },
+  "lib/pong/engine.js": {
+   "imports": [
+    "lib/game-kit.js"
+   ],
+   "importedBy": [
+    "lib/pong/art.js"
    ]
   },
   "lib/post-landing.js": {
@@ -19179,9 +20220,15 @@
     "lib/team-wake.js"
    ]
   },
-  "lib/r2-files.js": {
+  "lib/quick-hands/rules.js": {
    "imports": [],
    "importedBy": []
+  },
+  "lib/r2-files.js": {
+   "imports": [],
+   "importedBy": [
+    "functions/api/echo-share.js"
+   ]
   },
   "lib/rails/adapters.js": {
    "imports": [
@@ -19526,6 +20573,7 @@
     "functions/api/clip.js",
     "functions/api/comments.js",
     "functions/api/daily-art.js",
+    "functions/api/echo-share.js",
     "functions/api/gallery.js",
     "functions/api/gen-data.js",
     "functions/api/generators.js",
@@ -19928,6 +20976,111 @@
    ]
   },
   "lib/rival-page.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/rom-workbench/access.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/rom-workbench/core-adapter.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/rom-workbench/governor.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/rom-workbench/nes-core.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/rom-workbench/patch.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/rom-workbench/photo.js": {
+   "imports": [
+    "lib/rom-workbench/shaders-common.js",
+    "lib/rom-workbench/shaders-photo.js"
+   ],
+   "importedBy": [
+    "lib/rom-workbench/render.js"
+   ]
+  },
+  "lib/rom-workbench/ram-watcher.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/rom-workbench/render.js": {
+   "imports": [
+    "lib/rom-workbench/shaders-common.js",
+    "lib/rom-workbench/shaders.js",
+    "lib/rom-workbench/photo.js",
+    "lib/rom-workbench/scroll.js"
+   ],
+   "importedBy": []
+  },
+  "lib/rom-workbench/rom-shelf.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/rom-workbench/scroll.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/rom-workbench/render.js"
+   ]
+  },
+  "lib/rom-workbench/shader-fallback.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/rom-workbench/shaders-basic.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/rom-workbench/shaders.js"
+   ],
+   "reachedBy": [
+    "lib/rom-workbench/render.js"
+   ]
+  },
+  "lib/rom-workbench/shaders-common.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/rom-workbench/photo.js",
+    "lib/rom-workbench/render.js",
+    "lib/rom-workbench/shaders.js"
+   ]
+  },
+  "lib/rom-workbench/shaders-photo.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/rom-workbench/photo.js"
+   ],
+   "reachedBy": [
+    "lib/rom-workbench/render.js"
+   ]
+  },
+  "lib/rom-workbench/shaders-real.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/rom-workbench/shaders.js"
+   ],
+   "reachedBy": [
+    "lib/rom-workbench/render.js"
+   ]
+  },
+  "lib/rom-workbench/shaders.js": {
+   "imports": [
+    "lib/rom-workbench/shaders-common.js",
+    "lib/rom-workbench/shaders-basic.js",
+    "lib/rom-workbench/shaders-real.js"
+   ],
+   "importedBy": [
+    "lib/rom-workbench/render.js"
+   ]
+  },
+  "lib/rom-workbench/versepack.js": {
    "imports": [],
    "importedBy": []
   },
@@ -20738,6 +21891,16 @@
     "skills/routine.js"
    ]
   },
+  "lib/shop-stores.js": {
+   "imports": [],
+   "importedBy": [
+    "skills/list.js"
+   ],
+   "reachedBy": [
+    "skills/list-tools.js",
+    "skills/tables.js"
+   ]
+  },
   "lib/shortfall.js": {
    "imports": [],
    "importedBy": [
@@ -20956,6 +22119,20 @@
     "lib/void-cosmos.js"
    ]
   },
+  "lib/sky-guard/art.js": {
+   "imports": [
+    "lib/sky-guard/engine.js"
+   ],
+   "importedBy": []
+  },
+  "lib/sky-guard/engine.js": {
+   "imports": [
+    "lib/game-kit.js"
+   ],
+   "importedBy": [
+    "lib/sky-guard/art.js"
+   ]
+  },
   "lib/sky-math.js": {
    "imports": [],
    "importedBy": [
@@ -21039,6 +22216,20 @@
     "lib/mcp.js",
     "lib/team-mcp.js",
     "skills/time.js"
+   ]
+  },
+  "lib/skyway/art.js": {
+   "imports": [
+    "lib/skyway/engine.js"
+   ],
+   "importedBy": []
+  },
+  "lib/skyway/engine.js": {
+   "imports": [
+    "lib/game-kit.js"
+   ],
+   "importedBy": [
+    "lib/skyway/art.js"
    ]
   },
   "lib/snail-card.js": {
@@ -21599,6 +22790,35 @@
    "imports": [],
    "importedBy": []
   },
+  "lib/starcode/engine.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/verse-game/zones-e.js"
+   ]
+  },
+  "lib/starcode/words.js": {
+   "imports": [],
+   "importedBy": []
+  },
+  "lib/starfall/engine.js": {
+   "imports": [
+    "lib/game-kit.js"
+   ],
+   "importedBy": [
+    "lib/verse-game/finale.js",
+    "lib/verse-game/zones-a.js"
+   ],
+   "reachedBy": [
+    "lib/verse-game/zones-b.js",
+    "lib/verse-game/zones-c.js",
+    "lib/verse-game/zones-d.js",
+    "lib/verse-game/zones-e.js"
+   ]
+  },
+  "lib/starfall/tower.js": {
+   "imports": [],
+   "importedBy": []
+  },
   "lib/stars.js": {
    "imports": [],
    "importedBy": [
@@ -21895,6 +23115,7 @@
     "functions/store/subscription/[id].js",
     "lib/bench-asks.js",
     "lib/buy-intent.js",
+    "lib/errand.js",
     "lib/layer/commerce-credits.js",
     "lib/layer/commerce-subs.js",
     "lib/price-lock.js",
@@ -21903,8 +23124,11 @@
     "lib/rails/registry.js",
     "lib/world-answer.js",
     "skills/buy-intent.js",
+    "skills/list-tools.js",
+    "skills/list.js",
     "skills/shop.js",
-    "skills/store.js"
+    "skills/store.js",
+    "skills/tables.js"
    ]
   },
   "lib/store.js": {
@@ -21962,11 +23186,15 @@
     "functions/api/x402/[service].js",
     "functions/meanings/index.js",
     "lib/bench-asks.js",
+    "lib/errand.js",
     "lib/layer/commerce-subs.js",
     "lib/rails/registry.js",
     "lib/world-answer.js",
     "skills/buy-intent.js",
-    "skills/shop.js"
+    "skills/list-tools.js",
+    "skills/list.js",
+    "skills/shop.js",
+    "skills/tables.js"
    ]
   },
   "lib/story.js": {
@@ -22224,11 +23452,14 @@
   "lib/table-tools.js": {
    "imports": [],
    "importedBy": [
+    "lib/blackjack-rules.js",
     "skills/gamebox.js",
     "skills/monopoly.js"
    ],
    "reachedBy": [
-    "skills/games.js"
+    "skills/blackjack-table.js",
+    "skills/games.js",
+    "skills/poker.js"
    ]
   },
   "lib/talk-memory.js": {
@@ -23873,6 +25104,7 @@
     "lib/change-landing.js",
     "lib/codestore-tick.js",
     "lib/credits.js",
+    "lib/game-links.js",
     "lib/landing-auto-post.js",
     "lib/landing-post.js",
     "lib/landing-tick.js",
@@ -24215,6 +25447,98 @@
    "imports": [],
    "importedBy": []
   },
+  "lib/verse-game/art-more.js": {
+   "imports": [
+    "lib/verse-game/art.js"
+   ],
+   "importedBy": [
+    "lib/verse-game/finale.js",
+    "lib/verse-game/zones-c.js",
+    "lib/verse-game/zones-d.js"
+   ]
+  },
+  "lib/verse-game/art-puzzle.js": {
+   "imports": [
+    "lib/verse-game/art.js"
+   ],
+   "importedBy": [
+    "lib/verse-game/finale.js",
+    "lib/verse-game/zones-e.js"
+   ]
+  },
+  "lib/verse-game/art.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/verse-game/art-more.js",
+    "lib/verse-game/art-puzzle.js",
+    "lib/verse-game/finale.js",
+    "lib/verse-game/zones-a.js",
+    "lib/verse-game/zones-b.js",
+    "lib/verse-game/zones-c.js",
+    "lib/verse-game/zones-d.js",
+    "lib/verse-game/zones-e.js"
+   ]
+  },
+  "lib/verse-game/finale.js": {
+   "imports": [
+    "lib/starfall/engine.js",
+    "lib/verse-game/art.js",
+    "lib/verse-game/art-more.js",
+    "lib/verse-game/art-puzzle.js"
+   ],
+   "importedBy": []
+  },
+  "lib/verse-game/zones-a.js": {
+   "imports": [
+    "lib/starfall/engine.js",
+    "lib/comet-chase/engine.js",
+    "games/void-breaker/rules.js",
+    "lib/verse-game/art.js"
+   ],
+   "importedBy": [
+    "lib/verse-game/zones-b.js",
+    "lib/verse-game/zones-c.js",
+    "lib/verse-game/zones-d.js",
+    "lib/verse-game/zones-e.js"
+   ]
+  },
+  "lib/verse-game/zones-b.js": {
+   "imports": [
+    "lib/bowling/physics.js",
+    "lib/baseball/engine.js",
+    "lib/verse-game/art.js",
+    "lib/verse-game/zones-a.js"
+   ],
+   "importedBy": []
+  },
+  "lib/verse-game/zones-c.js": {
+   "imports": [
+    "lib/orbit-arena/engine.js",
+    "lib/verse-game/art-more.js",
+    "lib/verse-game/art.js",
+    "lib/verse-game/zones-a.js"
+   ],
+   "importedBy": []
+  },
+  "lib/verse-game/zones-d.js": {
+   "imports": [
+    "lib/kaypro/engine.js",
+    "lib/kaypro/world.js",
+    "lib/verse-game/art.js",
+    "lib/verse-game/art-more.js",
+    "lib/verse-game/zones-a.js"
+   ],
+   "importedBy": []
+  },
+  "lib/verse-game/zones-e.js": {
+   "imports": [
+    "lib/starcode/engine.js",
+    "lib/verse-game/art-puzzle.js",
+    "lib/verse-game/art.js",
+    "lib/verse-game/zones-a.js"
+   ],
+   "importedBy": []
+  },
   "lib/verse-guards.js": {
    "imports": [
     "lib/house-loops.js"
@@ -24531,6 +25855,23 @@
     "lib/post-landing.js",
     "lib/team-crew-run.js",
     "lib/team-rally.js"
+   ]
+  },
+  "lib/verse-version.js": {
+   "imports": [],
+   "importedBy": [
+    "functions/api/version.js",
+    "functions/api/whats-new.js",
+    "functions/whats-new/index.js",
+    "lib/build-notice.js"
+   ],
+   "reachedBy": [
+    "functions/api/automations/tick.js",
+    "functions/api/build-updates.js",
+    "functions/api/shopper.js",
+    "functions/shopper/[[path]].js",
+    "lib/mystery-shopper.js",
+    "lib/verse-routines.js"
    ]
   },
   "lib/verse-wallet-address.js": {
@@ -24912,6 +26253,7 @@
     "lib/bench-asks.js",
     "lib/change-landing.js",
     "lib/codestore-tick.js",
+    "lib/game-links.js",
     "lib/landing-auto-post.js",
     "lib/landing-post.js",
     "lib/landing-tick.js",
@@ -25313,6 +26655,7 @@
     "lib/change-landing.js",
     "lib/codestore-tick.js",
     "lib/credits.js",
+    "lib/game-links.js",
     "lib/landing-auto-post.js",
     "lib/landing-post.js",
     "lib/landing-tick.js",
@@ -25925,6 +27268,17 @@
    "imports": [],
    "importedBy": []
   },
+  "skills/blackjack-table.js": {
+   "imports": [
+    "lib/blackjack-rules.js"
+   ],
+   "importedBy": [
+    "skills/poker.js"
+   ],
+   "reachedBy": [
+    "skills/games.js"
+   ]
+  },
   "skills/boards.js": {
    "imports": [],
    "importedBy": []
@@ -26077,6 +27431,12 @@
    "imports": [
     "lib/ask-text.js",
     "skills/walker.js"
+   ],
+   "importedBy": []
+  },
+  "skills/cat-translator.js": {
+   "imports": [
+    "lib/cat-intent.js"
    ],
    "importedBy": []
   },
@@ -26498,7 +27858,8 @@
   },
   "skills/crypto.js": {
    "imports": [
-    "lib/markets.js"
+    "lib/markets.js",
+    "lib/live-quote.js"
    ],
    "importedBy": [
     "lib/markets-card.js",
@@ -26896,6 +28257,10 @@
     "skills/mind-field-mode.js",
     "skills/mind-field.js"
    ]
+  },
+  "skills/echo-rooms.js": {
+   "imports": [],
+   "importedBy": []
   },
   "skills/eclipse.js": {
    "imports": [
@@ -27325,7 +28690,8 @@
     "skills/poker.js",
     "skills/fireworks.js",
     "skills/rack.js",
-    "skills/eightball.js"
+    "skills/eightball.js",
+    "skills/instant-game.js"
    ],
    "importedBy": []
   },
@@ -27779,6 +29145,7 @@
   "skills/howto.js": {
    "imports": [],
    "importedBy": [
+    "skills/poker.js",
     "skills/side-card.js"
    ],
    "reachedBy": [
@@ -27799,7 +29166,6 @@
     "skills/monopoly.js",
     "skills/moon.js",
     "skills/othello.js",
-    "skills/poker.js",
     "skills/rack.js",
     "skills/rebuild-map.js",
     "skills/ringer.js",
@@ -27881,6 +29247,12 @@
    "imports": [],
    "importedBy": []
   },
+  "skills/instant-game.js": {
+   "imports": [],
+   "importedBy": [
+    "skills/games.js"
+   ]
+  },
   "skills/intent.js": {
    "imports": [
     "lib/plan.js",
@@ -27905,6 +29277,13 @@
     "lib/ask-text.js",
     "skills/forge-rules.js",
     "lib/prints.js"
+   ],
+   "importedBy": []
+  },
+  "skills/invest.js": {
+   "imports": [
+    "lib/markets.js",
+    "lib/live-quote.js"
    ],
    "importedBy": []
   },
@@ -28142,6 +29521,8 @@
   "skills/list.js": {
    "imports": [
     "skills/notepad.js",
+    "lib/errand.js",
+    "lib/shop-stores.js",
     "lib/list-goal.js",
     "skills/soundscape.js",
     "skills/timer.js",
@@ -28455,6 +29836,12 @@
    "imports": [],
    "importedBy": []
   },
+  "skills/mini/card-felt.js": {
+   "imports": [],
+   "importedBy": [
+    "skills/mini/poker.js"
+   ]
+  },
   "skills/mini/checkers.js": {
    "imports": [
     "skills/mini/tabletop.js"
@@ -28591,7 +29978,8 @@
   },
   "skills/mini/poker.js": {
    "imports": [
-    "skills/mini/tabletop.js"
+    "skills/mini/tabletop.js",
+    "skills/mini/card-felt.js"
    ],
    "importedBy": []
   },
@@ -29277,8 +30665,11 @@
   "skills/poker.js": {
    "imports": [
     "lib/load-later.js",
+    "skills/howto.js",
     "skills/poker-rules.js",
-    "skills/lift3d.js"
+    "skills/lift3d.js",
+    "skills/blackjack-table.js",
+    "skills/scene3d.js"
    ],
    "importedBy": [
     "skills/games.js"
@@ -29310,7 +30701,8 @@
   },
   "skills/poster.js": {
    "imports": [
-    "skills/films.js"
+    "skills/films.js",
+    "lib/birthday-card.js"
    ],
    "importedBy": []
   },
@@ -29807,7 +31199,8 @@
    ],
    "importedBy": [
     "skills/draw.js",
-    "skills/figures.js"
+    "skills/figures.js",
+    "skills/poker.js"
    ],
    "reachedBy": [
     "skills/games.js",
@@ -30416,7 +31809,8 @@
   "skills/stocks.js": {
    "imports": [
     "lib/markets.js",
-    "lib/empty-state.js"
+    "lib/empty-state.js",
+    "lib/live-quote.js"
    ],
    "importedBy": [
     "lib/markets-card.js",

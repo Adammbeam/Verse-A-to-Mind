@@ -7,16 +7,16 @@ Written by `node tools/parity.mjs --write` from the feature rows in `tools/parit
 - Live scan: 2026-10-28, HTTP 403, page title "Stooq"
 - History: [docs/HISTORY/stooq.com.md](../HISTORY/stooq.com.md)
 
-**Match: 67%**: 6 have, 0 partial, 1 missing, 2 unreviewed, of 9 features.
+**Match: 78%**: 7 have, 0 partial, 0 missing, 2 unreviewed, of 9 features.
 
 | Feature | Area | Verse | Evidence on the original | Evidence in Verse |
 | --- | --- | --- | --- | --- |
 | As much content as the original (the counts are not compared yet) | Content | unreviewed | every site of this kind offers it | not studied yet |
-| A quote page for any stock | Quotes | have | every site of this kind offers it | void-live-deploy/markets/index.html:93 `e="submit" class="go" id="go">Get quote</button><span class="note" id="fnote" role="status` |
-| Price charts with ranges | Charts | have | every site of this kind offers it | void-live-deploy/markets/index.html:115 `ta-r="5y" aria-pressed="false">5Y</button><button type="button" data-r="max" aria-pressed=` |
-| Indices, currencies and crypto | Markets | have | every site of this kind offers it | void-live-deploy/markets/index.html:97 `<div id="strip" aria-label="Indices, crypto and currencies">` |
-| Top gainers and losers | Markets | have | every site of this kind offers it | void-live-deploy/markets/index.html:159 `<h2 id="mvH">Top movers</h2>` |
-| A watchlist | Personal | have | every site of this kind offers it | void-live-deploy/markets/index.html:131 `="watch" aria-pressed="false">Add to watchlist</button>` |
-| Market news | News | have | every site of this kind offers it | void-live-deploy/markets/index.html:149 `"repWrap" aria-pressed="true">Market wrap</button><button type="button" id="repWhy" aria-p` |
-| Historical prices to download | Data | missing | studied by hand: stooq.com offers this (https://stooq.com/) | no sign of it in the source of /markets/ |
+| A quote page for any stock | Quotes | have | every site of this kind offers it | void-live-deploy/markets/index.html:95 `e="submit" class="go" id="go">Get quote</button><span class="note" id="fnote" role="status` |
+| Price charts with ranges | Charts | have | every site of this kind offers it | void-live-deploy/markets/index.html:117 `ta-r="5y" aria-pressed="false">5Y</button><button type="button" data-r="max" aria-pressed=` |
+| Indices, currencies and crypto | Markets | have | every site of this kind offers it | void-live-deploy/markets/index.html:99 `<div id="strip" aria-label="Indices, crypto and currencies">` |
+| Top gainers and losers | Markets | have | every site of this kind offers it | void-live-deploy/markets/index.html:163 `<h2 id="mvH">Top movers</h2>` |
+| A watchlist | Personal | have | every site of this kind offers it | void-live-deploy/markets/index.html:133 `="watch" aria-pressed="false">Add to watchlist</button>` |
+| Market news | News | have | every site of this kind offers it | void-live-deploy/markets/index.html:151 `"repWrap" aria-pressed="true">Market wrap</button><button type="button" id="repWhy" aria-p` |
+| Historical prices to download | Data | have | studied by hand: stooq.com offers this (https://stooq.com/) | void-live-deploy/lib/market-book-ui.js:31 `)), download: 'verse-portfolio.csv' }); document.body.append(a); a.click(); a.remove(); }` |
 | Its live pages could not be read (HTTP 403), so its own menus and settings are not studied yet | Unreviewed | unreviewed | the live scan of https://stooq.com/ | not compared yet |
