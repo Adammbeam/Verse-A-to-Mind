@@ -27,6 +27,7 @@ const STANDALONE_IDS = new Set([
   'orbit-arena',
   'sky-guard',
   'skyway',
+  'climb',
 ]);
 const ASK_ONLY_IDS = new Set(['quiz', 'math', 'reaction', 'typing']);
 const PREFIX_RE = /^(?:please\s+)?(?:(?:let'?s|lets|can i|could i|i want to|wanna)\s+)?(?:(play|open|start|launch|try)\s+)?(?:a\s+|an\s+|the\s+)?(?:game\s+of\s+)?/i;

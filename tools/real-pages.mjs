@@ -749,6 +749,17 @@ SPECS['/games/orbit-arena/'] = async (t) => {
   t.ok(k.mode === 'tanks' && k.walls.length > 4 && k.clock < 136, 'Tank Maze runs in a maze on its clock');
   await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.orbitArena.paused), 'pause works');
 };
+// /games/climb/: a platform game on a canvas: Story starts in the Treehouse, the arrows run, Space jumps, the Dojo stage opens, pause works
+SPECS['/games/climb/'] = async (t) => {
+  await t.p.reload();
+  await t.p.waitForFunction(() => !!window.verseClimb, null, { timeout: 10000 });
+  await t.p.click('[data-mode="story"]'); const x0 = await t.p.evaluate(() => window.verseClimb.state.me.x);
+  await t.p.keyboard.down('ArrowRight'); await t.p.waitForTimeout(500); await t.p.keyboard.up('ArrowRight'); await t.p.keyboard.press('Space'); await t.p.waitForTimeout(150);
+  const s = await t.p.evaluate(() => window.verseClimb.state);
+  t.ok(s.stage === 'tower' && s.me.x > x0 + 20 && s.stats.jumps >= 1, 'the explorer ran and jumped in the Treehouse');
+  await t.p.evaluate(() => window.verseClimb.stage('dojo')); t.ok((await t.p.evaluate(() => window.verseClimb.state.stage)) === 'dojo', 'the Dojo opens');
+  await t.p.click('#pause'); t.ok(await t.p.evaluate(() => window.verseClimb.paused), 'pause works');
+};
 // /games/skyway/: a scrolling flyer on a canvas: Raid starts it, the course scrolls, Space fires, the arrows steer, pause works
 SPECS['/games/skyway/'] = async (t) => {
   await t.p.reload();
