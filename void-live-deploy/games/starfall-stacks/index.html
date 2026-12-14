@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" class="vs-tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Starfall Stacks · Verse</title>
+<link rel="canonical" href="https://a-to-mind.com/games/starfall-stacks/">
+<meta property="og:title" content="Starfall Stacks">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="description" content="Starfall Stacks: catch falling star shards and pack them into full lines. Hold, five next shards, a landing ghost, twists, combos, Marathon, Sprint 40, Ultra 2:00, Zen and a daily seed. Saves on this device.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#07060f;color:#f2eeff;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
+  body{display:flex;flex-direction:column;height:100dvh;max-width:920px;margin:0 auto;padding:6px 8px env(safe-area-inset-bottom)}
+  a,button{font:inherit;font-size:14px;color:#f2eeff;background:#1a1633;border:1px solid #7aa7ff;border-radius:10px;padding:0 10px;min-height:44px;min-width:44px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  button[aria-pressed="true"]{background:#7aa7ff;color:#07060f}
+  .bar{display:flex;gap:6px;flex:none}.bar a,.bar button{white-space:nowrap;flex:none}
+  @media (max-width:600px){.bar{justify-content:space-between;gap:4px}.bar a,.bar button{padding:0 8px;font-size:13px}}
+  h1{font-size:18px;margin:6px 0 0;display:flex;gap:8px;align-items:baseline;flex:none}
+  h1 small{font-size:13px;font-weight:400;color:#b9b3d9}
+  #how{margin:2px 0;font-size:13px;color:#cfc8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+  .hud{display:flex;gap:12px;font-weight:700;font-size:14px;flex:none;flex-wrap:wrap}
+  #stage{flex:1;min-height:0;position:relative;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+  #c{display:block;border-radius:10px;background:#05040c}
+  #overlay,#panel{position:absolute;inset:auto 8px;max-width:360px;margin:auto;background:#12102aee;border:2px solid #a58bff;border-radius:14px;padding:14px 16px;text-align:center}
+  #overlay h2,#panel h2{margin:0 0 6px;font-size:20px}
+  #overlay p,#panel p{margin:0 0 10px;font-size:14px;color:#d9d3f7}
+  .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  #panel{text-align:left;max-height:90%;overflow:auto}#panel table{width:100%;font-size:14px;border-collapse:collapse}#panel td{padding:2px 4px}#panel td+td{text-align:right;font-weight:700}
+  #panel label{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin:6px 0}
+  #live{flex:none;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:12px;color:#d9d3f7;margin-top:4px}
+  #pad{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px auto 4px;width:min(100%,420px)}
+  #pad button{font-size:18px;border-radius:12px;min-height:50px}
+  #pad .hd{border-color:#ffd86b}#pad #sound{font-size:14px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="bar"><a href="/arcade/" aria-label="Back to the Arcade">←</a><button id="pause" aria-label="Pause">Pause</button><button id="mode" aria-label="Change mode">Marathon</button><button id="daily" aria-pressed="false">Daily</button><button id="stats">Stats</button><button id="new">New</button></div>
+<h1>Starfall Stacks <small id="sub">Marathon</small></h1>
+<p id="how">Fill lines. Tap turns, drag moves, flick down drops.</p>
+<div class="hud"><span id="score">Score 0</span><span id="lines">Lines 0</span><span id="level">Level 1</span><span id="clock">0:00</span><span id="best">Best 0</span></div>
+<div id="stage"><canvas id="c" width="360" height="440" aria-label="Starfall Stacks well"></canvas>
+<div id="overlay"><h2>Starfall Stacks</h2><p>Pack falling star shards into full lines. Twist the T into tight gaps and chain clears for big points.</p>
+<div class="row"><button id="resume" hidden>Resume</button><button data-mode="marathon">Marathon</button><button data-mode="sprint">Sprint 40</button><button data-mode="ultra">Ultra 2:00</button><button data-mode="zen">Zen</button><button data-mode="daily">Daily seed</button></div></div>
+<div id="panel" hidden></div></div>
+<div id="live" aria-live="off"></div>
+<div id="pad"><button id="b-hold" data-k="hold">Hold</button><button data-k="ccw" aria-label="Turn left">⟲</button><button data-k="cw" aria-label="Turn right">⟳</button><button class="hd" data-k="hard" aria-label="Drop">Drop</button><button data-k="left" aria-label="Left">←</button><button data-k="soft" aria-label="Down">↓</button><button data-k="right" aria-label="Right">→</button><button id="sound">Sound off</button></div>
+<script type="module" src="/games/starfall-stacks/app.js"></script>
+<script type="module" src="/keep-screen.js"></script>
+</body>
+</html>
