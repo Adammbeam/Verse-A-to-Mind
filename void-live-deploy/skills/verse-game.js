@@ -31,9 +31,14 @@ function norm(text) {
 }
 
 /** the Verse game from lib/arcade-list.js that an ask names, or null. Pure. */
+// like games were combined into one: these old names open the game that absorbed them, on that mode
+const MERGED = { 'maze dash': ['comet-chase', 'dash'], 'stack tower': ['starfall-stacks', 'tower'] };
+
 export function verseGameOf(text, games = GAMES) {
   const raw = norm(text);
   if (!raw || raw.length > 60 || NOT_GAME_RE.test(raw)) return null;
+  const named = raw.replace(PREFIX_RE, '').replace(TRAILER_RE, '').replace(/\s+game$/, '').trim();
+  if (MERGED[named]) { const [id, mode] = MERGED[named], into = (games || []).find((g) => g && g.id === id); if (into) return { ...into, where: into.where + '?mode=' + mode }; }
   const pm = PREFIX_RE.exec(raw);
   const hasPlayVerb = !!(pm && pm[1]);
   let stem = raw.slice(pm ? pm[0].length : 0).replace(TRAILER_RE, '').trim();

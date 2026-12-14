@@ -37,8 +37,8 @@ test('every game in GAMES reaches a Verse game skill when asked with "play <name
 });
 
 test('verseGameOf matches standalone games cleanly and rejects look-alikes', () => {
-  assert.equal(verseGameOf('play maze dash')?.id, 'maze-dash');
-  assert.equal(verseGameOf('open stack tower')?.id, 'stack-tower');
+  assert.equal(verseGameOf('play maze dash')?.id, 'comet-chase'); // Maze Dash is Comet Chase's Dash mode now
+  assert.equal(verseGameOf('open stack tower')?.id, 'starfall-stacks'); // Stack Tower is Starfall Stacks' Tower mode now
   assert.equal(verseGameOf('Voidspire Descent')?.id, 'roguelike');
   assert.equal(verseGameOf('play verse jrpg')?.id, 'jrpg');
   assert.equal(verseGameOf('play reaction time')?.id, 'reaction');
@@ -54,7 +54,7 @@ test('run embeds /games/* in a playable card and delegates /?q= games via stage.
     showPage(fn) { const el = { dataset: {}, innerHTML: '' }; fn(el); html = el.innerHTML; return el; },
   });
   assert.equal(r1, 'verse-game');
-  assert.match(html, /<iframe src="\/games\/maze-dash\/"/);
+  assert.match(html, /<iframe src="\/games\/comet-chase\/\?mode=dash"/);
   assert.match(html, /All 38 games/);
 
   const asked = [];
