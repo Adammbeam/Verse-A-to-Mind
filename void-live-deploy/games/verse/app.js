@@ -33,7 +33,7 @@ function beep(f = 440, d = 0.08, type = 'square', v = 0.04) {
 // ---- what a zone can reach: the shared run ----
 const api = {
   W, H: ZH, still, beep,
-  get t() { return clock; }, get speed() { return run ? run.speed : 1; }, get lap() { return run ? run.lap : 1; }, get left() { return run ? run.left : 0; },
+  get t() { return clock; }, get seed() { return run ? run.seed : 1; }, get speed() { return run ? run.speed : 1; }, get lap() { return run ? run.lap : 1; }, get left() { return run ? run.left : 0; },
   rand: () => (run ? run.rand() : Math.random()),
   score(pts, x, y, label) { if (!run) return 0; const v = Math.round(pts * run.mult); run.score += v; run.zonePts += v; if (run.score >= run.nextLife) { run.lives = Math.min(6, run.lives + 1); run.nextLife += 25000; pop(W / 2, 120, '1UP', '#5dff9b'); beep(990, 0.2); }
     if (x != null) pop(x, y + TOP, label || '+' + v, '#fff'); return v; },
@@ -69,7 +69,7 @@ function nextZone() {
   run.lap = 1 + Math.floor(run.index / per); run.speed = Math.min(2.2, 1 + (run.lap - 1) * (run.mode === 'endless' ? 0.2 : 0.25) + (run.index % per) * 0.03);
   const def = id === 'finale' ? FINALE : ZONES.find((z) => z.id === id);
   const prev = zone; zone = def.make(api); zone.def = def;
-  run.left = id === 'finale' ? 70 : Math.max(18, Math.round(34 - (run.speed - 1) * 16)); run.total = run.left; run.zonePts = 0; run.ending = null;
+  run.left = id === 'finale' ? 70 : Math.round(Math.max(18, 34 - (run.speed - 1) * 16) * (def.time || 1)); run.total = run.left; run.zonePts = 0; run.ending = null;
   const carry = run.carry; zone.start(carry || { debris: 0, kind: null, from: null });
   if (prev) { run.phase = 'hop'; hop = { t: 0, dur: still ? 0.9 : 1.7, from: prev.def, to: def, carry, text: carry && carry.debris ? (zone.crossText ? zone.crossText(carry) : '') : '', speedUp: run.index % per === 0 && run.lap > 1 }; beep(330, 0.3, 'sawtooth', 0.03); }
   else run.phase = 'zone';
@@ -104,6 +104,7 @@ function press(k) {
 }
 function release(k) { if (run && zone && zone.release) zone.release(k); }
 addEventListener('keydown', (e) => {
+  if (zone && zone.type && run && run.phase === 'zone' && !paused && !run.ending && e.code !== 'Escape' && !e.ctrlKey && !e.metaKey) { if (e.key === '*') press('star'); else if (zone.type(e.key)) e.preventDefault(); return; } // a typing planet takes the keys
   if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
   const k = KEYS[e.code]; if (!k) return; e.preventDefault(); if (!e.repeat) press(k);
 });
@@ -151,7 +152,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused) clock += dt;
   const sx = shakeT > 0 ? (Math.random() - 0.5) * 8 * shakeT : 0, sy = shakeT > 0 ? (Math.random() - 0.5) * 8 * shakeT : 0; shakeT = Math.max(0, shakeT - dt);
   g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); g.translate(sx, sy);
-  if (!run) { sky(g, W, H, clock, 265, 0, still); ZONES.forEach((z, i) => z.icon && z.icon(g, W / 2 + (i - (ZONES.length - 1) / 2) * 52, H * 0.42, clock)); }
+  if (!run) { sky(g, W, H, clock, 265, 0, still); const per = Math.ceil(ZONES.length / Math.ceil(ZONES.length / 6)); ZONES.forEach((z, i) => { const row = Math.floor(i / per), n = Math.min(per, ZONES.length - row * per); z.icon && z.icon(g, W / 2 + ((i % per) - (n - 1) / 2) * 54, H * 0.8 + row * 48, clock); }); }
   else if (run.phase === 'hop') {
     hop.t += paused ? 0 : dt; const k = Math.min(1, hop.t / hop.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
     world(g, W, H, clock, hop.to.id, hop.to.hue, still ? 0 : Math.sin(k * Math.PI), still);
@@ -183,7 +184,7 @@ function fit() {
 addEventListener('resize', fit); fit();
 
 // ---- zones: each file adds its planets; one that is missing just is not on the route ----
-for (const f of ['/lib/verse-game/zones-a.js', '/lib/verse-game/zones-b.js', '/lib/verse-game/finale.js']) { try { const m = await import(f); if (m.ZONES) ZONES.push(...m.ZONES); if (m.FINALE) FINALE = m.FINALE; } catch (err) { console.warn('verse game: ' + f + ' not loaded', err); } }
+for (const f of ['/lib/verse-game/zones-a.js', '/lib/verse-game/zones-b.js', '/lib/verse-game/zones-c.js', '/lib/verse-game/zones-d.js', '/lib/verse-game/finale.js']) { try { const m = await import(f); if (m.ZONES) ZONES.push(...m.ZONES); if (m.FINALE) FINALE = m.FINALE; } catch (err) { console.warn('verse game: ' + f + ' not loaded', err); } }
 requestAnimationFrame(frame);
 
 // for agents and tests: the whole run, and the same presses a player makes

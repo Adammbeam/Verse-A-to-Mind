@@ -1,14 +1,20 @@
 // Verse's last planet, Supernova Medley: every game at once. Verse Breaker's cruiser bats a bowling-ball planet; Starfall shards fall and
 // lock into the wall (turn them with up, full rows clear); a Bowling rack stands behind them; Comet Chase wisps drift through and turn pale
 // when you gather stardust; time a Baseball swing as the ball meets the cruiser for a piercing hit; and the star serpent is the boss.
+// Later planets join in: Orbit Arena's star bends the ball (slingshot past it), Memory Pairs cards hang by the rack (hit two that match),
+// and Beacon Keeper narrates on a green screen: clear a line and a brass key falls; catch it to light the Beacon.
 import { cellsOf, KINDS } from '../starfall/engine.js';
-import { PAL, gem, wisp, cruiser, planetBall, pin, serpent, glowText } from './art.js';
+import { PAL, gem, wisp, cruiser, planetBall, pin, serpent, glowText, rr } from './art.js';
+import { sun, card, FACES, brassKey } from './art-more.js';
+const WX = 180, WY = 405, TELL = { line: 'You clear a line. A brass key falls.', head: 'You strike the serpent on the head. It hisses.', pair: 'The two cards match. They fade, pleased.', sling: 'The star swings you round.', strike: 'Every pin falls. Somewhere, a crowd cheers.', key: 'You catch the key. The Beacon blazes!', lost: 'The ball is lost in the dark.' };
 
 function medley(api) {
   const CW = 28, COLS = 12, ROWS = 8, gx = 12, gy = 96, PY = 500, R = 8;
   const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
   let px = 180, held = { left: false, right: false }, ball = { x: 180, y: PY - 14, vx: 0, vy: 0, stuck: true, trail: [] }, fall = null, fallT = 0, swingT = -9, pierce = 0, dust = [], dustN = 0, pale = 0, chain = 0;
-  let pins = [], snake = [], sT = 0, snakeHP = 0, cleared = false, stun = 0, rows = 0;
+  let pins = [], snake = [], sT = 0, snakeHP = 0, cleared = false, stun = 0, rows = 0, keys = [], tell = 'You are in the Supernova Medley. Everything is here.', freeze = 0, lit = 0, slung = false, flips = [], cards = [];
+  const deal = () => { const f = [Math.floor(api.rand() * FACES.length), 0]; f[1] = (f[0] + 1 + Math.floor(api.rand() * 10)) % FACES.length; const d = [f[0], f[0], f[1], f[1]].sort(() => api.rand() - 0.5); cards = d.map((face, i) => ({ face, x: [22, 60, 274, 312][i], y: 34, up: 0, want: 0, gone: false })); };
+  const say = (k) => { tell = TELL[k] || k; }; deal();
   const wisps = [0, 1].map((i) => ({ x: 80 + i * 200, y: 300, c: ['#ff5d73', '#39e0c8'][i], t: i * 3 }));
   const rack = () => { pins = [0, 1, 2, 3].flatMap((r) => Array.from({ length: r + 1 }, (_, k) => ({ x: 180 + (k - r / 2) * 22, y: 70 - r * 14, up: true, tilt: 0, vx: 0 }))); };
   rack(); for (let i = 0; i < 16; i++) snake.push([180 - i * 14, 230]); snakeHP = snake.length;
@@ -17,8 +23,8 @@ function medley(api) {
   const serve = () => { ball = { x: px, y: PY - 14, vx: 0, vy: 0, stuck: true, trail: [] }; };
   const go = () => { const v = 320 * Math.min(1.4, api.speed); ball.vx = (api.rand() - 0.5) * v; ball.vy = -v; ball.stuck = false; };
   function lockFall() { for (const [x, y] of cellsOf(fall.kind, fall.rot, fall.x, fall.y)) if (y >= 0) grid[y][x] = fall.kind; fall = null;
-    for (let y = ROWS - 1; y >= 0; y--) if (grid[y].every(Boolean)) { grid.splice(y, 1); grid.unshift(Array(COLS).fill(null)); rows++; y++; api.score(800, 180, gy + y * CW, 'Line!'); api.good(0.3); api.burst(180, gy + y * CW, '#fff', 24, 220); } }
-  function hitSnake(i) { const [x, y] = snake[i]; if (i === 0) { snake.splice(-2, 2); api.score(600, x, y, 'Head!'); api.shake(0.2); } else { snake.pop(); api.score(150, x, y); } api.burst(x, y, '#5dff9b', 14, 160); api.good(0.15); api.beep(500, 0.06);
+    for (let y = ROWS - 1; y >= 0; y--) if (grid[y].every(Boolean)) { grid.splice(y, 1); grid.unshift(Array(COLS).fill(null)); rows++; y++; api.score(800, 180, gy + y * CW, 'Line!'); keys.push({ x: 40 + api.rand() * 280, y: gy + y * CW, vy: 60 }); say('line'); api.good(0.3); api.burst(180, gy + y * CW, '#fff', 24, 220); } }
+  function hitSnake(i) { const [x, y] = snake[i]; if (i === 0) { snake.splice(-2, 2); api.score(600, x, y, 'Head!'); api.shake(0.2); say('head'); } else { snake.pop(); api.score(150, x, y); } api.burst(x, y, '#5dff9b', 14, 160); api.good(0.15); api.beep(500, 0.06);
     if (snake.length <= 1 && !cleared) { cleared = true; api.score(5000, 180, 220, 'Serpent down!'); api.clear(); } }
   return {
     goal: () => 'Serpent ' + Math.max(0, snake.length - 1) + '/' + (snakeHP - 1),
@@ -28,15 +34,23 @@ function medley(api) {
       const sp = 430; if (stun <= 0) { if (held.left) px -= sp * dt; if (held.right) px += sp * dt; } stun -= dt; px = Math.max(44, Math.min(316, px)); pierce = Math.max(0, pierce - dt); pale = Math.max(0, pale - dt);
       fallT += dt; if (!fall) spawn(); if (fallT > 0.55 / api.speed) { fallT = 0; if (fits(fall, fall.x, fall.y + 1)) fall.y++; else lockFall(); }
       sT += dt; for (let i = snake.length - 1; i > 0; i--) { snake[i][0] += (snake[i - 1][0] - snake[i][0]) * Math.min(1, dt * 9); snake[i][1] += (snake[i - 1][1] - snake[i][1]) * Math.min(1, dt * 9); }
-      if (snake.length) { snake[0][0] = 180 + Math.sin(sT * 0.9) * 150; snake[0][1] = 200 + Math.sin(sT * 1.7) * 90; }
+      if (freeze > 0) { freeze -= dt; } else if (snake.length) { snake[0][0] = 180 + Math.sin(sT * 0.9) * 150; snake[0][1] = 200 + Math.sin(sT * 1.7) * 90; }
       for (const w of wisps) { w.t += dt; const tx = pale > 0 ? 180 + Math.sin(w.t) * 160 : px + Math.sin(w.t * 1.3) * 60, ty = pale > 0 ? 160 : 380 + Math.sin(w.t * 2) * 40; w.x += (tx - w.x) * dt * 0.8; w.y += (ty - w.y) * dt * 0.8;
         if (pale <= 0 && Math.abs(w.x - px) < 46 && Math.abs(w.y - PY) < 16 && stun <= 0) { stun = 0.8; api.say('Wisp tag!', '#ff5d73'); api.good(-0.2); }
         if (!ball.stuck && Math.hypot(w.x - ball.x, w.y - ball.y) < 18) { if (pale > 0) { chain++; api.score(200 * 2 ** Math.min(chain, 4), w.x, w.y); api.burst(w.x, w.y, '#4a5bff', 18, 180); w.x = 180; w.y = -40; } else if (ball.vy < 0) ball.vy = Math.abs(ball.vy); } }
       if (dust.length < 10 && api.rand() < dt * 3) dust.push({ x: 20 + api.rand() * 320, y: 300 + api.rand() * 150 });
       for (const p of pins) { if (!p.up) { p.tilt += p.vx * dt * 4; p.y += 30 * dt; } }
+      lit = Math.max(0, lit - dt); for (const c of cards) c.up += Math.sign((c.want || c.gone ? 1 : 0) - c.up) * Math.min(Math.abs((c.want || c.gone ? 1 : 0) - c.up), dt * 6);
+      if (flips.length === 2 && (flips.t -= dt) <= 0) { flips.forEach((c) => { c.want = 0; }); flips = []; } if (cards.every((c) => c.gone)) deal();
+      for (const k of keys) { k.y += k.vy * dt; k.vy += 40 * dt; if (k.y > PY - 12 && k.y < PY + 12 && Math.abs(k.x - px) < 48) { k.got = true; lit = 6; pale = 6; chain = 0; freeze = 3; api.score(1000, k.x, k.y, 'Beacon lit!'); api.good(0.3); api.beep(1300, 0.25, 'triangle'); say('key'); } }
+      keys = keys.filter((k) => !k.got && k.y < 560);
       if (ball.stuck) { ball.x = px; ball.y = PY - 14; return; }
       ball.trail.push([ball.x, ball.y]); if (ball.trail.length > 12) ball.trail.shift();
       for (let k = 0; k < 3; k++) { const ox = ball.x, oy = ball.y; ball.x += (ball.vx * dt) / 3; ball.y += (ball.vy * dt) / 3;
+        { const dx = WX - ball.x, dy = WY - ball.y, r2 = Math.max(dx * dx + dy * dy, 400), a = Math.min(9e5 / r2, 1400) * dt / 3, r = Math.sqrt(r2); ball.vx += a * dx / r; ball.vy += a * dy / r;
+          if (r < 34 && !slung) { slung = true; api.score(150, ball.x, ball.y, 'Slingshot'); api.good(0.08); say('sling'); } else if (r > 60) slung = false; }
+        for (const c of cards) if (!c.gone && !c.want && Math.abs(ball.x - c.x - 13) < 16 && Math.abs(ball.y - c.y - 17) < 20) { c.want = 1; ball.vy = Math.abs(ball.vy); api.beep(600, 0.04); flips.push(c); flips.t = 0.9;
+          if (flips.length === 2) { if (flips[0].face === flips[1].face) { flips.forEach((q) => { q.gone = true; }); flips = []; api.score(1500, c.x, c.y, 'Pair!'); api.good(0.3); api.burst(c.x + 13, c.y + 17, '#ffd86b', 20, 160); say('pair'); } } else if (flips.length > 2) { flips.shift().want = 0; } }
         if (ball.x < R || ball.x > 360 - R) { ball.vx = -ball.vx; ball.x = Math.max(R, Math.min(360 - R, ball.x)); } if (ball.y < R) { ball.vy = Math.abs(ball.vy); }
         const cx = Math.floor((ball.x - gx) / CW), cy = Math.floor((ball.y - gy) / CW);
         if (cx >= 0 && cx < COLS && cy >= 0 && cy < ROWS && grid[cy][cx]) { const was = grid[cy][cx]; grid[cy][cx] = null; api.score(50); api.burst(gx + cx * CW + 14, gy + cy * CW + 14, PAL[was] || '#c77dff', 8, 120); if (pierce <= 0) { const pcx = Math.floor((ox - gx) / CW); if (pcx !== cx) ball.vx = -ball.vx; else ball.vy = -ball.vy; } }
@@ -45,12 +59,16 @@ function medley(api) {
         for (let i = dust.length - 1; i >= 0; i--) if (Math.hypot(dust[i].x - ball.x, dust[i].y - ball.y) < 14) { dust.splice(i, 1); dustN++; api.score(10); api.good(0.03); if (dustN % 12 === 0) { pale = 6; chain = 0; api.say('Wisps go pale!', '#9ff6ff'); } }
         if (ball.vy > 0 && ball.y > PY - 10 && ball.y < PY + 8 && Math.abs(ball.x - px) < 46) { const off = (ball.x - px) / 46, v = Math.hypot(ball.vx, ball.vy); ball.vx = Math.sin(off) * v; ball.vy = -Math.cos(off) * v; ball.y = PY - 10;
           if (Math.abs(api.t - swingT) < 0.16) { pierce = 2.5; api.score(400, ball.x, PY - 30, 'Swing!'); api.good(0.3); api.beep(1100, 0.15, 'triangle'); ball.vx *= 1.15; ball.vy *= 1.15; } else api.beep(330, 0.03); } }
-      if (pins.length && pins.every((p) => !p.up)) { api.score(2000, 180, 60, 'STRIKE!'); api.star(180, 60); rack(); }
-      if (ball.y > 560) { api.hurt('Ball lost'); serve(); }
+      if (pins.length && pins.every((p) => !p.up)) { say('strike'); api.score(2000, 180, 60, 'STRIKE!'); api.star(180, 60); rack(); }
+      if (ball.y > 560) { api.hurt('Ball lost'); say('lost'); serve(); }
     },
     draw(g) {
-      const t = api.t;
+      const t = api.t; sun(g, WX, WY, 8, t);
       for (const p of pins) pin(g, p.x, p.y, 16, p.tilt, !p.up);
+      for (const c of cards) { g.globalAlpha = c.gone ? Math.max(0, 1 - c.up * 0.7) : 1; card(g, c.x, c.y, 26, 34, c.up, (q, a, b, w, tt) => FACES[c.face](q, a, b, w * 1.3, tt), t, c.gone ? 1 : 0); g.globalAlpha = 1; }
+      for (const k of keys) brassKey(g, k.x, k.y, 12, t);
+      g.save(); g.translate(16, 72); g.fillStyle = '#e8e2d0'; g.fillRect(-4, -2, 8, 22); g.fillStyle = lit ? '#fff6c8' : '#4a4a3a'; g.shadowColor = '#ffd86b'; g.shadowBlur = lit ? 18 : 0; g.beginPath(); g.arc(0, -5, 5, 0, 7); g.fill(); g.restore();
+      rr(g, 8, 528, 344, 14, 4); g.fillStyle = 'rgba(2,14,6,.85)'; g.fill(); g.font = '10px ui-monospace, Menlo, Consolas, monospace'; g.textAlign = 'left'; g.fillStyle = '#4dff7a'; g.fillText('> ' + tell.toUpperCase().slice(0, 52), 14, 538);
       g.fillStyle = 'rgba(122,92,255,.08)'; g.fillRect(gx, gy, COLS * CW, ROWS * CW);
       for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (grid[y][x]) gem(g, gx + x * CW, gy + y * CW, CW, PAL[grid[y][x]]);
       if (fall) for (const [x, y] of cellsOf(fall.kind, fall.rot, fall.x, fall.y)) if (y >= 0) gem(g, gx + x * CW, gy + y * CW, CW, PAL[fall.kind], 0.85);
@@ -68,7 +86,7 @@ function medley(api) {
     pointer(type, x, y, info) { if (type === 'down' || type === 'move') { px = x; return true; } if (type === 'up') { if (!info.moved) this.press('act'); return true; } },
     usePower() { pale = 7; chain = 0; pierce = 4; for (let y = ROWS - 1; y >= ROWS - 2; y--) grid[y].fill(null); return true; },
     result: () => ({ debris: Math.ceil(grid.flat().filter(Boolean).length / 6), kind: 'shard' }),
-    state: () => ({ serpent: snake.length - 1, pinsUp: pins.filter((p) => p.up).length, rows, stuck: ball.stuck, pale: pale > 0, pierce: pierce > 0, cells: grid.flat().filter(Boolean).length }),
+    state: () => ({ cards: cards.filter((c) => !c.gone).length, keys: keys.length, lit: lit > 0, tell, serpent: snake.length - 1, pinsUp: pins.filter((p) => p.up).length, rows, stuck: ball.stuck, pale: pale > 0, pierce: pierce > 0, cells: grid.flat().filter(Boolean).length }),
   };
   function topple(p, dir) { p.up = false; p.vx = dir * (0.5 + api.rand()); api.score(100, p.x, p.y); api.beep(420, 0.04); for (const q of pins) if (q.up && Math.hypot(q.x - p.x, q.y - p.y) < 26 && api.rand() < 0.6) setTimeout(() => q.up && topple(q, dir), 90); }
 }
