@@ -1,5 +1,6 @@
 // GET /api/whats-new?days=7  plain lines and a short summary from the growth changelog. No model.
-import { recap } from '../../lib/layer/whats-new.js';
+import { recap, plain } from '../../lib/layer/whats-new.js';
+import { readVersion, groupByVersion } from '../../lib/verse-version.js';
 
 async function entriesOf(env, request) {
   if (!env || !env.ASSETS) return [];
@@ -13,6 +14,13 @@ async function entriesOf(env, request) {
 
 export async function onRequestGet({ request, env }) {
   const days = new URL(request.url).searchParams.get('days');
-  const body = recap(await entriesOf(env, request), { now: Date.now(), days });
+  const entries = await entriesOf(env, request);
+  const body = recap(entries, { now: Date.now(), days });
+  const record = await readVersion(env, new URL(request.url).origin);
+  if (record) {
+    body.version = record.version;
+    body.label = record.label;
+    body.groups = groupByVersion(entries, record, { since: Date.parse(body.since), limit: body.lines.length || 30, plain });
+  }
   return Response.json(body, { headers: { 'cache-control': 'public, max-age=300' } });
 }
