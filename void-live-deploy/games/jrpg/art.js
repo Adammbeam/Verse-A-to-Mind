@@ -40,6 +40,23 @@ export function makeArt(c, g, reduce) {
     heroD: '................/.....oooooo...../....ohhhhhho..../...ohhHHhhhho.../...ohssssssho.../...ohsesessho.../...oSssssssSo.../....osSSSSso..../...orccccccro.../..orrclccclcrro./..osrccccccrso../..osrcbbbbcrso../...orccbbccro.../....opppppo...../....opp.ppo...../....okk.kko..... ',
     heroU: '................/.....oooooo...../....ohhhhhho..../...ohhHHhhhho.../...ohhhhhhhho.../...ohhhhhhhho.../...oShhhhhhSo.../....ohhhhhho..../...orrrrrrrro.../..orrrRrrRrrro../..osrrrrrrrrso../..osrrRRRRrrso../...orrrrrrrro.../....opppppo...../....opp.ppo...../....okk.kko..... ',
     heroS: '................/.....oooooo...../....ohhhhhho..../...ohhHhhhhho.../...ohhhhsssso.../...ohhhhseso..../...ohhhhsssSo.../....ohhhSSso..../....orrcccco..../...orrrccccco.../...orrrccccso.../...orrrcbcco..../....orrcccco..../.....opppo....../.....opp.po...../.....okk.ko..... ',
+    heroDW0: '................/................/.....oooooo...../....ohhhhhho..../...ohhHHhhhho.../...ohssssssho.../...ohsesessho.../...oSssssssSo.../....osSSSSso..../...orccccccro.../..orrclccclcrro./..osrccccccrso../..osrcbbbbcrss../...orccbbccro.../....opp..ppo..../....okk...kko...',
+    heroDW1: '................/.....oooooo...../....ohhhhhho..../...ohhHHhhhho.../...ohssssssho.../...ohsesessho.../...oSssssssSo.../....osSSSSso..../...orccccccro.../..orrclccclcrro./..osrccccccrso../..osrcbbbbcrso../...orccbbccro.../....opppppo...../....opp.ppo...../....okk.kko.....',
+    heroDW2: '................/................/.....oooooo...../....ohhhhhho..../...ohhHHhhhho.../...ohssssssho.../...ohsesessho.../...oSssssssSo.../....osSSSSso..../...orccccccro.../..orrclccclcrro./..osrccccccrso../..ssrcbbbbcrso../...orccbbccro.../....opp..ppo..../...okk....kko...',
+    heroDW3: '................/.....oooooo...../....ohhhhhho..../...ohhHHhhhho.../...ohssssssho.../...ohsesessho.../...oSssssssSo.../....osSSSSso..../...orccccccro.../..orrclccclcrro./..osrccccccrso../..osrcbbbbcrso../...orccbbccro.../....opppppo...../....opp.ppo...../....okk.kko.....',
+    heroUW0: '................/................/.....oooooo...../....ohhhhhho..../...ohhHHhhhho.../...ohhhhhhhho.../...ohhhhhhhho.../...oShhhhhhSo.../....ohhhhhho..../...orrrrrrrro.../..orrrRrrRrrro../..osrrrrrrrrso../..osrrRRRRrrso../...orrrrrrrro.../....opp..ppo..../....okk...kko...',
+    heroUW1: '................/.....oooooo...../....ohhhhhho..../...ohhHHhhhho.../...ohhhhhhhho.../...ohhhhhhhho.../...oShhhhhhSo.../....ohhhhhho..../...orrrrrrrro.../..orrrRrrRrrro../..osrrrrrrrrso../..osrrRRRRrrso../...orrrrrrrro.../....opppppo...../....opp.ppo...../....okk.kko.....',
+    heroUW2: '................/................/.....oooooo...../....ohhhhhho..../...ohhHHhhhho.../...ohhhhhhhho.../...ohhhhhhhho.../...oShhhhhhSo.../....ohhhhhho..../...orrrrrrrro.../..orrrRrrRrrro../..osrrrrrrrrso../..ssrrRRRRrrso../...orrrrrrrro.../....opp..ppo..../...okk....kko...',
+    heroUW3: '................/.....oooooo...../....ohhhhhho..../...ohhHHhhhho.../...ohhhhhhhho.../...ohhhhhhhho.../...oShhhhhhSo.../....ohhhhhho..../...orrrrrrrro.../..orrrRrrRrrro../..osrrrrrrrrso../..osrrRRRRrrso../...orrrrrrrro.../....opppppo...../....opp.ppo...../....okk.kko.....',
+    heroSW0: '................/................/.....oooooo...../....ohhhhhho..../...ohhHhhhhho.../...ohhhhsssso.../...ohhhhseso..../...ohhhhsssSo.../....ohhhSSso..../....orrcccco..../...orrrccccco.../...orrrccccso.../...orrrcccc...../....orrcccco..../.....opp.ppo..../.....okk..kkk...',
+    heroSW1: '................/.....oooooo...../....ohhhhhho..../...ohhHhhhhho.../...ohhhhsssso.../...ohhhhseso..../...ohhhhsssSo.../....ohhhSSso..../....orrcccco..../...orrrccccco.../...orrrccccso.../...orrrcbcco..../....orrcccco..../.....opppo....../.....opp.po...../.....okk.ko.....',
+    heroSW2: '................/................/.....oooooo...../....ohhhhhho..../...ohhHhhhhho.../...ohhhhsssso.../...ohhhhseso..../...ohhhhsssSo.../....ohhhSSso..../....orrcccco..../...orrrccccco.../...orrrccccso.../...orrrccccss.../....orrcccco..../....opp..ppo..../....kkk...kk....',
+    heroSW3: '................/.....oooooo...../....ohhhhhho..../...ohhHhhhhho.../...ohhhhsssso.../...ohhhhseso..../...ohhhhsssSo.../....ohhhSSso..../....orrcccco..../...orrrccccco.../...orrrccccso.../...orrrcbcco..../....orrcccco..../.....opppo....../.....opp.po...../.....okk.ko.....',
+    heroTalk: '................/.....oooooo...../....ohhhhhho..../...ohhHHhhhho.../...ohssssssho.../...ohsesessho.../...oSssssssSo.../....osSooSso..../...orccccccro.../..orrclccclcrro./..osrccccccrso../..osrcbbbbcrso../...orccbbccro.../....opppppo...../....opp.ppo...../....okk.kko.....',
+    heroTalk2: '................/.....oooooo...../....ohhhhhho..../...ohhHHhhhho.../...ohssssssho.../...ohsesessho.../...oSssssssSo.../....osSSSSso..../...orccccccro.../..orrclccclcrro./..osrccccccrso../..osrcbbbbcrso../...orccbbccro.../....opppppo...../....opp.ppo...../....okk.kko.....',
+    heroAtk: '................/.....oooooo...../....ohhhhhho..../...ohhHhhhhho.../...ohhhhsssso..w/...ohhhhswso...w/...ohhhhsssSo..w/....ohhhSSso...w/....orrcccco.wb./...orrrccccco.../...orrrccccso.../...orrrcbcco..../....orrcccco..../.....opppo....../.....opp.po...../.....okk.ko.....',
+    heroAtk2: '................/.....oooooo...../....ohhhhhho..../...ohhHhhhhho.../...ohhhhsssso.../...ohhhhswso..../...ohhhhsssSo.../....ohhhSSso..../....orrcccco...w/...orrrcccbwwwww/...orrrccccso.../...orrrcbcco..../....orrcccco..../.....opppo....../.....opp.po...../.....okk.ko.....',
+    heroHurt: '................/................/.....oooooo...../....ohhhhhho..../...ohhHHhhhho.../...ohssssssho.../...ohsSseSsho.../...oSssssssSo.../....osSSSSso..../...orccccccro.../..orrclccclcrro./..osrccccccrso../..osrcbbbbcrso../...orccbbccro.../....opppppo...../....opp.ppo.....',
     ally: '................/.....oooooo...../....oaaaaaao..../...oaaaaaaaao.../...oaassssaao.../...oaasesesao.../...oaSssssSao.../....oasSSsao..../...oaccccccao.w./..oaaccccccaow../..oscccccccswd../..osccbcccbswd../...occccccco.d../....occcccco.d../....occcccco.d../.....okk.ko..d.. ',
     npc: '................/.......oo......./......ohho....../.....ohhhho...../....ohhhhhho..../...ohhhhhhhho.../..oggggggggggo../...osssssssso.../...osessseso..../...owwwwwwwo..../...owwwwwwwo..../..ocwwwwwwwco.d./..occwwwwwcco.d./..occcccccccod../..occcccccccod../...oooooooo..d.. ',
     folk: '................/.....oooooo...../....ohhhhhho..../...ohhhhhhhho.../...ohssssssho.../...ohsesessho.../....osSSSSso..../...occcccccco.../..osccccccccso../..osccwwwwccso../...occwwwwcco.../...obbwwwwbbo.../....oppwwppo..../....opp..ppo..../....okk..kko..../................ ',
@@ -51,7 +68,7 @@ export function makeArt(c, g, reduce) {
     boss: '..o..........o../.owo........owo./.owwo.oooo.owwo./..owooCCCCoowo../...oCCCCCCCCo.../...oCeCCCCeCo.../...oCCCCCCCCo.../....oCCCCCCo..../..ooCCCCCCCCooo./.oCCoCCCCCCoCCo./.oCCoCcCCcCoCCo./..ooCCCCCCCCCoo./...oCCCCCCCCo.../...oCCo..oCCo.../...oooo..oooo.../................ ',
   };
   const PAL = {
-    hero:  { o: '#2a1830', h: '#6b3b1c', H: '#a8622e', s: '#f6cfa6', S: '#cf8a62', e: '#1a1020', c: '#3d6fd6', l: '#7aa6f0', r: '#c8323c', R: '#7e1c2a', b: '#5a3418', p: '#2f3f86', k: '#3a2414' },
+    hero:  { w: '#e6ecf5', o: '#2a1830', h: '#6b3b1c', H: '#a8622e', s: '#f6cfa6', S: '#cf8a62', e: '#1a1020', c: '#3d6fd6', l: '#7aa6f0', r: '#c8323c', R: '#7e1c2a', b: '#5a3418', p: '#2f3f86', k: '#3a2414' },
     ally:  { o: '#1e1a34', a: '#4a3f8c', s: '#f3d2b0', S: '#cf9a74', e: '#1a1020', c: '#3fc8b0', b: '#1f8a78', k: '#2c3a4a', w: '#bff6ff', d: '#8a5a2a' },
     npc:   { o: '#221634', h: '#5a35a0', g: '#ffd76a', s: '#eec9a4', S: '#c9976e', e: '#1a1020', w: '#ece6da', c: '#8a5cd6', d: '#8a5a2a' },
     folk:  { o: '#2a1a20', h: '#8a3a1c', s: '#f6cfa6', S: '#d0926a', e: '#1a1020', c: '#ff8f6b', w: '#f4ecd8', b: '#6b4a2a', p: '#6b4a2a', k: '#3a2414' },
@@ -86,10 +103,12 @@ export function makeArt(c, g, reduce) {
     if (kind === 'hero') {
       const dir = HS ? (HS.dir || 0) : 0, moving = HS && HS.walkAt != null && HS.step - HS.walkAt < 14;
       rows = dir === 3 ? PIX.heroU : dir === 0 ? PIX.heroD : PIX.heroS; flip = dir === 1;
-      if (moving) walk = (HS.walk || 0) % 4;
+      const ph = moving ? (HS.walk || 0) % 4 : -1;
+      if (ph >= 0 && PIX[(dir === 3 ? 'heroU' : dir === 0 ? 'heroD' : 'heroS') + 'W' + ph]) rows = PIX[(dir === 3 ? 'heroU' : dir === 0 ? 'heroD' : 'heroS') + 'W' + ph];
+      if (HS && HS.lines && HS.lines.length && dir === 0) rows = PIX[Math.floor(t * 6) % 2 ? 'heroTalk' : 'heroTalk2'];
     } else rows = PIX[kind] || PIX.folk;
     if (kind !== 'hero' && face === -1) flip = true;
-    blit(rows, pal, x, y, u, flip, bob0, walk);
+    blit(typeof rows === 'string' ? rows : rows.join('/'), pal, x, y, u, flip, bob0, walk);
     if (kind === 'hero') { const d = HS ? HS.dir || 0 : 0; if (d !== 3) { const sx = d === 1 ? 1 : d === 2 ? 14 : 13; g.fillStyle = '#e6ecf5'; g.fillRect(Math.round(x + sx * u), Math.round(y + 3 * u + bob0), Math.ceil(u), Math.ceil(u * 7)); g.fillStyle = '#c8a040'; g.fillRect(Math.round(x + (sx - 1) * u), Math.round(y + 10 * u + bob0), Math.ceil(u * 3), Math.ceil(u)); } }
     if (kind === 'guard') { g.fillStyle = '#d8deea'; g.fillRect(Math.round(x + 13.5 * u), Math.round(y - 1 * u + bob0), Math.ceil(u * 1.5), Math.ceil(u * 2)); }
   }
@@ -120,9 +139,10 @@ export function makeArt(c, g, reduce) {
     lamp: '................/......oooo....../.....ohllldo..../.....olwwldo..../.....olwwlldo.../......olldo...../.......otto...../.......otto...../.......otto...../.......otto...../.......otto...../......otttto..../.....oottttoo.../.....ssssssss.../................/................',
     shelf: '................/.oooooooooooooo./.ohlllllllllldo./.olbbbbbbbbbbdo./.olbrbgyrbgbrdo./.olbbbbbbbbbbdo./.olbyrbgbrbybdo./.olbbbbbbbbbbdo./.olbrbgyrbgbrdo./.olbbbbbbbbbbdo./.olbygbbrbygddo./.oddddddddddddo./.oooooooooooooo./..ssssssssssss../................/................',
     bed: '................/..oooooooooooo../..ohlllllllldo../..ohwwwwwwwwldo./..olwwwwwwwwldo./..oooooooooooo../..olllllllllldo./..obbbbbbbbbbdo./..orrrrrrrrrddo./..orrrrrrrrrddo./..odddddddddddo./..ot........to../..oo........oo../...ss......ss.../................/................',
+    throneTall: '.....oo....oo...../.....ogo..ogo...../.....oooooooo...../....oggggggggo..../....ohlllllldo..../....olrrrrrrdo..../....olrRrrRrdo..../....olrrrrrrdo..../....olrRrrRrdo..../....olrrrrrrdo..../....olrrrrrrdo..../....olrrrrrrdo..../....olrrrrrrdo..../..oooolrrrrrlooo../..oglllllllllgdo../..olrrrrrrrrrldo../..olrrrrrrrrrddo../..olrrrrrrrrrddo../..ohlllllllllldo../..odddddddddddddo./..og..........go../..ogg........ggo../..oo..........oo../...ss........ss.../................../..................',
     throne: '....oo....oo..../....ogo..ogo..../....oooooooo..../....ohllllldo.../....olrrrrrdo.../....olrrrrrdo.../....olrrrrrdo.../....olrrrrrdo.../....olrrrrrdo.../..oooolrrrrlooo./..ohllllllllldo./..olrrrrrrrrldo./..olrrrrrrrrddo./..odddddddddddo./..og........go../..oo........oo..',
   };
-  const FPAL = { o: '#2e1c10', h: '#e0b070', l: '#b07a42', d: '#6e4422', m: '#8a5a2e', t: '#6e4422', g: '#f0c64a', b: '#5a3418', r: '#b8324a', y: '#e0c040', w: '#f4ecd8', s: '#00000033' };
+  const FPAL = { R: '#d8405a', o: '#2e1c10', h: '#e0b070', l: '#b07a42', d: '#6e4422', m: '#8a5a2e', t: '#6e4422', g: '#f0c64a', b: '#5a3418', r: '#b8324a', y: '#e0c040', w: '#f4ecd8', s: '#00000033' };
   const TREES = [
     '.....oooooo...../...oohlllloo..../..ohhlllllllo.../.ohhllloolllldo./ohhlllollldlldo./ohlllllolllllddo/ollllldoollddddo/.ollllldddddddo./..oollddddddoo../...ooollddoo..../.....oottoo...../......otto....../......otto....../.....oottoo.....',
     '.......oo......./......ohlo....../.....ohhllo...../.....ohllldo..../....ohhlllloo.../....ohllllddo.../...ohhlloollddo./...ohlllolldddo./..ohllllollddddo./..ollllldooldddo./.ollllldoollddddo/.olllllddddddddo/..oooooottooooo./......otto....../......otto....../.....oottoo.....',
@@ -183,6 +203,7 @@ export function makeArt(c, g, reduce) {
     const cols = rows[0].length, avail = H - topR - botR, phone = W < 720 || matchMedia('(pointer:coarse)').matches;
     cell = phone ? (throne ? Math.max(20, Math.min(40, Math.floor(avail / rows.length))) : 40) : Math.max(36, Math.min(56, Math.floor(avail / 11)));
     if (lastCell !== cell) { atlas = { grass: [ground('grass', 0), ground('grass', 1)], flower: [ground('flower', 0), ground('flower', 1)], path: [ground('path', 0), ground('path', 1)], dg: [ground('dgrass', 0), ground('dgrass', 1)] }; lastCell = cell; }
+    if (throne && !phone) cell = Math.max(24, Math.min(52, Math.floor((H - topR - botR) / rows.length)));
     const vw = Math.min(cols * cell, W - 16), vh = Math.min(rows.length * cell, avail), vx = (W - vw) / 2, vy = topR + Math.max(0, (avail - vh) / 2);
     const cam = Math.max(0, Math.min(cols * cell - vw, (S.x + 0.5) * cell - vw / 2)), camY = Math.max(0, Math.min(rows.length * cell - vh, (S.y + 0.5) * cell - vh / 2));
     g.save(); g.shadowColor = '#0008'; g.shadowBlur = 22; g.fillStyle = '#1d3a1a'; rr(vx - 6, vy - 6, vw + 12, vh + 12, 12); g.fill(); g.restore();
@@ -253,7 +274,7 @@ export function makeArt(c, g, reduce) {
       if (dungeon && ch !== '#' && (x * 5 + y * 3) % 7 === 0 && at(x, y - 1) === '#') { const f = reduce ? 1 : 0.85 + 0.15 * Math.sin(t * 12 + x); g.save(); g.shadowColor = '#ffb347'; g.shadowBlur = s * 0.6 * f; g.fillStyle = '#ffcf6b'; g.beginPath(); g.ellipse(px + s * 0.5, py + s * 0.12, s * 0.07, s * 0.13 * f, 0, 0, 7); g.fill(); g.restore(); g.fillStyle = '#5a3a1c'; g.fillRect(px + s * 0.46, py + s * 0.2, s * 0.08, s * 0.16); }
       if (town && 'Thbfwpja'.includes(ch)) {  g.fillStyle = '#4c9a38'; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(px + s * (0.2 + k * 0.3), py + s * (0.78 - (k % 2) * 0.12), s * 0.07, 0, 7); g.fill(); } g.fillStyle = '#ffe680'; g.beginPath(); g.arc(px + s * 0.82, py + s * 0.2, s * 0.04, 0, 7); g.fill(); }
     }
-    if (throne) for (let y = 0; y < rows.length; y++) for (let x = 0; x < cols; x++) { if (at(x, y + 1) === 'k' || at(x, y + 1) === 'q') { const u = cell / 16 * 2.3; blit(FURN.throne, FPAL, x * cell + cell * 0.5 - 8 * u, (y + 1) * cell + cell * 0.55 - 16 * u, u, false, 0, 0); } }
+    if (throne) for (let y = 0; y < rows.length; y++) for (let x = 0; x < cols; x++) { if (at(x, y + 1) === 'k' || at(x, y + 1) === 'q') { const u = cell / 16 * 2.2, ox = x * cell + cell * 0.5 - 8 * u, oy = (y + 1) * cell + cell * 0.95 - 26 * u; blit(FURN.throneTall, FPAL, ox, oy, u, false, 0, 0); } }
     for (let y = 0; y < rows.length; y++) for (let x = 0; x < cols; x++) { const ch = at(x, y); if (ch === 'N') sprite('npc', x * cell, y * cell, cell, t, 0); if (ch === 'P') sprite(throne || castle ? 'guard' : ['folk', 'folk2', 'folk3'][(x * 3 + y) % 3], x * cell, y * cell, cell, t, 0); if (ch === 'k' || ch === 'q') sprite(ch === 'q' ? 'queen' : 'king', x * cell, y * cell, cell, t, 0); if (ch === 'B') { g.save(); g.shadowColor = '#ff4a6a'; g.shadowBlur = cell * 0.4; sprite('boss', x * cell, y * cell, cell, t, 0); g.restore(); } }
     sprite('hero', S.x * cell, S.y * cell, cell, t, S.face || 0);
     g.restore();
@@ -270,6 +291,14 @@ export function makeArt(c, g, reduce) {
       g.fillStyle = '#ffe9a8'; g.font = '700 15px ui-monospace,monospace'; g.fillText(S.shopMenu.name + '    Gold ' + S.gold, mx + 14, my + 24);
       items.forEach((it, i) => { const y = my + 52 + i * 30, on = i === S.shopSel; if (on) { g.fillStyle = '#f2b33d33'; rr(mx + 8, y - 18, mw - 16, 26, 6); g.fill(); } g.fillStyle = on ? '#ffe08a' : '#e8e6f5'; g.font = '600 13px ui-monospace,monospace'; g.fillText((on ? '> ' : '   ') + it[0], mx + 12, y); if (it[1]) { g.textAlign = 'right'; g.fillText(it[1] + 'g', mx + mw - 14, y); g.textAlign = 'left'; } });
     }
+  }
+  function heroBattle(S, t) {
+    const hurt = S.hurtAt != null && S.step - S.hurtAt < 24, atk = S.atkAt != null && S.step - S.atkAt < 20;
+    const rows = hurt ? PIX.heroHurt : atk ? PIX[S.step - S.atkAt < 10 ? 'heroAtk' : 'heroAtk2'] : PIX.heroS;
+    const u = 64 * 1.08 / 16;
+    g.fillStyle = '#0005'; g.beginPath(); g.ellipse(6, 47, 19, 4, 0, 0, 7); g.fill();
+    blit(rows.join('/'), PAL.hero, -26 + (hurt && !reduce ? Math.round(Math.sin(t * 40)) * 2 : 0), -12, u, false, 0, 0);
+    if (hurt) { g.fillStyle = '#ff4a5a88'; g.fillRect(-20, -8, 52, 56); }
   }
   function battle(S, p, cmds, t) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); const avail = H - topR - botR, sc = Math.max(0.8, Math.min((W - 16) / 320, avail / 180)), bw = 320 * sc, bh = 180 * sc, ox = (W - bw) / 2, oy = topR + Math.max(0, (avail - bh) / 2);
@@ -290,7 +319,7 @@ export function makeArt(c, g, reduce) {
       for (let i = 0; i < 14; i++) { g.fillStyle = ['#ff5f8a', '#ffe14d', '#ffffff'][i % 3]; g.beginPath(); g.arc(rnd(i * 3) * 320, 104 + rnd(i * 7) * 30, 1.8, 0, 7); g.fill(); }
     }
     monster(e, 254, 80, 68, t); g.fillStyle = '#0009'; rr(140, 8, 172, 26, 6); g.fill(); g.fillStyle = '#fff'; g.font = '700 12px ui-monospace,monospace'; g.fillText(e.name, 148, 21); g.fillStyle = '#333'; rr(148, 25, 156, 5, 2); g.fill(); g.fillStyle = e.boss ? '#ff6b7e' : '#ffb347'; rr(148, 25, Math.max(0, 156 * Math.max(0, e.hp) / (e.max || e.hp || 1)), 5, 2); g.fill();
-    g.save(); g.translate(56, 70); sprite('hero', -26, -12, 64, t, 1); g.restore();
+    g.save(); g.translate(56, 70); heroBattle(S, t); g.restore();
     S.party.slice(0, 3).forEach((m, i) => { const y = 92 + i * 17; g.fillStyle = m === p ? '#2b3a6bf0' : '#141a3acc'; rr(98, y - 11, 92, 16, 4); g.fill(); if (m === p) { g.strokeStyle = '#ffd166'; g.lineWidth = 1; rr(98, y - 11, 92, 16, 4); g.stroke(); } g.fillStyle = m.hp > 0 ? '#ffffff' : '#999'; g.font = '700 8px ui-monospace,monospace'; g.fillText(m.name + ' L' + m.lvl, 102, y); g.fillStyle = '#333'; g.fillRect(136, y - 8, 50, 4); g.fillStyle = '#5fd39a'; g.fillRect(136, y - 8, 50 * Math.max(0, m.hp / m.mhp), 4); g.fillStyle = '#333'; g.fillRect(136, y - 3, 50, 3); g.fillStyle = '#7aa7ff'; g.fillRect(136, y - 3, 50 * Math.max(0, m.mp / m.mmp), 3); });
     cmds.forEach((s, i) => { const x = 8 + i * 77, on = i === S.menu; g.fillStyle = on ? '#f2b33d' : '#2b3a6b'; rr(x, 146, 73, 26, 7); g.fill(); g.strokeStyle = on ? '#fff3c4' : '#6a7ac0'; g.lineWidth = 1; rr(x, 146, 73, 26, 7); g.stroke(); g.fillStyle = on ? '#2a1a00' : '#fff'; g.font = '700 10px ui-monospace,monospace'; g.textAlign = 'center'; g.fillText(s, x + 36.5, 163); g.textAlign = 'left'; });
     for (const q of S.pops) { g.fillStyle = '#fff3a0'; g.strokeStyle = '#000a'; g.lineWidth = 3; g.font = '800 17px ui-monospace,monospace'; g.strokeText(q.t, q.x, q.y); g.fillText(q.t, q.x, q.y); }

@@ -41,11 +41,11 @@ function battle(e) { S.enemy = { ...e, hp: e.hp, max: e.hp, phase: 1 }; S.mode =
 function win() { const e = S.enemy, xp = e.xp || 20; for (const p of S.party) { if (p.hp <= 0) continue; p.xp += xp; if (p.xp >= p.lvl * 20) { p.xp -= p.lvl * 20; p.lvl++; p.mhp += 6; p.hp = p.mhp; p.atk++; say(p.name + ' reached level ' + p.lvl + '!'); } }
   if (e.boss) { if (S.chapter.id === 1) { S.flags.ch1done = true; loadChapter(1); } else { S.flags.ch2done = true; say('Chapter 2 complete — the choir is silent. The story can continue in the chapter file.'); } }
   S.enemy = null; S.mode = 'world'; beep(880); }
-function enemyTurn() { const p = active(), e = S.enemy; if (!p || !e) return; let d = Math.max(1, e.atk + (e.phase === 2 ? 3 : 0) - p.def + (S.defending ? 3 : 0)); p.hp = Math.max(0, p.hp - d); pop('-' + d, 40, 118); beep(140); S.defending = false; if (!active()) { say('Your party cannot continue. Load a save to try again.'); S.mode = 'world'; S.enemy = null; } }
+function enemyTurn() { const p = active(), e = S.enemy; if (!p || !e) return; let d = Math.max(1, e.atk + (e.phase === 2 ? 3 : 0) - p.def + (S.defending ? 3 : 0)); p.hp = Math.max(0, p.hp - d); pop('-' + d, 40, 118); beep(140); S.hurtAt = S.step; S.defending = false; if (!active()) { say('Your party cannot continue. Load a save to try again.'); S.mode = 'world'; S.enemy = null; } }
 function command() {
   const p = active(), e = S.enemy; if (!p || !e) return;
-  if (S.menu === 0) { const d = Math.max(1, p.atk - e.def); e.hp -= d; pop('-' + d); beep(420); }
-  if (S.menu === 1) { if (p.mp >= 3) { p.mp -= 3; const d = Math.max(2, 9 + p.atk - e.def); e.hp -= d; pop('-' + d); beep(560); } else say('Not enough MP.'); }
+  if (S.menu === 0) { const d = Math.max(1, p.atk - e.def); e.hp -= d; pop('-' + d); beep(420); S.atkAt = S.step; }
+  if (S.menu === 1) { if (p.mp >= 3) { p.mp -= 3; const d = Math.max(2, 9 + p.atk - e.def); e.hp -= d; pop('-' + d); beep(560); S.atkAt = S.step; } else say('Not enough MP.'); }
   if (S.menu === 2) { if (p.hp < p.mhp) { p.hp = Math.min(p.mhp, p.hp + 12); pop('+12', 40, 118); beep(660); } else say(p.name + ' is already at full health.'); }
   if (S.menu === 3) { S.defending = true; say(p.name + ' braces for the next hit.'); }
   if (e.hp <= 0 && e.boss && e.phase === 1 && e.max > 30) { e.phase = 2; e.hp = Math.floor(e.max / 2); e.atk += 3; say(e.name + ' changes form!'); beep(180); return; }
