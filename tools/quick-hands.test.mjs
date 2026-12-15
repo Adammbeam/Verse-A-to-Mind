@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createStarTap, createClimb, createColorMatch, createMemory, rng, shuffled, seedOf, INK, BEST_KEYS } from '../void-live-deploy/lib/quick-hands/rules.js';
+import { createBeamGallery, BEAM, createStarTap, createClimb, createColorMatch, createMemory, rng, shuffled, seedOf, INK, BEST_KEYS } from '../void-live-deploy/lib/quick-hands/rules.js';
 
 test('seeds give the same boards, and shuffles keep every item', () => {
   const a = shuffled([1, 2, 3, 4, 5, 6, 7, 8], rng(5)), b = shuffled([1, 2, 3, 4, 5, 6, 7, 8], rng(5)); assert.deepEqual(a, b); assert.deepEqual([...a].sort(), [1, 2, 3, 4, 5, 6, 7, 8]);
@@ -34,4 +34,14 @@ test('Memory Pairs: pairs stay open, a miss closes after a short look, the score
 });
 test('old bests keep their keys (the old four pages forward in the next change)', () => {
   assert.equal(BEST_KEYS.star, 'a2m.star-tap.best.v1'); assert.equal(BEST_KEYS.memory, 'a2m.memory-pairs.best.v1');
+});
+
+test('Beam Gallery: targets light on painted spots, a burst on a target scores (bullseye and gold pay extra), a burst on empty glass breaks the streak, the beam recharges, thirty seconds end it', () => {
+  const g = createBeamGallery(3), s = g.state; let hits = 0, shots = 0;
+  for (let t = 0; t < 31 * 60 && s.phase === 'play'; t++) { g.tick(1 / 60); if (t % 25 === 0) { const i = s.cells.findIndex((c) => c); if (i >= 0) { g.aim(BEAM.SPOTS[i][0] + 0.05, BEAM.SPOTS[i][1]); const v = g.fire(); if (v !== null) shots++; if (v) hits++; } } }
+  assert.equal(s.phase, 'over'); assert.ok(hits > 25 && s.score >= hits, 'hits ' + hits); assert.ok(s.mult >= 1 && s.mult <= 3); assert.equal(s.shots, shots);
+  const h = createBeamGallery(5), q = h.state; h.tick(0.6); const i = q.cells.findIndex((c) => c); assert.ok(i >= 0);
+  h.aim(BEAM.SPOTS[i][0], BEAM.SPOTS[i][1]); q.streak = 4; const v = h.fire(); assert.ok(v >= 2, 'bullseye pays more than one'); assert.equal(q.mult, 2); assert.equal(h.fire(), null, 'the beam is still recharging');
+  h.tick(0.4); h.aim(0.1, 0.1); const far = q.cells.findIndex((c, k) => c && Math.hypot(BEAM.SPOTS[k][0] - 0.1, BEAM.SPOTS[k][1] - 0.1) > BEAM.R); if (far >= 0 || true) { q.streak = 3; assert.equal(h.fire(), 0); assert.equal(q.streak, 0); assert.equal(q.mult, 1); }
+  h.aim(-5, 99); assert.ok(q.dot.x >= 0 && q.dot.y <= BEAM.H); assert.deepEqual(createBeamGallery(9).state.kinds, createBeamGallery(9).state.kinds);
 });
