@@ -15,13 +15,17 @@ function skyFill(x, top, mid, bot, XL, XR) { const g = x.createLinearGradient(0,
 function fireflies(x, t, XL, XR, col, n = 26) { for (let i = 0; i < n; i++) { const fx = XL + ((R(i) * (XR - XL) + Math.sin(t * 0.6 + i) * 18) % (XR - XL) + (XR - XL)) % (XR - XL), fy = (R(i + 40) * H + Math.cos(t * 0.5 + i * 2) * 14 + H) % H, a = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.7 + i)); x.globalAlpha = a; glow(x, fx, fy, 9, col); C(x, '#fffbe0', fx, fy, 1.6); } x.globalAlpha = 1; }
 
 function rope(x, l, t, col, dark) {
-  for (const d of [-7, 7]) { x.strokeStyle = dark; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(l.x + d, l.top); x.lineTo(l.x + d, l.bot); x.stroke();
-    x.strokeStyle = col; x.lineWidth = 3; x.beginPath(); x.moveTo(l.x + d, l.top); x.lineTo(l.x + d, l.bot); x.stroke();
+  x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 5;
+  for (const d of [-7, 7]) { x.strokeStyle = 'rgba(20,10,4,.8)'; x.lineWidth = 8; x.beginPath(); x.moveTo(l.x + d, l.top); x.lineTo(l.x + d, l.bot); x.stroke();
+    x.strokeStyle = dark; x.lineWidth = 6; x.beginPath(); x.moveTo(l.x + d, l.top); x.lineTo(l.x + d, l.bot); x.stroke();
+    x.strokeStyle = col; x.lineWidth = 3.6; x.beginPath(); x.moveTo(l.x + d, l.top); x.lineTo(l.x + d, l.bot); x.stroke();
     x.strokeStyle = 'rgba(255,240,200,.55)'; x.lineWidth = 1; for (let y = l.top + 2; y < l.bot - 3; y += 5) { x.beginPath(); x.moveTo(l.x + d - 1.5, y + 3); x.lineTo(l.x + d + 1.5, y); x.stroke(); } }
   for (let y = l.top + 8; y < l.bot; y += 12) { if (l.broken && y > (l.top + l.bot) / 2 - 8 && y < (l.top + l.bot) / 2 + 8) continue;
-    x.strokeStyle = dark; x.lineWidth = 4.5; x.beginPath(); x.moveTo(l.x - 9, y + 1); x.quadraticCurveTo(l.x, y + 3, l.x + 9, y + 1); x.stroke();
+x.strokeStyle = 'rgba(20,10,4,.8)'; x.lineWidth = 7; x.beginPath(); x.moveTo(l.x - 10, y + 1); x.lineTo(l.x + 10, y + 1); x.stroke();
+    x.strokeStyle = dark; x.lineWidth = 5.5; x.beginPath(); x.moveTo(l.x - 9, y + 1); x.quadraticCurveTo(l.x, y + 3, l.x + 9, y + 1); x.stroke();
     x.strokeStyle = col; x.lineWidth = 2.6; x.beginPath(); x.moveTo(l.x - 9, y); x.quadraticCurveTo(l.x, y + 2, l.x + 9, y); x.stroke();
     C(x, dark, l.x - 7, y, 2.2); C(x, dark, l.x + 7, y, 2.2); }
+  x.restore();
 }
 
 function leafCluster(x, cx, cy, s, a, b, t, ph) { x.save(); x.translate(cx, cy); x.rotate(Math.sin(t * 1.3 + ph) * 0.05); for (let k = -2; k <= 2; k++) { x.save(); x.rotate(k * 0.42); E(x, k % 2 ? a : b, 0, -9 * s, 4.5 * s, 11 * s); x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(0, -1 * s); x.lineTo(0, -18 * s); x.stroke(); x.restore(); } x.restore(); }
@@ -47,9 +51,10 @@ function tower(x, s, t, XL, XR) {
   for (const sx of [XL + 40, XR - 40]) if (sx < 40 || sx > W - 40) { x.fillStyle = '#5a3a22'; x.fillRect(sx - 10, 260, 20, H - 260); glow(x, sx, 250, 110, 'rgba(60,150,70,.55)'); for (let k = 0; k < 5; k++) E(x, k % 2 ? '#2f8f45' : '#3fae52', sx + Math.cos(k * 1.3) * 40, 240 + Math.sin(k * 1.7) * 30, 48, 34); }
   // branches: plank tops with grain, leaves hanging below
   for (const p of s.plats) {
-    x.lineCap = 'round'; x.strokeStyle = '#4a2c18'; x.lineWidth = 15; x.beginPath(); x.moveTo(p.x1, p.y1 + 7); x.lineTo(p.x2, p.y2 + 7); x.stroke();
+    x.lineCap = 'round'; x.strokeStyle = 'rgba(20,10,4,.75)'; x.lineWidth = 19; x.beginPath(); x.moveTo(p.x1, p.y1 + 7); x.lineTo(p.x2, p.y2 + 7); x.stroke();
+    x.strokeStyle = '#4a2c18'; x.lineWidth = 15; x.beginPath(); x.moveTo(p.x1, p.y1 + 7); x.lineTo(p.x2, p.y2 + 7); x.stroke();
     const gr = x.createLinearGradient(0, Math.min(p.y1, p.y2) - 4, 0, Math.max(p.y1, p.y2) + 12); gr.addColorStop(0, '#d69a5c'); gr.addColorStop(0.5, '#a86a38'); gr.addColorStop(1, '#6e4222'); x.strokeStyle = gr; x.lineWidth = 11; x.beginPath(); x.moveTo(p.x1, p.y1 + 4); x.lineTo(p.x2, p.y2 + 4); x.stroke();
-    x.strokeStyle = 'rgba(255,230,190,.55)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(p.x1 + 4, p.y1 + 1); x.lineTo(p.x2 - 4, p.y2 + 1); x.stroke();
+    x.strokeStyle = 'rgba(255,236,200,.85)'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(p.x1 + 4, p.y1 + 1); x.lineTo(p.x2 - 4, p.y2 + 1); x.stroke();
     let n = 0; for (let xx = p.x1 + 20; xx < p.x2; xx += 46) { const yy = yOn(p, xx); leafCluster(x, xx, yy + 12, 0.9, '#2f9a45', '#5cc95e', t, xx); n++; } }
   for (const l of s.ladders) rope(x, l, t, l.broken ? '#d8b88a' : '#f0c98a', '#8a5a2c');
   // the raccoon who rolls the logs
@@ -197,6 +202,24 @@ function moonJungle(x, s, t, XL, XR) {
   // hanging vines with night flowers
   for (let i = 0; i < 9; i++) { const vx = XL + ((i * 79 + s.room * 51) % (XR - XL)), len = 70 + (i * 37) % 110, sw = Math.sin(t * 0.8 + i) * 7; x.strokeStyle = '#1f5a3a'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(vx, 0); x.quadraticCurveTo(vx + sw, len / 2, vx, len); x.stroke(); for (let k = 1; k < 4; k++) E(x, '#2f8a52', vx + sw * (1 - k / 4) * 0.5 + 4, len * k / 4, 6, 3, 0.6);
     glow(x, vx, len + 3, 12, 'rgba(255,140,220,.5)'); E(x, i % 3 ? '#ff7ad0' : '#8fd8ff', vx, len + 3, 5, 4); }
+  // fills the open middle: hanging vines with night flowers, a rope bridge silhouette, moonlit mist banks
+  for (let i = 0; i < 9; i++) { const vx = 60 + i * 44 + (s.room * 17) % 20, len = 90 + (i * 53) % 150, sw = Math.sin(t * 1.1 + i) * 7;
+    x.strokeStyle = 'rgba(40,120,70,.75)'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(vx, 0); x.quadraticCurveTo(vx + sw, len / 2, vx + sw * 0.4, len); x.stroke();
+    for (let k = 1; k < 5; k++) E(x, k % 2 ? 'rgba(70,170,100,.8)' : 'rgba(50,140,85,.8)', vx + sw * k / 5 + 5, len * k / 5, 6, 3, 0.7);
+    if (i % 2 === 0) { glow(x, vx + sw * 0.4, len + 4, 12, i % 4 ? 'rgba(255,140,210,.6)' : 'rgba(255,220,120,.6)'); E(x, i % 4 ? '#ff8ad0' : '#ffe27a', vx + sw * 0.4, len + 4, 5, 4); } }
+  { x.strokeStyle = 'rgba(120,90,60,.55)'; x.lineWidth = 3; x.beginPath(); x.moveTo(XL, 250); x.quadraticCurveTo((XL + XR) / 2, 300, XR, 240); x.stroke();
+    x.strokeStyle = 'rgba(150,120,80,.4)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(XL, 226); x.quadraticCurveTo((XL + XR) / 2, 272, XR, 216); x.stroke();
+    x.strokeStyle = 'rgba(120,90,60,.4)'; x.lineWidth = 1.2; for (let a = XL + 20; a < XR; a += 26) { const k = (a - XL) / (XR - XL), y1 = 226 + 4 * k * (1 - k) * 46 - 10 * k, y2 = 250 + 4 * k * (1 - k) * 50 - 10 * k; x.beginPath(); x.moveTo(a, y1); x.lineTo(a, y2); x.stroke(); } }
+  for (let i = 0; i < 2; i++) { const mx = ((t * (7 + i * 4)) % (XR - XL + 400)) - 200 + XL; E(x, 'rgba(170,220,240,' + (0.07 + i * 0.03) + ')', mx, 300 + i * 90, 260, 26); }
+  // lower layer that fills the open middle: long vines down to mid-height, glowing lantern pods, ferns and moss on the pillar sides, a firefly cluster
+  for (let i = 0; i < 7; i++) { const vx = 84 + i * 52 + (s.room * 23) % 18, top = 150 + (i * 31) % 60, len = 150 + (i * 47) % 120, sw = Math.sin(t * 0.9 + i * 1.3) * 9;
+    x.strokeStyle = 'rgba(46,130,76,.85)'; x.lineWidth = 3; x.beginPath(); x.moveTo(vx, top); x.quadraticCurveTo(vx + sw, top + len / 2, vx + sw * 0.5, top + len); x.stroke();
+    for (let k = 1; k < 6; k++) E(x, k % 2 ? 'rgba(80,180,105,.85)' : 'rgba(56,150,90,.85)', vx + sw * k / 6 + (k % 2 ? 7 : -7), top + len * k / 6, 8, 3.6, k % 2 ? 0.6 : -0.6);
+    const lx = vx + sw * 0.5, ly = top + len + 10 + Math.sin(t * 1.6 + i) * 3, c = ['#ffd35a', '#7fffe0', '#ff9ae0'][i % 3];
+    x.strokeStyle = 'rgba(46,130,76,.8)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(lx, top + len); x.lineTo(lx, ly - 8); x.stroke();
+    glow(x, lx, ly, 26, c); E(x, c, lx, ly, 6, 9); E(x, 'rgba(255,255,255,.7)', lx - 2, ly - 3, 1.8, 3); }
+  for (const p of s.plats) { if (p.croc || H - p.y1 < 200) continue; for (let yy = p.y1 + 60; yy < H - 90; yy += 120) { const sx = p.x1 - 2, k = (yy / 40 | 0) % 2;
+    for (let q = -2; q <= 2; q++) E(x, q % 2 ? 'rgba(60,160,95,.7)' : 'rgba(40,130,80,.7)', sx - 6 + q * 4, yy + 8, 4, 14 + (q % 2) * 4, q * 0.35); if (k) { glow(x, p.x2 + 4, yy + 40, 12, 'rgba(140,255,220,.45)'); C(x, 'rgba(160,255,230,.8)', p.x2 + 4, yy + 40, 2.5); } } }
   // a waterfall at the left edge of the stage, splashing into mist
   { const wx = 26; x.fillStyle = 'rgba(120,200,230,.35)'; x.fillRect(wx - 16, 120, 32, 430); for (let k = 0; k < 7; k++) { const yy = 120 + ((t * 160 + k * 62) % 430); x.strokeStyle = 'rgba(230,250,255,.55)'; x.lineWidth = 2; x.beginPath(); x.moveTo(wx - 12 + k * 4, yy); x.lineTo(wx - 12 + k * 4, yy + 26); x.stroke(); }
     for (let k = 0; k < 5; k++) { x.globalAlpha = 0.25 + 0.15 * Math.sin(t * 3 + k); E(x, '#dff6ff', wx - 24 + k * 12, 548 - Math.abs(Math.sin(t * 2 + k)) * 8, 16, 7); } x.globalAlpha = 1; }

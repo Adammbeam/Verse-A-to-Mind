@@ -34,8 +34,11 @@ function picCanvas(kind) { if (cache && cache.kind === kind) return cache.c; con
 export function slideArt(x, s, t, box) { const S = s.slide, n = S.n, size = 360, cell = size / n, x0 = 240 - size / 2, y0 = 150, pic = picCanvas(S.art), done = s.reveal > 0;
   x.fillStyle = '#5a3418'; rr(x, x0 - 18, y0 - 18, size + 36, size + 36, 14); x.fill(); x.fillStyle = '#c8a050'; rr(x, x0 - 10, y0 - 10, size + 20, size + 20, 8); x.fill(); x.fillStyle = '#2a1a3a'; x.fillRect(x0, y0, size, size);
   S.t.forEach((v, i) => { if (!v && !done) { box('slide' + i, x0 + (i % n) * cell, y0 + Math.floor(i / n) * cell, cell, cell); return; } const val = v || n * n, hr = Math.floor((val - 1) / n), hc = (val - 1) % n, bx = x0 + (i % n) * cell, by = y0 + Math.floor(i / n) * cell;
-    x.drawImage(pic, hc * cell, hr * cell, cell, cell, bx, by, cell, cell); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 2; x.strokeRect(bx + 1, by + 1, cell - 2, cell - 2); x.fillStyle = 'rgba(20,10,40,.45)'; x.beginPath(); x.arc(bx + 16, by + 16, 12, 0, 7); x.fill(); text(x, String(val), bx + 16, by + 21, 14, '#fff6d8');
+    x.drawImage(pic, hc * cell, hr * cell, cell, cell, bx, by, cell, cell); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 2; x.strokeRect(bx + 1, by + 1, cell - 2, cell - 2); const br = n >= 5 ? 10 : 12; x.fillStyle = 'rgba(20,10,40,.45)'; x.beginPath(); x.arc(bx + br + 4, by + br + 4, br, 0, 7); x.fill(); text(x, String(val), bx + br + 4, by + br + 9, n >= 5 ? 12 : 14, '#fff6d8');
     box('slide' + i, bx, by, cell, cell); });
+  // board size buttons: 3x3, 4x4 (default), 5x5
+  [3, 4, 5].forEach((k, q) => { const bx = 240 - 126 + q * 86, by = y0 + size + 22, on = k === n; x.fillStyle = on ? '#d8a23a' : '#3a2450'; rr(x, bx, by, 80, 34, 10); x.fill(); x.strokeStyle = '#f0d28a'; x.lineWidth = 2; x.stroke();
+    text(x, k + 'x' + k, bx + 40, by + 23, 17, on ? '#2a1a10' : '#fff6d8'); box('ssize' + k, bx, by, 80, 34); });
   // small preview of the finished picture, top left
   text(x, 'Moves ' + S.moves + '   Par ' + S.par, 240, 136, 17, '#ffe9a0');
   if (done) text(x, 'Picture complete!', 240, 560, 26, '#9bff8a'); else { x.drawImage(pic, 0, 0, 360, 360, 404, 70, 64, 64); x.strokeStyle = '#c8a050'; x.lineWidth = 3; x.strokeRect(404, 70, 64, 64); } }
@@ -63,8 +66,8 @@ const P = (a, b, c) => [240 + (a - c) * 62, 300 + (a + c) * 31 - b * 62];
 function shade(col, f) { const n = parseInt(col.slice(1), 16), ch = (v) => Math.max(0, Math.min(255, Math.round(f < 1 ? v * f : v + (255 - v) * (f - 1)))); return 'rgb(' + ch(n >> 16) + ',' + ch((n >> 8) & 255) + ',' + ch(n & 255) + ')'; }
 function quad(x, pts, col, light) { const cx = pts.reduce((q, p) => q + p[0], 0) / 4, cy = pts.reduce((q, p) => q + p[1], 0) / 4; const path = (k, dx = 0, dy = 0) => { x.beginPath(); pts.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a + (cx - a) * k + dx, b + (cy - b) * k + dy)); x.closePath(); };
   // black plastic body, then the sticker with a bevelled rim: lit edge toward the lamp, shaded edge away from it
-  path(0); x.fillStyle = '#0d0b12'; x.fill(); x.strokeStyle = '#0d0b12'; x.lineWidth = 8; x.lineJoin = 'round'; x.stroke();
-  path(0.04); const rim = x.createLinearGradient(cx - 30, cy - 30, cx + 30, cy + 30); rim.addColorStop(0, shade(col, 1 + 0.55 * light)); rim.addColorStop(1, shade(col, light * 0.5)); x.fillStyle = rim; x.fill(); x.strokeStyle = shade(col, light * 0.55); x.lineWidth = 1.5; x.stroke();
+  path(0); x.fillStyle = '#0d0b12'; x.fill(); x.strokeStyle = '#07060b'; x.lineWidth = 13; x.lineJoin = 'round'; x.stroke();
+  path(0.04); const rim = x.createLinearGradient(cx - 30, cy - 30, cx + 30, cy + 30); rim.addColorStop(0, shade(col, 1 + 0.8 * light)); rim.addColorStop(1, shade(col, light * 0.32)); x.fillStyle = rim; x.fill(); x.strokeStyle = shade(col, light * 0.55); x.lineWidth = 1.5; x.stroke();
   path(0.2); const g = x.createLinearGradient(cx - 26, cy - 26, cx + 26, cy + 26); g.addColorStop(0, shade(col, 1 + 0.3 * light)); g.addColorStop(0.5, shade(col, light)); g.addColorStop(1, shade(col, light * 0.8)); x.fillStyle = g; x.fill();
   x.save(); path(0.2); x.clip(); x.fillStyle = 'rgba(255,255,255,' + (0.55 * light).toFixed(2) + ')'; x.beginPath(); x.ellipse(cx - 13, cy - 11, 15, 4.5, -0.55, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,' + (0.16 * light).toFixed(2) + ')'; x.beginPath(); x.ellipse(cx + 12, cy + 12, 10, 3, -0.55, 0, 7); x.fill(); x.restore(); x.save(); path(0.04); x.clip(); path(0.2); x.strokeStyle = 'rgba(0,0,0,' + (0.42 * light + 0.1).toFixed(2) + ')'; x.lineWidth = 7; x.stroke(); path(0.2); x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 2.5; x.stroke(); x.restore(); }
   // ambient occlusion: soft darkening where the sticker meets the black body and its neighbours

@@ -65,14 +65,16 @@ function peg(x, a, b, col, r) { x.fillStyle = 'rgba(30,12,4,.38)'; x.beginPath()
   x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 1.4; x.beginPath(); x.arc(a, b, r * 0.8, 0.35, 1.35); x.stroke(); x.strokeStyle = 'rgba(255,230,200,.35)'; x.beginPath(); x.arc(a, b, r * 0.86, 1.2, 2.2); x.stroke(); }
 let calmCode = false;
 const TILE = ['#ff5a6e', '#4fc3ff', '#ffe14d', '#5fd35a', '#b57bff'];
-function tile(x, a, b, v, sz = 40) { const h = sz, w = sz, d = Math.max(3, sz * 0.14), r = sz * 0.18;
-  // glossy bevelled tile: drop shadow, darker extruded side, lit bevel rim, glossy face, soft reflection streak
-  x.fillStyle = 'rgba(0,0,0,.35)'; rr(x, a - w / 2 + d * 0.6, b - h / 2 + d * 1.2, w, h, r); x.fill();
-  x.fillStyle = TILE[v]; rr(x, a - w / 2, b - h / 2 + d, w, h, r); x.fill(); x.fillStyle = 'rgba(0,0,0,.38)'; rr(x, a - w / 2, b - h / 2 + d, w, h, r); x.fill();
-  const rim = x.createLinearGradient(a - w / 2, b - h / 2, a + w / 2, b + h / 2); rim.addColorStop(0, '#ffffff'); rim.addColorStop(0.35, TILE[v]); rim.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = rim; rr(x, a - w / 2, b - h / 2, w, h, r); x.fill();
-  const g = x.createLinearGradient(a, b - h / 2, a, b + h / 2); g.addColorStop(0, '#ffffff'); g.addColorStop(0.22, TILE[v]); g.addColorStop(0.8, TILE[v]); g.addColorStop(1, 'rgba(0,0,0,.18)'); x.fillStyle = g; rr(x, a - w / 2 + d * 0.55, b - h / 2 + d * 0.55, w - d * 1.1, h - d * 1.1, r * 0.7); x.fill();
-  x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(a - w * 0.2, b - h * 0.26, w * 0.2, h * 0.08, -0.5, 0, 7); x.fill();
-  x.fillStyle = 'rgba(20,10,40,.55)'; const m = [[], [[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]]][v + 1] || []; for (const [dx, dy] of m) { const k = sz / 40; x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(a + dx * 9 * k, b + dy * 9 * k + 1.2, 3.5 * k, 0, 7); x.fill(); x.fillStyle = 'rgba(20,10,40,.6)'; x.beginPath(); x.arc(a + dx * 9 * k, b + dy * 9 * k, 3.5 * k, 0, 7); x.fill(); } }
+function tile(x, a, b, v, sz = 40) { const h = sz, w = sz, d = Math.max(5, sz * 0.3), r = sz * 0.16, col = TILE[v];
+  // chunky 3D block: cast shadow, thick shaded front and right sides, lit bevel rim, glossy top face with a hard highlight
+  x.fillStyle = 'rgba(0,0,0,.45)'; rr(x, a - w / 2 + d * 0.45, b - h / 2 + d * 0.9, w, h, r); x.fill();
+  x.fillStyle = col; rr(x, a - w / 2, b - h / 2 + d, w, h, r); x.fill(); x.fillStyle = 'rgba(0,0,0,.55)'; rr(x, a - w / 2, b - h / 2 + d, w, h, r); x.fill();
+  x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(a + w / 2 - d * 0.8, b - h / 2 + d, d * 0.8, h);
+  x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(a - w / 2, b + h / 2 + d * 0.35, w, Math.max(1, d * 0.12));
+  const rim = x.createLinearGradient(a - w / 2, b - h / 2, a + w / 2, b + h / 2); rim.addColorStop(0, '#ffffff'); rim.addColorStop(0.4, col); rim.addColorStop(1, 'rgba(0,0,0,.45)'); x.fillStyle = rim; rr(x, a - w / 2, b - h / 2, w, h, r); x.fill();
+  const g = x.createLinearGradient(a - w / 2, b - h / 2, a + w / 2, b + h / 2); g.addColorStop(0, '#ffffff'); g.addColorStop(0.18, col); g.addColorStop(0.75, col); g.addColorStop(1, 'rgba(0,0,0,.3)'); x.fillStyle = g; rr(x, a - w / 2 + d * 0.38, b - h / 2 + d * 0.38, w - d * 0.76, h - d * 0.76, r * 0.6); x.fill();
+  x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath(); x.ellipse(a - w * 0.2, b - h * 0.26, w * 0.18, h * 0.07, -0.5, 0, 7); x.fill();
+  x.fillStyle = 'rgba(20,10,40,.55)'; const m = [[], [[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]]][v + 1] || []; for (const [dx, dy] of m) { const k = sz / 40; x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(a + dx * 9 * k, b + dy * 9 * k + 1.2, 3.5 * k, 0, 7); x.fill(); x.fillStyle = 'rgba(20,10,40,.65)'; x.beginPath(); x.arc(a + dx * 9 * k, b + dy * 9 * k, 3.5 * k, 0, 7); x.fill(); } }
 const spark = { seen: new WeakSet(), list: [], cat: null };
 function catchArt(x, s, t, calm) { const c = s.cat, lw = 64, x0 = 240 - (c.lanes * lw) / 2, top = 124, bot = 376, cxm = 240;
   // a conveyor seen from the front: lanes narrow toward the far end at the top, tiles grow as they roll closer
@@ -87,7 +89,8 @@ function catchArt(x, s, t, calm) { const c = s.cat, lw = 64, x0 = 240 - (c.lanes
   for (const side of [0, 1]) for (let i = 0; i < 4; i++) { const px = side ? 446 - i * 16 : 34 + i * 16, py = 404 - (i % 2) * 8, hop = calm ? 0 : Math.max(0, Math.sin(t * 3 + i + side * 2)) * 4; x.fillStyle = ['#3a2050', '#4a2860', '#2e1a48'][i % 3]; x.beginPath(); x.arc(px, py - 26 - hop, 9, 0, 7); x.fill(); rr(x, px - 9, py - 18 - hop, 18, 30, 7); x.fill();
     x.strokeStyle = ['#3a2050', '#4a2860', '#2e1a48'][i % 3]; x.lineWidth = 4; x.beginPath(); x.moveTo(px - 7, py - 12 - hop); x.lineTo(px - 14, py - 30 - hop * 2); x.moveTo(px + 7, py - 12 - hop); x.lineTo(px + 14, py - 30 - hop * 2); x.stroke(); }
   // machine housing: brass frame, corner bolts and blinking lamps down both sides
-  x.fillStyle = '#6a3a1a'; rr(x, 66, 104, 348, 300, 18); x.fill(); x.fillStyle = '#c8a050'; rr(x, 70, 108, 340, 292, 15); x.fill(); x.fillStyle = '#241640'; rr(x, 78, 116, 324, 276, 10); x.fill();
+  x.fillStyle = 'rgba(0,0,0,.45)'; rr(x, 62, 112, 366, 304, 20); x.fill(); x.fillStyle = '#2a1608'; rr(x, 58, 98, 364, 312, 20); x.fill(); x.fillStyle = '#5a3012'; rr(x, 60, 100, 360, 306, 19); x.fill();
+  const mg = x.createLinearGradient(60, 100, 420, 406); mg.addColorStop(0, '#ffe9a0'); mg.addColorStop(0.25, '#c8953c'); mg.addColorStop(0.5, '#f6dc8c'); mg.addColorStop(0.75, '#9a6a24'); mg.addColorStop(1, '#e8c46a'); x.fillStyle = mg; rr(x, 66, 104, 348, 298, 17); x.fill(); x.strokeStyle = '#3a2008'; x.lineWidth = 3; rr(x, 78, 116, 324, 276, 10); x.stroke(); x.fillStyle = '#241640'; rr(x, 78, 116, 324, 276, 10); x.fill();
   for (const [bx, by] of [[76, 114], [404, 114], [76, 394], [404, 394]]) { x.fillStyle = '#fff0b0'; x.beginPath(); x.arc(bx, by, 3.5, 0, 7); x.fill(); }
   x.strokeStyle = 'rgba(255,240,190,.55)'; x.lineWidth = 2; rr(x, 72, 110, 336, 288, 14); x.stroke(); x.strokeStyle = 'rgba(60,30,10,.45)'; rr(x, 77, 115, 326, 278, 11); x.stroke();
   for (let i = 0; i < 11; i++) for (const by of [111, 397]) { const rx = 84 + i * 31; const rg = x.createRadialGradient(rx - 1, by - 1, 0.5, rx, by, 3.5); rg.addColorStop(0, '#fff6c8'); rg.addColorStop(1, '#8a6020'); x.fillStyle = rg; x.beginPath(); x.arc(rx, by, 3.2, 0, 7); x.fill(); }
@@ -106,6 +109,7 @@ function catchArt(x, s, t, calm) { const c = s.cat, lw = 64, x0 = 240 - (c.lanes
   x.fillStyle = '#c8873a'; rr(x, px - 32, 384, 64, 20, 6); x.fill(); x.fillStyle = '#f0c070'; rr(x, px - 32, 384, 64, 6, 3); x.fill(); x.fillStyle = '#8a5a20'; x.beginPath(); x.arc(px - 18, 408, 7, 0, 7); x.arc(px + 18, 408, 7, 0, 7); x.fill(); x.fillStyle = '#e0c090'; x.beginPath(); x.arc(px - 18, 408, 3, 0, 7); x.arc(px + 18, 408, 3, 0, 7); x.fill();
   c.held.forEach((v, i) => tile(x, px, 368 - i * 16, v, 34));
   // the drop well: a brass-framed cabinet with glass columns; stacked tiles are shaded blocks with lit tops
+  x.fillStyle = 'rgba(0,0,0,.45)'; rr(x, x0 - 16, 426, c.lanes * lw + 44, 222, 14); x.fill(); x.fillStyle = '#2a1608'; rr(x, x0 - 24, 412, c.lanes * lw + 48, 230, 14); x.fill();
   x.fillStyle = '#5a3018'; rr(x, x0 - 18, 416, c.lanes * lw + 36, 222, 12); x.fill(); const br = x.createLinearGradient(0, 416, 0, 638); br.addColorStop(0, '#f0d080'); br.addColorStop(0.5, '#b8883a'); br.addColorStop(1, '#e0b860'); x.fillStyle = br; rr(x, x0 - 14, 420, c.lanes * lw + 28, 214, 10); x.fill();
   x.fillStyle = '#1c1230'; rr(x, x0 - 6, 428, c.lanes * lw + 12, 200, 6); x.fill();
   for (const [bx, by] of [[x0 - 10, 424], [x0 + c.lanes * lw + 10, 424], [x0 - 10, 630], [x0 + c.lanes * lw + 10, 630]]) { x.fillStyle = '#fff0b0'; x.beginPath(); x.arc(bx, by, 3, 0, 7); x.fill(); }
