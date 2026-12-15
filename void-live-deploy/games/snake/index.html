@@ -12,12 +12,14 @@
 <meta name="description" content="A full-screen Verse Snake: wrap the edges, collect fruit, beat your own best and hear every bite.">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <style>
-  html,body{margin:0;background:#05050a;color:#e8e6f5;font:13px/1.4 ui-monospace,monospace;overflow:hidden}
-  #c{position:absolute;left:0;top:0;background:#0f2a25;touch-action:none}
-  #hud{position:absolute;left:8px;top:8px;display:flex;gap:14px;background:#0b1020dd;border:2px solid #7aa7ff;padding:4px 10px;pointer-events:none}
+  @font-face{font-family:"IBM Plex Mono";src:url(/fonts/allages/plex-mono-400.woff2) format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"Space Grotesk";src:url(/fonts/allages/space-grotesk-var.woff2) format("woff2");font-weight:300 700;font-display:swap}
+  html,body{margin:0;background:#0b0d14;color:#e8eaf2;font:12px/1.45 "IBM Plex Mono",ui-monospace,monospace;overflow:hidden}
+  #c{position:absolute;left:0;top:0;background:#0b0d14;touch-action:none}
+  #hud{position:absolute;left:8px;top:8px;display:flex;gap:14px;background:#141826e8;border:1px solid #3a4466;padding:4px 10px;pointer-events:none}
   #bar{position:absolute;right:8px;top:8px;display:flex;gap:6px}
-  button{font:inherit;background:#151a33;color:#e8e6f5;border:1px solid #7aa7ff;border-radius:6px;padding:6px 9px;min-height:36px;cursor:pointer}
-  #msg{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(92vw,520px);background:#0b1020ee;border:2px solid #a58bff;padding:6px 10px}
+  button{font:inherit;background:#1e2436;color:#e8eaf2;border:1px solid #3a4466;border-radius:6px;padding:6px 9px;min-height:36px;cursor:pointer}
+  #msg{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(92vw,520px);background:#141826ee;border:1px solid #3a4466;padding:6px 10px}
   #modes{position:absolute;left:50%;bottom:64px;transform:translateX(-50%)}
   @media (max-width:600px){#modes{bottom:146px}}
 </style>
