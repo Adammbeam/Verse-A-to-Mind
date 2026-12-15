@@ -94,7 +94,7 @@ function towerEvents() {
   for (const e of tw.state.events) { if (e.n <= (events.n || 0)) continue; events.n = e.n;
     if (e.type === 'drop') { shake = Math.min(1, shake + (e.perfect ? 0.1 : 0.3)); beep(e.perfect ? 660 + e.streak * 60 : 330, 0.06); if (e.perfect) fx = [{ text: e.grew ? 'Perfect · it grew!' : 'Perfect ×' + e.streak, c: e.grew ? '#7dffb0' : '#7af5ff', t: 1 }]; }
     else if (e.type === 'over') { beep(160, 0.3); const t = tw.state, better = t.score > towerBest(); if (better) stats.best.tower = t.score; stats.games++; writeJ(STATS_KEY, stats); paused = true;
-      showOverlay('It fell!', 'Height ' + t.height + ' · Score ' + t.score + ' · Perfect drops ' + t.perfects + (better ? ' · New best!' : '')); }
+      showOverlay('The stack fell', 'Height ' + t.height + ' · Score ' + t.score + ' · Perfect drops ' + t.perfects + (better ? ' · New best' : '')); }
   }
   fx = fx.slice(0, 3);
 }
@@ -105,7 +105,7 @@ function events() {
       if (e.lines) flash.push({ rows: e.rows, t: 0.3 });
       const name = e.twist ? (e.twist === 'mini' ? 'Mini twist ' : 'Twist ') + (NAMES[e.lines] || '') : e.lines ? NAMES[e.lines] : '';
       if (name) fx = [{ text: name.trim() + (e.b2b ? ' · B2B' : ''), c: e.twist ? '#d9a7ff' : e.lines === 4 ? '#7af5ff' : '#f2eeff', t: 1.2 }];
-      if (e.combo > 0) fx.push({ text: 'Combo ' + e.combo + '  +' + e.gain, c: '#ffd86b', t: 1 }); if (e.perfect) fx.unshift({ text: 'All clear!', c: '#7dffb0', t: 1.6 });
+      if (e.combo > 0) fx.push({ text: 'Combo ' + e.combo + '  +' + e.gain, c: '#ffd86b', t: 1 }); if (e.perfect) fx.unshift({ text: 'All clear', c: '#7dffb0', t: 1.6 });
       if (e.lines === 4 || e.twist) beep(880, 0.12); }
     else if (e.type === 'hold') beep(520, 0.03); else if (e.type === 'level') { fx.unshift({ text: 'Level ' + e.level, c: '#7aa7ff', t: 1.2 }); beep(990, 0.1); }
     else if (e.type === 'done' || e.type === 'topout' || e.type === 'lockout') end(e.type);
@@ -118,8 +118,8 @@ function end(why) {
   if (better) stats.best[k] = mode === 'sprint' ? +s.time.toFixed(2) : s.score;
   stats.games++; stats.lines += s.lines; stats.quads += s.stats.quads; stats.twists += s.stats.twists + s.stats.minis; stats.pieces += s.stats.pieces; stats.bestCombo = Math.max(stats.bestCombo, s.stats.maxCombo);
   writeJ(STATS_KEY, stats); forgetOf(store, 'starfall-stacks'); paused = true;
-  const title = why === 'done' ? (mode === 'sprint' ? '40 lines in ' + fmt(s.time) : mode === 'ultra' ? 'Time! ' + s.score + ' points' : 'Marathon cleared!') : 'The well is full';
-  showOverlay(title, 'Score ' + s.score + ' · Lines ' + s.lines + ' · Quads ' + s.stats.quads + ' · Twists ' + (s.stats.twists + s.stats.minis) + (better ? ' · New best!' : ''));
+  const title = why === 'done' ? (mode === 'sprint' ? '40 lines in ' + fmt(s.time) : mode === 'ultra' ? 'Time. ' + s.score + ' points' : 'Marathon cleared') : 'The well is full';
+  showOverlay(title, 'Score ' + s.score + ' · Lines ' + s.lines + ' · Quads ' + s.stats.quads + ' · Twists ' + (s.stats.twists + s.stats.minis) + (better ? ' · New best' : ''));
 }
 function showOverlay(title, text) { overlay.querySelector('h2').textContent = title; overlay.querySelector('p').textContent = text; $('resume').hidden = !(started && live().phase === 'play'); overlay.hidden = false; }
 function start(m, o = {}) {

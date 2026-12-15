@@ -1,0 +1,25 @@
+/* Verse all-ages kit: palette tokens, self-hosted OFL fonts (Inter, Space Grotesk, IBM Plex Mono) and thin ink panels. See ART-DIRECTION.md.
+   Opt in with <link rel="stylesheet" href="/lib/verse-game/allages.css">. Games keep their own layout; this only supplies look. */
+@font-face{font-family:"Inter";src:url(/fonts/allages/inter-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url(/fonts/allages/space-grotesk-var.woff2) format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(/fonts/allages/plex-mono-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(/fonts/allages/plex-mono-600.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{
+  --ag-ink-0:#0b0d14;--ag-ink-1:#141826;--ag-ink-2:#1e2436;--ag-ink-3:#2b3350;--ag-line:#3a4466;
+  --ag-text:#e8eaf2;--ag-muted:#9aa3bc;
+  --ag-teal:#3fb6a8;--ag-amber:#e2a64b;--ag-rose:#c9566b;--ag-violet:#7d6bc4;--ag-moss:#6e9a5b;--ag-steel:#5b8db8;
+  --ag-gold:#f2c777;--ag-ember:#e8935a;
+  --ag-sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--ag-head:"Space Grotesk","Inter",system-ui,sans-serif;--ag-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --ag-radius:6px;--ag-accent:var(--ag-gold);
+}
+.ag{background:var(--ag-ink-0);color:var(--ag-text);font:14px/1.45 var(--ag-sans);-webkit-font-smoothing:antialiased}
+.ag h1,.ag h2,.ag .ag-title{font-family:var(--ag-head);font-weight:600;letter-spacing:.01em;margin:0}
+.ag .ag-hud,.ag .ag-mono{font-family:var(--ag-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ag-muted)}
+.ag .ag-hud b{color:var(--ag-text);font-weight:600}
+/* a thin ink panel: translucent, one hairline border, small radius; no pills, no sticker shadows */
+.ag-panel{background:#141826e8;border:1px solid var(--ag-line);border-radius:var(--ag-radius);padding:12px 14px;box-shadow:0 8px 28px #0008}
+.ag-bar a,.ag-bar button,.ag-btn{font:500 13px/1 var(--ag-sans);color:var(--ag-text);background:#1e2436;border:1px solid var(--ag-line);border-radius:var(--ag-radius);min-height:44px;min-width:44px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.ag-bar a:hover,.ag-bar button:hover,.ag-btn:hover{background:#2b3350}
+.ag-bar a:focus-visible,.ag-bar button:focus-visible,.ag-btn:focus-visible{outline:2px solid var(--ag-accent);outline-offset:2px}
+.ag-btn.ag-primary,.ag-bar button[aria-pressed="true"]{background:var(--ag-accent);border-color:var(--ag-accent);color:#1a1405;font-weight:600}
+@media (prefers-reduced-motion:reduce){.ag *{animation-duration:.01ms!important;transition-duration:.01ms!important}}

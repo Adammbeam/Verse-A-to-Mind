@@ -62,10 +62,10 @@ function shopKey(k) {
   const items = SHOPS[S.shop].items;
   if (k === 'ArrowUp') S.shopSel = (S.shopSel + items.length - 1) % items.length;
   if (k === 'ArrowDown') S.shopSel = (S.shopSel + 1) % items.length;
-  if (k === 'Escape') { S.shop = null; say('Come again!'); return; }
+  if (k === 'Escape') { S.shop = null; say('Come again.'); return; }
   if (k !== 'Enter' && k !== ' ') return;
   const [label, cost, act] = items[S.shopSel];
-  if (act === 'leave') { S.shop = null; say('Come again!'); return; }
+  if (act === 'leave') { S.shop = null; say('Come again.'); return; }
   if (S.gold < cost) { say('Not enough gold. You have ' + S.gold + '.'); beep(160); return; }
   S.gold -= cost; const p = active();
   if (act === 'rest') for (const m of S.party) { m.hp = m.mhp; m.mp = m.mmp; }

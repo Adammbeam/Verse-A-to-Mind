@@ -43,7 +43,7 @@ const api = {
   star(x, y) { if (!run) return; if (run.stars < 2) { run.stars++; pop(x ?? W / 2, (y ?? 100) + TOP, '★ power star', '#ffd86b'); beep(1200, 0.15, 'triangle'); } else api.score(1000, x, y, '★ +1000'); },
   clear() { if (run && run.phase === 'zone' && !run.ending) end('clear'); },
   fail(why) { if (run && run.phase === 'zone' && !run.ending) end('fail', why); },
-  hurt(why) { if (!run || run.ending) return; if (run.lives <= 1) return end('fail', why); run.lives--; run.mult = 1; run.meter = 0; api.say(why || 'Ouch!', '#ff5d73'); api.shake(0.4); beep(140, 0.35, 'sawtooth'); },
+  hurt(why) { if (!run || run.ending) return; if (run.lives <= 1) return end('fail', why); run.lives--; run.mult = 1; run.meter = 0; api.say(why || 'Hit', '#ff5d73'); api.shake(0.4); beep(140, 0.35, 'sawtooth'); },
   burst(x, y, color, n = 14, sp = 120, size = 3) { const k = still ? Math.ceil(n / 3) : n; for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, v = sp * (0.3 + Math.random()); fx.push({ x, y: y + TOP, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.5 + Math.random() * 0.5, t: 0, color, size }); } },
   penalize(sec) { if (run) run.left = Math.max(1, run.left - sec); },
   shake(n = 0.25) { if (!still) shakeT = Math.max(shakeT, n); },
@@ -81,9 +81,9 @@ function end(how, why) {
   run.ending = { how, t: 0, why };
   const id = zone.def.id, rec = run.played[id] || (run.played[id] = { name: zone.def.name, game: zone.def.game, pts: 0, plays: 0, clears: 0 });
   rec.plays++; rec.pts += run.zonePts;
-  if (how === 'clear') { rec.clears++; const bonus = api.score(Math.round(run.left) * 50); api.say('Clear! +' + bonus, '#5dff9b'); api.good(0.35); beep(880, 0.25, 'triangle'); }
-  else if (how === 'fail') { run.lives--; run.mult = 1; run.meter = 0; api.say(why || 'Ouch!', '#ff5d73'); api.shake(0.4); beep(140, 0.35, 'sawtooth'); }
-  else { api.say('Time!', '#7aa7ff'); run.meter *= 0.6; }
+  if (how === 'clear') { rec.clears++; const bonus = api.score(Math.round(run.left) * 50); api.say('Clear +' + bonus, '#5dff9b'); api.good(0.35); beep(880, 0.25, 'triangle'); }
+  else if (how === 'fail') { run.lives--; run.mult = 1; run.meter = 0; api.say(why || 'Hit', '#ff5d73'); api.shake(0.4); beep(140, 0.35, 'sawtooth'); }
+  else { api.say('Time up', '#7aa7ff'); run.meter *= 0.6; }
   run.history.push({ zone: id, how, pts: run.zonePts });
   const res = zone.result ? zone.result() : { debris: 0, kind: null }; run.carry = { ...res, debris: Math.max(2, Math.min(8, res.debris | 0)), from: id };
 }
@@ -102,7 +102,7 @@ function finish(won) {
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', KeyX: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'act', Enter: 'act', KeyZ: 'ccw', KeyC: 'alt', ShiftLeft: 'alt', ShiftRight: 'alt', KeyE: 'star', KeyQ: 'star' };
 function press(k) {
   if (!run || run.phase !== 'zone' || paused || run.ending) return;
-  if (k === 'star') { if (run.stars > 0 && zone.usePower && zone.usePower()) { run.stars--; api.say('★ Power star!', '#ffd86b'); api.burst(W / 2, ZH / 2, '#ffd86b', 30, 220); beep(1400, 0.3, 'triangle'); } return; }
+  if (k === 'star') { if (run.stars > 0 && zone.usePower && zone.usePower()) { run.stars--; api.say('★ Power star', '#ffd86b'); api.burst(W / 2, ZH / 2, '#ffd86b', 30, 220); beep(1400, 0.3, 'triangle'); } return; }
   zone.press && zone.press(k);
 }
 function release(k) { if (run && zone && zone.release) zone.release(k); }
