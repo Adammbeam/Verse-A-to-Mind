@@ -23,7 +23,8 @@ const THEMES = [
     decor: (x, w, h, r) => { for (let i = 0; i < 3; i++) { const y0 = h * (0.12 + i * 0.1), c = ['#3dffb0', '#7a8cff', '#ff7ad9'][i]; const g = x.createLinearGradient(0, y0 - h * 0.1, 0, y0 + h * 0.14); g.addColorStop(0, c + '00'); g.addColorStop(0.5, c + '44'); g.addColorStop(1, c + '00'); x.fillStyle = g; x.beginPath(); x.moveTo(0, y0 + h * 0.2); for (let px = 0; px <= w; px += 8) x.lineTo(px, y0 + Math.sin(px / w * 7 + i * 2) * h * 0.05); x.lineTo(w, y0 + h * 0.25); x.fill(); }
       x.fillStyle = '#0b1a3a'; x.beginPath(); x.moveTo(0, h); for (let px = 0; px <= w; px += w / 9) x.lineTo(px, h - (0.06 + r() * 0.12) * h); x.lineTo(w, h); x.fill(); } },
 ];
-const worldOf = (s) => ((s.level - 1) + (s.play === 'dash' ? Math.floor(s.beacons / 5) : 0) + (s.play === 'rush' || s.play === 'drift' ? s.seed % THEMES.length : 0)) % THEMES.length;
+const MOUSE_THEME = { name: 'Cheese Moon', wall: '#ffd36b', sky: ['#2a1238', '#120716'], neb: ['#6e3a1a', '#5e2a3a', '#4a2a48', '#6a4a1a', '#3a2070'], dust: '#ffe27a', stars: 60, ambient: 'fireflies', decor: () => {} };
+const worldOf = (s) => s.play === 'mouse' ? 99 : ((s.level - 1) + (s.play === 'dash' ? Math.floor(s.beacons / 5) : 0) + (s.play === 'rush' || s.play === 'drift' ? s.seed % THEMES.length : 0)) % THEMES.length;
 const TAIL = ['#ffffff', '#bfeaff', '#7ad7ff', '#b48cff', '#ff9be0'];
 const rng = (a) => () => ((a = (a * 16807) % 2147483647) / 2147483647);
 const ease = (t) => 1 - (1 - t) ** 3;
@@ -193,12 +194,29 @@ export function createArt(ctx, still) {
   }
   function text(t, x, y, size, col, sc = 1) { ctx.font = '800 ' + Math.round(size * sc) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, size * 0.16); ctx.strokeStyle = '#0a0820'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); }
 
+  // ---- Mouse Maze level: cheese wedges for stardust, rings on the walls you drew, and the little mouse that runs the maze
+  function cheese(x, y, r, tilt) { ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); ctx.shadowColor = '#ffd84a'; ctx.shadowBlur = r * 1.2; const gr = ctx.createLinearGradient(0, -r, 0, r); gr.addColorStop(0, '#f6e6a0'); gr.addColorStop(1, '#d9a21c'); ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(-r, r * 0.65); ctx.lineTo(r, r * 0.65); ctx.lineTo(r, -r * 0.1); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0; ctx.strokeStyle = '#a56a08'; ctx.lineWidth = Math.max(1, r * 0.12); ctx.stroke(); ctx.fillStyle = '#c98a10'; for (const [hx, hy, hr] of [[0.2, 0.35, 0.16], [-0.25, 0.45, 0.1], [0.55, 0.2, 0.09]]) { ctx.beginPath(); ctx.arc(hx * r, hy * r, hr * r, 0, TAU); ctx.fill(); } ctx.restore(); }
+  function mouseArt(m, now) {
+    const x = (m.fx + 0.5) * T, y = (m.fy + 0.5) * T, r = T * 0.5, dir = m.dx >= 0 ? 1 : -1, run = m.to ? Math.sin(now / 55) : 0; ctx.save(); ctx.shadowColor = '#000c'; ctx.shadowBlur = r * 0.5; ctx.shadowOffsetY = r * 0.12; ctx.translate(x, y + run * r * 0.05); ctx.scale(dir, 1); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#c9a3ab'; ctx.lineWidth = r * 0.1; ctx.beginPath(); ctx.moveTo(-r * 0.8, r * 0.1); ctx.bezierCurveTo(-r * 1.4, r * 0.5 + run * r * 0.1, -r * 1.5, -r * 0.4, -r * 1.9, -r * 0.1 + run * r * 0.15); ctx.stroke();
+    const b = ctx.createRadialGradient(-r * 0.2, -r * 0.3, r * 0.1, 0, 0, r * 1.1); b.addColorStop(0, '#d9d2c7'); b.addColorStop(1, '#5f574e'); ctx.fillStyle = b; ctx.strokeStyle = '#3b332c'; ctx.lineWidth = r * 0.1; ctx.beginPath(); ctx.ellipse(0, r * 0.1, r * 0.95, r * 0.62, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(r * 0.55, -r * 0.3); ctx.quadraticCurveTo(r * 1.45, r * 0.05, r * 0.6, r * 0.5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c99aa6'; for (const [ex, ey, er] of [[0.15, -0.5, 0.26], [0.5, -0.52, 0.2]]) { ctx.beginPath(); ctx.arc(r * ex, r * ey, r * er, 0, TAU); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = '#1a1410'; ctx.beginPath(); ctx.arc(r * 0.78, -r * 0.05, r * 0.06, 0, TAU); ctx.fill(); ctx.fillStyle = '#b8707f'; ctx.beginPath(); ctx.arc(r * 1.28, r * 0.05, r * 0.07, 0, TAU); ctx.fill(); ctx.restore();
+    if (m.freeze > 0) text('!', x, y - r * 1.4, T * 0.55, '#ffe27a');
+  }
+  function mouseLayer(s, now) {
+    if (s.play !== 'mouse') return; const m = s.maze;
+    for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) if (m[y][x] === '.') cheese((x + 0.5) * T, (y + 0.5) * T + Math.sin(now / 500 + x + y) * T * 0.02, T * 0.2, (((x * 5 + y * 3) % 5) - 2) * 0.12);
+    ctx.save(); ctx.lineWidth = Math.max(2, T * 0.1); ctx.strokeStyle = '#e8fbff'; ctx.fillStyle = '#4fd4ff66'; ctx.shadowColor = '#4fd4ff'; ctx.shadowBlur = T * 0.5; for (const k of Object.keys(s.penned || {})) { const [x, y] = k.split(',').map(Number); ctx.globalAlpha = 0.75 + 0.25 * Math.sin(now / 250); ctx.beginPath(); ctx.roundRect(x * T + T * 0.08, y * T + T * 0.08, T * 0.84, T * 0.84, T * 0.14); ctx.fill(); ctx.stroke(); } ctx.restore();
+    if (s.mouse) mouseArt(s.mouse, now);
+  }
   function draw(now, s, tile, ratio, vw = W * tile, vh = H * tile) {
     if (s.maze[0].length !== W || s.maze.length !== H) { W = s.maze[0].length; H = s.maze.length; key = ''; }
     wideArt = W > 19; CS = wideArt ? 1.22 : 1;
     const zoomed = vw < W * tile - 1 || vh < H * tile - 1; // phones: the camera is close in and follows the comet
     if (tile !== T || ratio !== dpr || zoomed !== zm) { T = tile; dpr = ratio; zm = zoomed; ldpr = zm ? Math.min(dpr, 1.5) : dpr; key = ''; glows = {}; }
-    const wi = worldOf(s), k = s.level + s.mazeName + wi + '/' + vw; if (k !== key) { key = k; SX = Math.max(M * T, (vw - W * T) / 2 + T); /* wide screens: the world's scenery fills the sides */ theme = THEMES[wi]; build(s.maze, s.level, theme); if (world !== wi && s.phase !== 'over') banners.push({ text: theme.name, t: 1.8 }); world = wi; }
+    const wi = worldOf(s), k = s.level + s.mazeName + wi + '/' + vw + (s.penned ? Object.keys(s.penned).join(';') : ''); if (k !== key) { key = k; SX = Math.max(M * T, (vw - W * T) / 2 + T); /* wide screens: the world's scenery fills the sides */ theme = wi === 99 ? MOUSE_THEME : THEMES[wi]; build(s.maze, s.level, theme); if (world !== wi && s.phase !== 'over') banners.push({ text: theme.name, t: 1.8 }); world = wi; }
     let dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; if (s.slowT > 0 && !still) dt *= 0.45;
     const m = s.maze, c = s.comet, w = W * T, h = H * T, hx = (c.x + 0.5) * T, hy = (c.y + 0.5) * T;
     // camera: follows the comet a little ahead of where it is heading, eased; a maze that fits the screen just stays centred
@@ -248,6 +266,7 @@ export function createArt(ctx, still) {
       if (pale && !still) { ctx.globalCompositeOperation = 'lighter'; stamp('#9fb8ff', (z.x + 0.5) * T, (z.y + 0.5) * T, T * (1 + 0.25 * Math.sin(now / 140 + i)), 0.5); ctx.globalCompositeOperation = 'source-over'; }
       wisp(WISPS[i % 4], i, z.state === 'doze' ? 'doze' : pale ? 'pale' : 'normal', (z.x + 0.5) * T, (z.y + 0.5) * T, null, T * (trail ? 0.43 : 0.38) * CS, now, s, trail ? rainbow(z.k) : undefined); });
     s.wisps.forEach((q, i) => wisp(WISPS[i], i, q.mode === 'eyes' || q.mode === 'home' ? 'eyes' : q.mode === 'pale' ? 'pale' : 'normal', (q.x + 0.5) * T, (q.y + 0.5) * T, q.dir, T * 0.47 * CS, now, s));
+    mouseLayer(s, now);
     hero(s, now, dt);
     // effects: sparks and rings add light; score pops rise and settle
     ctx.globalCompositeOperation = 'lighter';
@@ -352,5 +371,5 @@ export function createArt(ctx, still) {
   function reset() { gotBonus = []; camInit = false; parts = []; pops = []; rings = []; banners = []; shake = 0; flash = 0; trail = []; prev = null; lastDust = -1; aura = 0; }
   const comboBanner = (t) => banners.push({ text: t, t: 6, combo: true, hold: true });
   const showcase = (vals) => { gotBonus = vals.slice(0, 12); }; // test hook: fill both bonus sides
-  return { comboBanner, showcase, world: () => theme.wall, draw, event, reset, banner: (text) => banners.push({ text, t: 1 }) };
+  return { tileAt: (px, py) => [Math.floor((px + cam.x) / T), Math.floor((py + cam.y) / T)], tilePos: (x, y) => [(x + 0.5) * T - cam.x, (y + 0.5) * T - cam.y], comboBanner, showcase, world: () => theme.wall, draw, event, reset, banner: (text) => banners.push({ text, t: 1 }) };
 }
