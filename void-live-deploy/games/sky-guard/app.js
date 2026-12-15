@@ -19,14 +19,14 @@ const sb = $('sound'); sb.textContent = muted ? 'Sound off' : 'Sound on'; sb.onc
 function fit() { const r = stage.getBoundingClientRect(); const h = Math.max(240, Math.min(r.height, r.width * H / W)); k = h / H; dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(W * k * dpr); cv.height = Math.round(h * dpr); cv.style.width = W * k + 'px'; cv.style.height = h + 'px'; }
 const burst = (x, y, n, cols) => { n = Math.round(n * (calm ? 0.35 : 1)); for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 60 + Math.random() * 160; fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, age: 0, life: 0.5 + Math.random() * 0.5, c: cols[i % cols.length], r: 2 + Math.random() * 3, rot: a, spin: (Math.random() - 0.5) * 10 }); } };
-const COLS = { jelly: ['#9ef0ff', '#ffffff', '#3aa0e0'], puff: ['#ffd1e8', '#ff8fc4', '#ffffff'], beetle: ['#b0ff7a', '#2f9b5a', '#ffe14d'] };
+const COLS = { jelly: ['#3fb6a8', '#d7fff6', '#2f6f78'], puff: ['#7d6bc4', '#b8aee8', '#e8eaf2'], beetle: ['#6a7aa8', '#f2c777', '#e8eaf2'] };
 const best = () => (stats.best[mode] || {}).score || 0;
 function events() { const s = g.state; for (const e of s.events) { if (seen.has(e)) continue; seen.add(e);
   if (e.type === 'fire') beep(880, 0.03); else if (e.type === 'pop') { burst(e.x, e.y, 16, COLS[e.kind] || COLS.puff); beep(520 + Math.random() * 200, 0.05, 'triangle'); }
-  else if (e.type === 'split') { burst(e.x, e.y, 8, ['#fff', '#9ef0ff']); beep(700, 0.04); } else if (e.type === 'pts' && e.n >= 100) fx.push({ text: '+' + e.n, x: e.x, y: e.y, vx: 0, vy: -40, age: 0, life: 1 });
-  else if (e.type === 'down') { burst(e.x, e.y, 40, ['#ffd35a', '#ff8fc4', '#6b4fd8', '#fff']); shake = calm ? 0 : 1; beep(140, 0.4, 'sawtooth'); }
-  else if (e.type === 'bossdown') { burst(e.x, e.y, 80, ['#ff5a5a', '#ff9f43', '#ffe14d', '#6ee36e', '#4fc3ff', '#a979ff']); shake = calm ? 0 : 1; beep(990, 0.5, 'triangle'); }
-  else if (e.type === 'chip' || e.type === 'bosshit') { burst(e.x, e.y, 5, ['#ffe14d', '#fff']); beep(300, 0.03); } else if (e.type === 'flyer') { burst(e.x, 50, 24, ['#ffcf5a', '#ff6a8a', '#fff']); beep(1200, 0.2, 'triangle'); }
+  else if (e.type === 'split') { burst(e.x, e.y, 8, ['#e8eaf2', '#3fb6a8']); beep(700, 0.04); } else if (e.type === 'pts' && e.n >= 100) fx.push({ text: '+' + e.n, x: e.x, y: e.y, vx: 0, vy: -40, age: 0, life: 1 });
+  else if (e.type === 'down') { burst(e.x, e.y, 40, ['#f2c777', '#c9566b', '#7d6bc4', '#e8eaf2']); shake = calm ? 0 : 1; beep(140, 0.4, 'sawtooth'); }
+  else if (e.type === 'bossdown') { burst(e.x, e.y, 80, ['#f2c777', '#fff1c9', '#c9566b', '#7d6bc4']); shake = calm ? 0 : 1; beep(990, 0.5, 'triangle'); }
+  else if (e.type === 'chip' || e.type === 'bosshit') { burst(e.x, e.y, 5, ['#f2c777', '#e8eaf2']); beep(300, 0.03); } else if (e.type === 'flyer') { burst(e.x, 50, 24, ['#ffcf5a', '#ff6a8a', '#fff']); beep(1200, 0.2, 'triangle'); }
   else if (e.type === 'wave' && e.wave > 1) { fx.push({ text: 'Wave ' + e.wave, x: W / 2, y: 300, vx: 0, vy: -10, age: 0, life: 1.6 }); beep(660, 0.2, 'triangle'); } else if (e.type === 'life') beep(1320, 0.3, 'triangle');
   else if (e.type === 'beat') beep(70 + (s.t * 10 % 4) * 8, 0.04, 'triangle'); else if (e.type === 'over') finish(); } }
 function step(dt) { if (!paused) { acc += dt; while (acc >= 1 / 120) { g.tick(1 / 120); acc -= 1 / 120; } } else acc = 0;
