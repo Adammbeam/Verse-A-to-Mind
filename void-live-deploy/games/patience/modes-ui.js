@@ -1,5 +1,7 @@
 // Patience modes: layout, pile positions and taps for FreeCell, Spider, Pyramid, TriPeaks, Golf, Yukon and Canfield. Klondike stays in app.js.
 import * as M from '/lib/patience/modes.js';
+import * as M3 from '/lib/patience/modes3.js';
+import { layout3, places3, paint3 } from './modes3-ui.js';
 export { M };
 const triRow = (i) => (i < 3 ? 0 : i < 9 ? 1 : i < 18 ? 2 : 3);
 const triK = (i) => (i < 3 ? i : i < 9 ? i - 3 : i < 18 ? i - 9 : i - 18);
@@ -13,6 +15,7 @@ export function createModes(env) {
   const s_ = () => env.get().s;
   const isMode = () => mode !== 'klondike';
   function layout(W, H) {
+    if (M3.isMode3(mode)) { layout3(v, mode, W, H); env.get().size(v.cw, v.ch); return; }
     v.W = W; v.H = H; const cols = COLS[mode] || (mode === 'spider' ? 10 : mode === 'freecell' ? 8 : 7);
     v.gap = Math.max(3, Math.round(W * 0.012)); v.cw = Math.floor((W - v.gap * (cols + 1)) / cols); if (mode === 'tripeaks' || mode === 'pyramid') v.cw = Math.min(v.cw, Math.floor((W - 2 * v.gap) / (mode === 'tripeaks' ? 7.4 : 7.2))); v.ch = Math.round(v.cw * 1.4); const tall = H > W * 1.25; if (tall && mode !== 'pyramid' && mode !== 'tripeaks') v.ch = Math.min(Math.round(v.cw * 1.95), Math.floor(H / 3.6));
     const rows = mode === 'pyramid' || mode === 'tripeaks' ? 6.4 : 3.4; if (v.ch * rows > H) { v.ch = Math.floor(H / rows); v.cw = Math.round(v.ch / 1.4); }
@@ -28,6 +31,7 @@ export function createModes(env) {
     const row = triRow(i), k = triK(i), u = row === 3 ? k : row === 2 ? k + 0.5 : row === 1 ? Math.floor(k / 2) * 3 + 1 + (k % 2) : k * 3 + 1.5; return { x: v.x0 + u * sx * 0.68, y: v.yTop + row * v.ch * 0.55 };
   }
   function places(s) {
+    if (M3.isMode3(s.mode)) return places3(v, s);
     const out = [], m = s.mode, { cw, ch, gap, yTop } = v;
     if (m === 'pyramid' || m === 'tripeaks') {
       for (let i = 0; i < 28; i++) if (s.pyr[i] !== null) { const p = pyrPos(s, i); out.push({ pile: 'p' + i, i: 0, x: p.x, y: p.y, card: s.pyr[i], up: true, free: M.pyrFree(s, i) }); }
@@ -55,6 +59,7 @@ export function createModes(env) {
   const sy_tri = (s) => (s.mode === 'pyramid' ? v.ch * 0.4 : v.ch * 0.55) * (s.mode === 'pyramid' ? 6.2 : 4.2);
   function hitAt(s, x, y) { const P = places(s); let best = null; for (const p of P) if (x >= p.x && x <= p.x + v.cw && y >= p.y && y <= p.y + v.ch) { if (p.pile[0] === 'p' && best && best.free && !p.free) continue; best = p; } return best; }
   function paint(g, s, t, hintM, hintUntil) {
+    if (M3.isMode3(s.mode)) { paint3(v, g, s, env.draw, hintM, hintUntil, t); return; }
     const d = env.draw, P = places(s), { cw, ch } = v;
     for (const p of P) {
       if (p.pile === 'stock') { if (s.stock.length) d.cardBack(p.x, p.y); else d.slot(p.x, p.y, s.mode === 'canfield' && s.waste.length ? '↻' : ''); continue; }
@@ -89,6 +94,7 @@ export function createModes(env) {
   function picker() { const btns = Object.keys(M.MODES).map((m) => [M.MODES[m].name, () => setMode(m, true)]); panel('Choose a game', (Object.keys(M.MODES).length + 1) + ' kinds of solitaire on the same table. Each keeps its own saved game and best score.', btns); }
   // taps
   function tap(p) { const s = s_(), m = s.mode; if (s.phase !== 'play') return;
+    if (M3.isMode3(m)) { M3.tap3(s, p.pile); events(); return; }
     if (p.pile === 'stock') { sel = null; pyrSel = null; M.drawCard(s); events(); return; }
     if (m === 'pyramid') { const id = p.pile === 'waste' ? (p.i === s.waste.length - 1 ? 'waste' : null) : p.pile[0] === 'p' ? p.pile : null; if (!id) { pyrSel = null; return; }
       if (id[0] === 'p' && M.pick(s, id)) { pyrSel = null; events(); return; }
