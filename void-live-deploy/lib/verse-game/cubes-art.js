@@ -91,6 +91,7 @@ function pyramid(x, s, t, calm, vw) { const OX = (vw - W) / 2, L = -OX; nightSky
 }
 
 let scene = null, sceneStage = 0;
+const g0 = (s, x, y) => s.g[y * GW + x] === 1;
 function meadowScene(stage) { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), hue = (stage * 47) % 360;
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'hsl(' + (220 + hue / 8) + ',70%,30%)'); g.addColorStop(0.55, '#4a6aa8'); g.addColorStop(1, '#2f8a5a'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   for (let i = 0; i < 60; i++) { x.fillStyle = 'rgba(255,255,255,' + (0.3 + R(i) * 0.6) + ')'; x.beginPath(); x.arc(R(i + 3) * W, R(i + 7) * 300, 0.7 + R(i + 9), 0, 7); x.fill(); }
@@ -106,16 +107,22 @@ function claim(x, s, t, calm, vw) { const OX = (vw - W) / 2, L = -OX, tt = calm 
     for (let q = 0; q < 3; q++) { x.fillStyle = ['#2a6a52', '#215a46', '#194a3a'][q]; x.beginPath(); x.moveTo(a0, 400 + q * 70); for (let a = a0; a <= a0 + w; a += 30) x.lineTo(a, 400 + q * 70 - 30 * Math.sin(a / 70 + q * 2)); x.lineTo(a0 + w, H); x.lineTo(a0, H); x.fill(); }
     for (let i = 0; i < Math.round(w / 22); i++) { const a = a0 + 12 + (i * 131) % Math.max(1, w - 24), b = 470 + (i * 71) % 150; x.fillStyle = ['#ff8ab8', '#ffe27a', '#fff', '#b89aff'][i % 4]; for (let k = 0; k < 5; k++) { x.beginPath(); x.arc(a + Math.cos(k * 1.26) * 5, b + Math.sin(k * 1.26) * 5, 3.2, 0, 7); x.fill(); } }
     for (let i = 0; i < Math.round(w / 25); i++) { const a = a0 + ((i * 97 + tt * 12) % w), b = 300 + ((i * 53) % 300) + Math.sin(tt * 2 + i) * 12; glow(x, a, b, 10, 'rgba(255,250,160,.7)'); } }
-  x.fillStyle = '#0e1440'; x.fillRect(0, OY, GW * CELL, GH * CELL);
+  const mg = x.createLinearGradient(0, OY, 0, H); mg.addColorStop(0, '#16245a'); mg.addColorStop(0.6, '#1d3a5c'); mg.addColorStop(1, '#1f4a44'); x.fillStyle = mg; x.fillRect(0, OY, GW * CELL, GH * CELL);
+  glow(x, 380, 110, 120, 'rgba(200,225,255,.22)');
+  for (let gy = 2; gy < GH - 1; gy += 3) for (let gx = 1; gx < GW - 1; gx += 2) { if (g0(s, gx, gy)) continue; const bx = (gx + 0.5) * CELL + ((gy * 7) % 5), by = OY + (gy + 1) * CELL, sw = Math.sin(tt * 1.6 + gx + gy) * 1.5;
+    x.strokeStyle = (gx + gy) % 4 ? 'rgba(110,200,140,.38)' : 'rgba(150,230,170,.45)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(bx, by); x.quadraticCurveTo(bx + sw, by - 5, bx - 2 + sw, by - 9); x.moveTo(bx + 3, by); x.quadraticCurveTo(bx + 3 - sw, by - 4, bx + 6 - sw, by - 7); x.stroke();
+    if ((gx * 3 + gy) % 7 === 0) { x.fillStyle = ['rgba(255,150,200,.75)', 'rgba(255,226,122,.75)', 'rgba(200,170,255,.75)'][(gx + gy) % 3]; x.beginPath(); x.arc(bx + 2, by - 9, 1.8, 0, 7); x.fill(); } }
+  for (let i = 0; i < 14; i++) { const fx = 12 + R(i + 400) * (GW * CELL - 24), fy = OY + 20 + R(i + 430) * (GH * CELL - 40) + Math.sin(tt * 1.3 + i) * 6; glow(x, fx + Math.sin(tt + i) * 8, fy, 9, 'rgba(255,250,160,' + (0.35 + 0.45 * Math.abs(Math.sin(tt * 2.2 + i))).toFixed(2) + ')'); }
   x.fillStyle = 'rgba(160,180,255,.28)'; for (let i = 0; i < 70; i++) { const a = (i * 89) % (GW * CELL), b = OY + (i * 47) % (GH * CELL); x.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(tt * 1.5 + i)); x.beginPath(); x.arc(a, b, 1.3, 0, 7); x.fill(); } x.globalAlpha = 1;
   const g = s.g; for (let y = 0; y < GH; y++) { let x0 = -1; for (let i = 0; i <= GW; i++) { const v = i < GW ? g[y * GW + i] : 0; if (v === 1 && x0 < 0) x0 = i; if (v !== 1 && x0 >= 0) { x.drawImage(scene, x0 * CELL, y * CELL, (i - x0) * CELL, CELL, x0 * CELL, OY + y * CELL, (i - x0) * CELL, CELL); x0 = -1; } } }
   // light-ribbon fences
   x.save(); x.shadowColor = '#7fffe0'; x.shadowBlur = 10; x.strokeStyle = 'rgba(200,255,240,.95)'; x.lineWidth = 2.5; x.beginPath(); for (let y = 1; y < GH - 1; y++) for (let i = 1; i < GW - 1; i++) if (g[y * GW + i] === 1) { if (g[y * GW + i + 1] === 0) { x.moveTo((i + 1) * CELL, OY + y * CELL); x.lineTo((i + 1) * CELL, OY + (y + 1) * CELL); } if (g[y * GW + i - 1] === 0) { x.moveTo(i * CELL, OY + y * CELL); x.lineTo(i * CELL, OY + (y + 1) * CELL); } if (g[(y + 1) * GW + i] === 0) { x.moveTo(i * CELL, OY + (y + 1) * CELL); x.lineTo((i + 1) * CELL, OY + (y + 1) * CELL); } if (g[(y - 1) * GW + i] === 0) { x.moveTo(i * CELL, OY + y * CELL); x.lineTo((i + 1) * CELL, OY + y * CELL); } } x.stroke(); x.restore();
-  x.strokeStyle = 'rgba(127,255,224,.5)'; x.lineWidth = 3; x.strokeRect(1.5, OY + 1.5, GW * CELL - 3, GH * CELL - 3);
+  x.save(); x.shadowColor = '#8fd8ff'; x.shadowBlur = 12; const bg2 = x.createLinearGradient(0, OY, 0, H); bg2.addColorStop(0, '#9fd8ff'); bg2.addColorStop(1, '#6ff0b0'); x.strokeStyle = bg2; x.lineWidth = 4; x.strokeRect(2, OY + 2, GW * CELL - 4, GH * CELL - 4); x.restore();
+  for (const [cx, cy] of [[2, OY + 2], [GW * CELL - 2, OY + 2], [2, OY + GH * CELL - 2], [GW * CELL - 2, OY + GH * CELL - 2]]) { glow(x, cx, cy, 16, 'rgba(160,230,255,.7)'); x.fillStyle = '#e8f8ff'; x.beginPath(); x.arc(cx, cy, 4, 0, 7); x.fill(); }
   x.save(); x.shadowColor = '#ffe27a'; x.shadowBlur = 12; for (const [a, b] of s.trail) { x.fillStyle = '#ffe27a'; x.beginPath(); x.arc((a + 0.5) * CELL, OY + (b + 0.5) * CELL, 4.5, 0, 7); x.fill(); } x.restore();
   for (const w of s.wisps) { const X = w.x * CELL, Y = OY + w.y * CELL; x.save(); x.translate(X, Y); glow(x, 0, 0, 30, 'rgba(255,120,220,.75)'); x.strokeStyle = '#fff'; x.lineWidth = 2; for (let k = 0; k < 3; k++) { x.beginPath(); x.arc(0, 0, 9 + k * 4, tt * (3 + k) + k * 2, tt * (3 + k) + k * 2 + 2.2); x.stroke(); } eyes(x, 4, -1, 3); x.restore(); }
   for (const q of s.pips) { x.save(); x.translate((q.x + 0.5) * CELL, OY + (q.y + 0.5) * CELL); glow(x, 0, 0, 18, 'rgba(255,90,90,.6)'); x.fillStyle = '#ff5a5a'; x.beginPath(); x.arc(0, 0, 8, 0, 7); x.fill(); x.restore(); }
-  const p = s.p; if (!(s.invuln > 0 && Math.floor(t * 14) % 2)) { x.save(); x.translate((p.x + 0.5) * CELL, OY + (p.y + 0.5) * CELL); foxHere(x, t); x.restore(); }
+  const p = s.p; if (!(s.invuln > 0 && Math.floor(t * 14) % 2)) { x.save(); x.translate((p.x + 0.5) * CELL, OY + (p.y + 0.5) * CELL); glow(x, 0, -2, 20, 'rgba(255,190,110,.55)'); foxHere(x, t); x.restore(); }
   x.restore(); }
 
 export function paintCubesWorld(x, s, t, calm, vw = W) { if (s.game === 'pyramid') pyramid(x, s, t, calm, vw); else claim(x, s, t, calm, vw); }
