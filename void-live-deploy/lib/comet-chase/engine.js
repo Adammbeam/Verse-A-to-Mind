@@ -194,6 +194,7 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
     input(dir) { if (DIRS[dir] && s) s.comet.want = dir; },
     inputNova(dir) { if (DIRS[dir] && s) s.novaWant = dir; },
     burst() { if (s.phase !== 'play' || s.bursts <= 0) return false; s.bursts--; s.heatPts = Math.max(0, s.heatPts - RUSH.heatStep); sendHome('burst'); return true; },
+    pen(x, y) { return penTile(x, y); }, release() { return releaseMouse(); },
     setRelaxed(v) { s.relaxed = !!v; },
     tick, save: () => JSON.stringify(s), load(text) { const o = JSON.parse(text); if (!o || o.v !== 1) throw new Error('not a Comet Chase save'); const x = extras(); for (const k of Object.keys(x)) if (!(k in o)) o[k] = x[k]; if (!o.layout) o.layout = 'tall'; s = o; return g; },
   };
@@ -204,12 +205,13 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
     if (mode === 'rush') st.lives = RUSH.lives; if (mode === 'drift') st.lives = DRIFT.lives;
     loadMaze(st); return st;
   }
-  function extras() { return { dashT: 0, dashTotal: 0, dashPar: 0, beacons: 0, goal: null, medal: null, nextLife: mode === 'rush' ? RUSH.lifeEvery : mode === 'drift' ? DRIFT.lifeEvery : null, play: mode, duel, timeLeft: mode === 'rush' ? RUSH.seconds : null, heatPts: 0, heat: 0, bursts: RUSH.bursts, slowT: 0, slowCd: 0, sleepers: [], hist: [], streak: 0, caught: 0, bestChain: 0, novaWant: null, novaCatches: 0 }; }
+  function extras() { return { drawing: false, penLeft: 0, penned: {}, mouse: null, cheese: 0, dashT: 0, dashTotal: 0, dashPar: 0, beacons: 0, goal: null, medal: null, nextLife: mode === 'rush' ? RUSH.lifeEvery : mode === 'drift' ? DRIFT.lifeEvery : null, play: mode, duel, timeLeft: mode === 'rush' ? RUSH.seconds : null, heatPts: 0, heat: 0, bursts: RUSH.bursts, slowT: 0, slowCd: 0, sleepers: [], hist: [], streak: 0, caught: 0, bestChain: 0, novaWant: null, novaCatches: 0 }; }
   function loadMaze(st) {
     const set = st.layout === 'wide' ? WIDE_MAZES : MAZES;
     const m = set[st.order[(st.level - 1) % set.length]];
     st.maze = m.rows.slice(); st.mazeName = m.name; st.mazeIndex = st.order[(st.level - 1) % MAZES.length]; st.sleepers = []; st.dustLeft = st.maze.join('').replace(/[^.o]/g, '').length; st.dustEaten = 0; st.bonusShown = 0; st.bonus = null;
     placeActors(st);
+    if (mode === 'mouse') { st.drawing = true; st.penLeft = 6; st.penned = {}; st.mouse = null; } // Mouse Maze: you draw walls first, then the mouse is let loose
   }
   function find(st, ch) { for (let y = 0; y < st.maze.length; y++) { const x = st.maze[y].indexOf(ch); if (x >= 0) return [x, y]; } return null; }
   function placeActors(st) {
@@ -288,6 +290,7 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
     if (w.mode === 'home') { w.y += sp.eyes * 0.5 * dt; if (w.y >= dy + 1) { w.y = dy + 1; w.mode = 'pen'; w.wait = 1; } }
   }
   function tick(dt = TICK) {
+    if (s.drawing) return s; // Mouse Maze: the clock waits while you draw
     s.t += dt;
     if (s.phase === 'ready' || s.phase === 'dying' || s.phase === 'cleared') {
       s.phaseT -= dt; if (s.phaseT > 0) return s;
@@ -308,7 +311,7 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
     const cx0 = c.x, cy0 = c.y;
     advance(c, (s.paleT > 0 ? sp.cometPale : sp.comet) * dt * slow * hot, steerComet, false);
     if (c.x !== cx0 || c.y !== cy0) { s.hist.push([c.x, c.y]); if (s.hist.length > 900) s.hist.shift(); }
-    eat(); train(sp.comet * TICK * hot);
+    eat(); train(sp.comet * TICK * hot); mouseStep(dt);
     if (s.play === 'dash' && s.goal) { s.dashT += dt; if (Math.round(c.x) === s.goal.x && Math.round(c.y) === s.goal.y && Math.abs(c.x - s.goal.x) + Math.abs(c.y - s.goal.y) < 0.4) {
       const v = Math.max(DASH.floor, Math.round(DASH.base - s.dashT * DASH.perSecond)); add(v); s.beacons++; s.dashTotal += s.dashT; s.dashPar += s.dashPar0; s.goal = null;
       emit('beacon', { value: v, time: +s.dashT.toFixed(2), par: +s.dashPar0.toFixed(2), beacons: s.beacons });
@@ -324,6 +327,38 @@ export function createGame({ seed = 1, relaxed = false, daily = false, mode = 'c
     hits(); nearMiss();
     if (s.bonus) { s.bonus.t -= dt; if (s.bonus.t <= 0) s.bonus = null; }
     return s;
+  }
+  // ---- Mouse Maze (a themed level for the 1959 TX-0 'Mouse in the Maze'): draw up to six walls with the pointer as a light pen (never cutting off a lane), then the mouse runs the maze for cheese, and you chase it too.
+  function lanesConnected() {
+    const w = W(), seen = new Set([s.start.join()]), q = [s.start.slice()];
+    while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of Object.values(DIRS)) { const nx = ((x + dx) % w + w) % w, ny = y + dy, ch = (s.maze[ny] || '')[nx], k = nx + ',' + ny; if (!ch || '#-G'.includes(ch) || seen.has(k)) continue; seen.add(k); q.push([nx, ny]); } }
+    return s.maze.every((r, y) => [...r].every((ch, x) => (ch !== '.' && ch !== 'o') || seen.has(x + ',' + y)));
+  }
+  const setCh = (x, y, ch) => { s.maze[y] = s.maze[y].slice(0, x) + ch + s.maze[y].slice(x + 1); };
+  const recount = () => { s.dustLeft = s.maze.join('').replace(/[^.o]/g, '').length; };
+  function penTile(x, y) {
+    if (!s || !s.drawing || y < 0 || y >= H() || x < 0 || x >= W()) return false; const k = x + ',' + y, ch = s.maze[y][x];
+    if (s.penned[k]) { setCh(x, y, s.penned[k]); delete s.penned[k]; s.penLeft++; recount(); emit('pen', { x, y, on: false }); return true; }
+    if (s.penLeft <= 0 || (ch !== '.' && ch !== '_') || Math.abs(x - s.start[0]) + Math.abs(y - s.start[1]) < 2) return false;
+    setCh(x, y, '#'); if (!lanesConnected()) { setCh(x, y, ch); emit('pen', { x, y, on: false, refused: true }); return false; }
+    s.penned[k] = ch; s.penLeft--; recount(); emit('pen', { x, y, on: true }); return true;
+  }
+  function releaseMouse() { if (!s || !s.drawing) return false; s.drawing = false; s.phase = 'ready'; s.phaseT = 1.6; s.mouse = { x: s.start[0], y: s.start[1], fx: s.start[0], fy: s.start[1], to: null, p: 0, freeze: 0, dx: 1 }; emit('release', { walls: Object.keys(s.penned).length }); return true; }
+  function mouseNext(m) { // the nearest cheese by lane (no tunnels), as the first step to take
+    const prev = new Map([[m.x + ',' + m.y, null]]), q = [[m.x, m.y]];
+    while (q.length) { const [x, y] = q.shift(); if ((x !== m.x || y !== m.y) && s.maze[y][x] === '.') { let k = x + ',' + y, step = [x, y]; while (prev.get(k)) { step = k.split(',').map(Number); k = prev.get(k); } return step; }
+      for (const [dx, dy] of Object.values(DIRS)) { const nx = x + dx, ny = y + dy, ch = (s.maze[ny] || '')[nx], k = nx + ',' + ny; if (!ch || '#-G'.includes(ch) || prev.has(k)) continue; prev.set(k, x + ',' + y); q.push([nx, ny]); } }
+    return null;
+  }
+  function mouseStep(dt) {
+    const m = s.mouse; if (!m || s.phase !== 'play') return; if (m.freeze > 0) { m.freeze -= dt; return; }
+    for (const w of s.wisps) if (w.mode === 'out' && Math.abs(w.x - m.fx) + Math.abs(w.y - m.fy) < 0.8) { m.freeze = 1.6; emit('squeak', {}); return; }
+    let left = 0.8 * speeds(s.level, s.relaxed).comet * dt;
+    while (left > 0 && s.phase === 'play') {
+      if (!m.to) { m.to = mouseNext(m); m.p = 0; if (!m.to) break; }
+      const len = 1 - m.p; if (left < len) { m.p += left; left = 0; } else { left -= len; m.x = m.to[0]; m.y = m.to[1]; m.to = null; m.p = 0; if (s.maze[m.y][m.x] === '.') { setCh(m.x, m.y, '_'); s.dustLeft--; s.dustEaten++; s.cheese++; add(POINTS.dust); emit('cheese', { x: m.x, y: m.y }); if (s.dustLeft === 0) { s.phase = 'cleared'; s.phaseT = 1.8; emit('cleared', { level: s.level }); } } }
+    }
+    m.fx = m.x + (m.to ? (m.to[0] - m.x) * m.p : 0); m.fy = m.y + (m.to ? (m.to[1] - m.y) * m.p : 0); if (m.to && m.to[0] !== m.x) m.dx = Math.sign(m.to[0] - m.x);
   }
   function eat() {
     const c = s.comet, x = ((Math.round(c.x) % W()) + W()) % W(), y = Math.round(c.y), ch = cell(x, y);
