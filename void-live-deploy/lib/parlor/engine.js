@@ -3,7 +3,7 @@
 // Mix (a round of each) and Daily (seeded by the date). Pure and seeded: no DOM.
 import { rng } from '../game-kit.js';
 import { QUIZ, WORDS, CATS, mathQ } from './content.js';
-import { startSlide, slideTap, startGems, gemsTap, startCube, cubeMove } from './more.js';
+import { startSlide, setSlideN, slideTap, startGems, gemsTap, startCube, cubeMove } from './more.js';
 export const W = 480, H = 640;
 export const MODES = { mix: { label: 'Mix' }, quiz: { label: 'Quiz' }, math: { label: 'Math' }, words: { label: 'Words' }, code: { label: 'Code' }, catch: { label: 'Catch' }, memory: { label: 'Memory' }, daily: { label: 'Daily' } };
 export const ROUND = ['quiz', 'math', 'words', 'code', 'catch', 'memory', 'slide', 'gems', 'cube'];
@@ -73,7 +73,7 @@ export function createParlor({ mode = 'mix', seed = 1 } = {}) {
     else if (s.game === 'memory') { const m = s.mem; if (m.lock > 0) { m.lock -= dt; if (m.lock <= 0) { for (const i of m.open) m.cards[i].up = false; m.open = []; } } m.time -= dt; if (m.time <= 0) { s.lives--; s.reveal = 1.6; ev('memtime'); } }
     done(); }
   startRound();
-  const api = { state: s, tick, slideTap: (i) => { if (s.game === 'slide' && s.phase === 'play' && !(s.reveal > 0)) slideTap(s, i, add, ev); }, gemsTap: (i) => { if (s.game === 'gems' && s.phase === 'play' && !(s.reveal > 0)) gemsTap(s, i, add, ev); }, cubeMove: (f, t = 1) => { if (s.game === 'cube' && s.phase === 'play' && !(s.reveal > 0)) cubeMove(s, f, t, add, ev); }, answer, guess, codeTap, codeCheck, flip, drop: () => { if (s.game === 'catch' && s.phase === 'play') dropTile(s.cat); },
+  const api = { state: s, tick, setSlideN: (n) => { if (s.game === 'slide') { setSlideN(s, R, n); ev('slidesize', { n }); } }, slideTap: (i) => { if (s.game === 'slide' && s.phase === 'play' && !(s.reveal > 0)) slideTap(s, i, add, ev); }, gemsTap: (i) => { if (s.game === 'gems' && s.phase === 'play' && !(s.reveal > 0)) gemsTap(s, i, add, ev); }, cubeMove: (f, t = 1) => { if (s.game === 'cube' && s.phase === 'play' && !(s.reveal > 0)) cubeMove(s, f, t, add, ev); }, answer, guess, codeTap, codeCheck, flip, drop: () => { if (s.game === 'catch' && s.phase === 'play') dropTile(s.cat); },
     move: (d) => { if (s.game === 'catch') s.cat.paddle = Math.max(0, Math.min(4, s.cat.paddle + d)); }, moveTo: (x) => { if (s.game === 'catch') s.cat.paddle = Math.max(0, Math.min(4, x)); },
     toss: () => { const c = s.cat; if (s.game === 'catch' && c.held.length > 1) { c.held.push(c.held.shift()); ev('toss'); } } };
   return api;

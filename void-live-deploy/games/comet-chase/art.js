@@ -277,7 +277,7 @@ export function createArt(ctx, still) {
     aura = Math.max(0, aura - dt * 0.5);
   }
 
-  function shelfIcon(v, x, y, r, now) { // small copies of the bonus objects, drawn straight on the screen
+  function shelfIcon(v, x, y, r, now) { ctx.save(); ctx.globalAlpha = 0.7; ctx.fillStyle = '#05040e'; ctx.beginPath(); ctx.arc(x, y, r * 1.25, 0, TAU); ctx.fill(); ctx.restore(); // small copies of the bonus objects, drawn straight on the screen
     const kind = Math.max(0, POINTS.bonus.indexOf(v)) % 5;
     ctx.save(); ctx.translate(x, y); ctx.globalCompositeOperation = 'lighter'; stamp(['#ff9b5c', '#d8e0ff', '#7dffb0', '#ff7a7a', '#9be8ff'][kind], 0, 0, r * 2.1, 0.6); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     if (kind === 0) { ctx.strokeStyle = '#fff0c2'; ctx.lineWidth = r * 0.18; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.3, r * 0.38, -0.4, 0, TAU); ctx.stroke(); ball(r * 0.8, '#ffe0b8', '#e8622a'); }
@@ -289,15 +289,15 @@ export function createArt(ctx, still) {
   }
   function edgeShelf(now, vw, vh, h) { // caught bonuses line the bottom edge, left side then right side, newest toward the middle
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const r = Math.max(11, T * 0.34), step = r * 2.7;
-    gotBonus.forEach((v, i) => { const half = Math.ceil(gotBonus.length / 2), side = i < half ? 0 : 1, k = i < half ? i : i - half, x = side ? vw - r * 1.6 - 12 : r * 1.6 + 12, y = vh - r - 12 - k * step; if (y > r) shelfIcon(v, x, y, r, now); });
+    const r = Math.max(15, T * 0.5), step = r * 2.5;
+    gotBonus.forEach((v, i) => { const half = Math.ceil(gotBonus.length / 2), side = i < half ? 0 : 1, k = i < half ? i : i - half, x = side ? vw - r - T * 0.9 : r + T * 0.9, y = vh - r - 12 - k * step; if (y > r) shelfIcon(v, x, y, r, now); });
   }
   let lastPct = 0, pulseAt = -9;
   function centreReadout(s, now) { // v7: a huge glowing clock and speed filling the chaser pen, the maze's own empty middle
     const m = s.maze; let x0 = 99, x1 = -1, y0 = 99, y1 = -1;
     for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) if (m[y][x] === 'G') { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     if (x1 < 0) return;
-    const cx = (x0 + x1 + 1) / 2 * T, cy = (y0 + y1 + 1) / 2 * T, pw = (x1 - x0 + 3.2) * T, ph = (y1 - y0 + 3.4) * T;
+    const cx = (x0 + x1 + 1) / 2 * T, cy = (y0 + y1 + 1) / 2 * T, pw = (x1 - x0 + 4.4) * T, ph = (y1 - y0 + 4.6) * T;
     const sp = speeds(s.level, s.relaxed), pct = Math.round(100 * sp.comet / 7.6 * (1 + 0.04 * (s.heat || 0)) * (s.paleT > 0 ? 1.08 : 1));
     const t = now / 1000; if (pct > lastPct && lastPct) pulseAt = t; lastPct = pct;
     const pulse = still ? 0 : Math.max(0, 1 - (t - pulseAt) / 0.9);
@@ -309,7 +309,7 @@ export function createArt(ctx, still) {
     ctx.strokeStyle = '#ffffff55'; ctx.lineWidth = Math.max(1, T * 0.03); ctx.beginPath(); ctx.roundRect(cx - pw / 2 + T * 0.16, cy - ph / 2 + T * 0.16, pw - T * 0.32, ph - T * 0.32, T * 0.34); ctx.stroke(); ctx.globalAlpha = 1;
     const clock = s.play === 'rush' ? Math.floor(s.timeLeft / 60) + ':' + String(Math.floor(s.timeLeft % 60)).padStart(2, '0') : s.play === 'dash' ? Math.min(20, s.beacons + 1) + '/20' : s.play === 'drift' ? 'HEAT ' + (s.heat || 0) : 'LV ' + s.level;
     // digits: each one bobs on its own beat and glows; the glow flares when the speed goes up
-    const size = Math.min(ph * 0.56, pw / (clock.length * 0.66)) * (1 + pulse * 0.08), low = s.play === 'rush' && s.timeLeft < 30;
+    const size = Math.min(ph * 0.6, pw / (clock.length * 0.62), T * 3.2) * (1 + pulse * 0.08), low = s.play === 'rush' && s.timeLeft < 30;
     ctx.font = '900 ' + Math.round(size) + 'px ui-monospace,Menlo,Consolas,monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const widths = [...clock].map((ch) => ctx.measureText(ch).width), total = widths.reduce((a, b) => a + b, 0); let x = cx - total / 2;
     const top = low ? '#ffd0d8' : '#fffbe6', bot = low ? '#ff3b5c' : '#ffb52e';
@@ -320,7 +320,7 @@ export function createArt(ctx, still) {
     ctx.shadowBlur = 0;
     ctx.font = '800 ' + Math.round(T * 0.34) + 'px system-ui,sans-serif'; ctx.fillStyle = '#cfc8f0'; ctx.fillText(s.play === 'rush' ? 'TIME' : s.play === 'dash' ? 'BEACON' : 'LEVEL', cx, cy - ph * 0.4);
     // speed: a glowing number with a bar that fills as the run speeds up
-    const sy = cy + ph * 0.35; ctx.font = '900 ' + Math.round(T * 0.62) + 'px ui-monospace,Menlo,Consolas,monospace';
+    const sy = cy + ph * 0.35; ctx.font = '900 ' + Math.round(T * 0.8) + 'px ui-monospace,Menlo,Consolas,monospace';
     ctx.shadowColor = '#3fe0ff'; ctx.shadowBlur = still ? 0 : T * (0.3 + pulse * 0.9); ctx.fillStyle = pulse > 0 ? '#ffffff' : '#8ff6ff'; ctx.fillText('SPEED ' + pct, cx, sy - T * 0.12); ctx.shadowBlur = 0;
     const bw = pw * 0.7, bx = cx - bw / 2, by = sy + T * 0.34; ctx.fillStyle = '#1a1633'; ctx.fillRect(bx, by, bw, T * 0.12);
     const sg = ctx.createLinearGradient(bx, 0, bx + bw, 0); sg.addColorStop(0, '#3fe0ff'); sg.addColorStop(1, '#ff7ad9'); ctx.fillStyle = sg; ctx.fillRect(bx, by, bw * Math.min(1, Math.max(0, (pct - 60) / 80)), T * 0.12);

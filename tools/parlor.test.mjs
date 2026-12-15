@@ -11,10 +11,18 @@ test('memory: matching a pair scores and finishes the round', () => { const g = 
 test('mix plays through its rounds and ends', () => { const g = createParlor({ mode: 'mix', seed: 7 }), s = g.state, seen = new Set(); for (let i = 0; i < 60 * 600 && s.phase !== 'over'; i++) { seen.add(s.game); if (i % 15 === 0) { if (s.q && (s.game === 'quiz' || s.game === 'math')) g.answer(s.q.answer); else if (s.game === 'words') { const c = [...s.word].find((c) => !s.guessed.includes(c)); if (c) g.guess(c); } else if (s.game === 'code') { if (s.code.guess.length < s.code.n) g.codeTap(s.code.secret[s.code.guess.length]); else g.codeCheck(); } else if (s.game === 'memory') { const m = s.mem; if (!m.open.length) { const a = m.cards.findIndex((c) => !c.done); if (a >= 0) { g.flip(a); g.flip(m.cards.findIndex((c, j) => !c.done && j !== a && c.v === m.cards[a].v)); } } } else if (s.game === 'catch') { g.drop(); } } g.tick(1 / 60); } assert.equal(s.phase, 'over'); assert.ok(seen.size >= 3); });
 test('daily seed is the UTC date', () => { assert.equal(dailySeed(new Date('2026-12-14T10:00:00Z')), 20261214); });
 import { cubeTurn, cubeSolved, slideSolved } from '../void-live-deploy/lib/parlor/more.js';
-test('slide: every shuffle can be solved, and solving scores', () => { for (const seed of [1, 2, 3, 4, 5]) { const g = createParlor({ mode: 'slide', seed }), S = g.state.slide, n = S.n, goal = [...Array(n * n).keys()].map((i) => (i === n * n - 1 ? 0 : i + 1)).join(',');
-  const q = [[S.t, []]], seen = new Set([S.t.join(',')]); let sol = null; while (q.length && !sol) { const [t, path] = q.shift(); if (t.join(',') === goal) { sol = path; break; } const e = t.indexOf(0);
-    for (const [d, ok] of [[-1, e % n > 0], [1, e % n < n - 1], [-n, e >= n], [n, e < n * n - n]]) if (ok) { const u = [...t]; [u[e], u[e + d]] = [u[e + d], u[e]]; if (!seen.has(u.join(','))) { seen.add(u.join(',')); q.push([u, [...path, e + d]]); } } }
-  assert.ok(sol, 'seed ' + seed); for (const i of sol) g.slideTap(i); assert.ok(slideSolved(S.t)); assert.ok(g.state.score > 0); } });
+// solvability by the parity rule: odd width needs an even inversion count; even width needs inversions + blank row counted from the bottom to be odd
+const slideCanSolve = (t, n) => { const a = t.filter((v) => v); let inv = 0; for (let p = 0; p < a.length; p++) for (let q = p + 1; q < a.length; q++) if (a[p] > a[q]) inv++;
+  if (n % 2) return inv % 2 === 0; return (inv + (n - Math.floor(t.indexOf(0) / n))) % 2 === 1; };
+test('slide: starts on 4x4 by default, 3x3, 4x4 and 5x5 boards are always solvable and never already solved', () => {
+  assert.equal(createParlor({ mode: 'slide', seed: 1 }).state.slide.n, 4);
+  for (const n of [3, 4, 5]) for (let seed = 1; seed <= 40; seed++) { const g = createParlor({ mode: 'slide', seed }); g.setSlideN(n); const S = g.state.slide;
+    assert.equal(S.n, n); assert.equal(new Set(S.t).size, n * n); assert.ok(!slideSolved(S.t), 'seed ' + seed); assert.ok(slideCanSolve(S.t, n), n + ' seed ' + seed); } });
+test('slide: solving scores on every board size, and the chosen size stays after New', () => {
+  for (const n of [3, 4, 5]) { const g = createParlor({ mode: 'slide', seed: 3 }); g.setSlideN(n); const S = g.state.slide;
+    S.t = [...Array(n * n).keys()].map((k) => (k === n * n - 1 ? 0 : k + 1)); const last = n * n - 1; [S.t[last], S.t[last - 1]] = [S.t[last - 1], S.t[last]];
+    g.slideTap(last); assert.ok(slideSolved(S.t)); assert.ok(g.state.score > 0); }
+  const g = createParlor({ mode: 'slide', seed: 5 }); g.setSlideN(5); assert.equal(g.state.slide.n, 5); });
 test('gems: a swap that lines up three scores and uses a swap', () => { const g = createParlor({ mode: 'gems', seed: 8 }), m = g.state.gems, n = m.n; let done = false;
   for (let i = 0; i < n * n && !done; i++) for (const d of [1, n]) { const j = i + d; if (j >= n * n || (d === 1 && i % n === n - 1)) continue; const G = m.G; [G[i], G[j]] = [G[j], G[i]]; let three = false; for (let r = 0; r < n && !three; r++) for (let c = 0; c < n; c++) { const v = G[r * n + c]; if (c + 2 < n && G[r * n + c + 1] === v && G[r * n + c + 2] === v) three = true; if (r + 2 < n && G[(r + 1) * n + c] === v && G[(r + 2) * n + c] === v) three = true; }
     [G[i], G[j]] = [G[j], G[i]]; if (three) { const before = m.moves; g.gemsTap(i); g.gemsTap(j); assert.equal(m.moves, before - 1); assert.ok(g.state.score > 0); done = true; break; } } assert.ok(done); });
