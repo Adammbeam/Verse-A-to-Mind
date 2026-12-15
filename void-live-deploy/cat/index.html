@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cat Translator · Verse</title>
+<link rel="stylesheet" href="/verse.css">
+<style>
+:root{color-scheme:dark;--bg:#070812;--card:#14142a;--line:#2c2c55;--txt:#f2f0ff;--dim:#b9b4d8;--acc:#a78bfa;--acc2:#38bdf8}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#2a1a5e,transparent),radial-gradient(700px 400px at 0 110%,#0b3550,transparent),var(--bg);color:var(--txt);min-height:100vh}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(28px,6vw,44px);margin:.2em 0 .1em;letter-spacing:-.02em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0}
+button{font:inherit;border:1px solid var(--line);background:#1d1d3d;color:var(--txt);border-radius:999px;padding:12px 20px;cursor:pointer}
+button:hover{border-color:var(--acc)}button:disabled{opacity:.5;cursor:wait}
+.big{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#0b0b1c;font-weight:700;border:0;font-size:18px;padding:16px 28px;width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.chip[aria-pressed=true]{background:var(--acc);color:#14102b;font-weight:700}
+canvas{width:100%;height:90px;display:block;background:#0d0d20;border-radius:12px;margin-top:14px}
+#result{display:none}.meaning{font-size:26px;font-weight:750;margin:.2em 0}
+.bar{height:10px;background:#26264a;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.small{color:var(--dim);font-size:14px;line-height:1.55}.err{color:#fda4af}
+label.file{display:inline-block;border:1px dashed var(--line);border-radius:999px;padding:12px 20px;cursor:pointer}
+input[type=file]{display:none}ul{margin:.4em 0;padding-left:1.2em;line-height:1.6}
+</style></head><body><main>
+<h1>Cat Translator</h1>
+
+<div class="card">
+<button class="big" id="record">● Record a meow</button>
+<div class="row">
+<label class="file">Upload audio<input type="file" id="upload" accept="audio/*"></label>
+<button id="sampleGreet">Sample: greeting</button>
+<button id="sampleDemand">Sample: demand</button>
+</div>
+<canvas id="wave" width="700" height="90" aria-label="Sound waveform"></canvas>
+<p class="small" id="status"></p>
+</div>
+
+<div class="card">
+<div class="row" id="chips">
+<button class="chip" data-k="feeding" aria-pressed="false">Before feeding</button>
+<button class="chip" data-k="door" aria-pressed="false">At a door</button>
+<button class="chip" data-k="night" aria-pressed="false">Night</button>
+<button class="chip" data-k="newperson" aria-pressed="false">New person / pet</button>
+<button class="chip" data-k="litter" aria-pressed="false">Near litter box</button>
+</div>
+</div>
+
+<div class="card" id="result" aria-live="polite">
+<p class="meaning" id="meaning"></p>
+<div class="bar"><i id="confbar"></i></div>
+<p class="small" id="conf"></p>
+<p id="why"></p>
+<p class="small"><b>Also possible:</b> <span id="alts"></span></p>
+<p class="small"><b>Check:</b> <span id="check"></span></p>
+<div class="row">
+<button id="talkback">▶ Talk back: friendly trill</button>
+<button id="labelBtn">That was right ✓</button>
+</div>
+<p class="small" id="labelNote"></p>
+</div>
+
+</main>
+<script type="module" src="/cat/app.js"></script>
+</body></html>
