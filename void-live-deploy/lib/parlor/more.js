@@ -6,9 +6,13 @@ export const SLIDE_ART = ['rocket', 'castle', 'garden'];
 
 // ---- Slide
 export function slideSolved(t) { return t.every((v, i) => v === (i === t.length - 1 ? 0 : i + 1)); }
-export function startSlide(s, R) { const n = s.level >= 3 ? 4 : 3, size = n * n; let t;
-  do { t = shuffle(R, [...Array(size).keys()]); } while (slideSolved(t) || !solvable(t, n));
-  s.slide = { n, t, moves: 0, par: n === 3 ? 30 : 80, art: Math.floor(R() * SLIDE_ART.length) }; }
+export function startSlide(s, R) { const n = s.slideN || (s.level >= 4 ? 5 : 4), size = n * n; let t = [...Array(size - 1).keys()].map((v) => v + 1).concat([0]), e = size - 1, last = -1;
+  // scramble with legal slides from the finished picture, never undoing the last slide straight away
+  for (let k = 0; k < size * 12; k++) { const r = Math.floor(e / n), c = e % n, nb = []; if (r > 0) nb.push(e - n); if (r < n - 1) nb.push(e + n); if (c > 0) nb.push(e - 1); if (c < n - 1) nb.push(e + 1);
+    const pick = nb.filter((q) => q !== last); const j = pick[Math.floor(R() * pick.length)]; t[e] = t[j]; t[j] = 0; last = e; e = j; }
+  if (slideSolved(t)) { const j = e === size - 1 ? e - 1 : e + 1; t[e] = t[j]; t[j] = 0; }
+  s.slide = { n, t, moves: 0, par: { 3: 30, 4: 80, 5: 160 }[n] || 80, art: Math.floor(R() * SLIDE_ART.length) }; }
+export function setSlideN(s, R, n) { if (![3, 4, 5].includes(n)) return; s.slideN = n; s.reveal = 0; startSlide(s, R); }
 function solvable(t, n) { const a = t.filter((v) => v); let inv = 0; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) if (a[i] > a[j]) inv++;
   if (n % 2) return inv % 2 === 0; const row = Math.floor(t.indexOf(0) / n); return (inv + (n - 1 - row)) % 2 === 0 ? false : true; }
 export function slideTap(s, i, add, ev) { const S = s.slide, n = S.n, e = S.t.indexOf(0), r = Math.floor(i / n), c = i % n, er = Math.floor(e / n), ec = e % n;
