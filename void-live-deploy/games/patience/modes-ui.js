@@ -13,14 +13,14 @@ export function createModes(env) {
   const isMode = () => mode !== 'klondike';
   function layout(W, H) {
     v.W = W; v.H = H; const cols = mode === 'spider' ? 10 : mode === 'freecell' ? 8 : 7;
-    v.gap = Math.max(3, Math.round(W * 0.012)); v.cw = Math.floor((W - v.gap * (cols + 1)) / cols); if (mode === 'tripeaks' || mode === 'pyramid') v.cw = Math.min(v.cw, Math.floor((W - 2 * v.gap) / (mode === 'tripeaks' ? 7.4 : 7.2))); v.ch = Math.round(v.cw * 1.4);
+    v.gap = Math.max(3, Math.round(W * 0.012)); v.cw = Math.floor((W - v.gap * (cols + 1)) / cols); if (mode === 'tripeaks' || mode === 'pyramid') v.cw = Math.min(v.cw, Math.floor((W - 2 * v.gap) / (mode === 'tripeaks' ? 7.4 : 7.2))); v.ch = Math.round(v.cw * 1.4); const tall = H > W * 1.25; if (tall && mode !== 'pyramid' && mode !== 'tripeaks') v.ch = Math.min(Math.round(v.cw * 1.95), Math.floor(H / 3.6));
     const rows = mode === 'pyramid' || mode === 'tripeaks' ? 6.4 : 3.4; if (v.ch * rows > H) { v.ch = Math.floor(H / rows); v.cw = Math.round(v.ch / 1.4); }
     v.cols = cols; v.x0 = Math.round((W - (v.cw * cols + v.gap * (cols - 1))) / 2); v.yTop = v.gap + 4; v.yTab = v.yTop + v.ch + v.gap + 6;
     if (mode === 'canfield') { v.x0 += Math.round((v.cw + v.gap) * 1.5); }
     env.get().size(v.cw, v.ch);
   }
   const colX = (i) => v.x0 + i * (v.cw + v.gap);
-  function stackStep(col) { const room = v.H - v.yTab - v.ch - 6; let down = v.ch * 0.16, face = mode === 'freecell' || mode === 'spider' ? v.ch * 0.25 : v.ch * 0.3; const ups = col.slice(0, -1).filter((x) => x.up).length, downs = col.length - 1 - ups;
+  function stackStep(col) { const room = v.H - v.yTab - v.ch - 6; let down = v.ch * 0.16, face = mode === 'freecell' || mode === 'spider' ? v.ch * 0.25 : v.ch * 0.3; if (v.H > v.W * 1.25) { face = Math.max(face, v.ch * 0.72); down = v.ch * 0.4; } const ups = col.slice(0, -1).filter((x) => x.up).length, downs = col.length - 1 - ups;
     if (ups * face + downs * down > room && downs) down = Math.max(v.ch * 0.07, (room - ups * face) / downs); if (ups * face + downs * down > room && ups) face = Math.max(v.ch * 0.21, (room - downs * down) / ups); if (ups * face + downs * down > room) { const k = room / (ups * face + downs * down); face *= k; down *= k; } return { face, down }; }
   function pyrPos(s, i) { const sx = v.cw + v.gap * 0.6, sy = v.ch * 0.4;
     if (s.mode === 'pyramid') { const row = M.rowOf(i), k = i - row * (row + 1) / 2; return { x: v.W / 2 + (k - row / 2) * sx - v.cw / 2, y: v.yTop + row * sy }; }
@@ -37,7 +37,7 @@ export function createModes(env) {
     }
     if (m === 'golf') { out.push({ pile: 'stock', i: 0, x: colX(2), y: yTop }); const wn = s.waste.length, f0 = Math.max(0, wn - 3); for (let k = f0; k < wn; k++) out.push({ pile: 'waste', i: k, x: colX(3) + (k - f0) * cw * 0.3, y: yTop, card: s.waste[k], up: true }); }
     else if (m === 'freecell') { for (let c = 0; c < 4; c++) out.push({ pile: 'c' + c, i: 0, x: colX(c), y: yTop, card: s.cells[c], up: true }); for (let f = 0; f < 4; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(4 + f), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true }); }
-    else if (m === 'spider') { out.push({ pile: 'stock', i: 0, x: colX(0), y: yTop }); for (let f = 0; f < 8; f++) out.push({ pile: 'done' + f, i: 0, x: colX(2) + f * (cw + gap) * 0.8, y: yTop, card: f < s.found.length ? s.found[f][0] : null, up: true }); }
+    else if (m === 'spider') { out.push({ pile: 'stock', i: 0, x: colX(0), y: yTop }); for (let f = 0; f < 8; f++) out.push({ pile: 'done' + f, i: 0, x: colX(2) + f * (cw + gap), y: yTop, card: f < s.found.length ? s.found[f][0] : null, up: true }); }
     else if (m === 'canfield') { const left = colX(0) - (cw + gap) * 1.5; out.push({ pile: 'stock', i: 0, x: left, y: yTop }); const wn = s.waste.length, show = Math.min(3, wn), f0 = wn - show; for (let k = 0; k < show; k++) out.push({ pile: 'waste', i: f0 + k, x: left + cw + gap + k * cw * 0.12, y: yTop, card: s.waste[f0 + k], up: true }); if (!show) out.push({ pile: 'waste', i: -1, x: left + cw + gap, y: yTop });
       out.push({ pile: 'reserve', i: s.reserve.length - 1, x: left, y: v.yTab, card: s.reserve.length ? s.reserve[s.reserve.length - 1].c : null, up: true });
       for (let f = 0; f < 4; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(f), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true }); }

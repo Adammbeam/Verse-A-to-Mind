@@ -3,9 +3,11 @@
 // Mix (a round of each) and Daily (seeded by the date). Pure and seeded: no DOM.
 import { rng } from '../game-kit.js';
 import { QUIZ, WORDS, CATS, mathQ } from './content.js';
+import { startSlide, slideTap, startGems, gemsTap, startCube, cubeMove } from './more.js';
 export const W = 480, H = 640;
 export const MODES = { mix: { label: 'Mix' }, quiz: { label: 'Quiz' }, math: { label: 'Math' }, words: { label: 'Words' }, code: { label: 'Code' }, catch: { label: 'Catch' }, memory: { label: 'Memory' }, daily: { label: 'Daily' } };
-export const ROUND = ['quiz', 'math', 'words', 'code', 'catch', 'memory'];
+export const ROUND = ['quiz', 'math', 'words', 'code', 'catch', 'memory', 'slide', 'gems', 'cube'];
+Object.assign(MODES, { slide: { label: 'Slide' }, gems: { label: 'Gems' }, cube: { label: 'Cube' } });
 export const CODE_COLORS = ['#ff5a6e', '#ffb02e', '#ffe14d', '#5fd35a', '#4fc3ff', '#b57bff'];
 export function dailySeed(d = new Date()) { return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); }
 const shuffle = (R, a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -57,7 +59,7 @@ export function createParlor({ mode = 'mix', seed = 1 } = {}) {
     if (m.open.length === 2) { m.moves++; const [a, b] = m.open; if (m.cards[a].v === m.cards[b].v) { m.cards[a].done = m.cards[b].done = true; m.open = []; m.found++; add(60); ev('match'); if (m.found === m.pairs) { const pts = 200 + Math.max(0, m.pairs * 3 - m.moves) * 20 + Math.round(m.time) * 2; add(pts); s.reveal = 1.8; ev('memdone', { pts }); } } else { m.lock = 0.8; ev('nomatch'); } } }
 
   function startRound() { s.game = s.rounds === 1 ? mode : ROUND[s.round % ROUND.length]; s.qn = 0; s.level = 1 + Math.floor(s.round / 2); s.phase = 'play';
-    if (s.game === 'quiz' || s.game === 'math') nextQ(); else if (s.game === 'words') nextWord(); else if (s.game === 'code') nextCode(); else if (s.game === 'catch') nextCatch(); else nextMemory(); ev('round', { game: s.game }); }
+    if (s.game === 'quiz' || s.game === 'math') nextQ(); else if (s.game === 'words') nextWord(); else if (s.game === 'code') nextCode(); else if (s.game === 'catch') nextCatch(); else if (s.game === 'memory') nextMemory(); else if (s.game === 'slide') startSlide(s, R); else if (s.game === 'gems') startGems(s, R); else startCube(s, R); ev('round', { game: s.game }); }
   function endRound() { s.round++; if (s.lives <= 0 || s.round >= s.rounds) { s.phase = 'over'; ev('over'); } else startRound(); }
   function tick(dt) { dt = Math.min(dt, 0.05); s.t += dt; if (s.phase !== 'play') return;
     const done = () => { if (s.lives <= 0) { s.phase = 'over'; ev('over'); } };
@@ -65,13 +67,13 @@ export function createParlor({ mode = 'mix', seed = 1 } = {}) {
         if (s.lives <= 0) { s.phase = 'over'; ev('over'); return; }
         if (s.game === 'quiz' || s.game === 'math') { if (s.qn >= 6) endRound(); else nextQ(); }
         else if (s.game === 'words') { s.wordsDone = (s.wordsDone || 0) + 1; if (s.wordsDone % 3 === 0) endRound(); else nextWord(); }
-        else if (s.game === 'code' || s.game === 'catch' || s.game === 'memory') endRound(); } return; }
+        else endRound(); } return; }
     if (s.game === 'quiz' || s.game === 'math') { s.time -= dt; if (s.time <= 0) { s.picked = -2; s.reveal = 1.1; s.streak = 0; s.lives--; s.stats.wrong++; ev('timeout', { answer: s.q.answer }); } }
     else if (s.game === 'catch') tickCatch(dt);
     else if (s.game === 'memory') { const m = s.mem; if (m.lock > 0) { m.lock -= dt; if (m.lock <= 0) { for (const i of m.open) m.cards[i].up = false; m.open = []; } } m.time -= dt; if (m.time <= 0) { s.lives--; s.reveal = 1.6; ev('memtime'); } }
     done(); }
   startRound();
-  const api = { state: s, tick, answer, guess, codeTap, codeCheck, flip, drop: () => { if (s.game === 'catch' && s.phase === 'play') dropTile(s.cat); },
+  const api = { state: s, tick, slideTap: (i) => { if (s.game === 'slide' && s.phase === 'play' && !(s.reveal > 0)) slideTap(s, i, add, ev); }, gemsTap: (i) => { if (s.game === 'gems' && s.phase === 'play' && !(s.reveal > 0)) gemsTap(s, i, add, ev); }, cubeMove: (f, t = 1) => { if (s.game === 'cube' && s.phase === 'play' && !(s.reveal > 0)) cubeMove(s, f, t, add, ev); }, answer, guess, codeTap, codeCheck, flip, drop: () => { if (s.game === 'catch' && s.phase === 'play') dropTile(s.cat); },
     move: (d) => { if (s.game === 'catch') s.cat.paddle = Math.max(0, Math.min(4, s.cat.paddle + d)); }, moveTo: (x) => { if (s.game === 'catch') s.cat.paddle = Math.max(0, Math.min(4, x)); },
     toss: () => { const c = s.cat; if (s.game === 'catch' && c.held.length > 1) { c.held.push(c.held.shift()); ev('toss'); } } };
   return api;
