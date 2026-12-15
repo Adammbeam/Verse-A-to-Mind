@@ -39,6 +39,17 @@ test('the first rivals match what Atom sees: Beam Gallery hidden, Bulbglow live,
   assert.equal(by(1950, 'Bertie').status, 'live'); assert.equal(by(1958, 'Tennis for Two').status, 'hidden'); assert.equal(by(1962, 'Spacewar').status, 'hidden');
   assert.ok(['live', 'building', 'next'].includes(by(1952, 'Sheep and Gates').status)); assert.equal(by(1955, 'Hutspiel').status, 'next');
 });
+test('Up next is derived from the statuses: every listed original exists, none is live, and the order is the timeline order for the same year', () => {
+  assert.ok(data.upNext.length >= 7);
+  for (const u of data.upNext) { const t = data.timeline.find((x) => x.year === u.year && x.rival.startsWith(u.rival)); assert.ok(t, u.rival + ' is not on the timeline'); assert.notEqual(t.status, 'live', u.rival + ' is live, so it is not up next'); }
+  const years = data.upNext.map((u) => u.year); assert.deepEqual(years, [...years].sort((a, b) => a - b));
+});
+test('the 1962 to 1966 rows carry sourced facts and say not yet measured for length', () => {
+  for (const [y, name] of [[1962, 'Three Dimensional'], [1964, 'The Sumerian Game'], [1966, 'Little League'], [1966, 'Periscope']]) {
+    const t = data.timeline.find((x) => x.year === y && x.rival.startsWith(name)); assert.ok(t && t.flaw && t.flaw.source && t.flaw.kind === 'limitation', name);
+    assert.equal(t.length, 'not yet measured', name); assert.doesNotMatch(JSON.stringify(t), /\b(5|10|five|ten) torpedo/i, 'no torpedo count');
+  }
+});
 test('Verse names are original: no level or game is titled with a rival name, and unsourced facts say not yet measured', () => {
   // traditional public-domain card game names (Klondike, Monte Carlo...) are fine, per the naming rule
   for (const t of data.timeline) if (t.level && t.game !== 'patience') assert.notEqual(norm(t.level), norm(t.rival.replace(/\s*\(.*$/, '')), t.level + ' echoes its rival');
