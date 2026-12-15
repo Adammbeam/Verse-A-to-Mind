@@ -1,7 +1,7 @@
 // Layouts for the third set of Patience modes: Clock, Accordion, Calculation, Aces Up, Gaps and Monte Carlo.
 const COLS3 = { gaps: 13, montecarlo: 5, acesup: 4, calculation: 6, clock: 7, accordion: 8 };
 export function layout3(v, mode, W, H) {
-  v.W = W; v.H = H; const cols = COLS3[mode] || 7;
+  v.W = W; v.H = H; const cols = mode === 'accordion' && W > H ? 13 : (COLS3[mode] || 7);
   v.gap = Math.max(2, Math.round(W * 0.01)); v.cw = Math.floor((W - v.gap * (cols + 1)) / cols);
   if (mode === 'clock') v.cw = Math.floor(Math.min(W, H) / 7.6);
   if (mode === 'montecarlo') v.cw = Math.min(v.cw, Math.floor(H / 7.6));
@@ -15,7 +15,7 @@ export function places3(v, s) {
   if (m === 'clock') { const cx = v.W / 2, cy = v.H * 0.47, R = Math.min(v.W / 2 - cw * 0.6, v.H * 0.47 - ch * 0.6, cw * 2.9);
     for (let p = 0; p < 12; p++) { const a = (p - 2) * Math.PI / 6; const col = s.tab[p]; out.push({ pile: 't' + p, i: col.length - 1, x: cx + Math.cos(a) * R - cw / 2, y: cy + Math.sin(a) * R - ch / 2, card: col.length ? col[col.length - 1].c : null, up: col.length ? col[col.length - 1].up : false, n: col.length, clock: true }); }
     const mid = s.tab[12]; out.push({ pile: 't12', i: mid.length - 1, x: cx - cw / 2, y: cy - ch / 2, card: mid.length ? mid[mid.length - 1].c : null, up: mid.length ? mid[mid.length - 1].up : false, n: mid.length, clock: true }); return out; }
-  if (m === 'accordion') { const per = 8, step = (v.W - 2 * gap - cw) / (per - 1);
+  if (m === 'accordion') { const per = v.W > v.H ? 13 : 8, step = (v.W - 2 * gap - cw) / (per - 1);
     const rows = Math.ceil(s.tab.length / per), rh = Math.min(ch + gap * 2, (v.H - v.yTop - ch - 8) / Math.max(1, rows)); const y0 = v.yTop + 4;
     for (let k = 0; k < s.tab.length; k++) { const r = Math.floor(k / per), c = k % per; const pile = s.tab[k]; out.push({ pile: 't' + k, i: pile.length - 1, x: gap + c * step + (c ? 0 : 0), y: y0 + r * rh, card: pile[pile.length - 1].c, up: true, n: pile.length }); } return out; }
   if (m === 'gaps') { const sx = cw + Math.max(1, Math.round(gap * 0.5)), sy = ch + Math.max(2, gap); const x0 = Math.round((v.W - (sx * 12 + cw)) / 2); const y0 = v.yTop + 4;
