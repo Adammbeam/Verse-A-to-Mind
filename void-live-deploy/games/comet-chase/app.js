@@ -203,3 +203,11 @@ const snap = () => { const s = g.state; return { title: 'Comet Chase', phase: s.
   play: s.play, duel: !!s.duel, goal: s.goal, beacons: s.beacons, dashTime: s.play === 'dash' ? +s.dashT.toFixed(2) : null, timeLeft: s.timeLeft, heat: s.heat, bursts: s.bursts, streak: s.streak, slowMotion: s.slowT > 0, novaCatches: s.novaCatches, sleepers: (s.sleepers || []).map((z) => ({ x: +z.x.toFixed(3), y: +z.y.toFixed(3), state: z.state })), stats: stats(),
   mode: s.mode, frightenedLeft: +s.paleT.toFixed(2), bonus: s.bonus, seed: s.seed, daily: !!s.daily, relaxed, fps, tile, zoomed: zoomOn && view.w < g.state.maze[0].length * tile, events: s.events.slice(-10), savedRun: !!store.get(K.save) }; };
 window.cometChase = { get state() { return snap(); }, input: steer, inputNova: (d) => g.inputNova(d), burst: () => g.burst(), pause: pauseNow, resume: resumeNow, newGame, step(n = 1) { for (let i = 0; i < n; i++) g.tick(TICK); events(); paint(); return snap(); }, legend: WISPS.map((w) => ({ name: w.name, habit: w.habit, color: w.color, shape: w.shape })) };
+
+if (qs.get('showcase') === '1' && LAYOUT === 'wide') { // test hook, off by default: a long train behind the comet and bonuses up both side edges, for screenshots
+  const setup = () => { const s = g.state; if (!s) return; const c = s.comet, back = { left: [1, 0], right: [-1, 0], up: [0, 1], down: [0, -1] }[c.dir] || [1, 0];
+    s.sleepers = []; for (let k = 1; k <= 8; k++) s.sleepers.push({ x: c.x + back[0] * k * 0.9, y: c.y + back[1] * k * 0.9, state: 'trail', k, id: k });
+    s.sleepers.push({ x: c.x + back[0] * 9, y: c.y + back[1] * 9, state: 'doze', id: 9 });
+    art.showcase([100, 300, 500, 700, 1000, 2000, 3000, 5000, 500, 100]); if (qs.get('combo') === '1') art.comboBanner('COMBO ×8   +3200'); };
+  setup(); setTimeout(setup, 1500);
+}
