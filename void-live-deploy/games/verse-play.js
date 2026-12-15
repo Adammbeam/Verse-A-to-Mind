@@ -296,4 +296,6 @@
     else if (watch) playBack();
   };
   if (document.readyState === 'complete') ready(); else addEventListener('load', ready);
+  // the answer panel (what this game answers, its flaw fixed, length, replay/daily/saves) reads /games/answers.json and joins the Tools sheet
+  try { var ap = document.createElement('script'); ap.src = '/games/answer-panel.js'; ap.defer = true; document.head.append(ap); } catch (_) {}
 })();
