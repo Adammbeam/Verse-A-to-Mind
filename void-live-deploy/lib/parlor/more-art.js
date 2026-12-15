@@ -34,8 +34,11 @@ function picCanvas(kind) { if (cache && cache.kind === kind) return cache.c; con
 export function slideArt(x, s, t, box) { const S = s.slide, n = S.n, size = 360, cell = size / n, x0 = 240 - size / 2, y0 = 150, pic = picCanvas(S.art), done = s.reveal > 0;
   x.fillStyle = '#5a3418'; rr(x, x0 - 18, y0 - 18, size + 36, size + 36, 14); x.fill(); x.fillStyle = '#c8a050'; rr(x, x0 - 10, y0 - 10, size + 20, size + 20, 8); x.fill(); x.fillStyle = '#2a1a3a'; x.fillRect(x0, y0, size, size);
   S.t.forEach((v, i) => { if (!v && !done) { box('slide' + i, x0 + (i % n) * cell, y0 + Math.floor(i / n) * cell, cell, cell); return; } const val = v || n * n, hr = Math.floor((val - 1) / n), hc = (val - 1) % n, bx = x0 + (i % n) * cell, by = y0 + Math.floor(i / n) * cell;
-    x.drawImage(pic, hc * cell, hr * cell, cell, cell, bx, by, cell, cell); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 2; x.strokeRect(bx + 1, by + 1, cell - 2, cell - 2); x.fillStyle = 'rgba(20,10,40,.45)'; x.beginPath(); x.arc(bx + 16, by + 16, 12, 0, 7); x.fill(); text(x, String(val), bx + 16, by + 21, 14, '#fff6d8');
+    x.drawImage(pic, hc * cell, hr * cell, cell, cell, bx, by, cell, cell); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 2; x.strokeRect(bx + 1, by + 1, cell - 2, cell - 2); const br = n >= 5 ? 10 : 12; x.fillStyle = 'rgba(20,10,40,.45)'; x.beginPath(); x.arc(bx + br + 4, by + br + 4, br, 0, 7); x.fill(); text(x, String(val), bx + br + 4, by + br + 9, n >= 5 ? 12 : 14, '#fff6d8');
     box('slide' + i, bx, by, cell, cell); });
+  // board size buttons: 3x3, 4x4 (default), 5x5
+  [3, 4, 5].forEach((k, q) => { const bx = 240 - 126 + q * 86, by = y0 + size + 22, on = k === n; x.fillStyle = on ? '#d8a23a' : '#3a2450'; rr(x, bx, by, 80, 34, 10); x.fill(); x.strokeStyle = '#f0d28a'; x.lineWidth = 2; x.stroke();
+    text(x, k + 'x' + k, bx + 40, by + 23, 17, on ? '#2a1a10' : '#fff6d8'); box('ssize' + k, bx, by, 80, 34); });
   // small preview of the finished picture, top left
   text(x, 'Moves ' + S.moves + '   Par ' + S.par, 240, 136, 17, '#ffe9a0');
   if (done) text(x, 'Picture complete!', 240, 560, 26, '#9bff8a'); else { x.drawImage(pic, 0, 0, 360, 360, 404, 70, 64, 64); x.strokeStyle = '#c8a050'; x.lineWidth = 3; x.strokeRect(404, 70, 64, 64); } }
