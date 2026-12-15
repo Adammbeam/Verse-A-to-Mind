@@ -55,7 +55,7 @@ test('run embeds /games/* in a playable card and delegates /?q= games via stage.
   });
   assert.equal(r1, 'verse-game');
   assert.match(html, /<iframe src="\/games\/comet-chase\/\?mode=dash"/);
-  assert.match(html, /All 38 games/);
+  assert.match(html, /All \d+ games/);
 
   const asked = [];
   const r2 = await skill.run('play typing', {

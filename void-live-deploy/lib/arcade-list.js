@@ -10,6 +10,7 @@ export const GAMES = [
   row('gap-glide', 'Gap Glide', 'vs', 'here', 'Tap or press space to lift through the gates. Verse is the ghost score to beat.'),
   row('void-breaker', 'Verse Breaker', 'solo', '/games/void-breaker/', 'Move the paddle and clear the wall (Space or a tap launches the ball), with a daily wall. Duel mode is the old Verse Pong: you against Verse, first to 7. Courts adds Doubles, Hockey, Squash and side-view Tennis.'),
   row('adventure', 'Verse Adventure', 'solo', '/games/adventure/', 'A branching story. Read a page, then pick what happens next.'),
+  row('orbit-catch', 'Orbit Catch', 'solo', '/games/orbit-catch/', 'Tap or press left and right to move. Catch stars, avoid rocks.'),
   row('kaypro', 'Beacon Keeper', 'solo', '/games/kaypro/', 'A text adventure in green phosphor. Type commands, solve the station, light the Beacon.'),
   row('dim-void', 'Dim the Verse', 'solo', '/games/dim-void/', 'Tap a lamp to flip it and its neighbours until the board is dark.'),
   row('jrpg', 'Verse JRPG', 'solo', '/games/jrpg/', 'A short role-playing journey. Walk with the keys and talk to people you meet.'),
@@ -54,6 +55,11 @@ export const GAMES = [
   row('reaction', 'Reaction time', 'solo', q('reaction time test'), 'Wait for the signal, then tap. Five tries.'),
   row('typing', 'Typing', 'solo', q('typing speed test'), 'Type the passage. The card gives words a minute and accuracy.'),
   row('zorbleflux', 'Zorbleflux', 'solo', q('zorbleflux'), 'Steer a glowing zorb and collect motes.'),
+];
+
+// pages under /games/ that open a game owned by another row (the Card table opens Blackjack): linked from the no-script list, never a second shelf entry
+export const LINKED_PAGES = [
+  { name: 'Blackjack (at the Card table)', where: '/games/blackjack/' },
 ];
 
 export const MORE = [
