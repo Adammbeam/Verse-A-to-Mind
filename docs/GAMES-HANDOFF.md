@@ -81,3 +81,16 @@ Build original Verse games that beat every video game ever made, in graphics and
 - Test with real tools too: headless browsers for screenshots on phone and desktop, and side-by-sides with the originals.
 - Free sprite sheets are encouraged for variety. Use CC0 first (Kenney.nl, OpenGameArt CC0, itch.io CC0 packs). CC-BY is OK with a credit line. Never use NC or ND licenses, and never use ripped sheets (The Spriters Resource, or any art taken from the original games). Recolour and combine sheets into one consistent palette, and log each asset's source and license in /workspace/sprite-guide/ASSETS.csv and the credits.
 - Match animations correctly. Every sprite frame must map to the right action and direction: walk in four directions, idle, talk, attack, hurt. Keep the frame size, foot anchor and timing consistent, so nothing slides, jitters or faces the wrong way. Never mix characters from different sheets in one animation. Before pushing, make a frame strip or GIF per character and direction and check it.
+
+
+## Full games, never demos (Atom, Dec 14 2026)
+Every Verse game must be at least as long and full as the original it answers: same or more levels, stages, worlds, bosses and typical playtime, using sourced figures. A short slice is a work in progress, not a win.
+
+## Quality over speed (Atom, Dec 14 2026)
+There is no rush. Take the time to make each game genuinely good and complete rather than pushing quick, thin versions.
+
+
+## All-ages look
+Atom (Dec 14 2026): the games read "kinda childish"; he wants an all-ages feel, still happy, not kids-only. Follow /workspace/verse-handoff/ART-DIRECTION.md (palette, proportions, fonts, tone, effects, all-ages checklist). Restyle in place; never shorten a game.
+
+The art direction guide is kept on the shared computer at /workspace/verse-handoff/ART-DIRECTION.md; ask Grok Bot or Atom for a copy if you cannot reach it.
