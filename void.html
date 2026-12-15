@@ -1203,7 +1203,8 @@
     .vpage.kept,.vpage.placed{opacity:1;filter:none;z-index:40}
     .vpage.on{z-index:60}
     .vpage.kept:not(:has(video,audio,iframe)),.vpage.placed:not(:has(video,audio,iframe)),.vpage.on.placed:not(:has(video,audio,iframe)){transform:none}
-    .thing,.vpage{touch-action:none}
+    .thing{touch-action:none}
+    .vpage{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch} /* a card is read by scrolling it with a finger; nothing drags a .vpage, so only sideways stays free */
     .thing :is(input,textarea,select,a,button),.vpage :is(input,textarea,select,a,button){touch-action:manipulation}
     .vpage.placed,.vpage.kept,.thing.card-glide{transition:left .32s cubic-bezier(.2,.7,.2,1),top .32s cubic-bezier(.2,.7,.2,1)}
     .vpage.tossing,.thing.tossing{transition:none !important}

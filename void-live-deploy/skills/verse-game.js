@@ -6,6 +6,7 @@
  * Contract: { name, examples, nearMisses, match(lower, text), run(text, api) }
  */
 import { GAMES } from '../lib/arcade-list.js';
+import { findGame } from '../lib/games-search.js';
 
 const STANDALONE_IDS = new Set([
   'adventure',
@@ -45,7 +46,12 @@ function norm(text) {
 // like games were combined into one: these old names open the game that absorbed them, on that mode
 const MERGED = { 'maze dash': ['comet-chase', 'dash'], 'stack tower': ['starfall-stacks', 'tower'], 'pong': ['void-breaker', 'duel'], 'verse pong': ['void-breaker', 'duel'], 'star duel': ['orbit-arena', 'duel'], 'tank maze': ['orbit-arena', 'tanks'], 'star tap': ['quick-hands', 'star'], 'number climb': ['quick-hands', 'climb'], 'color match': ['quick-hands', 'color'], 'memory pairs': ['quick-hands', 'memory'] };
 
+/** the Verse game an ask names: the old name lookup first, then every game, room, mode, world and rival in lib/games-search.js. Pure. */
 export function verseGameOf(text, games = GAMES) {
+  return namedGameOf(text, games) || findGame(text, games);
+}
+
+function namedGameOf(text, games = GAMES) {
   const raw = norm(text);
   if (!raw || raw.length > 60 || NOT_GAME_RE.test(raw)) return null;
   const named = raw.replace(PREFIX_RE, '').replace(TRAILER_RE, '').replace(/\s+game$/, '').trim();
@@ -84,9 +90,9 @@ function renderCard(el, g, esc) {
     + '<h2 style="margin:0 0 4px">' + esc(g.name) + '</h2>'
     + '<p class="sub" style="margin:0 0 10px">' + esc(g.line || '') + '</p>'
     + '<iframe src="' + esc(g.where) + '" title="' + esc(g.name) + '" loading="eager" '
-    + 'style="display:block;width:100%;height:min(72vh,560px);border:1px solid rgba(255,255,255,.16);border-radius:12px;background:#090812"></iframe>'
+    + 'style="display:block;width:100%;height:min(60vh,560px);height:min(60dvh,560px);border:1px solid rgba(255,255,255,.16);border-radius:12px;background:#090812"></iframe>'
     + '<p class="sub" style="margin:10px 0 0">'
-    + '<a href="' + esc(g.where) + '">Open full screen</a> · <a href="/arcade/">All 38 games</a>'
+    + '<a href="' + esc(g.where) + '">Open full screen</a> · <a href="/arcade/">All ' + GAMES.length + ' games</a>'
     + '</p>';
 }
 
