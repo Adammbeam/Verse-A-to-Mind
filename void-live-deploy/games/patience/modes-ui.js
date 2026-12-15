@@ -5,7 +5,7 @@ import { layout3, places3, paint3 } from './modes3-ui.js';
 export { M };
 const triRow = (i) => (i < 3 ? 0 : i < 9 ? 1 : i < 18 ? 2 : 3);
 const triK = (i) => (i < 3 ? i : i < 9 ? i - 3 : i < 18 ? i - 9 : i - 18);
-const COLS = { fortythieves: 10, bakersdozen: 7, scorpion: 7, spiderette: 7, bakersgame: 8 };
+const COLS = { eightoff: 8, simplesimon: 10, beleaguered: 10, labellelucie: 9, russian: 7, fortythieves: 10, bakersdozen: 7, scorpion: 7, spiderette: 7, bakersgame: 8 };
 export function createModes(env) {
   // env: {cv, get, set, draw: {table, cardBack, cardFace, slot, glow}, panel, store, buttons}
   const { cv, panel, store } = env;
@@ -42,6 +42,10 @@ export function createModes(env) {
     }
     if (m === 'golf') { out.push({ pile: 'stock', i: 0, x: colX(2), y: yTop }); const wn = s.waste.length, f0 = Math.max(0, wn - 3); for (let k = f0; k < wn; k++) out.push({ pile: 'waste', i: k, x: colX(3) + (k - f0) * cw * 0.3, y: yTop, card: s.waste[k], up: true }); }
     else if (m === 'freecell') { for (let c = 0; c < 4; c++) out.push({ pile: 'c' + c, i: 0, x: colX(c), y: yTop, card: s.cells[c], up: true }); for (let f = 0; f < 4; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(4 + f), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true }); }
+    else if (m === 'eightoff') { for (let c = 0; c < 4; c++) out.push({ pile: 'c' + c, i: 0, x: colX(c), y: yTop, card: s.cells[c], up: true }); for (let c = 0; c < 4; c++) out.push({ pile: 'c' + (c + 4), i: 0, x: colX(c), y: v.H - ch - gap - 4, card: s.cells[c + 4], up: true }); for (let f = 0; f < 4; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(4 + f), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true }); }
+    else if (m === 'simplesimon') { for (let f = 0; f < 4; f++) out.push({ pile: 'done' + f, i: 0, x: colX(3 + f * 1.5), y: yTop, card: f < s.found.length ? s.found[f][0] : null, up: true }); }
+    else if (m === 'beleaguered') { for (let f = 0; f < 4; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(3 + f), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true }); }
+    else if (m === 'labellelucie') { for (let f = 0; f < 4; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(2 + f * 1.4), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true }); out.push({ pile: 'stock', i: 0, x: colX(8), y: yTop, n: 2 - s.redeals, redeal: true }); }
     else if (m === 'scorpion' || m === 'spiderette') { out.push({ pile: 'stock', i: 0, x: colX(0), y: yTop }); for (let f = 0; f < 4; f++) out.push({ pile: 'done' + f, i: 0, x: colX(3 + f), y: yTop, card: f < s.found.length ? s.found[f][0] : null, up: true }); }
     else if (m === 'fortythieves') { out.push({ pile: 'stock', i: 0, x: colX(0), y: yTop }); const wn = s.waste.length; out.push({ pile: 'waste', i: wn - 1, x: colX(1), y: yTop, card: wn ? s.waste[wn - 1] : null, up: true }); for (let f = 0; f < 8; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(2 + f), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true }); }
     else if (m === 'bakersdozen') { for (let f = 0; f < 4; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(3 + f), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true }); }
@@ -51,6 +55,8 @@ export function createModes(env) {
       out.push({ pile: 'reserve', i: s.reserve.length - 1, x: left, y: v.yTab, card: s.reserve.length ? s.reserve[s.reserve.length - 1].c : null, up: true });
       for (let f = 0; f < 4; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(f), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true }); }
     else for (let f = 0; f < 4; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(3 + f), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true });
+    if (m === 'beleaguered') { for (let c = 0; c < 8; c++) { const col = s.tab[c], x = colX(c < 4 ? c : c + 2); let y = v.yTab; if (!col.length) out.push({ pile: 't' + c, i: -1, x, y }); for (let i = 0; i < col.length; i++) { out.push({ pile: 't' + c, i, x, y, card: col[i].c, up: true }); y += ch * 0.42; } } return out; }
+    if (m === 'labellelucie') { const per = 9, h2 = ch + 2 * cw * 0.42 + gap * 2; for (let c = 0; c < s.tab.length; c++) { const col = s.tab[c], x = colX(c % per), y0 = v.yTab + Math.floor(c / per) * h2; if (!col.length) out.push({ pile: 't' + c, i: -1, x, y: y0 }); for (let i = 0; i < col.length; i++) { out.push({ pile: 't' + c, i, x: x + i * cw * 0.0, y: y0 + i * ch * 0.42, card: col[i].c, up: true }); } } return out; }
     if (m === 'bakersdozen') { const h2 = v.ch + 3 * v.ch * 0.4 + v.gap * 2; for (let c = 0; c < 13; c++) { const col = s.tab[c], x = colX(c < 7 ? c : c - 6.5), y0 = c < 7 ? v.yTab : v.yTab + h2; let y = y0; for (let i = 0; i < col.length; i++) { out.push({ pile: 't' + c, i, x, y, card: col[i].c, up: true }); y += v.ch * 0.4; } } return out; }
     for (let c = 0; c < s.tab.length; c++) { const col = s.tab[c], x = colX(c); let y = v.yTab; if (!col.length) out.push({ pile: 't' + c, i: -1, x, y }); const st = stackStep(col);
       for (let i = 0; i < col.length; i++) { out.push({ pile: 't' + c, i, x, y, card: col[i].c, up: col[i].up }); y += col[i].up ? st.face : st.down; } }
