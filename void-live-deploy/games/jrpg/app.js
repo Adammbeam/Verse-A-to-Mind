@@ -23,7 +23,7 @@ const key = 'a2m.jrpg.save.v1';
 
 function save() { try { localStorage.setItem(key, JSON.stringify({ map: S.map, x: S.x, y: S.y, party: S.party, flags: S.flags, ci: S.ci, gold: S.gold })); beep(880); say('Saved on this device.'); } catch (_) { say('This browser did not allow saving.'); } }
 // A Chapter 1 save (which has no ci) carries the story into Chapter 2 once its boss is marked done.
-function load(d) { try { const j = d || JSON.parse(localStorage.getItem(key) || 'null'); if (!j || !j.party) { say('No save found.'); return; } Object.assign(S, { map: j.map, x: j.x, y: j.y, party: j.party, flags: j.flags || {}, gold: j.gold ?? 40 }); const i = j.ci != null ? j.ci : (j.flags && j.flags.ch1done ? 1 : 0); if (i !== j.ci) { S.chapter = S.chapters[i] || S.chapters[0]; S.ci = i; const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; place.textContent = S.map; } const rr0 = S.chapter.maps[S.map]; if (!rr0 || !rr0[S.y] || '#~T^=PIOKDfwhmLbBKkqBtspajuH'.includes(rr0[S.y][S.x] || '#')) { const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; }
+function load(d) { try { const j = d || JSON.parse(localStorage.getItem(key) || 'null'); if (!j || !j.party) { say('No save found.'); return; } Object.assign(S, { map: j.map, x: j.x, y: j.y, party: j.party, flags: j.flags || {}, gold: j.gold ?? 40 }); const i = j.ci != null ? j.ci : (j.flags && j.flags.ch1done ? 1 : 0); if (i !== j.ci) { S.chapter = S.chapters[i] || S.chapters[0]; S.ci = i; const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; place.textContent = S.map; } const rr0 = S.chapter.maps[S.map]; if (!rr0 || !rr0[S.y] || '#~T^=PIOKDfwhmLbBKkqBtspajuHecz'.includes(rr0[S.y][S.x] || '#')) { const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; }
   say('Save loaded — Chapter ' + S.chapter.id + ', ' + S.map + '.'); beep(720); } catch (_) { say('That save could not be read.'); } }
 document.getElementById('save').onclick = save;
 document.getElementById('load').onclick = () => load();
@@ -41,11 +41,11 @@ function battle(e) { S.enemy = { ...e, hp: e.hp, max: e.hp, phase: 1 }; S.mode =
 function win() { const e = S.enemy, xp = e.xp || 20; for (const p of S.party) { if (p.hp <= 0) continue; p.xp += xp; if (p.xp >= p.lvl * 20) { p.xp -= p.lvl * 20; p.lvl++; p.mhp += 6; p.hp = p.mhp; p.atk++; say(p.name + ' reached level ' + p.lvl + '!'); } }
   if (e.boss) { if (S.chapter.id === 1) { S.flags.ch1done = true; loadChapter(1); } else { S.flags.ch2done = true; say('Chapter 2 complete — the choir is silent. The story can continue in the chapter file.'); } }
   S.enemy = null; S.mode = 'world'; beep(880); }
-function enemyTurn() { const p = active(), e = S.enemy; if (!p || !e) return; let d = Math.max(1, e.atk + (e.phase === 2 ? 3 : 0) - p.def + (S.defending ? 3 : 0)); p.hp = Math.max(0, p.hp - d); pop('-' + d, 40, 118); beep(140); S.defending = false; if (!active()) { say('Your party cannot continue. Load a save to try again.'); S.mode = 'world'; S.enemy = null; } }
+function enemyTurn() { const p = active(), e = S.enemy; if (!p || !e) return; let d = Math.max(1, e.atk + (e.phase === 2 ? 3 : 0) - p.def + (S.defending ? 3 : 0)); p.hp = Math.max(0, p.hp - d); pop('-' + d, 40, 118); beep(140); S.hurtAt = S.step; S.defending = false; if (!active()) { say('Your party cannot continue. Load a save to try again.'); S.mode = 'world'; S.enemy = null; } }
 function command() {
   const p = active(), e = S.enemy; if (!p || !e) return;
-  if (S.menu === 0) { const d = Math.max(1, p.atk - e.def); e.hp -= d; pop('-' + d); beep(420); }
-  if (S.menu === 1) { if (p.mp >= 3) { p.mp -= 3; const d = Math.max(2, 9 + p.atk - e.def); e.hp -= d; pop('-' + d); beep(560); } else say('Not enough MP.'); }
+  if (S.menu === 0) { const d = Math.max(1, p.atk - e.def); e.hp -= d; pop('-' + d); beep(420); S.atkAt = S.step; }
+  if (S.menu === 1) { if (p.mp >= 3) { p.mp -= 3; const d = Math.max(2, 9 + p.atk - e.def); e.hp -= d; pop('-' + d); beep(560); S.atkAt = S.step; } else say('Not enough MP.'); }
   if (S.menu === 2) { if (p.hp < p.mhp) { p.hp = Math.min(p.mhp, p.hp + 12); pop('+12', 40, 118); beep(660); } else say(p.name + ' is already at full health.'); }
   if (S.menu === 3) { S.defending = true; say(p.name + ' braces for the next hit.'); }
   if (e.hp <= 0 && e.boss && e.phase === 1 && e.max > 30) { e.phase = 2; e.hp = Math.floor(e.max / 2); e.atk += 3; say(e.name + ' changes form!'); beep(180); return; }
@@ -90,8 +90,9 @@ function talk() {
 }
 function step(dx, dy) {
   if (dx) S.face = dx;
+  S.dir = dy < 0 ? 3 : dy > 0 ? 0 : dx < 0 ? 1 : 2; S.walk = (S.walk || 0) + 1; S.walkAt = S.step;
   const rows = S.chapter.maps[S.map], nx = S.x + dx, ny = S.y + dy, ch = (rows[ny] || '')[nx];
-  if (!ch || '#~T^=IOKfwhmLbBKkqBtspajuH'.includes(ch)) return;
+  if (!ch || '#~T^=IOKfwhmLbBKkqBtspajuHecz'.includes(ch)) return;
   S.x = nx; S.y = ny; place.textContent = S.map;
   if (ch === 'o') { const back = S.map === 'throne'; S.from = S.map; S.map = back ? 'castle' : S.map === 'town' ? 'castle' : 'throne'; const e = back ? { x: 14, y: 6 } : S.map === 'castle' && S.from === 'town' ? { x: 14, y: 12 } : (S.chapter.entry[S.map] || { x: 14, y: 6 }); S.x = e.x; S.y = e.y; place.textContent = S.map; say(S.map === 'throne' ? 'Entered the throne room.' : S.map === 'castle' ? 'The castle courtyard.' : 'Entered ' + S.map + '.'); return; }
   if ((ch === 'G' || ch === '>') && S.map === 'castle') { S.map = 'town'; S.x = 2; S.y = 1; place.textContent = S.map; say('Back in town.'); return; }
@@ -114,4 +115,4 @@ fetch('/data/jrpg-chapters.json').then((r) => r.json()).then((d) => {
   S.chapters = d.chapters; fresh(); loadChapter(0); frame(); say('Chapter 1 — ' + S.chapter.title + '. Arrows to move, Enter to talk. Load brings back a saved party and chapter.');
 }).catch(() => { say('The chapter file could not be read. Reload to try again.'); });
 // one state shape for agents and the readout panel (games/verse-play.js)
-window.verseGame && window.verseGame.register({ title: 'Verse JRPG', state: () => ({ phase: S.mode, turn: S.mode === 'battle' ? 'you' : null, positions: { map: S.map, x: S.x, y: S.y }, chapter: S.ci, gold: S.gold, shop: S.shop, party: S.party.map((p) => ({ name: p.name, hp: p.hp, mhp: p.mhp, mp: p.mp, lvl: p.lvl })), enemy: S.enemy && { name: S.enemy.name, hp: S.enemy.hp }, menu: S.menu }) });
+window.verseGame && window.verseGame.register({ title: 'Lantern Kingdom', state: () => ({ phase: S.mode, turn: S.mode === 'battle' ? 'you' : null, positions: { map: S.map, x: S.x, y: S.y }, chapter: S.ci, gold: S.gold, shop: S.shop, party: S.party.map((p) => ({ name: p.name, hp: p.hp, mhp: p.mhp, mp: p.mp, lvl: p.lvl })), enemy: S.enemy && { name: S.enemy.name, hp: S.enemy.hp }, menu: S.menu }) });

@@ -8,7 +8,7 @@ export const HOW = {
   snake: { title: 'Verse Snake', lines: ['Arrows or WASD turn the snake. A swipe works too.', 'The edges wrap. Do not hit yourself.', 'Golden fruit is worth three.'] },
   pong: { title: 'Verse Pong', lines: ['You are the left paddle. W/S, arrows, or drag.', 'Verse plays the right paddle.', 'First to 7. The ball speeds up.'] },
   'dim-void': { title: 'Dim the Verse', lines: ['Tap a lamp. It flips, and so do its neighbours.', 'Put every lamp out.', 'Fewer moves is better.'] },
-  jrpg: { title: 'Verse JRPG', lines: ['Arrows walk. Enter talks and confirms.', 'Fight with the menu: strike, skill, mend, brace.', 'Save keeps this chapter on the device.'] },
+  jrpg: { title: 'Lantern Kingdom', lantern: true, lines: ['Arrows walk. Enter talks and confirms.', 'Fight with the menu: strike, skill, mend, brace.', 'Save keeps this chapter on the device.'] },
   roguelike: { title: 'Voidspire Descent', lines: ['You are the gold square marked YOU.', 'Arrows or WASD move. Bump an enemy to strike.', 'A red box is where a hit is coming. Step aside.'] },
   'void-breaker': { title: 'Verse Breaker', lines: ['Move with the mouse, a finger, or the arrow keys.', 'Space or a tap launches the ball.', 'Clear the wall. Catch the falling gifts.'] },
   adventure: { title: 'Verse Adventure', lines: ['Read the page, then pick a choice.', 'Keys 1 to 6 pick a choice. Enter picks the first.', 'Save keeps the run on this device.'] },
@@ -68,6 +68,7 @@ function build(id, { start }) {
   const name = document.createElement('p');
   name.className = 'how-start-title';
   name.textContent = spec.title;
+  if (spec.lantern) { const lt = document.createElement('span'); lt.className = 'how-start-lantern'; lt.setAttribute('aria-hidden', 'true'); lt.textContent = '🏮'; lt.style.cssText = 'display:inline-block;margin-right:8px;filter:drop-shadow(0 0 6px #ffb347)'; name.prepend(lt); }
   const ul = document.createElement('ul');
   for (const line of spec.lines) { const li = document.createElement('li'); li.textContent = line; ul.append(li); }
   const btn = document.createElement('button');

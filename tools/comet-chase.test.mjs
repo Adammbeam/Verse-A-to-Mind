@@ -225,3 +225,12 @@ test('dash medals: par-time ladder, and drift heat climbs with the clock; tower 
   const g = createGame({ seed: 9, mode: 'drift' }), s = g.state; for (let i = 0; i < 60 * 41; i++) { g.tick(); if (s.phase === 'dying') { s.phase = 'play'; } } assert.ok(s.heat >= 2, 'heat from the clock: ' + s.heat);
   assert.ok(speedAt(0) === 4 && speedAt(40) < 8 && speedAt(1000) < 9.01 && speedAt(60) - speedAt(40) < speedAt(20) - speedAt(0));
 });
+
+test('Mouse Maze: you draw up to six walls before the run (never cutting off a lane), then the mouse runs the maze for cheese', () => {
+  const g = createGame({ seed: 5, mode: 'mouse' }), s = g.state; assert.equal(s.drawing, true); const t0 = s.t; g.tick(); assert.equal(s.t, t0, 'the clock waits while you draw');
+  let placed = 0; for (let y = 0; y < s.maze.length; y++) for (let x = 0; x < s.maze[y].length; x++) if (g.pen(x, y)) placed++; assert.equal(placed, 6); assert.equal(s.penLeft, 0); assert.ok(s.dustLeft > 0);
+  const [x0, y0] = Object.keys(s.penned)[0].split(',').map(Number); assert.equal(g.pen(x0, y0), true); assert.equal(s.penLeft, 1); assert.equal(g.pen(x0, y0), true); assert.equal(s.penLeft, 0);
+  assert.equal(g.release(), true); assert.equal(s.drawing, false); assert.equal(g.release(), false);
+  for (let i = 0; i < 60 * 40 && s.phase !== 'over'; i++) { g.tick(); if (s.phase === 'dying') s.phase = 'play'; }
+  assert.ok(s.cheese > 5, 'the mouse found cheese: ' + s.cheese); assert.ok(s.score >= s.cheese * 10);
+});
