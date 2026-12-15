@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createFlock, xAt, gateOf, waveSize, GATE_NAMES } from '../void-live-deploy/lib/bulbglow/gates.js';
+function run(o, helper) { const g = createFlock(o); let guard = 0; while (g.state.phase === 'play' && guard++ < 20000) { helper(g); g.tick(1 / 60); } return g.state; }
+const oracle = (g) => { const s = g.state.flock.filter((x) => x.y > 0.6).sort((a, b) => b.y - a.y)[0]; if (s) g.open(gateOf(xAt(s, 1), g.state.n)); };
+test('opening the right gate for every sheep wins at every level and gate count', () => { for (const level of [0, 1, 2, 3]) for (const gates of [2, 3, 5]) { const st = run({ level, gates, seed: 5 + level }, oracle); assert.equal(st.winner, 1, 'level ' + level + ' gates ' + gates); assert.ok(st.home >= Math.ceil(st.total * 0.7)); } });
+test('doing nothing loses, and so does always opening the first gate on five gates', () => { assert.equal(run({ level: 2, gates: 3, seed: 2 }, () => {}).winner, 2); assert.equal(run({ level: 1, gates: 5, seed: 3 }, (g) => g.open(0)).winner, 2); });
+test('paths start where they say, stay in the field, and the same seed repeats', () => { const a = createFlock({ level: 3, gates: 5, seed: 9 }), b = createFlock({ level: 3, gates: 5, seed: 9 }); for (let i = 0; i < 400; i++) { a.tick(1 / 30); b.tick(1 / 30); } assert.deepEqual(a.state.flock.map((s) => s.x0), b.state.flock.map((s) => s.x0)); for (const s of a.state.flock) { assert.ok(Math.abs(xAt(s, 0) - s.x0) < 1e-9); for (let y = 0; y <= 1; y += 0.1) assert.ok(xAt(s, y) >= 0.03 && xAt(s, y) <= 0.97); } assert.equal(GATE_NAMES.length, 4); assert.equal(waveSize(9), 5); });
+test('a gate closes by itself, and a bad gate number does nothing', () => { const g = createFlock({ gates: 2 }); assert.equal(g.open(2), false); assert.ok(g.open(1)); for (let i = 0; i < 100; i++) g.tick(1 / 60); assert.equal(g.state.open, -1); });
