@@ -133,7 +133,7 @@ function finish(s) {
   record(); const o = $('overlay'), m = cur.m; o.replaceChildren(); const sec = cur.g.secret();
   const ans = Array.isArray(sec) ? (m.kind ? sec.map((v) => (m.kind === 'digits' ? v : SYMS[v])).join(' ') : sec.map((c) => c.toUpperCase()).join(', ')) : typeof sec === 'string' ? sec.toUpperCase() : '';
   const score = s.mode === 'lantern' ? s.misses.length + (s.misses.length === 1 ? ' miss' : ' misses') : s.score + ' ' + (m.trick ? 'guesses' : 'tries');
-  o.append(el('h2', '', s.won ? 'Cracked! ' + score : 'Not this time'), el('p', '', (s.won ? '' : 'It was ') + (ans ? (s.won ? 'The answer: ' : '') + ans + '. ' : '') + (cur.coached ? 'Coach used ' + cur.coached + ' time' + (cur.coached > 1 ? 's' : '') + '.' : 'No coach.')));
+  o.append(el('h2', '', s.won ? 'Cracked. ' + score : 'Not this time'), el('p', '', (s.won ? '' : 'It was ') + (ans ? (s.won ? 'The answer: ' : '') + ans + '. ' : '') + (cur.coached ? 'Coach used ' + cur.coached + ' time' + (cur.coached > 1 ? 's' : '') + '.' : 'No coach.')));
   const r = el('div', 'row'); const cp = el('button', '', 'Copy result'); cp.onclick = () => { navigator.clipboard.writeText(shareOf(s)).then(() => { $('msg').textContent = 'Copied. It shows shapes only, no letters.'; }, () => { $('msg').textContent = 'Could not copy here.'; }); };
   const nw = el('button', '', cur.daily ? 'Free play' : 'New game'); nw.onclick = () => { if (cur.daily) open(cur.m.id, false); else fresh(); }; r.append(cp, nw); o.append(r); o.hidden = false;
 }

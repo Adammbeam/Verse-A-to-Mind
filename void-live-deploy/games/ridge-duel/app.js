@@ -21,7 +21,7 @@ function events() {
     else if (e.type === 'boom') { boom(e.x, e.y, !!e.hit); beep(70, 0.3, 'square'); if (e.hit) $('msg').textContent = (e.hit.i === 0 ? 'You were hit' : 'Direct hit on Verse') + ' for ' + e.hit.dmg + '.'; else $('msg').textContent = 'Miss.'; }
     else if (e.type === 'miss') $('msg').textContent = 'The shot flew off the field.';
     else if (e.type === 'turn') { if (s.phase === 'aim') $('msg').textContent = s.turn === 0 ? 'Your turn.' : 'Verse is aiming...'; if (s.turn === 1 && s.phase === 'aim') aiAt = performance.now() + 900; }
-    else if (e.type === 'roundover') { const won = e.winner === 0; panel(won ? 'You won the round!' : 'Verse won the round', 'Rounds won: you ' + s.wins[0] + ', Verse ' + s.wins[1] + '.', [['Next round', () => { R.nextRound(s); ov.hidden = true; started = true; if (s.turn === 1) aiAt = performance.now() + 900; hud(); }], ['New battle', newBattle]]); beep(won ? 880 : 200, 0.3); } }
+    else if (e.type === 'roundover') { const won = e.winner === 0; panel(won ? 'You won the round' : 'Verse won the round', 'Rounds won: you ' + s.wins[0] + ', Verse ' + s.wins[1] + '.', [['Next round', () => { R.nextRound(s); ov.hidden = true; started = true; if (s.turn === 1) aiAt = performance.now() + 900; hud(); }], ['New battle', newBattle]]); beep(won ? 880 : 200, 0.3); } }
   hud();
 }
 // ---------- drawing

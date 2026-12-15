@@ -199,7 +199,7 @@ function events() { for (const e of s.events) { if (e.n <= seenEv) continue; see
   else if (e.type === 'won') win(); } saveGame(); hud(); }
 function win() { autoRun = false; const b = +store.get(BEST(s.draw)) || 0, bonus = Math.max(0, 700 - Math.floor(s.time) * 2), total = s.score + bonus, isBest = total > b; if (isBest) store.set(BEST(s.draw), total); store.set(WINS, (+store.get(WINS) || 0) + 1);
   for (let i = 0; i < 6; i++) burst(W * (0.15 + i * 0.14), H * 0.35, ['#ffe08a', '#ff8aa8', '#8ad8ff'][i % 3], 26);
-  panel(isBest ? 'You won! New best: ' + total : 'You won! Score ' + total, s.moves + ' moves in ' + $('time').textContent + '. Wins so far: ' + store.get(WINS) + '.', [['Deal again', () => newDeal()], ['Daily deal', () => { daily = true; newDeal(); }]]); beep(1046, 0.3); }
+  panel(isBest ? 'You won. New best: ' + total : 'You won. Score ' + total, s.moves + ' moves in ' + $('time').textContent + '. Wins so far: ' + store.get(WINS) + '.', [['Deal again', () => newDeal()], ['Daily deal', () => { daily = true; newDeal(); }]]); beep(1046, 0.3); }
 function afterMove() { events(); if (s.phase === 'play' && R.canAuto(s)) { autoRun = true; $('msg').textContent = 'All cards are face up: finishing for you.'; } }
 
 // ---------- input

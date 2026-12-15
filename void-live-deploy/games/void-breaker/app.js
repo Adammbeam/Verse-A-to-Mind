@@ -153,7 +153,7 @@ function duelPoint(who) {
   const D = S.duel; D.best = Math.max(D.best, D.rally); if (D.best > duelBest) { duelBest = D.best; store.set(PONG_BEST, duelBest); }
   if (who === 'us') D.us++; else D.them++; D.last = who; D.rally = 0; S.ramp = 0; S.hits = 0; addShake(who === 'us' ? 6 : 10); flash = 0.25;
   const x = who === 'us' ? W / 2 : S.px, y = who === 'us' ? DUEL_Y : PY; burst(x, y, who === 'us' ? '#69f0ae' : '#ff7aa8', 26, 220);
-  tone(who === 'us' ? 784 : 196, 0.25, who === 'us' ? 'triangle' : 'sawtooth', 0.06, who === 'us' ? 1.5 : 0.5); pop(W / 2, H / 2, who === 'us' ? 'POINT!' : 'Verse scores', who === 'us' ? '#69f0ae' : '#ff7aa8');
+  tone(who === 'us' ? 784 : 196, 0.25, who === 'us' ? 'triangle' : 'sawtooth', 0.06, who === 'us' ? 1.5 : 0.5); pop(W / 2, H / 2, who === 'us' ? 'Point' : 'Verse scores', who === 'us' ? '#69f0ae' : '#ff7aa8');
   if (D.us >= DUEL_TO || D.them >= DUEL_TO) { S.over = true; S.overAt = performance.now(); S.won = D.us > D.them; try { finish('void-breaker', S.won ? 'you' : 'void'); } catch (_) { /* none */ } tone(S.won ? 523 : 262, 0.4, 'triangle', 0.06); }
   else S.balls = [newBall()];
   hud();
@@ -272,7 +272,7 @@ function draw(dt) {
     g.fillStyle = '#05030cdd'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = '900 32px system-ui'; g.fillText(S.duel ? (S.won ? 'YOU WIN' : 'VERSE WINS') : 'GAME OVER', W / 2, H / 2 - 90);
     g.font = '800 46px system-ui'; g.fillStyle = '#ffe066'; g.fillText(S.duel ? S.duel.us + ' – ' + S.duel.them : S.score.toLocaleString(), W / 2, H / 2 - 30); g.font = '600 14px system-ui'; g.fillStyle = '#cfc4ff';
     g.fillText(S.duel ? 'Longest rally ' + S.duel.best : 'Level ' + S.level + (daily ? '' : ' · best ' + best.toLocaleString()), W / 2, H / 2);
-    if (S.newBest) { g.fillStyle = '#69f0ae'; g.font = '800 18px system-ui'; g.fillText('NEW BEST!', W / 2, H / 2 + 30); }
+    if (S.newBest) { g.fillStyle = '#69f0ae'; g.font = '800 18px system-ui'; g.fillText('New best', W / 2, H / 2 + 30); }
     if (daily && !S.duel) { g.fillStyle = S.won ? '#69f0ae' : '#ff7aa8'; g.font = '800 16px system-ui'; g.fillText(S.won ? 'You beat today’s target (' + target().toLocaleString() + '). Round to you.' : 'Today’s target is ' + target().toLocaleString() + '. Round to Verse.', W / 2, H / 2 + 30); }
     if (performance.now() - S.overAt > 600) { g.fillStyle = '#7af5ff'; g.font = '700 15px system-ui'; g.fillText('Tap or press Space to play again', W / 2, H / 2 + 70); }
     g.fillStyle = '#cfc4ff99'; g.font = '500 11px system-ui'; g.fillText('Verse Breaker · Update ' + update, W / 2, H - 30);

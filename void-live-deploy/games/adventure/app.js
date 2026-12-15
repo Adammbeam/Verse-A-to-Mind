@@ -47,7 +47,7 @@ function paint() {
   ch.replaceChildren();
   for (const o of availableChoices(S.book, S.run)) {
     const b = document.createElement('button'); b.type = 'button';
-    b.textContent = (o.open ? (o.i + 1) + '. ' : '🔒 ') + o.text + (o.open || !o.need ? '' : ' (' + o.need + ')');
+    b.textContent = (o.open ? (o.i + 1) + '. ' : 'Locked · ') + o.text + (o.open || !o.need ? '' : ' (' + o.need + ')');
     if (!o.open) b.disabled = true;
     else b.onclick = () => { if (!playing()) return; const r = choose(S.book, S.run, o.i); if (r.ok) { S.run = r.run; try { localStorage.setItem(markKey(S.book.id), runCode(S.run)); } catch (_) {} tick(520 + o.i * 90); paint(); } };
     ch.append(b);
@@ -59,7 +59,7 @@ function paint() {
     again.onclick = () => start(S.book.id);
     e.append(again); ch.append(e); tick(880);
   }
-  const bits = [...S.run.pack.map((p) => '🎒 ' + p), ...Object.entries(S.run.flags).filter(([, v]) => v).map(([k]) => '⚑ ' + k)];
+  const bits = [...S.run.pack.map((p) => 'Pack · ' + p), ...Object.entries(S.run.flags).filter(([, v]) => v).map(([k]) => '⚑ ' + k)];
   meta.textContent = (bits.length ? bits.join(' · ') + ' · ' : '') + 'step ' + (S.run.path.length + 1) + ' · run ' + runCode(S.run).slice(0, 12) + '…';
 }
 async function start(id, run) {

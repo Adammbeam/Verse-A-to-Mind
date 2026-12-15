@@ -32,7 +32,7 @@ function events() { const s = g.state; for (const e of s.events) { if (seen.has(
   if (e.type === 'beep') beep(440, 0.15, 'triangle'); else if (e.type === 'go') beep(880, 0.3, 'triangle'); else if (e.type === 'boost') beep(990, 0.12, 'triangle'); else if (e.type === 'spin') beep(160, 0.3, 'sawtooth');
   else if (e.type === 'bump') { burst(e.x, e.y, 6, ['#fff', '#ffd35a']); shake = calm ? 0 : 0.4; beep(220, 0.05); }
   else if (e.type === 'lap' && e.who === 'you') { fx.push({ text: 'Lap ' + Math.min(e.lap + 1, s.laps), x: W / 2, y: 300, vx: 0, vy: -20, age: 0, life: 1.2 }); beep(660, 0.15, 'triangle'); }
-  else if (e.type === 'quota') { fx.push({ text: 'Day made!', x: W / 2, y: 300, vx: 0, vy: -20, age: 0, life: 1.4 }); beep(1200, 0.25, 'triangle'); }
+  else if (e.type === 'quota') { fx.push({ text: 'Quota met', x: W / 2, y: 300, vx: 0, vy: -20, age: 0, life: 1.4 }); beep(1200, 0.25, 'triangle'); }
   else if (e.type === 'day') { burst(W / 2, 300, 40, ['#ff5a5a', '#ffd35a', '#6ee36e', '#4fc3ff']); fx.push({ text: 'Day ' + e.day, x: W / 2, y: 300, vx: 0, vy: -10, age: 0, life: 1.6 }); }
   else if (e.type === 'over') { if (s.road === 'circuit' && e.place === 1) burst(W / 2, 300, 60, ['#ff5a5a', '#ffd35a', '#6ee36e', '#4fc3ff', '#a979ff']); finish(); } } }
 function step(dt) { if (!paused) { acc += dt; while (acc >= 1 / 120) { g.tick(1 / 120); acc -= 1 / 120; } } else acc = 0;
