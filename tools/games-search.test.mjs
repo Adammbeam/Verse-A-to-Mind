@@ -16,7 +16,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(root + p, 'utf8');
 // pages under /games/ that are not rows of their own: old names that open the game that absorbed them, and a tool
 const ABSORBED = { 'maze-dash': 'maze dash', 'memory-pairs': 'memory pairs', 'number-climb': 'number climb', 'color-match': 'color match', 'star-tap': 'star tap', 'stack-tower': 'stack tower', pong: 'pong' };
-const NOT_GAMES = new Set(['rom-workbench']);
+const NOT_GAMES = new Set(['rom-workbench', 'timeline']);
 
 test('every /games/ page and every arcade row can be asked for by name', () => {
   for (const d of readdirSync(root + 'void-live-deploy/games', { withFileTypes: true })) {
