@@ -84,7 +84,7 @@ function climb(api) {
     update(dt) { for (let r = dt; r > 0; r -= 1 / 120) G.tick(Math.min(1 / 120, r)); const d = s.score - lastScore; lastScore = s.score; if (d > 0) api.score(Math.round(d * 0.5)); events();
       if (stage === 'jungle' && progress >= goalN) api.clear(); if (stage === 'dojo' && progress >= goalN) api.clear();
       const me = s.me; for (const c of carried) if (!c.got && Math.abs(c.x - me.x) < 20 && Math.abs(c.y - me.y) < 30) { c.got = true; api.score(250, c.x * K, c.y * K, 'Bonus!'); api.good(0.12); api.burst(c.x * K, c.y * K, '#ffd86b', 12, 130); } },
-    draw(g) { g.save(); const vw = Math.max(360, api.viewW || 360), kk = api.H / 640, ox = (vw - 480 * kk) / 2; g.translate(ox, 0); g.scale(kk, kk); g.beginPath(); if (ox >= 0) g.rect(-ox / kk, 0, 480 + 2 * ox / kk + 1, 640); else g.rect(-ox / kk, 0, 480 + 2 * ox / kk + 1, 640); g.clip(); // fills the height; on a phone the sides run past the edges a little
+    draw(g) { g.save(); const vw = Math.max(360, api.viewW || 360), kk = Math.min(api.H / 640, vw / 480), oy = (api.H - 640 * kk) / 2, ox = (vw - 480 * kk) / 2; g.translate(ox, oy); g.scale(kk, kk); g.beginPath(); if (ox >= 0) g.rect(-ox / kk, 0, 480 + 2 * ox / kk + 1, 640); else g.rect(-ox / kk, 0, 480 + 2 * ox / kk + 1, 640); g.clip(); // fills the height; on a phone the sides run past the edges a little
       paintClimbWorld(g, s, api.t, api.still, -ox / kk, 480 + ox / kk);
       for (const c of carried) if (!c.got) debris(g, kind, c.x, c.y - 14 + Math.sin(api.t * 3 + c.i) * 3, 26, api.t, c.i);
       g.restore(); },
