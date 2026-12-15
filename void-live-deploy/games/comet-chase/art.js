@@ -1,7 +1,7 @@
 // Comet Chase's look: paints the engine's state on the canvas. Original art made only of canvas paths and gradients, no images.
 // Nothing here changes the game: app.js calls draw() every frame and event() for each game event.
 // Reduced motion: no shake, parallax, flashes, wobble or tail sparks, and far fewer particles.
-import { WISPS, POINTS } from '/lib/comet-chase/engine.js';
+import { WISPS, POINTS, speeds } from '/lib/comet-chase/engine.js';
 
 const TAU = Math.PI * 2, M = 1.5; let W = 19, H = 21; // the maze size: 19x21 on phones and tall screens, 31x17 on wide screens
 const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -144,10 +144,10 @@ export function createArt(ctx, still) {
     const c = s.comet, hx = (c.x + 0.5) * T, hy = (c.y + 0.5) * T, v = DIRV[c.dir], dying = s.phase === 'dying', since = dying ? 1.6 - s.phaseT : 0;
     const moved = prev ? Math.hypot(hx - prev[0], hy - prev[1]) : 0; if (moved > T * 2) trail = []; prev = [hx, hy];
     if (v) { const k = Math.min(1, dt * 14); face[0] += (v[0] - face[0]) * k; face[1] += (v[1] - face[1]) * k; }
-    if (!dying && moved > 0.01) { trail.push([hx, hy]); if (trail.length > 14) trail.shift(); } else if (trail.length) trail.shift();
+    if (!dying && moved > 0.01) { trail.push([hx, hy]); if (trail.length > (wideArt ? 22 : 14)) trail.shift(); } else if (trail.length) trail.shift();
     ctx.globalCompositeOperation = 'lighter';
     if (!dying && moved > 0.01 && !still) for (let k = 0; k < 2 && parts.length < 260; k++) { const j = (Math.random() - 0.5) * T * 0.4; parts.push({ x: hx - face[0] * T * 0.3 - face[1] * j, y: hy - face[1] * T * 0.3 + face[0] * j, vx: -face[0] * T * (1.5 + Math.random() * 2) + (Math.random() - 0.5) * T, vy: -face[1] * T * (1.5 + Math.random() * 2) + (Math.random() - 0.5) * T, t: 0.5, max: 0.5, r: T * 0.2, c: TAIL[(Math.random() * 5) | 0], drag: 2 }); }
-    for (let i = 1; i < trail.length; i++) { const f = i / trail.length; ctx.globalAlpha = f * 0.6; ctx.strokeStyle = f < 0.4 ? '#b48cff' : f < 0.75 ? '#7ad7ff' : '#dff6ff'; ctx.lineWidth = T * 0.66 * f; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(trail[i - 1][0], trail[i - 1][1]); ctx.lineTo(trail[i][0], trail[i][1]); ctx.stroke(); }
+    for (let i = 1; i < trail.length; i++) { const f = i / trail.length; ctx.globalAlpha = f * (wideArt ? 0.85 : 0.6); ctx.strokeStyle = f < 0.4 ? '#b48cff' : f < 0.75 ? '#7ad7ff' : '#dff6ff'; ctx.lineWidth = T * 0.66 * f; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(trail[i - 1][0], trail[i - 1][1]); ctx.lineTo(trail[i][0], trail[i][1]); ctx.stroke(); }
     if (dying && since >= 0.45) { if (!burstDone) { burstDone = true; spark(hx, hy, 46, [...TAIL, '#ffd86b'], 1.6, 1.3, 1); ring(hx, hy, T * 3, '#bfeaff', 0.7, 4); ring(hx, hy, T * 1.8, '#ff9be0', 0.5, 3); if (!still) flash = 0.22; } ctx.globalCompositeOperation = 'source-over'; return; }
     if (!dying) burstDone = false;
     const pale = s.paleT > 0; stamp(pale ? '#ffd86b' : '#3fe0ff', hx, hy, T * (2 + aura * 0.7), 0.9);
@@ -222,9 +222,14 @@ export function createArt(ctx, still) {
     for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) {
       const ch = m[y][x], cx = (x + 0.5) * T, cy = (y + 0.5) * T;
       if (ch === '.') { ctx.globalAlpha = still ? 0.95 : 0.8 + 0.2 * Math.sin(now / 260 + x * 1.7 + y * 2.3);
-        if (wideArt) { const rr = T * 0.2;
-          ctx.fillStyle = theme.dust; ctx.globalAlpha *= 0.35; ctx.beginPath(); ctx.arc(cx, cy, rr * 1.9, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
-          const g = ctx.createRadialGradient(cx - rr * 0.35, cy - rr * 0.35, rr * 0.1, cx, cy, rr); g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#fff4d0'); g.addColorStop(1, '#ffc857'); ctx.fillStyle = g;
+        if (wideArt) { const rr = T * 0.21;
+          for (const [dx, dy] of [[1, 0], [0, 1]]) { const nx = x + dx, ny = y + dy; if (ny < m.length && nx < m[y].length && m[ny][nx] === '.') for (const f of [1 / 3, 2 / 3]) { // beads between pickups, so each lane reads as a bright dotted line
+            const bx = cx + dx * T * f, by = cy + dy * T * f, br = T * 0.085;
+            ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; stamp('#ffd27a', bx, by, br * 3.2, 0.5); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+            ctx.fillStyle = '#fff1c4'; ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); ctx.fill(); } }
+          ctx.globalCompositeOperation = 'lighter'; stamp('#ffcf5a', cx, cy, rr * 3, 0.75); ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = theme.dust; ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.arc(cx, cy, rr * 1.7, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+          const g = ctx.createRadialGradient(cx - rr * 0.35, cy - rr * 0.35, rr * 0.1, cx, cy, rr); g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#fff4d0'); g.addColorStop(1, '#ffb627'); ctx.fillStyle = g;
           ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.fill(); ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = Math.max(1, T * 0.035); ctx.stroke();
         } else ctx.drawImage(dustImg, cx - T / 2, cy - T / 2, T, T); }
       else if (ch === 'o') { ctx.globalAlpha = 1; const p = still ? 1 : 0.85 + 0.2 * Math.sin(now / 200 + x); ctx.save(); ctx.translate(cx, cy); if (!still) ctx.rotate(Math.sin(now / 500 + y) * 0.35); ctx.scale(p, p); ctx.drawImage(starImg, -T, -T, 2 * T, 2 * T); ctx.restore(); }
@@ -267,7 +272,7 @@ export function createArt(ctx, still) {
         ctx.save(); ctx.translate(px, py); ctx.rotate(a); ctx.globalAlpha = 0.9; ctx.fillStyle = col; ctx.strokeStyle = '#0a0820'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-6, -7); ctx.lineTo(-3, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); };
       s.wisps.forEach((q, i) => { if (q.mode === 'out' || q.mode === 'pale') pt((q.x + 0.5) * T, (q.y + 0.5) * T, q.mode === 'pale' ? '#8fb3ff' : WISPS[i].color); });
       if (s.goal) pt((s.goal.x + 0.5) * T, (s.goal.y + 0.5) * T, '#ffd86b'); if (s.bonus) pt((s.bonus.x + 0.5) * T, (s.bonus.y + 0.5) * T, '#ff9b5c'); ctx.globalAlpha = 1; }
-    if (wideArt && !zm) edgeShelf(now, vw, vh, h);
+    if (wideArt && !zm) { edgeShelf(now, vw, vh, h); centreReadout(s, now); }
     if (flash > 0) { ctx.globalAlpha = flash; ctx.fillStyle = '#ffffff'; ctx.fillRect(cam.x - 2 * T, cam.y - 2 * T, vw + 4 * T, vh + 4 * T); ctx.globalAlpha = 1; flash = Math.max(0, flash - dt * 2.5); }
     aura = Math.max(0, aura - dt * 0.5);
   }
@@ -284,14 +289,30 @@ export function createArt(ctx, still) {
   }
   function edgeShelf(now, vw, vh, h) { // caught bonuses line the bottom edge, left side then right side, newest toward the middle
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const band = (vh - h) / 2, r = band >= 30 ? Math.min(16, band * 0.4) : Math.max(10, T * 0.3), y = band >= 30 ? vh - band / 2 : vh - r - 8;
-    gotBonus.forEach((v, i) => { const side = i % 2, k = Math.floor(i / 2), x = side ? vw - 14 - r - k * r * 2.8 : 14 + r + k * r * 2.8; shelfIcon(v, x, y, r, now); });
+    const r = Math.max(11, T * 0.34), step = r * 2.7;
+    gotBonus.forEach((v, i) => { const side = i % 2, k = Math.floor(i / 2), x = side ? vw - r - 9 : r + 9, y = vh - r - 12 - k * step; if (y > r) shelfIcon(v, x, y, r, now); });
+  }
+  function centreReadout(s, now) { // a big clock and speed inside the chaser pen, the maze's own empty middle
+    const m = s.maze; let x0 = 99, x1 = -1, y0 = 99, y1 = -1;
+    for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) if (m[y][x] === 'G') { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (x1 < 0) return;
+    const cx = (x0 + x1 + 1) / 2 * T, cy = (y0 + y1 + 1) / 2 * T, pw = (x1 - x0 + 1) * T * 0.98, ph = (y1 - y0 + 3) * T * 0.92;
+    ctx.save(); ctx.globalAlpha = 0.97; ctx.fillStyle = '#05040e'; ctx.strokeStyle = theme.wall + 'cc'; ctx.lineWidth = Math.max(1.5, T * 0.06);
+    ctx.beginPath(); ctx.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, T * 0.35); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
+    const clock = s.play === 'rush' ? Math.floor(s.timeLeft / 60) + ':' + String(Math.floor(s.timeLeft % 60)).padStart(2, '0') : s.play === 'dash' ? Math.min(20, s.beacons + 1) + '/20' : s.play === 'drift' ? 'HEAT ' + (s.heat || 0) : 'LV ' + s.level;
+    const sp = speeds(s.level, s.relaxed), pct = Math.round(100 * sp.comet / 7.6 * (1 + 0.04 * (s.heat || 0)) * (s.paleT > 0 ? 1.08 : 1));
+    const lab = (t, y, size, c) => { ctx.font = '800 ' + Math.round(size) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = c; ctx.fillText(t, cx, y); };
+    lab(s.play === 'rush' ? 'TIME' : s.play === 'dash' ? 'BEACON' : 'LEVEL', cy - ph * 0.37, T * 0.3, '#cfc8f0');
+    ctx.save(); ctx.shadowColor = '#ffb52e'; ctx.shadowBlur = still ? 0 : T * 0.35; lab(clock, cy - ph * 0.08, T * 1.15, s.play === 'rush' && s.timeLeft < 30 ? '#ff8a9c' : '#ffe9a0'); ctx.restore();
+    lab('SPEED ' + pct, cy + ph * 0.33, T * 0.42, '#8ff6ff');
+    ctx.restore(); ctx.textBaseline = 'alphabetic';
   }
   function event(e, s) {
     const c = s.comet, hx = (c.x + 0.5) * T, hy = (c.y + 0.5) * T;
     if (e.type === 'woke') { const col = rainbow(e.train || 1); spark(hx, hy, 12, [col, '#ffffff'], 0.9); ring(hx, hy, T * (1.4 + 0.15 * (e.train || 1)), col, 0.45, 3); pop(hx, hy - T * 0.8, 'train ×' + e.train, col, 0.5); }
     if (e.type === 'power') { trainEaten = 0; trainBest = s.sleepers.filter((z) => z.state === 'pale').length; }
-    if (e.type === 'caught' && e.wisp === 'dozer') { trainEaten++; const x = (c.x + 0.5) * T, y = (c.y + 0.5) * T, col = rainbow(trainEaten * 2); spark(x, y, 16, [col, '#ffffff', rainbow(trainEaten * 2 + 3)], 1.2 + trainEaten * 0.1); ring(x, y, T * (1.6 + trainEaten * 0.3), col, 0.5, 4); pop(x, y, '+' + e.value, col, 0.6 + trainEaten * 0.06);
+    if (e.type === 'caught' && e.wisp === 'dozer') { trainEaten++; const x = (c.x + 0.5) * T, y = (c.y + 0.5) * T, col = rainbow(trainEaten * 2); spark(x, y, 16, [col, '#ffffff', rainbow(trainEaten * 2 + 3)], 1.2 + trainEaten * 0.1); ring(x, y, T * (1.6 + trainEaten * 0.3), col, 0.5, 4); pop(x, y - T * 0.3, '+' + e.value, col, (wideArt ? 1.0 : 0.6) + trainEaten * 0.1);
+      if (wideArt && trainEaten >= 2) { banners = banners.filter((b) => !b.combo); banners.push({ text: 'COMBO ×' + trainEaten + '   +' + e.value, t: 1.1, combo: true }); }
       if (!s.sleepers.some((z) => z.state === 'pale' || z.state === 'trail') && trainEaten >= 2) { // the whole train: a rainbow shockwave from the comet
         for (let q = 0; q < 5; q++) setTimeout(() => ring(x, y, T * (5 + q * 3), rainbow(q * 2 + 1), 0.8, 7 - q), still ? 0 : q * 90); spark(x, y, 90, [rainbow(0), rainbow(2), rainbow(4), rainbow(6), '#ffffff', '#ffd86b'], 2.2, 1.4, 1.2); banners.push({ text: 'TRAIN EATEN ×' + trainEaten, t: 1.6 }); if (!still) { flash = 0.3; shake = 0.5; } } }
     if (e.type === 'caught') { const q = s.wisps.find((v) => v.name === e.wisp) || c, x = (q.x + 0.5) * T, y = (q.y + 0.5) * T, col = WISPS.find((v) => v.name === e.wisp)?.color || '#8fb3ff', ch = e.chain || 1;
