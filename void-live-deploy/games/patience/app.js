@@ -22,6 +22,7 @@ function layout() {
   const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); W = Math.max(240, r.width); H = Math.max(240, r.height); cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
   gap = Math.max(4, Math.round(W * 0.012)); cw = Math.floor((W - gap * 8) / 7); ch = Math.round(cw * 1.4);
   if (ch * 3.2 > H) { ch = Math.floor(H / 3.2); cw = Math.round(ch / 1.4); }
+  if (H > W * 1.25) ch = Math.min(Math.round(cw * 1.95), Math.floor(H / 3.4)); // tall phone screens: taller cards so the table fills the height
   if (MODES && MODES.isMode()) { MODES.layout(W, H); return; }
   x0 = Math.round((W - (cw * 7 + gap * 6)) / 2); yTop = gap + 4; yTab = yTop + ch + gap + 6;
 }
@@ -41,6 +42,7 @@ function places() {
 }
 function steps(col) { // face-up cards keep enough of their top strip to show rank and suit; face-down cards squeeze first
   const room = H - yTab - ch - 6; let down = ch * 0.16, face = ch * 0.3, minFace = ch * 0.23;
+  if (H > W * 1.25) { face = ch * 0.78; down = ch * 0.42; } // spread short columns down tall screens
   const ups = col.slice(0, -1).filter((x) => x.up).length, downs = col.slice(0, -1).length - ups;
   if (ups * face + downs * down > room && downs) down = Math.max(ch * 0.07, (room - ups * face) / downs);
   if (ups * face + downs * down > room && ups) face = Math.max(minFace, (room - downs * down) / ups);
