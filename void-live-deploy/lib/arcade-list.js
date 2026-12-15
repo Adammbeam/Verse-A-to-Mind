@@ -12,7 +12,7 @@ export const GAMES = [
   row('adventure', 'Verse Adventure', 'solo', '/games/adventure/', 'A branching story. Read a page, then pick what happens next.'),
   row('kaypro', 'Beacon Keeper', 'solo', '/games/kaypro/', 'A text adventure in green phosphor. Type commands, solve the station, light the Beacon.'),
   row('dim-void', 'Dim the Verse', 'solo', '/games/dim-void/', 'Tap a lamp to flip it and its neighbours until the board is dark.'),
-  row('jrpg', 'Verse JRPG', 'solo', '/games/jrpg/', 'A short role-playing journey. Walk with the keys and talk to people you meet.'),
+  row('jrpg', 'Lantern Kingdom', 'solo', '/games/jrpg/', 'A short role-playing journey. Walk with the keys and talk to people you meet.'),
   row('merge-void', 'Merge Verse', 'solo', '/games/merge-void/', 'Slide the board and fuse tiles of the same number.'),
   row('null-sweep', 'Null Sweep', 'solo', '/games/null-sweep/', 'Open the safe cells. The first tap is always safe. Flag the mines.'),
   row('parlor', 'Verse Puzzle Parlor', 'solo', '/games/parlor/', 'Quiz questions, sums, a word garden, a colour code to crack, falling tiles to catch and line up, and picture pairs.'),
