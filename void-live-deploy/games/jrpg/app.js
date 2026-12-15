@@ -90,6 +90,7 @@ function talk() {
 }
 function step(dx, dy) {
   if (dx) S.face = dx;
+  S.dir = dy < 0 ? 3 : dy > 0 ? 0 : dx < 0 ? 1 : 2; S.walk = (S.walk || 0) + 1; S.walkAt = S.step;
   const rows = S.chapter.maps[S.map], nx = S.x + dx, ny = S.y + dy, ch = (rows[ny] || '')[nx];
   if (!ch || '#~T^=IOKfwhmLbBKkqBtspajuH'.includes(ch)) return;
   S.x = nx; S.y = ny; place.textContent = S.map;
@@ -114,4 +115,4 @@ fetch('/data/jrpg-chapters.json').then((r) => r.json()).then((d) => {
   S.chapters = d.chapters; fresh(); loadChapter(0); frame(); say('Chapter 1 — ' + S.chapter.title + '. Arrows to move, Enter to talk. Load brings back a saved party and chapter.');
 }).catch(() => { say('The chapter file could not be read. Reload to try again.'); });
 // one state shape for agents and the readout panel (games/verse-play.js)
-window.verseGame && window.verseGame.register({ title: 'Verse JRPG', state: () => ({ phase: S.mode, turn: S.mode === 'battle' ? 'you' : null, positions: { map: S.map, x: S.x, y: S.y }, chapter: S.ci, gold: S.gold, shop: S.shop, party: S.party.map((p) => ({ name: p.name, hp: p.hp, mhp: p.mhp, mp: p.mp, lvl: p.lvl })), enemy: S.enemy && { name: S.enemy.name, hp: S.enemy.hp }, menu: S.menu }) });
+window.verseGame && window.verseGame.register({ title: 'Lantern Kingdom', state: () => ({ phase: S.mode, turn: S.mode === 'battle' ? 'you' : null, positions: { map: S.map, x: S.x, y: S.y }, chapter: S.ci, gold: S.gold, shop: S.shop, party: S.party.map((p) => ({ name: p.name, hp: p.hp, mhp: p.mhp, mp: p.mp, lvl: p.lvl })), enemy: S.enemy && { name: S.enemy.name, hp: S.enemy.hp }, menu: S.menu }) });
