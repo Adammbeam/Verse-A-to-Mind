@@ -23,7 +23,7 @@ const key = 'a2m.jrpg.save.v1';
 
 function save() { try { localStorage.setItem(key, JSON.stringify({ map: S.map, x: S.x, y: S.y, party: S.party, flags: S.flags, ci: S.ci, gold: S.gold })); beep(880); say('Saved on this device.'); } catch (_) { say('This browser did not allow saving.'); } }
 // A Chapter 1 save (which has no ci) carries the story into Chapter 2 once its boss is marked done.
-function load(d) { try { const j = d || JSON.parse(localStorage.getItem(key) || 'null'); if (!j || !j.party) { say('No save found.'); return; } Object.assign(S, { map: j.map, x: j.x, y: j.y, party: j.party, flags: j.flags || {}, gold: j.gold ?? 40 }); const i = j.ci != null ? j.ci : (j.flags && j.flags.ch1done ? 1 : 0); if (i !== j.ci) { S.chapter = S.chapters[i] || S.chapters[0]; S.ci = i; const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; place.textContent = S.map; } const rr0 = S.chapter.maps[S.map]; if (!rr0 || !rr0[S.y] || '#~T^=PIOKDfwhmLbBKkqBtspajuH'.includes(rr0[S.y][S.x] || '#')) { const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; }
+function load(d) { try { const j = d || JSON.parse(localStorage.getItem(key) || 'null'); if (!j || !j.party) { say('No save found.'); return; } Object.assign(S, { map: j.map, x: j.x, y: j.y, party: j.party, flags: j.flags || {}, gold: j.gold ?? 40 }); const i = j.ci != null ? j.ci : (j.flags && j.flags.ch1done ? 1 : 0); if (i !== j.ci) { S.chapter = S.chapters[i] || S.chapters[0]; S.ci = i; const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; place.textContent = S.map; } const rr0 = S.chapter.maps[S.map]; if (!rr0 || !rr0[S.y] || '#~T^=PIOKDfwhmLbBKkqBtspajuHecz'.includes(rr0[S.y][S.x] || '#')) { const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; }
   say('Save loaded — Chapter ' + S.chapter.id + ', ' + S.map + '.'); beep(720); } catch (_) { say('That save could not be read.'); } }
 document.getElementById('save').onclick = save;
 document.getElementById('load').onclick = () => load();
@@ -92,7 +92,7 @@ function step(dx, dy) {
   if (dx) S.face = dx;
   S.dir = dy < 0 ? 3 : dy > 0 ? 0 : dx < 0 ? 1 : 2; S.walk = (S.walk || 0) + 1; S.walkAt = S.step;
   const rows = S.chapter.maps[S.map], nx = S.x + dx, ny = S.y + dy, ch = (rows[ny] || '')[nx];
-  if (!ch || '#~T^=IOKfwhmLbBKkqBtspajuH'.includes(ch)) return;
+  if (!ch || '#~T^=IOKfwhmLbBKkqBtspajuHecz'.includes(ch)) return;
   S.x = nx; S.y = ny; place.textContent = S.map;
   if (ch === 'o') { const back = S.map === 'throne'; S.from = S.map; S.map = back ? 'castle' : S.map === 'town' ? 'castle' : 'throne'; const e = back ? { x: 14, y: 6 } : S.map === 'castle' && S.from === 'town' ? { x: 14, y: 12 } : (S.chapter.entry[S.map] || { x: 14, y: 6 }); S.x = e.x; S.y = e.y; place.textContent = S.map; say(S.map === 'throne' ? 'Entered the throne room.' : S.map === 'castle' ? 'The castle courtyard.' : 'Entered ' + S.map + '.'); return; }
   if ((ch === 'G' || ch === '>') && S.map === 'castle') { S.map = 'town'; S.x = 2; S.y = 1; place.textContent = S.map; say('Back in town.'); return; }
