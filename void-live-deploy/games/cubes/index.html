@@ -4,44 +4,52 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0d14">
 <title>Verse Cubes · Verse</title>
 <link rel="canonical" href="https://a-to-mind.com/games/cubes/">
 <meta property="og:title" content="Verse Cubes">
 <meta property="og:image" content="https://a-to-mind.com/og.png">
-<meta name="description" content="Verse Cubes: hop a fuzzy explorer over a sunset pyramid of cubes while jelly balls, a snake and slush chase you, or fence off a meadow to reveal a hidden painting while wisps drift inside. Pyramid, Claim, Mix and a daily run. Bests saved on this device. Bests saved on this device.">
+<meta name="description" content="Verse Cubes: light every cube of a stone pyramid with a hooded wanderer and a lantern while cinders, a coil and thorned things hunt you, or fence off a meadow to reveal a hidden painting while wisps drift inside. Pyramid, Claim, Mix and a daily run. Bests saved on this device.">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <style>
+  /* Verse all-ages look: ink base, lantern gold as the one accent, thin panels, Inter / Space Grotesk / IBM Plex Mono (fonts load from /fonts/allages when present, else the system fonts) */
+  @font-face{font-family:"Inter";src:url(/fonts/allages/inter-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
+  @font-face{font-family:"Space Grotesk";src:url(/fonts/allages/space-grotesk-var.woff2) format("woff2");font-weight:300 700;font-display:swap}
+  @font-face{font-family:"IBM Plex Mono";src:url(/fonts/allages/plex-mono-400.woff2) format("woff2");font-weight:400;font-display:swap}
+  :root{--ink:#0b0d14;--ink2:#141826;--ink3:#1e2436;--line:#3a4466;--txt:#e8eaf2;--mut:#9aa3bc;--gold:#f2c777;--r:6px}
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#1b1240;color:#f2eeff;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
+  html,body{margin:0;height:100%;background:var(--ink);color:var(--txt);font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
   body{display:flex;flex-direction:column;height:100dvh;max-width:760px;margin:0 auto;padding:6px 8px env(safe-area-inset-bottom)}
-  a,button{font:inherit;font-size:14px;color:#f2eeff;background:#2a1f5a;border:1px solid #ff9fd0;border-radius:10px;padding:0 10px;min-height:44px;min-width:44px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-  button[aria-pressed="true"]{background:#ff9fd0;color:#1b1240}
+  a,button{font:500 13px/1 Inter,system-ui,sans-serif;color:var(--txt);background:var(--ink3);border:1px solid var(--line);border-radius:var(--r);padding:0 12px;min-height:44px;min-width:44px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  a:hover,button:hover{background:#2b3350}a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  button[aria-pressed="true"],#overlay [data-mode="mix"]{background:var(--gold);border-color:var(--gold);color:#1a1405;font-weight:600}
   .bar{display:flex;gap:6px;flex:none;flex-wrap:wrap}
-  h1{font-size:18px;margin:6px 0 0;display:flex;gap:8px;align-items:baseline;flex:none}
-  h1 small{font-size:13px;font-weight:400;color:#e0d4ff}
-  #how{margin:2px 0;font-size:13px;color:#e0d4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
-  .hud{display:flex;gap:14px;font-weight:700;font-size:14px;flex:none;flex-wrap:wrap}
+  h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600}
+  h1{font-size:18px;margin:8px 0 0;display:flex;gap:10px;align-items:baseline;flex:none}
+  h1 small{font:500 12px "IBM Plex Mono",ui-monospace,monospace;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+  #how{margin:3px 0;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+  .hud{display:flex;gap:14px;flex:none;flex-wrap:wrap;font:12px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
   #stage{flex:1;min-height:0;position:relative;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
-  #c{display:block;border-radius:14px;box-shadow:0 0 30px #ff9fd055}
-  #overlay,#panel{position:absolute;inset:auto 8px;max-width:360px;margin:auto;background:#2a1f5aee;border:2px solid #ff9fd0;border-radius:14px;padding:14px 16px;text-align:center}
-  #overlay h2,#panel h2{margin:0 0 8px;font-size:20px}
+  #c{display:block;border-radius:var(--r);box-shadow:0 0 0 1px var(--line),0 12px 40px #000a}
+  #overlay,#panel{position:absolute;inset:auto 8px;max-width:360px;margin:auto;text-align:center;background:#141826e8;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 8px 28px #0008}
+  #overlay h2,#panel h2{margin:0 0 10px;font-size:20px}
   .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}
-  #panel{text-align:left;max-height:90%;overflow:auto}#panel table{width:100%;font-size:14px;border-collapse:collapse}#panel td{padding:2px 4px}#panel td+td{text-align:right;font-weight:700}
+  #panel{text-align:left;max-height:90%;overflow:auto}#panel table{width:100%;font-size:14px;border-collapse:collapse}#panel td{padding:3px 4px}#panel td+td{text-align:right;font:600 13px "IBM Plex Mono",ui-monospace,monospace}
   #pad{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px auto 4px;width:min(100%,420px)}
-  #pad button{font-size:18px;border-radius:12px;min-height:54px}#pad .fire{border-color:#ffd35a}
+  #pad button{font-size:18px;min-height:54px}
   body[data-game=pyramid] .cl,body[data-game=claim] .py{display:none}
   #lside,#rside{display:contents}#keys{display:none}
-  /* desktop: the picture fills the whole window as a wide view; the scoreboard and buttons float over it in two glass panels at the sides */
+  /* desktop: the picture fills the whole window as a wide view; the scoreboard and buttons float over it in two ink panels at the sides */
   @media (min-width:900px) and (min-height:520px) and (min-aspect-ratio:5/4){
     body{display:block;position:relative;max-width:none;margin:0;padding:0}
     #stage{position:absolute;inset:0}#c{border-radius:0;box-shadow:none}
-    #lside,#rside{display:flex;flex-direction:column;gap:10px;position:absolute;z-index:3;top:18px;width:250px;padding:14px;border-radius:16px;background:#05030fb8;border:1px solid #ff9fd0;backdrop-filter:blur(5px)}
+    #lside,#rside{display:flex;flex-direction:column;gap:10px;position:absolute;z-index:3;top:18px;width:250px;padding:14px;border-radius:var(--r);background:#0b0d14cc;border:1px solid var(--line);backdrop-filter:blur(5px)}
     #lside{left:20px}#rside{right:20px}
-    h1{font-size:24px;margin:4px 0}#how{white-space:normal;font-size:13px}.hud{flex-direction:column;gap:2px;font-size:19px}
-    #lside .bar a,#lside .bar button{min-height:46px;font-size:15px}
+    h1{font-size:22px;margin:4px 0}#how{white-space:normal;font-size:13px}.hud{flex-direction:column;gap:3px;font-size:13px}
     #pad{grid-template-columns:repeat(2,1fr);width:100%;margin:0}#pad button{min-height:62px;font-size:21px}
-    #keys{display:block;margin:0;font-size:13px;color:#e0d4ff}
+    #keys{display:block;margin:0;font-size:12px;color:var(--mut)}
   }
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 <script src="/games/verse-play.js" data-exact></script>
 </head>
