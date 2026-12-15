@@ -23,7 +23,7 @@ const key = 'a2m.jrpg.save.v1';
 
 function save() { try { localStorage.setItem(key, JSON.stringify({ map: S.map, x: S.x, y: S.y, party: S.party, flags: S.flags, ci: S.ci, gold: S.gold })); beep(880); say('Saved on this device.'); } catch (_) { say('This browser did not allow saving.'); } }
 // A Chapter 1 save (which has no ci) carries the story into Chapter 2 once its boss is marked done.
-function load(d) { try { const j = d || JSON.parse(localStorage.getItem(key) || 'null'); if (!j || !j.party) { say('No save found.'); return; } Object.assign(S, { map: j.map, x: j.x, y: j.y, party: j.party, flags: j.flags || {}, gold: j.gold ?? 40 }); const i = j.ci != null ? j.ci : (j.flags && j.flags.ch1done ? 1 : 0); if (i !== j.ci) { S.chapter = S.chapters[i] || S.chapters[0]; S.ci = i; const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; place.textContent = S.map; } const rr0 = S.chapter.maps[S.map]; if (!rr0 || !rr0[S.y] || '#~T^=PIOKD'.includes(rr0[S.y][S.x] || '#')) { const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; }
+function load(d) { try { const j = d || JSON.parse(localStorage.getItem(key) || 'null'); if (!j || !j.party) { say('No save found.'); return; } Object.assign(S, { map: j.map, x: j.x, y: j.y, party: j.party, flags: j.flags || {}, gold: j.gold ?? 40 }); const i = j.ci != null ? j.ci : (j.flags && j.flags.ch1done ? 1 : 0); if (i !== j.ci) { S.chapter = S.chapters[i] || S.chapters[0]; S.ci = i; const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; place.textContent = S.map; } const rr0 = S.chapter.maps[S.map]; if (!rr0 || !rr0[S.y] || '#~T^=PIOKDfwhmLbBKkq'.includes(rr0[S.y][S.x] || '#')) { const q = S.chapter.spawn; S.map = q.map; S.x = q.x; S.y = q.y; }
   say('Save loaded — Chapter ' + S.chapter.id + ', ' + S.map + '.'); beep(720); } catch (_) { say('That save could not be read.'); } }
 document.getElementById('save').onclick = save;
 document.getElementById('load').onclick = () => load();
@@ -81,6 +81,7 @@ function talk() {
   const here = shopAt(S.x, S.y); if (here) { openShop(here); return true; }
   for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { const ch = at(S.x + dx, S.y + dy); const sk = shopAt(S.x + dx, S.y + dy); if (sk) { openShop(sk); return true; }
     if (ch === 'P') { say(['A fine day for a walk, rain or not.', 'The road east leads to the old tower.', 'Mind the pond. It is deeper than it looks.'][(S.x + S.y) % 3]); beep(520); return true; }
+    if (ch === 'k' || ch === 'q') { S.lines = S.chapter.dialogue.k || ['The king is away.']; S.line = 0; say(S.lines[0]); beep(520); return true; }
     if (ch === 'N') { S.lines = S.chapter.dialogue.N; S.line = 0; say(S.lines[0]); beep(520); return true; }
     if (ch === 'C') { rows[S.y + dy] = rows[S.y + dy].split('').map((v, i) => i === S.x + dx ? '.' : v).join(''); const p = active(); p.atk++; say('A small battery. ' + p.name + ' gained 1 ATK.'); beep(780); return true; }
     const R = S.chapter.recruit; if (R && ch === R.tile) { if (!S.party.some((p) => p.name === R.name)) { const { tile, ...mate } = R; S.party.push(mate); say(R.name + ' joined the party.'); beep(760); } else say(R.name + ' is already with you.'); return true; }
@@ -90,10 +91,12 @@ function talk() {
 function step(dx, dy) {
   if (dx) S.face = dx;
   const rows = S.chapter.maps[S.map], nx = S.x + dx, ny = S.y + dy, ch = (rows[ny] || '')[nx];
-  if (!ch || '#~T^=IOK'.includes(ch)) return;
+  if (!ch || '#~T^=IOKfwhmLbBKkqB'.includes(ch)) return;
   S.x = nx; S.y = ny; place.textContent = S.map;
+  if (ch === 'o') { const back = S.map === 'throne'; S.from = S.map; S.map = back ? 'castle' : S.map === 'town' ? 'castle' : 'throne'; const e = back ? { x: 14, y: 6 } : S.map === 'castle' && S.from === 'town' ? { x: 14, y: 12 } : (S.chapter.entry[S.map] || { x: 14, y: 6 }); S.x = e.x; S.y = e.y; place.textContent = S.map; say(S.map === 'throne' ? 'Entered the throne room.' : S.map === 'castle' ? 'The castle courtyard.' : 'Entered ' + S.map + '.'); return; }
+  if ((ch === 'G' || ch === '>') && S.map === 'castle') { S.map = 'town'; S.x = 2; S.y = 1; place.textContent = S.map; say('Back in town.'); return; }
   if (ch === 'G' || ch === '>') { const to = S.chapter.link[S.map]; if (to) { S.map = to; const e = S.chapter.entry[to] || { x: 1, y: 1 }; S.x = e.x; S.y = e.y; place.textContent = S.map; say('Entered ' + S.map + '.'); } return; }
-  if (S.map !== S.chapter.spawn.map && Math.random() < 0.06) { const e = S.chapter.enemies[Math.floor(Math.random() * S.chapter.enemies.length)]; battle(e); }
+  if ((S.map === 'road' || S.map === 'dungeon') && Math.random() < 0.06) { const e = S.chapter.enemies[Math.floor(Math.random() * S.chapter.enemies.length)]; battle(e); }
 }
 addEventListener('keydown', (e) => {
   if (!playing()) return;
