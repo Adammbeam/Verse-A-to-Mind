@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" class="vs-tool">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Game timeline · Verse</title>
+<meta name="description" content="Every game Verse answers, in release order, from the 1941 electro-mechanical machines and the first video games of 1947: the year, the original, the Verse game or level that answers it, and whether it is live, hidden, being built or next.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Verse">
+<meta property="og:title" content="Verse game timeline">
+<meta property="og:description" content="The originals Verse answers, in release order from the 1941 electro-mechanical machines and the first video games of 1947, and where each one stands.">
+<meta property="og:url" content="https://a-to-mind.com/games/timeline/">
+<meta property="og:image" content="https://a-to-mind.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://a-to-mind.com/games/timeline/">
+<link rel="stylesheet" href="/verse.css">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+  :root{--ink:#0b0d14;--panel:#141826;--line:#2b3350;--text:#e8eaf2;--muted:#9aa3bc;--live:#3fb6a8;--hidden:#7d6bc4;--building:#e2a64b;--next:#5b8db8;--gold:#f2c777}
+  html,body{overflow-x:clip}
+  body{margin:0;background:radial-gradient(ellipse at 50% -10%,#1e2436,var(--ink) 60%);color:var(--text);font:16px/1.5 Inter,system-ui,sans-serif}
+  main{max-width:880px;margin:0 auto;padding:16px 12px 56px}
+  a{color:#7fd6cb}
+  h1{font:600 clamp(28px,6vw,44px)/1.1 "Space Grotesk",Inter,system-ui,sans-serif;margin:10px 0 6px;letter-spacing:-.02em}
+  .lead{max-width:40rem;color:var(--muted);margin:0 0 14px}
+  .back{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+  .next{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 14px}
+  .next h2,.cap{margin:0 0 6px;font:600 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+  .next ol{margin:0;padding-left:1.3em}.next li{margin:2px 0}
+  .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
+  .tools input[type=search]{flex:1 1 180px;min-width:0;min-height:44px;box-sizing:border-box;font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 12px}
+  .chip{font:inherit;font-size:14px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
+  .chip[aria-pressed="true"]{border-color:var(--gold);background:#1e2436}
+  .chip:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  #count{color:var(--muted);font-size:13px;margin:0 0 8px}
+  ol#rows{list-style:none;margin:0;padding:0}
+  .row{display:grid;grid-template-columns:3.6rem 1fr;gap:2px 10px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--st,var(--line));border-radius:8px;padding:10px 12px;margin:0 0 6px}
+  .row[data-st=live]{--st:var(--live)}.row[data-st=hidden]{--st:var(--hidden)}.row[data-st=building]{--st:var(--building)}.row[data-st=next]{--st:var(--next)}
+  .yr{font:600 18px/1.3 "IBM Plex Mono",ui-monospace,monospace;color:var(--gold)}
+  .who{min-width:0;overflow-wrap:anywhere}
+  .who b{font-weight:600}.sub{color:var(--muted);font-size:13px}
+  .ans{margin-top:2px;overflow-wrap:anywhere}.ans small{color:var(--muted)}
+  .badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .badge{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.04em;border:1px solid var(--st,var(--line));color:var(--st,var(--text));border-radius:6px;padding:1px 8px}
+  .badge.len{--st:var(--muted);font-weight:500}
+  .note{color:var(--muted);font-size:13px;margin-top:4px}
+  .foot{color:var(--muted);font-size:13px;margin-top:18px;max-width:42rem}
+  .badge.state{--st:var(--muted)}.badge.state.recheck{--st:#c9566b}.badge.state.awaiting{--st:var(--building)}.badge.state.beaten{--st:var(--live)}
+  details.chk{margin-top:6px;font-size:13px}details.chk summary{cursor:pointer;min-height:32px;display:flex;align-items:center;color:var(--muted)}
+  details.chk ul{margin:2px 0 0;padding:0;list-style:none}details.chk li{margin:2px 0}details.chk .off{color:var(--muted)}.mk{display:inline-block;min-width:2.4em;text-align:center}
+  li.era{background:none;border:0;border-left:0;padding:14px 2px 2px;margin:0;color:var(--gold);font:600 12px/1.3 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}li.era small{display:block;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400;font-size:13px}
+  @media (max-width:360px){.row{grid-template-columns:1fr}.yr{font-size:16px}}
+  @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script src="/visit.js" defer></script>
+<script src="/games/answer-panel.js"></script>
+</head>
+<body>
+<main>
+  <a class="back" href="/arcade/">← Arcade</a>
+  <h1>Game timeline</h1>
+  <p class="lead">Every original Verse answers, in the order they came out, starting with the 1941 electro-mechanical machines and the first video games from 1947. Each row names the Verse game or level that answers it and where it stands.</p>
+  <section class="next" id="next" aria-label="Up next" hidden><h2>Up next, in order</h2><ol id="next-list"></ol></section>
+  <div class="tools" role="group" aria-label="Filter by status" id="filters"></div>
+  <div class="tools"><input id="find" type="search" placeholder="Find a year, game or machine" aria-label="Find a year, game or machine" autocomplete="off"></div>
+  <p id="count" role="status" aria-live="polite"></p>
+  <ol id="rows"></ol>
+  <noscript><p>This page needs scripts to list the timeline. The same list is in <a href="/games/answers.json">answers.json</a>.</p></noscript>
+  <p class="foot">Live: playable on the site now. Hidden: built, but not reachable from Ask or the arcade yet. Building: being built or waiting to go live. Next: lined up, in release order. Every tick is dated, and a tick older than the game's last change shows recheck until it is checked again. A checklist item is ticked only by a separate checker who saw it on the live site; the builder never ticks its own. Beaten needs every item that is not N/A ticked plus all three stranger tests (Grok Bot on a fresh phone, Atom himself, a real new visitor); until then the badge reads Checked, awaiting stranger test, or Not yet beaten. Sound: each era will have a shared theme that grows from 1950s beeps toward full music, with each game's own motif on top (planned). Length badges come from the length audit of Dec 14 2026; a figure that has no source says not yet measured. After 1975 this list only holds originals a Verse game already answers; the rest are added as we reach each year. Every game page has an answer panel under Tools, and both read <a href="/games/answers.json">one data file</a>.</p>
+</main>
+<script type="module">
+const ST = [['all', 'All'], ['live', 'Live'], ['hidden', 'Hidden'], ['building', 'Building'], ['next', 'Next']];
+const LABEL = { live: 'Live', hidden: 'Hidden', building: 'Building', next: 'Next' };
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+let data, want = 'all', q = '';
+const lengthOf = (t) => {
+  if (t.length) return t.length;
+  const g = data.games[t.game]; if (!g) return null;
+  const n = norm(t.rival.replace(/\s*\(.*?\)\s*/g, ''));
+  const hit = (g.length || []).find((l) => norm(l.rival).includes(n) && (!l.level || (t.level && norm(t.level).includes(norm(l.level)))));
+  return hit ? hit.verdict : null;
+};
+function row(t) {
+  const li = el('li', 'row'); li.dataset.st = t.status;
+  li.append(el('div', 'yr', String(t.year)));
+  const who = el('div', 'who');
+  const name = el('div'); name.append(el('b', '', t.rival));
+  const sub = [t.platform || t.type, t.yearUnverified ? 'year not yet verified' : ''].filter(Boolean).join(' · ');
+  if (sub) name.append(el('div', 'sub', sub));
+  who.append(name);
+  const g = data.games[t.game], ans = el('div', 'ans');
+  if (g && t.level && t.status !== 'next') { ans.append(document.createTextNode('Answered by ')); const a = el('a', '', t.level); a.href = g.url; ans.append(a, el('small', '', ' in ' + g.name)); }
+  else if (g && t.level) { ans.append(document.createTextNode('Planned: ' + t.level + ' in ')); const a = el('a', '', g.name); a.href = g.url; ans.append(a); }
+  else if (g) { ans.append(document.createTextNode('Planned in ')); const a = el('a', '', g.name); a.href = g.url; ans.append(a); }
+  else ans.append(el('small', '', 'No Verse game picked yet'));
+  who.append(ans);
+  const b = el('div', 'badges'); b.append(el('span', 'badge', LABEL[t.status]));
+  const v = t.status === 'next' ? null : lengthOf(t); if (v) { const l = el('span', 'badge len', 'Length: ' + v); l.title = 'From the length audit, Dec 14 2026'; b.append(l); }
+  who.append(b);
+  const bo = window.verseAnswers.core.beatenOf(Object.assign({}, data.games[t.game] || {}, t.checks ? { checks: t.checks } : {}));
+  { const sb = el('span', 'badge state ' + bo.state, bo.text); b.append(sb);
+    const d = el('details', 'chk'); d.append(el('summary', '', 'Beaten checklist: ' + bo.done + ' of ' + bo.total + ' ticked, ' + bo.testsDone + ' of 3 stranger tests'));
+    const ul = el('ul'); bo.items.forEach((i) => { const l = el('li', i.v === 'yes' ? 'on' : 'off'); l.append(el('span', 'mk', i.v === 'yes' ? '\u2713' : i.v === 'n/a' ? 'N/A' : i.v === 'recheck' ? '\u21bb' : '\u2022'), document.createTextNode(' ' + i.label + ': ' + window.verseAnswers.core.tickText(i, bo.lastChanged))); ul.append(l); });
+    bo.tests.forEach((x) => { const l = el('li', x.done ? 'on' : 'off'); l.append(el('span', 'mk', x.done ? '\u2713' : x.recheck ? '\u21bb' : '\u2022'), document.createTextNode(' Tested by ' + x.label + ': ' + (x.done ? 'done ' + x.on : x.recheck ? 'recheck (done ' + x.on + ', game changed ' + bo.lastChanged + ')' : 'not yet'))); ul.append(l); });
+    d.append(ul); who.append(d); }
+  if (t.note) who.append(el('div', 'note', t.note));
+  li.append(who); return li;
+}
+function paint() {
+  const k = norm(q), rows = data.timeline.filter((t) => (want === 'all' || t.status === want) && (!k || norm([t.year, t.rival, t.platform, t.type, t.level, data.games[t.game] && data.games[t.game].name].join(' ')).includes(k)));
+  const list = $('rows'), out = []; let era = null;
+  rows.forEach((t) => { const e = (data.eras || []).find((x) => t.year >= x.from && t.year <= x.to); if (e && e !== era) { era = e; const h = el('li', 'era', e.from + ' to ' + (e.to > 2026 ? 'today' : e.to) + ': ' + e.name + ' era'); h.append(el('small', '', 'Sound theme (' + e.status + ', not built yet): ' + e.name.toLowerCase() + ', with each game adding its own motif on top.')); out.push(h); } out.push(row(t)); });
+  list.replaceChildren(...out);
+  $('count').textContent = rows.length + ' of ' + data.timeline.length + ' originals' + (want === 'all' ? '' : ', ' + LABEL[want].toLowerCase()) + '.';
+}
+fetch('/games/answers.json').then((r) => r.json()).then((d) => {
+  data = d;
+  const n = { all: d.timeline.length }; d.timeline.forEach((t) => { n[t.status] = (n[t.status] || 0) + 1; });
+  const f = $('filters');
+  ST.forEach(([id, label]) => { const b = el('button', 'chip', label + ' ' + (n[id] || 0)); b.type = 'button'; b.setAttribute('aria-pressed', String(id === want)); b.onclick = () => { want = id; f.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); paint(); }; f.append(b); });
+  $('find').addEventListener('input', (e) => { q = e.target.value; paint(); });
+  const up = $('next-list');
+  // Up next comes from the statuses: the listed originals that are not live yet, in order (a live row drops off by itself)
+  (d.upNext || []).map((u) => ({ u, t: d.timeline.find((x) => x.year === u.year && x.rival.startsWith(u.rival)) })).filter((x) => x.t && x.t.status !== 'live').forEach(({ u, t }) => { const li = el('li'); li.textContent = u.year + ' ' + t.rival.replace(/\s*\(.*$/, '') + (u.note ? ': ' + u.note : ''); up.append(li); });
+  if (up.children.length) $('next').hidden = false;
+  paint();
+}).catch((e) => { console.error(e); $('count').textContent = 'The timeline could not load. Try again in a moment.'; });
+</script>
+<script type="module" src="/verse-shell.js"></script>
+</body>
+</html>

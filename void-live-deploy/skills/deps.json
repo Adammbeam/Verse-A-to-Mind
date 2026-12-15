@@ -1,6 +1,6 @@
 {
  "note": "Who imports whom under void-live-deploy/ (tools/deps.mjs, from the import lines; asked by Verse). libs: each lib file with the skills that depend on it, directly or through another file (skills), directly (direct), and every dependant of any kind (dependants). files: each file's imports, the files that import it (importedBy) and the ones that reach it through them (reachedBy).",
- "counted": 1704,
+ "counted": 1728,
  "libs": [
   {
    "file": "lib/stage-pack.js",
@@ -244,8 +244,8 @@
    "file": "lib/game-kit.js",
    "skills": 11,
    "direct": 1,
-   "dependants": 36,
-   "tests": 1
+   "dependants": 47,
+   "tests": 2
   },
   {
    "file": "lib/note-tools.js",
@@ -2138,6 +2138,13 @@
    "tests": 1
   },
   {
+   "file": "lib/arcade-list.js",
+   "skills": 1,
+   "direct": 1,
+   "dependants": 2,
+   "tests": 12
+  },
+  {
    "file": "lib/daily-challenge.js",
    "skills": 1,
    "direct": 1,
@@ -2262,13 +2269,6 @@
    "direct": 1,
    "dependants": 1,
    "tests": 1
-  },
-  {
-   "file": "lib/arcade-list.js",
-   "skills": 1,
-   "direct": 1,
-   "dependants": 1,
-   "tests": 10
   },
   {
    "file": "lib/arrange.js",
@@ -2461,6 +2461,13 @@
   },
   {
    "file": "lib/game-health.js",
+   "skills": 1,
+   "direct": 1,
+   "dependants": 1,
+   "tests": 1
+  },
+  {
+   "file": "lib/games-search.js",
    "skills": 1,
    "direct": 1,
    "dependants": 1,
@@ -3342,6 +3349,13 @@
    "tests": 7
   },
   {
+   "file": "lib/verse-game/art.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 13,
+   "tests": 0
+  },
+  {
    "file": "lib/layer/commerce-flags.js",
    "skills": 0,
    "direct": 0,
@@ -3363,11 +3377,11 @@
    "tests": 1
   },
   {
-   "file": "lib/verse-game/art.js",
+   "file": "lib/starfall/engine.js",
    "skills": 0,
    "direct": 0,
    "dependants": 10,
-   "tests": 0
+   "tests": 1
   },
   {
    "file": "lib/verse-version.js",
@@ -3382,6 +3396,13 @@
    "direct": 0,
    "dependants": 10,
    "tests": 5
+  },
+  {
+   "file": "lib/comet-chase/engine.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 9,
+   "tests": 1
   },
   {
    "file": "lib/drive.js",
@@ -3447,6 +3468,13 @@
    "tests": 1
   },
   {
+   "file": "lib/verse-game/zones-a.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 8,
+   "tests": 1
+  },
+  {
    "file": "lib/watch-along.js",
    "skills": 0,
    "direct": 0,
@@ -3475,13 +3503,6 @@
    "tests": 5
   },
   {
-   "file": "lib/starfall/engine.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 7,
-   "tests": 1
-  },
-  {
    "file": "lib/translate-langs.js",
    "skills": 0,
    "direct": 0,
@@ -3501,13 +3522,6 @@
    "direct": 0,
    "dependants": 6,
    "tests": 2
-  },
-  {
-   "file": "lib/comet-chase/engine.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 6,
-   "tests": 1
   },
   {
    "file": "lib/gate-preview.js",
@@ -3559,13 +3573,6 @@
    "tests": 1
   },
   {
-   "file": "lib/verse-game/zones-a.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 5,
-   "tests": 1
-  },
-  {
    "file": "lib/visits.js",
    "skills": 0,
    "direct": 0,
@@ -3581,6 +3588,20 @@
   },
   {
    "file": "lib/churn.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 4,
+   "tests": 1
+  },
+  {
+   "file": "lib/cubes/claim.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 4,
+   "tests": 1
+  },
+  {
+   "file": "lib/cubes/pyramid.js",
    "skills": 0,
    "direct": 0,
    "dependants": 4,
@@ -3657,6 +3678,13 @@
    "tests": 1
   },
   {
+   "file": "lib/climb/engine.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 3,
+   "tests": 1
+  },
+  {
    "file": "lib/comments.js",
    "skills": 0,
    "direct": 0,
@@ -3683,6 +3711,27 @@
    "direct": 0,
    "dependants": 3,
    "tests": 1
+  },
+  {
+   "file": "lib/parlor/more.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 3,
+   "tests": 1
+  },
+  {
+   "file": "lib/patience/rules.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 3,
+   "tests": 1
+  },
+  {
+   "file": "lib/quick-hands/rules.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 3,
+   "tests": 2
   },
   {
    "file": "lib/rom-workbench/shaders-common.js",
@@ -3790,6 +3839,13 @@
    "tests": 1
   },
   {
+   "file": "lib/cubes/art.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 0
+  },
+  {
    "file": "lib/daily-art.js",
    "skills": 0,
    "direct": 0,
@@ -3874,7 +3930,21 @@
    "tests": 1
   },
   {
+   "file": "lib/parlor/content.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 1
+  },
+  {
    "file": "lib/paypal.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 2,
+   "tests": 1
+  },
+  {
+   "file": "lib/pong/engine.js",
    "skills": 0,
    "direct": 0,
    "dependants": 2,
@@ -4064,13 +4134,6 @@
   },
   {
    "file": "lib/channel-post.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 1,
-   "tests": 1
-  },
-  {
-   "file": "lib/climb/engine.js",
    "skills": 0,
    "direct": 0,
    "dependants": 1,
@@ -4280,6 +4343,34 @@
    "tests": 1
   },
   {
+   "file": "lib/parlor/engine.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 2
+  },
+  {
+   "file": "lib/parlor/more-art.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 0
+  },
+  {
+   "file": "lib/patience/modes2.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 0
+  },
+  {
+   "file": "lib/patience/modes3.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 0
+  },
+  {
    "file": "lib/photo-edit.js",
    "skills": 0,
    "direct": 0,
@@ -4287,11 +4378,11 @@
    "tests": 2
   },
   {
-   "file": "lib/pong/engine.js",
+   "file": "lib/pong/art.js",
    "skills": 0,
    "direct": 0,
    "dependants": 1,
-   "tests": 1
+   "tests": 0
   },
   {
    "file": "lib/probe-asks.js",
@@ -4504,6 +4595,20 @@
    "tests": 1
   },
   {
+   "file": "lib/verse-game/climb-art.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 0
+  },
+  {
+   "file": "lib/verse-game/cubes-art.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 1,
+   "tests": 0
+  },
+  {
    "file": "lib/verse-routines.js",
    "skills": 0,
    "direct": 0,
@@ -4700,6 +4805,27 @@
    "tests": 1
   },
   {
+   "file": "lib/bulbglow/gates.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/bulbglow/pieces.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/bulbglow/rules.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
    "file": "lib/cal-booking.js",
    "skills": 0,
    "direct": 0,
@@ -4880,6 +5006,13 @@
    "direct": 0,
    "dependants": 0,
    "tests": 1
+  },
+  {
+   "file": "lib/cubes/engine.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 2
   },
   {
    "file": "lib/db-toolbox.js",
@@ -5358,6 +5491,13 @@
    "tests": 1
   },
   {
+   "file": "lib/parlor/art.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 0
+  },
+  {
    "file": "lib/password-card.js",
    "skills": 0,
    "direct": 0,
@@ -5370,6 +5510,13 @@
    "direct": 0,
    "dependants": 0,
    "tests": 2
+  },
+  {
+   "file": "lib/patience/modes.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
   },
   {
    "file": "lib/pdf-ui.js",
@@ -5393,13 +5540,6 @@
    "tests": 1
   },
   {
-   "file": "lib/pong/art.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 0,
-   "tests": 0
-  },
-  {
    "file": "lib/post-landing.js",
    "skills": 0,
    "direct": 0,
@@ -5415,13 +5555,6 @@
   },
   {
    "file": "lib/pw-handover.js",
-   "skills": 0,
-   "direct": 0,
-   "dependants": 0,
-   "tests": 1
-  },
-  {
-   "file": "lib/quick-hands/rules.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
@@ -5492,6 +5625,13 @@
   },
   {
    "file": "lib/resize-card.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/ridge-duel/rules.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
@@ -5855,6 +5995,13 @@
    "tests": 1
   },
   {
+   "file": "lib/verse-game/juice.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
    "file": "lib/verse-game/zones-b.js",
    "skills": 0,
    "direct": 0,
@@ -5891,6 +6038,27 @@
   },
   {
    "file": "lib/verse-game/zones-g.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/verse-game/zones-h.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/verse-game/zones-i.js",
+   "skills": 0,
+   "direct": 0,
+   "dependants": 0,
+   "tests": 1
+  },
+  {
+   "file": "lib/verse-game/zones-j.js",
    "skills": 0,
    "direct": 0,
    "dependants": 0,
@@ -8605,6 +8773,7 @@
   "lib/arcade-list.js": {
    "imports": [],
    "importedBy": [
+    "lib/games-search.js",
     "skills/verse-game.js"
    ]
   },
@@ -10730,6 +10899,24 @@
     "lib/verse-log.js"
    ]
   },
+  "lib/bulbglow/gates.js": {
+   "imports": [
+    "lib/quick-hands/rules.js"
+   ],
+   "importedBy": []
+  },
+  "lib/bulbglow/pieces.js": {
+   "imports": [
+    "lib/quick-hands/rules.js"
+   ],
+   "importedBy": []
+  },
+  "lib/bulbglow/rules.js": {
+   "imports": [
+    "lib/quick-hands/rules.js"
+   ],
+   "importedBy": []
+  },
   "lib/buy-intent.js": {
    "imports": [
     "lib/store.js"
@@ -11638,7 +11825,9 @@
     "lib/game-kit.js"
    ],
    "importedBy": [
-    "lib/climb/art.js"
+    "lib/climb/art.js",
+    "lib/verse-game/climb-art.js",
+    "lib/verse-game/zones-i.js"
    ]
   },
   "lib/clips.js": {
@@ -11826,7 +12015,10 @@
     "lib/verse-game/zones-c.js",
     "lib/verse-game/zones-d.js",
     "lib/verse-game/zones-e.js",
-    "lib/verse-game/zones-g.js"
+    "lib/verse-game/zones-g.js",
+    "lib/verse-game/zones-h.js",
+    "lib/verse-game/zones-i.js",
+    "lib/verse-game/zones-j.js"
    ]
   },
   "lib/comments-ui.js": {
@@ -12274,6 +12466,51 @@
     "skills/password.js",
     "skills/quick-tools.js",
     "skills/writing-aids.js"
+   ]
+  },
+  "lib/cubes/art.js": {
+   "imports": [
+    "lib/cubes/pyramid.js",
+    "lib/cubes/claim.js"
+   ],
+   "importedBy": [
+    "lib/verse-game/cubes-art.js"
+   ],
+   "reachedBy": [
+    "lib/verse-game/zones-j.js"
+   ]
+  },
+  "lib/cubes/claim.js": {
+   "imports": [
+    "lib/game-kit.js"
+   ],
+   "importedBy": [
+    "lib/cubes/art.js",
+    "lib/cubes/engine.js",
+    "lib/verse-game/zones-j.js"
+   ],
+   "reachedBy": [
+    "lib/verse-game/cubes-art.js"
+   ]
+  },
+  "lib/cubes/engine.js": {
+   "imports": [
+    "lib/cubes/pyramid.js",
+    "lib/cubes/claim.js"
+   ],
+   "importedBy": []
+  },
+  "lib/cubes/pyramid.js": {
+   "imports": [
+    "lib/game-kit.js"
+   ],
+   "importedBy": [
+    "lib/cubes/art.js",
+    "lib/cubes/engine.js",
+    "lib/verse-game/zones-j.js"
+   ],
+   "reachedBy": [
+    "lib/verse-game/cubes-art.js"
    ]
   },
   "lib/daily-art.js": {
@@ -13728,7 +13965,10 @@
    "importedBy": [
     "lib/card-deck.js",
     "lib/climb/engine.js",
+    "lib/cubes/claim.js",
+    "lib/cubes/pyramid.js",
     "lib/orbit-arena/engine.js",
+    "lib/parlor/engine.js",
     "lib/pong/engine.js",
     "lib/rally-rules.js",
     "lib/sky-guard/engine.js",
@@ -13741,12 +13981,17 @@
     "lib/card-frame.js",
     "lib/card-share.js",
     "lib/climb/art.js",
+    "lib/cubes/art.js",
+    "lib/cubes/engine.js",
     "lib/duel-rules.js",
+    "lib/parlor/art.js",
     "lib/pong/art.js",
     "lib/sky-guard/art.js",
     "lib/skyway/art.js",
     "lib/speedway/art.js",
     "lib/term-card.js",
+    "lib/verse-game/climb-art.js",
+    "lib/verse-game/cubes-art.js",
     "lib/verse-game/finale.js",
     "lib/verse-game/zones-a.js",
     "lib/verse-game/zones-b.js",
@@ -13754,6 +13999,9 @@
     "lib/verse-game/zones-d.js",
     "lib/verse-game/zones-e.js",
     "lib/verse-game/zones-g.js",
+    "lib/verse-game/zones-h.js",
+    "lib/verse-game/zones-i.js",
+    "lib/verse-game/zones-j.js",
     "skills/about-skill.js",
     "skills/collectible.js",
     "skills/duel.js",
@@ -13793,6 +14041,14 @@
     "lib/charter.js"
    ],
    "importedBy": []
+  },
+  "lib/games-search.js": {
+   "imports": [
+    "lib/arcade-list.js"
+   ],
+   "importedBy": [
+    "skills/verse-game.js"
+   ]
   },
   "lib/gate-badge.js": {
    "imports": [],
@@ -19054,6 +19310,50 @@
     "skills/tictactoe.js"
    ]
   },
+  "lib/parlor/art.js": {
+   "imports": [
+    "lib/parlor/engine.js",
+    "lib/parlor/more-art.js"
+   ],
+   "importedBy": []
+  },
+  "lib/parlor/content.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/parlor/engine.js"
+   ],
+   "reachedBy": [
+    "lib/parlor/art.js"
+   ]
+  },
+  "lib/parlor/engine.js": {
+   "imports": [
+    "lib/game-kit.js",
+    "lib/parlor/content.js",
+    "lib/parlor/more.js"
+   ],
+   "importedBy": [
+    "lib/parlor/art.js"
+   ]
+  },
+  "lib/parlor/more-art.js": {
+   "imports": [
+    "lib/parlor/more.js"
+   ],
+   "importedBy": [
+    "lib/parlor/art.js"
+   ]
+  },
+  "lib/parlor/more.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/parlor/engine.js",
+    "lib/parlor/more-art.js"
+   ],
+   "reachedBy": [
+    "lib/parlor/art.js"
+   ]
+  },
   "lib/parody.js": {
    "imports": [],
    "importedBy": [
@@ -19245,6 +19545,38 @@
     "functions/meanings/index.js",
     "lib/bench-asks.js",
     "lib/world-answer.js"
+   ]
+  },
+  "lib/patience/modes.js": {
+   "imports": [
+    "lib/patience/rules.js",
+    "lib/patience/modes2.js",
+    "lib/patience/modes3.js"
+   ],
+   "importedBy": []
+  },
+  "lib/patience/modes2.js": {
+   "imports": [
+    "lib/patience/rules.js"
+   ],
+   "importedBy": [
+    "lib/patience/modes.js"
+   ]
+  },
+  "lib/patience/modes3.js": {
+   "imports": [
+    "lib/patience/rules.js"
+   ],
+   "importedBy": [
+    "lib/patience/modes.js"
+   ]
+  },
+  "lib/patience/rules.js": {
+   "imports": [],
+   "importedBy": [
+    "lib/patience/modes.js",
+    "lib/patience/modes2.js",
+    "lib/patience/modes3.js"
    ]
   },
   "lib/pay-honest.js": {
@@ -19635,14 +19967,17 @@
    "imports": [
     "lib/pong/engine.js"
    ],
-   "importedBy": []
+   "importedBy": [
+    "lib/verse-game/zones-h.js"
+   ]
   },
   "lib/pong/engine.js": {
    "imports": [
     "lib/game-kit.js"
    ],
    "importedBy": [
-    "lib/pong/art.js"
+    "lib/pong/art.js",
+    "lib/verse-game/zones-h.js"
    ]
   },
   "lib/post-landing.js": {
@@ -20254,7 +20589,11 @@
   },
   "lib/quick-hands/rules.js": {
    "imports": [],
-   "importedBy": []
+   "importedBy": [
+    "lib/bulbglow/gates.js",
+    "lib/bulbglow/pieces.js",
+    "lib/bulbglow/rules.js"
+   ]
   },
   "lib/r2-files.js": {
    "imports": [],
@@ -20997,6 +21336,10 @@
     "lib/team-mcp.js",
     "lib/world-answer.js"
    ]
+  },
+  "lib/ridge-duel/rules.js": {
+   "imports": [],
+   "importedBy": []
   },
   "lib/ritual.js": {
    "imports": [
@@ -22865,7 +23208,10 @@
     "lib/verse-game/zones-c.js",
     "lib/verse-game/zones-d.js",
     "lib/verse-game/zones-e.js",
-    "lib/verse-game/zones-g.js"
+    "lib/verse-game/zones-g.js",
+    "lib/verse-game/zones-h.js",
+    "lib/verse-game/zones-i.js",
+    "lib/verse-game/zones-j.js"
    ]
   },
   "lib/starfall/tower.js": {
@@ -25531,7 +25877,26 @@
     "lib/verse-game/zones-d.js",
     "lib/verse-game/zones-e.js",
     "lib/verse-game/zones-f.js",
-    "lib/verse-game/zones-g.js"
+    "lib/verse-game/zones-g.js",
+    "lib/verse-game/zones-h.js",
+    "lib/verse-game/zones-i.js",
+    "lib/verse-game/zones-j.js"
+   ]
+  },
+  "lib/verse-game/climb-art.js": {
+   "imports": [
+    "lib/climb/engine.js"
+   ],
+   "importedBy": [
+    "lib/verse-game/zones-i.js"
+   ]
+  },
+  "lib/verse-game/cubes-art.js": {
+   "imports": [
+    "lib/cubes/art.js"
+   ],
+   "importedBy": [
+    "lib/verse-game/zones-j.js"
    ]
   },
   "lib/verse-game/finale.js": {
@@ -25541,6 +25906,10 @@
     "lib/verse-game/art-more.js",
     "lib/verse-game/art-puzzle.js"
    ],
+   "importedBy": []
+  },
+  "lib/verse-game/juice.js": {
+   "imports": [],
    "importedBy": []
   },
   "lib/verse-game/zones-a.js": {
@@ -25555,7 +25924,10 @@
     "lib/verse-game/zones-c.js",
     "lib/verse-game/zones-d.js",
     "lib/verse-game/zones-e.js",
-    "lib/verse-game/zones-g.js"
+    "lib/verse-game/zones-g.js",
+    "lib/verse-game/zones-h.js",
+    "lib/verse-game/zones-i.js",
+    "lib/verse-game/zones-j.js"
    ]
   },
   "lib/verse-game/zones-b.js": {
@@ -25607,6 +25979,34 @@
     "lib/skyway/art.js",
     "lib/sky-guard/engine.js",
     "lib/sky-guard/art.js",
+    "lib/verse-game/art.js",
+    "lib/verse-game/zones-a.js"
+   ],
+   "importedBy": []
+  },
+  "lib/verse-game/zones-h.js": {
+   "imports": [
+    "lib/pong/engine.js",
+    "lib/pong/art.js",
+    "lib/verse-game/art.js",
+    "lib/verse-game/zones-a.js"
+   ],
+   "importedBy": []
+  },
+  "lib/verse-game/zones-i.js": {
+   "imports": [
+    "lib/climb/engine.js",
+    "lib/verse-game/climb-art.js",
+    "lib/verse-game/art.js",
+    "lib/verse-game/zones-a.js"
+   ],
+   "importedBy": []
+  },
+  "lib/verse-game/zones-j.js": {
+   "imports": [
+    "lib/cubes/pyramid.js",
+    "lib/cubes/claim.js",
+    "lib/verse-game/cubes-art.js",
     "lib/verse-game/art.js",
     "lib/verse-game/zones-a.js"
    ],
@@ -32580,7 +32980,8 @@
   },
   "skills/verse-game.js": {
    "imports": [
-    "lib/arcade-list.js"
+    "lib/arcade-list.js",
+    "lib/games-search.js"
    ],
    "importedBy": []
   },
