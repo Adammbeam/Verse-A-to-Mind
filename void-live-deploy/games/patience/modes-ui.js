@@ -3,6 +3,7 @@ import * as M from '/lib/patience/modes.js';
 export { M };
 const triRow = (i) => (i < 3 ? 0 : i < 9 ? 1 : i < 18 ? 2 : 3);
 const triK = (i) => (i < 3 ? i : i < 9 ? i - 3 : i < 18 ? i - 9 : i - 18);
+const COLS = { fortythieves: 10, bakersdozen: 7, scorpion: 7, spiderette: 7, bakersgame: 8 };
 export function createModes(env) {
   // env: {cv, get, set, draw: {table, cardBack, cardFace, slot, glow}, panel, store, buttons}
   const { cv, panel, store } = env;
@@ -12,7 +13,7 @@ export function createModes(env) {
   const s_ = () => env.get().s;
   const isMode = () => mode !== 'klondike';
   function layout(W, H) {
-    v.W = W; v.H = H; const cols = mode === 'spider' ? 10 : mode === 'freecell' ? 8 : 7;
+    v.W = W; v.H = H; const cols = COLS[mode] || (mode === 'spider' ? 10 : mode === 'freecell' ? 8 : 7);
     v.gap = Math.max(3, Math.round(W * 0.012)); v.cw = Math.floor((W - v.gap * (cols + 1)) / cols); if (mode === 'tripeaks' || mode === 'pyramid') v.cw = Math.min(v.cw, Math.floor((W - 2 * v.gap) / (mode === 'tripeaks' ? 7.4 : 7.2))); v.ch = Math.round(v.cw * 1.4); const tall = H > W * 1.25; if (tall && mode !== 'pyramid' && mode !== 'tripeaks') v.ch = Math.min(Math.round(v.cw * 1.95), Math.floor(H / 3.6));
     const rows = mode === 'pyramid' || mode === 'tripeaks' ? 6.4 : 3.4; if (v.ch * rows > H) { v.ch = Math.floor(H / rows); v.cw = Math.round(v.ch / 1.4); }
     v.cols = cols; v.x0 = Math.round((W - (v.cw * cols + v.gap * (cols - 1))) / 2); v.yTop = v.gap + 4; v.yTab = v.yTop + v.ch + v.gap + 6;
@@ -37,11 +38,16 @@ export function createModes(env) {
     }
     if (m === 'golf') { out.push({ pile: 'stock', i: 0, x: colX(2), y: yTop }); const wn = s.waste.length, f0 = Math.max(0, wn - 3); for (let k = f0; k < wn; k++) out.push({ pile: 'waste', i: k, x: colX(3) + (k - f0) * cw * 0.3, y: yTop, card: s.waste[k], up: true }); }
     else if (m === 'freecell') { for (let c = 0; c < 4; c++) out.push({ pile: 'c' + c, i: 0, x: colX(c), y: yTop, card: s.cells[c], up: true }); for (let f = 0; f < 4; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(4 + f), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true }); }
+    else if (m === 'scorpion' || m === 'spiderette') { out.push({ pile: 'stock', i: 0, x: colX(0), y: yTop }); for (let f = 0; f < 4; f++) out.push({ pile: 'done' + f, i: 0, x: colX(3 + f), y: yTop, card: f < s.found.length ? s.found[f][0] : null, up: true }); }
+    else if (m === 'fortythieves') { out.push({ pile: 'stock', i: 0, x: colX(0), y: yTop }); const wn = s.waste.length; out.push({ pile: 'waste', i: wn - 1, x: colX(1), y: yTop, card: wn ? s.waste[wn - 1] : null, up: true }); for (let f = 0; f < 8; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(2 + f), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true }); }
+    else if (m === 'bakersdozen') { for (let f = 0; f < 4; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(3 + f), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true }); }
+    else if (m === 'bakersgame') { for (let c = 0; c < 4; c++) out.push({ pile: 'c' + c, i: 0, x: colX(c), y: yTop, card: s.cells[c], up: true }); for (let f = 0; f < 4; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(4 + f), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true }); }
     else if (m === 'spider') { out.push({ pile: 'stock', i: 0, x: colX(0), y: yTop }); for (let f = 0; f < 8; f++) out.push({ pile: 'done' + f, i: 0, x: colX(2) + f * (cw + gap), y: yTop, card: f < s.found.length ? s.found[f][0] : null, up: true }); }
     else if (m === 'canfield') { const left = colX(0) - (cw + gap) * 1.5; out.push({ pile: 'stock', i: 0, x: left, y: yTop }); const wn = s.waste.length, show = Math.min(3, wn), f0 = wn - show; for (let k = 0; k < show; k++) out.push({ pile: 'waste', i: f0 + k, x: left + cw + gap + k * cw * 0.12, y: yTop, card: s.waste[f0 + k], up: true }); if (!show) out.push({ pile: 'waste', i: -1, x: left + cw + gap, y: yTop });
       out.push({ pile: 'reserve', i: s.reserve.length - 1, x: left, y: v.yTab, card: s.reserve.length ? s.reserve[s.reserve.length - 1].c : null, up: true });
       for (let f = 0; f < 4; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(f), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true }); }
     else for (let f = 0; f < 4; f++) out.push({ pile: 'f' + f, i: s.found[f].length - 1, x: colX(3 + f), y: yTop, card: s.found[f].length ? s.found[f][s.found[f].length - 1] : null, up: true });
+    if (m === 'bakersdozen') { const h2 = v.ch + 3 * v.ch * 0.4 + v.gap * 2; for (let c = 0; c < 13; c++) { const col = s.tab[c], x = colX(c < 7 ? c : c - 6.5), y0 = c < 7 ? v.yTab : v.yTab + h2; let y = y0; for (let i = 0; i < col.length; i++) { out.push({ pile: 't' + c, i, x, y, card: col[i].c, up: true }); y += v.ch * 0.4; } } return out; }
     for (let c = 0; c < s.tab.length; c++) { const col = s.tab[c], x = colX(c); let y = v.yTab; if (!col.length) out.push({ pile: 't' + c, i: -1, x, y }); const st = stackStep(col);
       for (let i = 0; i < col.length; i++) { out.push({ pile: 't' + c, i, x, y, card: col[i].c, up: col[i].up }); y += col[i].up ? st.face : st.down; } }
     return out;
@@ -64,7 +70,7 @@ export function createModes(env) {
   }
   function saveGame() { const s = s_(); if (s && isMode()) store.set(SAVE_M(mode), M.save(s)); }
   function hud() { const s = s_(); if (!s || !isMode()) return; const $ = env.$; $('score').textContent = 'Score ' + s.score; const b = +store.get(BEST_M(mode)) || 0; $('best').textContent = 'Best ' + (b || '-'); $('sub').textContent = M.MODES[mode].name + (mode === 'spider' ? ' · ' + spiderSuits + (spiderSuits === 1 ? ' suit' : ' suits') : '') + (env.get().daily ? ' · daily' : '');
-    $('draw').hidden = mode !== 'spider'; $('draw').textContent = 'Suits: ' + spiderSuits; }
+    $('draw').hidden = mode !== 'spider'; if (COLS[mode]) $('draw').hidden = true; $('draw').textContent = 'Suits: ' + spiderSuits; }
   function events() { const s = s_(); env.baseEvents(); if (s.phase === 'play' && M.lost(s)) { env.$('msg').textContent = 'No moves left. Undo, or deal again.'; } saveGame(); hud(); }
   function win() { const s = s_(), b = +store.get(BEST_M(mode)) || 0, bonus = Math.max(0, 700 - Math.floor(s.time) * 2), total = s.score + bonus, isBest = total > b; if (isBest) store.set(BEST_M(mode), total); const w = (+store.get(WINS_M(mode)) || 0) + 1; store.set(WINS_M(mode), w);
     panel(M.MODES[mode].name + (isBest ? ': you won! New best ' + total : ': you won! Score ' + total), s.moves + ' moves. Wins in this game so far: ' + w + '.', [['Deal again', () => newDeal()], ['Choose a game', picker]]); }
@@ -80,7 +86,7 @@ export function createModes(env) {
     env.get().reset(true); env.get().layout(); hud();
     if (resumed) env.panel0(); else panel('Patience · ' + M.MODES[mode].name, M.MODES[mode].help, [['Deal', () => { env.get().setState(s_()); env.panel0(); }], ['Choose a game', picker]]);
     if (!resumed) env.get().started(false); }
-  function picker() { const btns = Object.keys(M.MODES).map((m) => [M.MODES[m].name, () => setMode(m, true)]); panel('Choose a game', 'Eight kinds of solitaire on the same table. Each keeps its own saved game and best score.', btns); }
+  function picker() { const btns = Object.keys(M.MODES).map((m) => [M.MODES[m].name, () => setMode(m, true)]); panel('Choose a game', (Object.keys(M.MODES).length + 1) + ' kinds of solitaire on the same table. Each keeps its own saved game and best score.', btns); }
   // taps
   function tap(p) { const s = s_(), m = s.mode; if (s.phase !== 'play') return;
     if (p.pile === 'stock') { sel = null; pyrSel = null; M.drawCard(s); events(); return; }
