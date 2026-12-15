@@ -6,6 +6,11 @@ export const MODES2 = {
   scorpion: { name: 'Scorpion', help: 'Move any face-up card with everything on it onto a card one rank higher, any suit. A king group may fill an empty column. A full run from king to ace in one suit leaves the table. Tap the deck to deal the last three cards.' },
   spiderette: { name: 'Spiderette', help: 'One-deck Spider. Build runs down by one, any suit, but only a run of one suit moves together. A full same-suit run from king to ace leaves the table. Tap the deck to deal a new row.' },
   bakersdozen: { name: "Baker's Dozen", help: 'Thirteen columns of four, with every king moved to the bottom of its column. Move one card onto a card one rank higher, any suit. Foundations build up from ace by suit. Empty columns stay empty.' },
+  eightoff: { name: 'Eight Off', help: 'All cards face up in eight columns, with eight free cells on the side. Build down by one in the same suit. Only same-suit runs move together. Foundations build up from ace by suit.' },
+  simplesimon: { name: 'Simple Simon', help: 'Ten columns, all face up. Build down by one, any suit. Only a same-suit run moves together. A full same-suit run from king to ace leaves the table. Any card may fill an empty column.' },
+  beleaguered: { name: 'Beleaguered Castle', help: 'The four aces start in the middle. Eight columns of six surround them. Build the foundations up by suit. On the table, build down by one, any suit, one card at a time. Any card may fill an empty column.' },
+  labellelucie: { name: 'La Belle Lucie', help: 'Seventeen fans of three cards, all face up. Move one card onto a card one rank higher in the same suit. Foundations build up from ace by suit. When stuck, gather the fans and deal again, twice at most.' },
+  russian: { name: 'Russian Solitaire', help: 'Klondike with every card face up, but the table builds down by one in the same suit. Groups move only as a same-suit run. Foundations build up from ace by suit.' },
   bakersgame: { name: "Baker's Game", help: 'FreeCell where the table builds down by one in the same suit. Park single cards in the four free cells. Foundations build up from ace by suit.' },
 };
 const up = (c) => ({ c, up: true }), down = (c) => ({ c, up: false });
@@ -19,6 +24,11 @@ export function deal2(mode, seed = 1) {
   if (mode === 'scorpion') { for (let c = 0; c < 7; c++) { const col = []; for (let k = 0; k < 7; k++) col.push(c < 4 && k < 3 ? down(d[n++]) : up(d[n++])); s.tab.push(col); } s.stock = d.slice(n); }
   else if (mode === 'spiderette') { for (let c = 0; c < 7; c++) { const col = []; for (let k = 0; k <= c; k++) col.push(k === c ? up(d[n++]) : down(d[n++])); s.tab.push(col); } s.stock = d.slice(n); }
   else if (mode === 'bakersdozen') { for (let c = 0; c < 13; c++) { const col = []; for (let k = 0; k < 4; k++) col.push(up(d[n++])); const ki = col.findIndex((x) => rankOf(x.c) === 13); if (ki > 0) col.unshift(col.splice(ki, 1)[0]); s.tab.push(col); } s.found = [[], [], [], []]; }
+  else if (mode === 'eightoff') { for (let c = 0; c < 8; c++) s.tab.push([]); for (let i = 0; i < 52; i++) s.tab[i % 8].push(up(d[i])); s.cells = Array.from({ length: 8 }, () => null); s.found = [[], [], [], []]; }
+  else if (mode === 'simplesimon') { for (let c = 0; c < 10; c++) s.tab.push([]); for (let i = 0; i < 52; i++) s.tab[i % 10].push(up(d[i])); }
+  else if (mode === 'beleaguered') { const aces = d.filter((c) => rankOf(c) === 1), rest = d.filter((c) => rankOf(c) !== 1); s.found = aces.map((c) => [c]); for (let c = 0; c < 8; c++) { const col = []; for (let k = 0; k < 6; k++) col.push(up(rest[c * 6 + k])); s.tab.push(col); } }
+  else if (mode === 'labellelucie') { for (let c = 0; c < 18; c++) { const col = []; for (let k = 0; k < 3 && c * 3 + k < 52; k++) col.push(up(d[c * 3 + k])); s.tab.push(col); } s.found = [[], [], [], []]; }
+  else if (mode === 'russian') { for (let c = 0; c < 7; c++) { const col = []; for (let k = 0; k <= c; k++) col.push(up(d[n++])); s.tab.push(col); } for (let c = 1; c < 7; c++) for (let k = 0; k < 4; k++) s.tab[c].push(up(d[n++])); s.found = [[], [], [], []]; }
   else if (mode === 'bakersgame') { for (let c = 0; c < 8; c++) s.tab.push([]); for (let i = 0; i < 52; i++) s.tab[i % 8].push(up(d[i])); s.cells = [null, null, null, null]; s.found = [[], [], [], []]; }
   return s;
 }
@@ -34,29 +44,29 @@ const val = (x) => (typeof x === 'number' ? x : x.c);
 export function runAt2(s, from, i) {
   const m = s.mode;
   if (from === 'waste') return s.waste.length ? [s.waste[s.waste.length - 1]] : null;
-  if (from[0] === 'c') { if (m !== 'bakersgame') return null; const c = s.cells[+from.slice(1)]; return c === null ? null : [c]; }
+  if (from[0] === 'c') { if (m !== 'bakersgame' && m !== 'eightoff') return null; const c = s.cells[+from.slice(1)]; return c === null ? null : [c]; }
   if (from[0] === 'f') return null;
   if (from[0] !== 't') return null; const col = s.tab[+from.slice(1)]; if (i < 0 || i >= col.length || !col[i].up) return null;
   if (m === 'scorpion') return col.slice(i).map((x) => x.c);
-  if (m === 'spiderette' || m === 'bakersgame') { for (let k = i + 1; k < col.length; k++) { const a = col[k - 1].c, b = col[k].c; if (!col[k].up || rankOf(b) !== rankOf(a) - 1 || suitOf(b) !== suitOf(a)) return null; } return col.slice(i).map((x) => x.c); }
-  return i === col.length - 1 ? [col[i].c] : null; // Forty Thieves and Baker's Dozen move one card
+  if (m === 'spiderette' || m === 'bakersgame' || m === 'eightoff' || m === 'simplesimon' || m === 'russian') { for (let k = i + 1; k < col.length; k++) { const a = col[k - 1].c, b = col[k].c; if (!col[k].up || rankOf(b) !== rankOf(a) - 1 || suitOf(b) !== suitOf(a)) return null; } return col.slice(i).map((x) => x.c); }
+  return i === col.length - 1 ? [col[i].c] : null; // Forty Thieves, Baker's Dozen, Beleaguered Castle and La Belle Lucie move one card
 }
 const freeCells = (s) => s.cells.filter((c) => c === null).length, emptyCols = (s) => s.tab.filter((c) => !c.length).length;
 export function legal2(s, from, i, to) {
   const m = s.mode; if (from === to || s.phase !== 'play') return false; const run = runAt2(s, from, i); if (!run) return false; const card = run[0];
   if (to[0] === 'f') { if (run.length !== 1 || m === 'scorpion' || m === 'spiderette') return false; const f = s.found[+to.slice(1)], t = top(f); return t === null || t === undefined ? rankOf(card) === 1 : suitOf(val(t)) === suitOf(card) && rankOf(val(t)) === rankOf(card) - 1; }
-  if (to[0] === 'c') { if (m !== 'bakersgame' || run.length !== 1) return false; return s.cells[+to.slice(1)] === null; }
+  if (to[0] === 'c') { if ((m !== 'bakersgame' && m !== 'eightoff') || run.length !== 1) return false; return s.cells[+to.slice(1)] === null; }
   if (to[0] !== 't') return false; const col = s.tab[+to.slice(1)], t = top(col);
-  if (m === 'bakersgame') { const max = (freeCells(s) + 1) * Math.pow(2, emptyCols(s) - (!col.length ? 1 : 0)); if (run.length > max) return false; }
-  if (!t) { if (m === 'bakersdozen') return false; if (m === 'scorpion' || m === 'spiderette') return rankOf(card) === 13; return true; }
+  if (m === 'bakersgame' || m === 'eightoff') { const max = (freeCells(s) + 1) * Math.pow(2, emptyCols(s) - (!col.length ? 1 : 0)); if (run.length > max) return false; }
+  if (!t) { if (m === 'bakersdozen' || m === 'labellelucie') return false; if (m === 'scorpion' || m === 'spiderette') return rankOf(card) === 13; return true; }
   if (!t.up) return false;
-  if (m === 'bakersgame' || m === 'fortythieves') return suitOf(t.c) === suitOf(card) && rankOf(t.c) === rankOf(card) + 1;
+  if (m === 'bakersgame' || m === 'eightoff' || m === 'fortythieves' || m === 'labellelucie' || m === 'russian') return suitOf(t.c) === suitOf(card) && rankOf(t.c) === rankOf(card) + 1;
   return rankOf(t.c) === rankOf(card) + 1;
 }
 function flip(s, col) { const t = top(col); if (t && !t.up) { t.up = true; s.score += 5; emit(s, 'flip', { card: t.c }); } }
 function checkRun(s, c) { const col = s.tab[c]; if (!col || col.length < 13) return; const run = col.slice(-13); if (!run.every((x) => x.up) || rankOf(run[0].c) !== 13) return; for (let k = 1; k < 13; k++) if (rankOf(run[k].c) !== rankOf(run[k - 1].c) - 1 || suitOf(run[k].c) !== suitOf(run[0].c)) return; col.splice(-13); s.found.push(run.map((x) => x.c)); s.score += 100; emit(s, 'cleared', { n: s.found.length }); flip(s, col); }
 function won(s) { const m = s.mode; let w = false;
-  if (m === 'scorpion' || m === 'spiderette') w = s.found.length === 4; else if (m === 'fortythieves') w = s.found.every((f) => f.length === 13); else w = s.found.every((f) => f.length === 13);
+  if (m === 'scorpion' || m === 'spiderette' || m === 'simplesimon') w = s.found.length === 4; else if (m === 'fortythieves') w = s.found.every((f) => f.length === 13); else w = s.found.every((f) => f.length === 13);
   if (w && s.phase !== 'won') { s.phase = 'won'; emit(s, 'won', { score: s.score, moves: s.moves }); } }
 function take(s, from, i, n) { if (from === 'waste') return [s.waste.pop()]; if (from[0] === 'c') { const c = s.cells[+from.slice(1)]; s.cells[+from.slice(1)] = null; return [c]; } return s.tab[+from.slice(1)].splice(i, n).map(val); }
 export function move2(s, from, i, to) {
@@ -65,11 +75,12 @@ export function move2(s, from, i, to) {
   if (to[0] === 'c') s.cells[+to.slice(1)] = run[0]; else if (to[0] === 't') for (const c of run) s.tab[+to.slice(1)].push(up(c)); else for (const c of run) s.found[+to.slice(1)].push(c);
   if (from[0] === 't') flip(s, s.tab[+from.slice(1)]);
   s.moves++; s.score += to[0] === 'f' ? 10 : 2;
-  if (s.mode === 'scorpion' || s.mode === 'spiderette') { for (let c = 0; c < s.tab.length; c++) checkRun(s, c); }
+  if (s.mode === 'scorpion' || s.mode === 'spiderette' || s.mode === 'simplesimon') { for (let c = 0; c < s.tab.length; c++) checkRun(s, c); }
   emit(s, 'move', { from, to, n: run.length, card: run[0] }); won(s); return true;
 }
 export function drawCard2(s) {
   const m = s.mode; if (s.phase !== 'play') return false;
+  if (m === 'labellelucie') { if (s.redeals >= 2) return false; remember(s); const all = s.tab.flat(); const rr = rng(s.seed + 77 * (s.redeals + 1)); for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rr() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; } s.tab = []; for (let c = 0; c < 18; c++) { const col = all.slice(c * 3, c * 3 + 3); if (col.length || c < 17) s.tab.push(col); } s.tab = s.tab.filter((c) => c.length); s.redeals++; s.moves++; emit(s, 'recycle', { passes: s.redeals }); return true; }
   if (m === 'fortythieves') { if (!s.stock.length) return false; remember(s); s.waste.push(s.stock.pop()); s.moves++; emit(s, 'draw', { n: 1 }); return true; }
   if (m === 'scorpion') { if (!s.stock.length) return false; remember(s); for (let c = 0; c < 3 && s.stock.length; c++) s.tab[c].push(up(s.stock.pop())); s.moves++; emit(s, 'draw', { n: 3 }); for (let c = 0; c < 7; c++) checkRun(s, c); won(s); return true; }
   if (m === 'spiderette') { if (!s.stock.length || s.tab.some((c) => !c.length)) return false; remember(s); for (let c = 0; c < 7 && s.stock.length; c++) s.tab[c].push(up(s.stock.pop())); s.moves++; emit(s, 'draw', { n: 7 }); for (let c = 0; c < 7; c++) checkRun(s, c); won(s); return true; }
@@ -77,18 +88,18 @@ export function drawCard2(s) {
 }
 function sources(s) { const out = [], m = s.mode;
   if (s.waste.length && m === 'fortythieves') out.push(['waste', s.waste.length - 1]);
-  if (m === 'bakersgame') for (let c = 0; c < 4; c++) if (s.cells[c] !== null) out.push(['c' + c, 0]);
+  if (m === 'bakersgame' || m === 'eightoff') for (let c = 0; c < s.cells.length; c++) if (s.cells[c] !== null) out.push(['c' + c, 0]);
   for (let c = 0; c < s.tab.length; c++) { const col = s.tab[c]; for (let i = 0; i < col.length; i++) if (col[i].up) out.push(['t' + c, i]); }
   return out; }
 export function allMoves2(s) {
   const out = [], m = s.mode, targets = [];
-  if (m !== 'scorpion' && m !== 'spiderette') for (let f = 0; f < s.found.length; f++) targets.push('f' + f);
-  if (m === 'bakersgame') for (let c = 0; c < 4; c++) targets.push('c' + c);
+  if (m !== 'scorpion' && m !== 'spiderette' && m !== 'simplesimon') for (let f = 0; f < s.found.length; f++) targets.push('f' + f);
+  if (m === 'bakersgame' || m === 'eightoff') for (let c = 0; c < s.cells.length; c++) targets.push('c' + c);
   for (let c = 0; c < s.tab.length; c++) targets.push('t' + c);
   for (const [from, i] of sources(s)) for (const to of targets) { if (!legal2(s, from, i, to)) continue; if (from[0] === 'c' && to[0] === 'c') continue;
     let w = to[0] === 'f' ? 3 : 1; if (from[0] === 't' && to[0] === 't' && i === 0 && !s.tab[+to.slice(1)].length) w = -1; out.push({ from, i, to, w }); }
   return out.sort((a, b) => b.w - a.w);
 }
-export const hint2 = (s) => allMoves2(s)[0] || (s.stock.length && !(s.mode === 'spiderette' && s.tab.some((c) => !c.length)) ? { from: 'stock' } : null);
+export const hint2 = (s) => allMoves2(s)[0] || (s.mode === 'labellelucie' && s.redeals < 2 ? { from: 'redeal' } : null) || (s.stock.length && !(s.mode === 'spiderette' && s.tab.some((c) => !c.length)) ? { from: 'stock' } : null);
 export function sendHome2(s, from, i) { for (let f = 0; f < s.found.length; f++) if (legal2(s, from, i, 'f' + f)) return move2(s, from, i, 'f' + f); return false; }
 export const lost2 = (s) => s.phase === 'play' && !allMoves2(s).length && !hint2(s);
