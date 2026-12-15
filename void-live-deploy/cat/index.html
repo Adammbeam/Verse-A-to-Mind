@@ -25,6 +25,7 @@ input[type=file]{display:none}ul{margin:.4em 0;padding-left:1.2em;line-height:1.
 
 <div class="card">
 <button class="big" id="record">● Record a meow</button>
+<button class="big" id="talk">Talk</button>
 <div class="row">
 <label class="file">Upload audio<input type="file" id="upload" accept="audio/*"></label>
 <button id="sampleGreet">Sample: greeting</button>
@@ -44,6 +45,9 @@ input[type=file]{display:none}ul{margin:.4em 0;padding-left:1.2em;line-height:1.
 </div>
 </div>
 
+<div class="card" id="chat" aria-live="polite" style="display:none">
+  <div id="chatLog"></div>
+</div>
 <div class="card" id="result" aria-live="polite">
 <p class="meaning" id="meaning"></p>
 <div class="bar"><i id="confbar"></i></div>
