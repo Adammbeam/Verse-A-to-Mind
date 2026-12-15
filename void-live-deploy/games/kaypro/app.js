@@ -73,7 +73,7 @@ if (!matchMedia('(pointer: coarse)').matches) inp.focus();
 // Agents: window.beaconKeeper.state is the game as plain data; send(line) types one command exactly as a player would and returns the answer;
 // newGame(seed) starts over. Its shape follows window.cometChase (title, state, input, newGame). Idea and first test: Beam.
 window.beaconKeeper = {
-  get state() { const s = g.state; return { title: 'Beacon Keeper', seed: s.seed, room: s.room, roomName: WORLD.rooms[s.room].name, score: s.score, max: WORLD.max, moves: s.moves, won: s.won, held: g.nouns().filter((n) => n.held).map((n) => n.name), nouns: g.nouns().map((n) => n.name) }; },
+  get state() { const s = g.state; return { title: 'Beacon Keeper', seed: s.seed, room: s.room, roomName: WORLD.rooms[s.room].name, score: s.score, max: WORLD.max, moves: s.moves, won: s.won, held: g.nouns().filter((n) => n.held).map((n) => n.name), nouns: g.nouns().map((n) => n.name), lit: ['lens', 'crystal', 'cell', 'fork'].filter((id) => s.loc[id] === 'in:beacon') }; },
   send: (line) => submit(String(line)),
   newGame(seed = Math.floor(Date.now() / 1000) % 100000) { store.set(AUTO, ''); start(seed, null); return this.state; },
 };
