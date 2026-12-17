@@ -4,16 +4,25 @@ Owner, 2026-10-15: Verse may sell special items through Cash App or crypto, revi
 and look at the new AI/agent payment rails so Verse can have its own everything. Audited 2026-10-15 (live calls were dry:
 status reads, a checkout handoff with a forged price, an unsigned webhook. No money moved).
 
+**Re-checked live 2026-12-16** (resource run 2, status reads and one checkout handoff only; no money moved):
+`GET /api/store/status` answers 200 with `provider:"stripe"`, `wanted:"stripe"`, `stripe_keys:true`, `signing_key:true`,
+`orders_db:true`, `files_bucket:true`; `STRIPE_PRICE_ID`, `GROQ_API_KEY`, `GEMINI_API_KEY` and `GUMROAD_PING_KEY` are the
+empty ones. Of the 22 rails it lists, exactly three are healthy — Stripe, Gumroad and Manual — and every other row is a
+`stub` (or an adapter with no address/key set) that must not be advertised as live. `POST /api/store/checkout
+{"items":["void-monthly"],"price":0}` returned `mode:"stripe"` with a live `checkout.stripe.com` session URL. The Gumroad
+links the site hands out still open for a signed-out visitor: `/members/` shows `moonbeam846.gumroad.com/l/yinmj` beside
+its "sign in with a passkey first" line, and that link answered 200 with no session.
+
 Rules that hold for every rail: the server owns the price (`lib/store.js` catalog, `lib/price-lock.js`); the client sends
 product ids only. Nothing unlocks on a buyer's claim. Verse never sends, signs or holds money or crypto, creates accounts or
 keys, or commits an address/cashtag (they are Pages variables Adam sets). Spending stays approval-gated (`docs/reinvest.md`).
 
 ## Rail matrix
 
-| Rail | Live surface | Test call (2026-10-15) | Server-side control (can the client alter amount / currency / recipient / product / fulfillment?) | Failure behaviour | Manual reconciliation | Needs |
+| Rail | Live surface | Test call (date noted in the cell) | Server-side control (can the client alter amount / currency / recipient / product / fulfillment?) | Failure behaviour | Manual reconciliation | Needs |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Gumroad** (primary) | `/store` → hosted Gumroad link per item; `functions/api/gumroad.js` keyed ping → `void_sales`; pay-a-share claim | `POST /api/store/checkout {"items":["void-monthly"],"price":0}` → Gumroad `yinmj` link, price ignored; product page 200 | No: link is the catalog permalink; amount set on Gumroad; share unlock reads the ping/API amount only | Unknown/soon item → 400 "nothing to buy"; refund/dispute ping kills download links | Gumroad dashboard vs `void_sales` | Working. Paid items marked `needs-gumroad` still need Adam to list them |
-| **Stripe** (dormant) | Checkout Session adapter, `POST /api/store/webhook/stripe`, receipt page | `/api/store/status` → `stripe_keys:false`, provider gumroad; unsigned webhook → 400 | No: line items built server-side from catalog cents (`price_data`), currency fixed `usd`; client price/coupon ignored (price-lock test) | No keys or Stripe error → falls back to Gumroad links; bad signature → 400; `charge.refunded` → order revoked | Stripe dashboard vs D1 `store_orders` | 2 secrets + webhook + `STORE_PROVIDER` (below) |
+| **Gumroad** (fallback adapter, healthy 2026-12-16) | `/store` → hosted Gumroad link per item; `functions/api/gumroad.js` keyed ping → `void_sales`; pay-a-share claim; the join link on `/members/` | `GET /api/store/status` → gumroad `healthy:true`; the `/members/` Gumroad link opened 200 signed-out (2026-12-16) | No: link is the catalog permalink; amount set on Gumroad; share unlock reads the ping/API amount only | Unknown/soon item → 400 "nothing to buy"; refund/dispute ping kills download links | Gumroad dashboard vs `void_sales` | Working. Paid items marked `needs-gumroad` still need Adam to list them |
+| **Stripe** (live since before 2026-12-16; was dormant) | Checkout Session adapter, `POST /api/store/webhook/stripe`, receipt page; the checkout the store hands out today | `/api/store/status` → `stripe_keys:true`, provider `stripe`, both Stripe secrets set; `POST /api/store/checkout` → a live `checkout.stripe.com` session URL; unsigned webhook → 400 (2026-12-16) | No: line items built server-side from catalog cents (`price_data`), currency fixed `usd`; client price/coupon ignored (price-lock test) | No keys or Stripe error → falls back to Gumroad links; bad signature → 400; `charge.refunded` → order revoked | Stripe dashboard vs D1 `store_orders` | Set: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STORE_PROVIDER=stripe`. Still empty: `STRIPE_PRICE_ID` (optional; sessions build prices from the catalog) |
 | **Cash App** (special items, new) | `POST /api/store/special/start` → $cashtag link + note "Verse <code>"; `special/confirm` with the Cash App reference; owner `special/queue`, `special/approve` | Built and tested offline (`tools/alt-pay.test.mjs`); off live until `CASHAPP_CASHTAG` is set | No: amount from catalog; recipient from env; product must opt in with `special`; fulfillment only by owner approval (`ownerOk`) | Unsupported rail/item → 400; missing reference → 400; buyer claim → stays `awaiting`, no downloads | **Always manual**: Adam matches the reference/note in Cash App, then approves (or rejects) | Cash App **Business** account and its $cashtag (selling via a personal account breaks Cash App's terms) |
 | **Crypto: USDC on Base** (special items, new) | same routes, rail `usdc-base` | Built and tested offline with a fake chain; public RPC `mainnet.base.org` answers; off live until `CRYPTO_USDC_BASE_ADDR` is set | No: exact amount = price + a 1–9999 micro-unit memo from the order id; token (Circle USDC on Base), network and address fixed server-side | Wrong token/network/address/amount, failed tx, bad hash → 400 with reason; unconfirmed (<5 blocks) or RPC down → 202 retry; a tx reused for a second order → 409; owner can't hand-approve crypto | On-chain is the proof; `special/queue` lists stuck orders; a mismatched payment is refunded by Adam by hand | A receive-only 0x address Adam already controls, set as a Pages variable |
 | Other crypto / BTC / Lightning | none (`skills/crypto.js` is price lookup only) | n/a | n/a | n/a | n/a | Not built; add only if buyers ask |
@@ -35,19 +44,19 @@ straight to `paid`; refunds → `refunded`. Only `paid` and `free` produce downl
 First special item: **Verse Site Tester ($24)**, which was stuck as `needs-gumroad`. A product opts in with
 `"special": ["cashapp","usdc-base"]` in `domains/store.products.json`.
 
-## Stripe revival: exactly what's missing
+## Stripe revival: done (checked live 2026-12-16)
 
-Code is complete (adapter, signed webhook, refunds, receipt, pay-a-share). Missing is config only:
+Code was complete (adapter, signed webhook, refunds, receipt, pay-a-share) and the config is now in place: `/api/store/status`
+reports `provider:"stripe"` with both Stripe secrets set, and a checkout handoff returns a live Stripe Checkout Session URL.
+What is left is proof of a real cycle and the optional pieces:
 
-1. Stripe account in good standing. Verse's business email helps here as the account's login/support email and the
-   public support address Stripe requires on the account profile and receipts. It doesn't replace the identity and bank
-   verification Stripe asks of Adam.
-2. In Stripe (test mode first): Developers → Webhooks → endpoint `https://a-to-mind.com/api/store/webhook/stripe`, events
-   `checkout.session.completed` and `charge.refunded`. Copy its signing secret.
-3. Cloudflare Pages → a-to-mind project → Settings → Variables: secrets `STRIPE_SECRET_KEY` (start with `sk_test_…`) and
-   `STRIPE_WEBHOOK_SECRET`; variable `STORE_PROVIDER=stripe`. Optional `STRIPE_TAX=on` once Stripe Tax is on.
-4. Redeploy (any push), check `/api/store/status` shows `stripe_keys:true`, buy once with card 4242…, refund it, then
-   swap in the live key.
+1. Buy once with card 4242… (test mode first if the key is still `sk_test_…`), refund it, and confirm the receipt and the
+   `charge.refunded` revocation, then swap in the live key if it is not already live.
+2. `STRIPE_PRICE_ID` is still empty — optional: the session uses `price_data` from the server catalog, so the client can't
+   set a price either way.
+3. Webhook endpoint `https://a-to-mind.com/api/store/webhook/stripe` with events `checkout.session.completed` and
+   `charge.refunded` must stay subscribed in the Stripe dashboard (the signing secret is set as `STRIPE_WEBHOOK_SECRET`).
+4. Optional `STRIPE_TAX=on` once Stripe Tax is set up.
 
 Server Price IDs are optional: the session uses `price_data` from the server catalog, so the client can't set a price either way.
 Stripe also accepts USDC at 1.5% ([docs](https://docs.stripe.com/payments/stablecoin-payments)) once the account is live, which would
@@ -70,7 +79,7 @@ replace the hand-rolled crypto rail.
 
 1. **Cash App special items.** Built now; Adam sets `CASHAPP_CASHTAG` (Business account, 2.6% + $0.15 ([Cash App](https://cash.app/help/us/en-US/6522-create-a-cash-app-business-account))) and approves the queue by hand.
 2. **Existing crypto address.** Built now; Adam sets `CRYPTO_USDC_BASE_ADDR` to a receive-only address he controls. Auto-unlocks on chain, no fee beyond gas.
-3. **Stripe.** 4 steps above, test mode first. Opens cards, USDC (1.5%) and ACP agent checkout in one account.
+3. **Stripe.** Live since before 2026-12-16 (see the revival section above); the remaining proof is one buy-and-refund cycle. Opens cards, USDC (1.5%) and ACP agent checkout in one account.
 4. **AI rails, Adam's order (verified 2026-10-15):**
    1. **Coinbase x402.** HTTP 402 + stablecoin, no buyer account. Prototype built: `GET /api/store/x402/<product>` answers
       402 with exact requirements (USDC on Base, payTo = Adam's address, amount with the order memo, order id); the agent pays
@@ -82,7 +91,7 @@ replace the hand-rolled crypto rail.
       **Update 2026-11-06:** standard x402 is live code: `POST /api/x402/review` (lib/x402.js), v1 and v2, settled by PayAI's public
       facilitator (no key) into Verse's own wallet (lib/verse-wallet.js, docs/treasury.md "Verse's wallet"). The store prototype above
       stays as it was.
-   2. **Stripe MPP / ACP.** Fastest fiat for agents once Stripe is back (step 3): MPP on PaymentIntents, ACP via the Agentic
+   2. **Stripe MPP / ACP.** Fastest fiat for agents now that Stripe is live (step 3): MPP on PaymentIntents, ACP via the Agentic
       Commerce Suite ([MPP](https://stripe.com/blog/machine-payments-protocol), [ACP](https://www.agenticcommerce.dev/)).
    3. **Google AP2.** Slowest: an authorization framework (signed mandates), not a payment rail; v0.2, standardizing at FIDO
       ([ap2-protocol.org](https://ap2-protocol.org/), community explainer [agentpaymentsprotocol.info](https://agentpaymentsprotocol.info)).
