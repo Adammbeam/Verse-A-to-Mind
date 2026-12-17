@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drift map · Verse</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0b0d14; color: #eef0f6; font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; padding: 24px; }
+  header { margin-bottom: 20px; }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .sub { color: #a9afc2; font-size: 14px; }
+  a { color: #8bb8ff; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  table { border-collapse: collapse; margin-top: 12px; width: 100%; }
+  th { text-align: left; padding: 8px 10px; border: 1px solid #334155; color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; background: #111827; }
+  th:first-child { font-weight: 700; }
+  td { padding: 8px 10px; border: 1px solid #334155; text-align: center; }
+  td.skill { text-align: left; font-weight: 600; color: #e2e8f0; background: #111827; }
+  .cell-0, .cell-1, .cell-2, .cell-3 { background: #2e7d32; color: #fff; font-weight: 700; }
+  .cell-4, .cell-5, .cell-6 { background: #b26a00; color: #fff; font-weight: 700; }
+  .cell-7, .cell-8, .cell-9, .cell-10 { background: #c62828; color: #fff; font-weight: 700; }
+  .cell-null { background: #475569; color: #94a3b8; }
+  .legend { margin-top: 14px; font-size: 13px; color: #94a3b8; }
+  .legend span { display: inline-block; padding: 2px 8px; border-radius: 4px; margin-right: 8px; color: #fff; font-size: 11px; font-weight: 700; }
+  .leg-green { background: #2e7d32; } .leg-yellow { background: #b26a00; } .leg-red { background: #c62828; } .leg-grey { background: #475569; }
+  .empty { color: #94a3b8; font-size: 15px; margin-top: 40px; text-align: center; }
+  code { color: #8bb8ff; background: #1e293b; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+  .meta { margin-top: 16px; font-size: 12px; color: #64748b; border-top: 1px solid #334155; padding-top: 10px; }
+</style>
+<h1>Drift map</h1>
+<div class="sub">Verse Telemetry: ask &rarr; guess &rarr; remake. Green survived, red mutated.</div>
+<div id="drift-map" class="empty">loading&hellip;</div>
+<script>
+(function(){
+  var el = document.getElementById('drift-map');
+  function esc(s){ return String(s==null?'').replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]; }); }
+  function color(d){
+    if (d == null) return 'cell-null';
+    if (d <= 3) return 'cell-0';
+    if (d <= 6) return 'cell-4';
+    return 'cell-7';
+  }
+  function label(d){
+    if (d == null) return '&mdash;';
+    if (d <= 3) return d + '&nbsp;survived';
+    if (d <= 6) return d + '&nbsp;watch';
+    return d + '&nbsp;mutated';
+  }
+  fetch('/api/drift', { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : { entries: [] }; }).then(function(j){
+    var entries = j.entries || [];
+    if (!entries.length) { el.innerHTML = '<p class="empty">No drift entries yet. Run <code>node tools/drift-bench.mjs --calibrate</code> to write the first ones.</p>'; return; }
+    var skills = [];
+    entries.forEach(function(e){ [e.skill_ask, e.skill_guess].forEach(function(s){ if (s && !skills.includes(s)) skills.push(s); }); });
+    var grid = {};
+    entries.forEach(function(e){
+      if (!e.skill_ask || !e.skill_guess) return;
+      grid[e.skill_ask] = grid[e.skill_ask] || {};
+      grid[e.skill_ask][e.skill_guess] = grid[e.skill_ask][e.skill_guess] || [];
+      grid[e.skill_ask][e.skill_guess].push(e.drift);
+    })
+    function avg(ds){ return ds.length ? Math.round((ds.reduce(function(s,d){ return s+d; }, 0) / ds.length) * 10) / 10 : null; }
+    var html = '<table><tr><th>ask skill &darr; / guess skill &rarr;</th>';
+    skills.forEach(function(sg){ html += '<th>' + esc(sg) + '</th>'; });
+    html += '</tr>';
+    skills.forEach(function(sa){
+      html += '<tr><td class="skill">' + esc(sa) + '</td>';
+      skills.forEach(function(sg){
+        var d = avg((grid[sa] && grid[sa][sg]) || []);
+        html += '<td class="' + color(d) + '">' + (d == null ? '&mdash;' : d) + '</td>';
+      });
+      html += '</tr>';
+    });
+    html += '</table>';
+    html += '<div class="legend"><span class="leg-green">green survived (0&ndash;3)</span><span class="leg-yellow">yellow watch (4&ndash;6)</span><span class="leg-red">red mutated (7&ndash;10)</span><span class="leg-grey">grey no data</span></div>';
+    html += '<p class="meta">' + entries.length + ' entries &middot; Verse ' + esc(String((entries[0] && entries[0].verse_version) || '?')) + ' &middot; ' + esc(new Date().toISOString().slice(0, 16)) + '</p>';
+    el.innerHTML = html;
+    el.classList.remove('empty');
+  }).catch(function(){ el.innerHTML = '<p class="empty">could not load drift data from /api/drift</p>'; });
+})();
+</script>
