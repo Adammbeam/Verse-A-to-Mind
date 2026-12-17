@@ -71,3 +71,18 @@ test('jobLines: lists each ask with screenshots and guesses', () => {
   assert.ok(out.includes('s1.png'));
   assert.ok(out.includes('drift 2/10'));
 });
+
+test('drift polarity: higher meaning = lower drift (green survived)', () => {
+  const perfect = scoreDrift('build a budget tracker', 'build a budget tracker', { skillAsk: 'budget', skillGuess: 'budget' });
+  assert.equal(perfect.meaning, 10);
+  assert.equal(perfect.drift, 0, 'perfect meaning -> drift 0 (green/survived)');
+
+  const none = scoreDrift('build a budget tracker', 'completely unrelated thing', { skillAsk: 'budget', skillGuess: 'chess' });
+  assert.equal(none.meaning, 0);
+  assert.ok(none.drift >= 8, 'zero meaning -> high drift (red/mutated): ' + none.drift);
+
+  // monotonic: better meaning never yields higher drift
+  const mid = scoreDrift('build a budget tracker', 'make a budget', { skillAsk: 'budget', skillGuess: 'budget' });
+  assert.ok(mid.meaning > 0 && mid.meaning < 10);
+  assert.ok(mid.drift > perfect.drift && mid.drift < none.drift, 'mid meaning -> mid drift: ' + mid.drift);
+});

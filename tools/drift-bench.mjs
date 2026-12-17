@@ -18,7 +18,15 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { meaningMatch, scoreDrift, driftMap, jobLines } from './drift.mjs';
 
-const VERSE_VERSION = '1.483'; // stamped on every job and drift entry
+// Verse version stamp: read from /api/version at runtime so it always matches
+// the live site (not hardcoded). Falls back to 'unknown' when unreachable.
+let VERSE_VERSION = 'unknown';
+async function loadVerseVersion(site) {
+  try {
+    const r = await fetch(site + '/api/version', { signal: AbortSignal.timeout(5000) });
+    if (r.ok) { const j = await r.json().catch(() => ({})); VERSE_VERSION = String(j.version || j.ver || 'unknown'); }
+  } catch (_) { /* keep 'unknown' */ }
+}
 
 // Calibration cards: known asks with very clear, unambiguous answers. Used to
 // establish the guesser's baseline before judging Verse. If the guesser misses
@@ -41,6 +49,9 @@ const PILOT_ASKS = [
 ];
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+// pace between card-art renders so the bench doesn't hit /api/card-art 429
+const PACE_MS = 2500;
 
 function parseArgs(argv) {
   const o = { site: 'https://a-to-mind.com', asks: '', out: resolve(root, 'drift-out'), max: 5, calibrate: false };
@@ -78,11 +89,34 @@ async function readCard(page) {
   });
 }
 
-async function screenshotPng(page, file) {
+/** full-page screenshot saved to disk (the record). */
+async function screenshotFull(page, file) {
   const buf = await page.screenshot({ fullPage: true });
   fs.writeFileSync(file, buf);
+  return buf;
+}
+
+/** cropped screenshot for vision-guess: removes the top header strip where an
+ * "ASKED <prompt>" or "For: ..." line could appear, so the vision model must
+ * infer the ask from the card art and body alone, not OCR the prompt. Returns
+ * a data URL. */
+async function screenshotCrop(page, width, height) {
+  const box = await page.evaluate(() => {
+    const el = document.querySelector('.vpage');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height };
+  });
+  // crop from below the card header strip (roughly the top third where an
+  // "ASKED"/"For:" echo header would live) down to the card bottom
+  const cropY = box ? Math.floor(box.y + box.h * 0.30) : Math.floor(height * 0.20);
+  const buf = await page.screenshot({
+    clip: { x: 0, y: cropY, width: width, height: height - cropY },
+  });
   return 'data:image/png;base64,' + buf.toString('base64');
 }
+
+async function pace() { await new Promise((r) => setTimeout(r, PACE_MS)); }
 
 /** ask the live site's vision model what ask produced this card. Falls back to
  * a text-based guess from the card's visible text when the endpoint is not
@@ -116,8 +150,10 @@ async function runRound(browser, site, ask, width, height, shotDir, tag) {
   for (let i = 0; i < 20 && !(await page.evaluate((q) => { try { const v = JSON.parse(localStorage.getItem('a2m.void.loop.v1') || '[]'); return Array.isArray(v) && v.some((e) => e && e.ask === q); } catch (_) { return true; } }, ask)); i++) await page.waitForTimeout(500);
   const card = await readCard(page);
   const shot = path.join(shotDir, tag + '-' + slug(ask) + '.png');
-  const dataUrl = await screenshotPng(page, shot);
+  await screenshotFull(page, shot); // full page for the record
+  const dataUrl = await screenshotCrop(page, width, height); // cropped for vision-guess
   await page.close();
+  await pace(); // pace card-art renders to avoid /api/card-art 429
   return { card, dataUrl, shot, errs };
 }
 
@@ -160,6 +196,7 @@ async function postDrift(site, entry) {
 
 async function main() {
   const o = parseArgs(process.argv.slice(2));
+  await loadVerseVersion(o.site); // read /api/version at runtime
   const pilotAsks = loadAsks(o);
   const asks = o.calibrate ? [...CALIBRATION.map((c) => c.ask), ...pilotAsks] : pilotAsks;
   mkdirSync(o.out, { recursive: true });

@@ -42,7 +42,9 @@ export function meaningMatch(ask, guess) {
 
 /** score the drift between the original ask and the second guess, 0..10
  * (0 = no drift, Verse made what was meant; 10 = total drift).
- *   meaning   : 0..10 meaning match (ask vs guess 2)
+ * Polarity: meaningMatch returns 0..10 (higher = better match), so drift =
+ * 10 - meaning means higher meaning = lower drift = green/survived on /drift/.
+ *   meaning   : 0..10 meaning match (ask vs guess 2), higher = better
  *   skillAsk  : the skill the original ask routed to
  *   skillGuess: the skill guess 2 would route to ('' when unknown)
  *   textLeak  : does a card show internal text (welcome dump, 41k, paths)
